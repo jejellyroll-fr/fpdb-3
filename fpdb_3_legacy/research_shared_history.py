@@ -36,7 +36,7 @@ class SharedHistoryScope:
 
     def __post_init__(self) -> None:
         ids = (self.hero_id, self.opponent_id, self.site_id, self.current_hand_id)
-        if any(type(value) is not int or value < 1 for value in ids) or self.hero_id == self.opponent_id:
+        if any(not isinstance(value, int) or isinstance(value, bool) or value < 1 for value in ids) or self.hero_id == self.opponent_id:
             raise ValueError("Distinct, positive player and hand identities are required")
         if not self.identities_verified:
             raise ValueError("Verified room-scoped player identities are required")
@@ -88,19 +88,19 @@ def _shared_sql(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any]) 
                    bound_value(scope.cutoff), scope.current_hand_id))
     conditions.append(
         "EXISTS (SELECT 1 FROM HandsPlayers opponent WHERE opponent.handId = H.id "
-        f"AND opponent.playerId = {marker} AND opponent.sitout = FALSE)"
+        f"AND opponent.playerId = {marker} AND opponent.sitout = FALSE)"  # nosec B608 - bound values
     )
     values.append(scope.opponent_id)
     conditions.append(
         "H.startTime < (SELECT currentHand.startTime FROM Hands currentHand "
         "JOIN Gametypes currentGame ON currentGame.id = currentHand.gametypeId "
-        f"WHERE currentHand.id = {marker} AND currentGame.siteId = {marker})"
+        f"WHERE currentHand.id = {marker} AND currentGame.siteId = {marker})"  # nosec B608 - bound values
     )
     values.extend((scope.current_hand_id, scope.site_id))
     if filters.get("position") is not None:
         position, args, _ = compile_filters({"position": filters["position"]}, marker, backend)
         conditions.append("EXISTS (SELECT 1 FROM HandsActions A WHERE A.handId = H.id "
-                          f"AND A.playerId = {marker} AND A.street = 0 AND " + " AND ".join(position) + ")")
+                          f"AND A.playerId = {marker} AND A.street = 0 AND " + " AND ".join(position) + ")")  # nosec B608 - compiled filters
         values.extend((scope.hero_id, *args))
     # Same-time hands have no reliable chronological ordering. The id only
     # provides a stable tie break for a last-N sample and for pagination.

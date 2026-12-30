@@ -152,7 +152,7 @@ def _check_imported(importer, database, tmp_path):
     cursor.execute("SELECT id FROM Hands ORDER BY id")
     ids = [row[0] for row in cursor.fetchall()]
     # Give the synthetic records distinct stored start times for the cutoff.
-    cursor.executemany(f"UPDATE Hands SET startTime = {marker} WHERE id = {marker}",
+    cursor.executemany(f"UPDATE Hands SET startTime = {marker} WHERE id = {marker}",  # nosec B608 - bound values
                        [(f"2026-09-02 00:0{i}:00", hid) for i, hid in enumerate(ids)])
     database.connection.commit()
     request = SharedHistoryScope(hero, opponent, site, ids[-1], datetime(2027, 1, 1), identities_verified=True)
