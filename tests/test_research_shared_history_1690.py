@@ -200,3 +200,17 @@ def test_shared_history_on_disposable_server(backend, tmp_path, monkeypatch):
     finally:
         importer.close()
         database.disconnect()
+
+
+def test_duplicate_hero_rows_are_counted_once_and_conflicts_are_unknown(db):
+    db.connection.execute("INSERT INTO HandsPlayers VALUES (1,1,0,1,1,1,0)")
+    assert shared_history(db, scope(), {}).shared_hands == 3
+    db.connection.execute("INSERT INTO HandsPlayers VALUES (1,1,0,1,0,1,0)")
+    result = shared_history(db, scope(), {})
+    assert result.shared_hands == 3 and result.vpip_unknown == 1
+    assert shared_hand_page(db, scope(), {})[-1].vpip is None
+
+
+def test_date_only_end_includes_the_whole_day(db):
+    assert shared_history(db, scope(), {"date_to": "2026-01-02"}).shared_hands == 3
+    assert shared_history(db, scope(), {"date_to": "2026-01-01"}).shared_hands == 1
