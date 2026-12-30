@@ -23,7 +23,8 @@ rules are held constant in the parser-only comparison. The report also
 includes the full revision comparison, input hashes, SQLite version,
 seat-level differences and replay forced-post checks against the source.
 Names and raw histories are excluded from the report. An unresolved
-comparison exits with status 1.
+comparison exits with status 1. Counts for full-revision and parser-only
+comparisons are reported separately.
 
 ## Observed results
 

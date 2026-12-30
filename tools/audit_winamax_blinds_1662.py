@@ -238,6 +238,24 @@ def run_worker(source: Path, directory: Path, text: str) -> dict:
         return json.loads(result_path.read_text(encoding="utf8"))
 
 
+def comparison_counts(cases, comparison):
+    return {
+        cohort: {
+            outcome: sum(c["cohort"] == cohort and c[comparison]["outcome"] == outcome for c in cases)
+            for outcome in ("different", "unchanged", "unresolved")
+        }
+        for cohort in ("native", "synthetic")
+    }
+
+
+def audit_complete(cases):
+    return all(
+        case[comparison]["outcome"] != "unresolved"
+        for case in cases
+        for comparison in ("revisions_comparison", "parser_only_comparison")
+    )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", default=BASELINE)
@@ -301,16 +319,10 @@ def main() -> None:
                         "current": player_summary(current, big_blind_cents),
                     },
                 })
-    report["counts"] = {
-        cohort: {
-            outcome: sum(c["cohort"] == cohort and c["parser_only_comparison"]["outcome"] == outcome
-                         for c in report["cases"])
-            for outcome in ("different", "unchanged", "unresolved")
-        }
-        for cohort in ("native", "synthetic")
-    }
+    report["counts"] = comparison_counts(report["cases"], "parser_only_comparison")
+    report["revision_counts"] = comparison_counts(report["cases"], "revisions_comparison")
     print(json.dumps(report, indent=2, sort_keys=True))
-    if any(c["parser_only_comparison"]["outcome"] == "unresolved" for c in report["cases"]):
+    if not audit_complete(report["cases"]):
         raise SystemExit(1)
 
 

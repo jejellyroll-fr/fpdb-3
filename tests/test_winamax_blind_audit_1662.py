@@ -1,6 +1,25 @@
 """Contracts for the isolated Winamax differential audit."""
 
-from tools.audit_winamax_blinds_1662 import compare, expected_posts, player_summary, reorder, replay_matches
+from tools.audit_winamax_blinds_1662 import (
+    audit_complete,
+    compare,
+    comparison_counts,
+    expected_posts,
+    player_summary,
+    reorder,
+    replay_matches,
+)
+
+
+def test_unresolved_revision_comparison_fails_the_audit():
+    cases = [{
+        "cohort": "native",
+        "revisions_comparison": {"outcome": "unresolved"},
+        "parser_only_comparison": {"outcome": "unchanged"},
+    }]
+    assert not audit_complete(cases)
+    assert comparison_counts(cases, "revisions_comparison")["native"]["unresolved"] == 1
+    assert comparison_counts(cases, "parser_only_comparison")["native"]["unresolved"] == 0
 
 
 def test_source_posts_are_counted_per_seat_including_zero_companions():
