@@ -115,7 +115,7 @@ def test_real_replayer_opens_range_only_on_valid_frame(qtbot, request, monkeypat
     monkeypatch.setattr(replayer, "_weighted_range_request", lambda *_args: None)
     monkeypatch.setattr(QMessageBox, "information", lambda *args: explanations.append(args[-1]))
     replayer.weighted_range_clicked()
-    assert len(explanations) == 1 and "eligible pot" in explanations[0]
+    assert len(explanations) == 1 and "eligible live opponents" in explanations[0]
 
 def test_real_plo4_replayer_opens_four_card_editor(qtbot, request):
     replayer = request.getfixturevalue("make_replayer")("review/plo4_closing_1282.txt")

@@ -97,7 +97,7 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         )
         layout.addWidget(self.frame_label)
         pocket_size = _game_size(request.game)
-        self.range_inputs = {}
+        self.range_inputs: dict[str, QPlainTextEdit] = {}
         opponents = tuple(seat.name for seat in _live_seats(request.context) if seat.name != request.hero_name)
         self._add_range_controls(layout, pocket_size, opponents)
         form = QFormLayout()
