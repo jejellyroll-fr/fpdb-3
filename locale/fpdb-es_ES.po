@@ -6824,6 +6824,123 @@ msgstr ""
 msgid "Double-click to hide or show the filters"
 msgstr "Haga doble clic en la fila para cargar sus manos."
 
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Add room"
+msgstr "Añadir al bloque"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Browse…"
+msgstr "Examinar"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Check the detected rooms and screen names."
+msgstr "Ninguna mano coincide con los filtros seleccionados."
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "Choose a hand history folder for {room}."
+msgstr "Elegir manos…"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose an appearance, or keep your current theme."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose whether to import your existing hands now."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose your rooms and the folders where they save hand histories."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+#| msgid "Could not split tourneys"
+msgid "Could not save the configuration. Please try again."
+msgstr "No se pudo dividir los torneos"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Each room needs a different hand history folder."
+msgstr "Elegir manos…"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "Enter a screen name for {room}."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Hand history folder"
+msgstr "Elegir manos…"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "Hand history folder for {room}"
+msgstr "Elegir manos…"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Import the configured folders after setup"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Keep current appearance"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "No rooms found. You can add one below."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Poker room to add"
+msgstr "Sala de póker"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Ready to import"
+msgstr "Auto Importación"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Screen name"
+msgstr "Nombre de usuario:"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "Screen name on {room}"
+msgstr "Nombre de usuario:"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Set up FPDB"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Set up later"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "The hand history folder for {room} cannot be read."
+msgstr ""
+"No se pudo representar esta mano:\n"
+"%s"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Welcome to FPDB"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Where do you play?"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "You can also import later from Bulk Import."
+msgstr ""
+
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
 msgstr ""
@@ -12684,7 +12801,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:38+0100\n"
+"POT-Creation-Date: 2026-12-30 13:55+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
