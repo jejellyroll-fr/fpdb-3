@@ -302,3 +302,26 @@ def test_wager_ledger_distinguishes_poster_limp_completion_short_and_raise():
     assert opening[-1].kind == "poster_opening" and not opening[-1].first_in
     short = stud_third_street_wagers([actions[0], ("A", "raises", D(".6"), D(".6"))], variant="7stud", small_bet=D("1"))
     assert short[-1].kind == "short_increase"
+
+
+def test_missing_bring_in_preserves_definitive_actor_and_responder_blocks():
+    result = timeline(
+        [("P", "bringin", True), ("A", "calls", D(".25"))],
+        {"P": D(".25"), "A": D("10")},
+    )
+    decision = result[(0, 2)]
+    assert decision.can_complete is False
+    assert decision.completion_reason == "no_responsive_opponent"
+    assert decision.can_raise is False
+
+
+def test_missing_bring_in_does_not_reopen_a_prior_caller():
+    result = timeline([
+        ("P", "bringin"), ("A", "calls", D(".25")),
+        ("B", "raises", D(".60"), D(".60"), D(".25"), True),
+        ("C", "calls", D(".60")), ("A", "calls", D(".35")),
+    ], {"P": D("10"), "A": D("10"), "B": D(".60"), "C": D("10")},
+        rules=FixedLimitRules(D("1"), 4, stud_bring_in=D(".25"), all_in_full_bet_fraction=D("1")))
+    decision = result[(0, 5)]
+    assert decision.can_raise is False
+    assert decision.reason == "action_not_reopened"

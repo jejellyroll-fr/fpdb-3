@@ -288,8 +288,6 @@ class FixedLimitRound:
             return None, None, None, "stud_completion_rule_unknown", None
         if self.live_price >= rules.bet_size:
             return False, None, None, "completion_already_made", False
-        if self.bring_in_amount_unknown:
-            return None, rules.bet_size, None, "bring_in_amount_unknown", None
         return None
 
     def _completion_eligibility(
@@ -309,7 +307,9 @@ class FixedLimitRound:
         block = self._completion_actor_block(actor_can_act, responders, reopened)
         if block is not None:
             allowed, reason = block
-            return allowed, target, required, reason, allowed
+            return allowed, target, None if self.bring_in_amount_unknown else required, reason, allowed
+        if self.bring_in_amount_unknown:
+            return None, target, None, "bring_in_amount_unknown", None
         # A completion is the first full bet. An unknown raise cap cannot
         # prohibit that opening, provided no cap accounting is unresolved.
         cap_allowed: bool | None
@@ -335,8 +335,6 @@ class FixedLimitRound:
             return False, "no_responsive_opponent"
         if reopened is None:
             return None, "reopening_rule_unknown"
-        if not reopened:
-            return False, "action_not_reopened"
         return None
 
     def _action_reopened(self, player: str, rules: FixedLimitRules) -> bool | None:
@@ -367,6 +365,8 @@ class FixedLimitRound:
         actor_block = self._actor_raise_block(player, responders, due, actor_can_act)
         if actor_block is not None:
             return False, actor_block
+        if reopened is False:
+            return False, "action_not_reopened"
         if self.bring_in_amount_unknown and self.live_price < rules.bet_size:
             return None, "bring_in_amount_unknown"
         if not _valid_rule_values(rules):
