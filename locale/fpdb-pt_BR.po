@@ -10,7 +10,8 @@ msgstr ""
 
 #: fpdb_3_legacy/AbsoluteToFpdb.py
 #, fuzzy, python-format
-msgid "AbsoluteToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+msgid ""
+"AbsoluteToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 msgstr "Lim_Blinds não tem base para '%s'"
 
 #: fpdb_3_legacy/AbsoluteToFpdb.py
@@ -46,7 +47,9 @@ msgid "reading antes"
 msgstr "lendo antes"
 
 #: fpdb_3_legacy/Aux_Hud.py
-msgid "Bookmark the last completed hand of this table, to find it again in the Hand Viewer"
+msgid ""
+"Bookmark the last completed hand of this table, to find it again in the Hand "
+"Viewer"
 msgstr ""
 
 #: fpdb_3_legacy/Aux_Hud.py
@@ -168,7 +171,8 @@ msgstr ""
 
 #: fpdb_3_legacy/BossToFpdb.py
 #, python-format
-msgid "BossToFpdb.calculateAntes(): '%s': Major failure while calculating pot: '%s'"
+msgid ""
+"BossToFpdb.calculateAntes(): '%s': Major failure while calculating pot: '%s'"
 msgstr ""
 
 #: fpdb_3_legacy/BossToFpdb.py
@@ -269,12 +273,14 @@ msgstr ""
 
 #: fpdb_3_legacy/EntractionToFpdb.py
 #, fuzzy, python-format
-msgid "PokerStarsToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+msgid ""
+"PokerStarsToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 msgstr "Lim_Blinds não tem base para '%s'"
 
 #: fpdb_3_legacy/EverestToFpdb.py
 #, fuzzy, python-format
-msgid "EverestToFpdb.determineGameType: Unable to recognise gametype from: '%s'"
+msgid ""
+"EverestToFpdb.determineGameType: Unable to recognise gametype from: '%s'"
 msgstr "Incapaz de reconhecer o tipo do jogo de: '%s'"
 
 #: fpdb_3_legacy/EverestToFpdb.py
@@ -289,7 +295,8 @@ msgstr ""
 
 #: fpdb_3_legacy/EverleafToFpdb.py
 #, fuzzy, python-format
-msgid "EverleafToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+msgid ""
+"EverleafToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 msgstr "Lim_Blinds não tem base para '%s'"
 
 #: fpdb_3_legacy/EverleafToFpdb.py
@@ -762,7 +769,8 @@ msgstr ""
 
 #: fpdb_3_legacy/FulltiltToFpdb.py
 #, fuzzy, python-format
-msgid "FulltiltToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+msgid ""
+"FulltiltToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 msgstr "Lim_Blinds não tem base para '%s'"
 
 #: fpdb_3_legacy/FulltiltToFpdb.py
@@ -799,7 +807,9 @@ msgstr ""
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
-"Database damaged. Auto Import stopped; no hand history was moved or marked as read. Back up the .db, -wal and -shm files together, then repair or restore the database and start Auto Import again."
+"Database damaged. Auto Import stopped; no hand history was moved or marked "
+"as read. Back up the .db, -wal and -shm files together, then repair or "
+"restore the database and start Auto Import again."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -818,22 +828,28 @@ msgid ""
 "Database unreachable. Auto Import paused, retrying..."
 msgstr ""
 "\n"
-"Banco de dados inacessível. Importação automática pausada, tentando novamente..."
+"Banco de dados inacessível. Importação automática pausada, tentando "
+"novamente..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid ""
 "\n"
-"Stop requested while an import was still running; it will finish in the background."
+"Stop requested while an import was still running; it will finish in the "
+"background."
 msgstr ""
 "\n"
-"Parada solicitada enquanto uma importação ainda estava em andamento; ela terminará em segundo plano."
+"Parada solicitada enquanto uma importação ainda estava em andamento; ela "
+"terminará em segundo plano."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, python-brace-format
 msgid ""
 "\n"
-"SwC is already running (pid {pids}). On macOS the capture tap is loaded only when SwC starts, so this client cannot be newly attached. The raw-file reader will monitor for data; if the archive does not grow, close SwC after the game and start it again through FPDB."
+"SwC is already running (pid {pids}). On macOS the capture tap is loaded only "
+"when SwC starts, so this client cannot be newly attached. The raw-file "
+"reader will monitor for data; if the archive does not grow, close SwC after "
+"the game and start it again through FPDB."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -846,37 +862,47 @@ msgstr ""
 #, fuzzy
 msgid ""
 "\n"
-"SwC live capture is not available on this platform. Importing SwC files still works."
+"SwC live capture is not available on this platform. Importing SwC files "
+"still works."
 msgstr ""
 "\n"
-"A captura ao vivo da SwC não está disponível nesta plataforma. A importação de arquivos da SwC continua funcionando."
+"A captura ao vivo da SwC não está disponível nesta plataforma. A importação "
+"de arquivos da SwC continua funcionando."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid ""
 "\n"
-"SwC live capture is off: it loads code into the SwC client. Turn it on in Tools ▸ Live capture… after reading what it does. Importing SwC hand history files still works."
-msgstr "A captura ao vivo da SwC não conseguiu se conectar: {reason}. A importação de históricos da SwC continua funcionando."
+"SwC live capture is off: it loads code into the SwC client. Turn it on in "
+"Tools ▸ Live capture… after reading what it does. Importing SwC hand history "
+"files still works."
+msgstr ""
+"A captura ao vivo da SwC não conseguiu se conectar: {reason}. A importação "
+"de históricos da SwC continua funcionando."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy, python-brace-format
 msgid ""
 "\n"
-"SwC live capture unavailable: {reason}. Importing SwC hand history files still works."
+"SwC live capture unavailable: {reason}. Importing SwC hand history files "
+"still works."
 msgstr ""
 "\n"
-"Captura ao vivo da SwC indisponível: {reason}. A importação de históricos da SwC continua funcionando."
+"Captura ao vivo da SwC indisponível: {reason}. A importação de históricos da "
+"SwC continua funcionando."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
-"SwC raw-file reader started; this alone does not confirm that the client tap is writing."
+"SwC raw-file reader started; this alone does not confirm that the client tap "
+"is writing."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid ""
 "\n"
-"SwC tap built. Linux must start SwC with the capture preload; the raw-file reader alone does not confirm capture."
+"SwC tap built. Linux must start SwC with the capture preload; the raw-file "
+"reader alone does not confirm capture."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -949,8 +975,12 @@ msgstr "Auto Import"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy, python-brace-format
-msgid "SwC live capture could not attach: {reason}. Importing SwC hand history files still works."
-msgstr "A captura ao vivo da SwC não conseguiu se conectar: {reason}. A importação de históricos da SwC continua funcionando."
+msgid ""
+"SwC live capture could not attach: {reason}. Importing SwC hand history "
+"files still works."
+msgstr ""
+"A captura ao vivo da SwC não conseguiu se conectar: {reason}. A importação "
+"de históricos da SwC continua funcionando."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -964,7 +994,9 @@ msgid ""
 "macOS does not let fpdb read this folder:\n"
 "%s\n"
 "\n"
-"Allow the app that launches fpdb (your terminal, or fpdb itself) in System Settings > Privacy & Security > Full Disk Access, then restart fpdb. Until then, its hands cannot be imported."
+"Allow the app that launches fpdb (your terminal, or fpdb itself) in System "
+"Settings > Privacy & Security > Full Disk Access, then restart fpdb. Until "
+"then, its hands cannot be imported."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoNoteRules.py
@@ -1166,7 +1198,11 @@ msgid "Folder access needed"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
-msgid "GGPoker prohibits third-party import or conversion from tables or PokerCraft. Closing the client does not grant permission. CoinPoker supports personal study subject to its rules. Neither room supports the fpdb HUD or Auto Import."
+msgid ""
+"GGPoker prohibits third-party import or conversion from tables or "
+"PokerCraft. Closing the client does not grant permission. CoinPoker supports "
+"personal study subject to its rules. Neither room supports the fpdb HUD or "
+"Auto Import."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -1212,11 +1248,14 @@ msgstr "Mover os arquivos importados para:"
 msgid ""
 "No importable hand-history files were found in the selected directories.\n"
 "\n"
-"Check that the configured paths contain hand histories (plain text files), not just archives or exports."
+"Check that the configured paths contain hand histories (plain text files), "
+"not just archives or exports."
 msgstr ""
-"Nenhum arquivo de histórico importável foi encontrado nas pastas selecionadas.\n"
+"Nenhum arquivo de histórico importável foi encontrado nas pastas "
+"selecionadas.\n"
 "\n"
-"Verifique se os caminhos configurados contêm históricos de mãos (arquivos de texto), e não apenas arquivos compactados ou exportações."
+"Verifique se os caminhos configurados contêm históricos de mãos (arquivos de "
+"texto), e não apenas arquivos compactados ou exportações."
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, fuzzy, python-brace-format
@@ -1244,7 +1283,8 @@ msgstr "Caminho"
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Please choose the path that you want to Auto Import"
-msgstr "Por favor seleciona a pasta/caminho em que você quer aplicar o Auto Import."
+msgstr ""
+"Por favor seleciona a pasta/caminho em que você quer aplicar o Auto Import."
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Review errors"
@@ -1354,13 +1394,18 @@ msgstr "Nenhuma regra"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy, python-brace-format
-msgid "Note Template (Tags: {player}, {hole}, {flop}, {eff_stack_bb}, {pot}, {spr}):"
-msgstr "Modelo de nota (tags: {player}, {hole}, {flop}, {eff_stack_bb}, {pot}, {spr}):"
+msgid ""
+"Note Template (Tags: {player}, {hole}, {flop}, {eff_stack_bb}, {pot}, {spr}):"
+msgstr ""
+"Modelo de nota (tags: {player}, {hole}, {flop}, {eff_stack_bb}, {pot}, "
+"{spr}):"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
 msgid "Paste raw GGPoker or PokerStars hand history text here to test..."
-msgstr "Cole aqui o texto bruto de um histórico do GGPoker ou PokerStars para testar..."
+msgstr ""
+"Cole aqui o texto bruto de um histórico do GGPoker ou PokerStars para "
+"testar..."
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
@@ -1612,8 +1657,12 @@ msgstr "Porta:"
 
 #: fpdb_3_legacy/GuiDatabase.py
 #, fuzzy
-msgid "SQLite databases are created automatically. Use 'Create tables' to initialise the schema."
-msgstr "Bancos SQLite são criados automaticamente. Use \"Criar tabelas\" para inicializar o esquema."
+msgid ""
+"SQLite databases are created automatically. Use 'Create tables' to "
+"initialise the schema."
+msgstr ""
+"Bancos SQLite são criados automaticamente. Use \"Criar tabelas\" para "
+"inicializar o esquema."
 
 #: fpdb_3_legacy/GuiDatabase.py
 #, fuzzy
@@ -1632,8 +1681,12 @@ msgstr "Não há outro banco de dados para onde migrar. Adicione um primeiro."
 
 #: fpdb_3_legacy/GuiDatabase.py
 #, fuzzy
-msgid "This is the only configured database and cannot be deleted — fpdb needs at least one. Add another database first."
-msgstr "Este é o único banco de dados configurado e não pode ser excluído — o fpdb precisa de pelo menos um. Adicione outro banco primeiro."
+msgid ""
+"This is the only configured database and cannot be deleted — fpdb needs at "
+"least one. Add another database first."
+msgstr ""
+"Este é o único banco de dados configurado e não pode ser excluído — o fpdb "
+"precisa de pelo menos um. Adicione outro banco primeiro."
 
 #: fpdb_3_legacy/GuiDatabase.py fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/tracker_notes_dialog.py
@@ -1679,7 +1732,9 @@ msgstr "Mãos de origem"
 
 #: fpdb_3_legacy/GuiDrillDown.py
 #, fuzzy
-msgid "These hands use the same filters as the other side; only the population differs."
+msgid ""
+"These hands use the same filters as the other side; only the population "
+"differs."
 msgstr "Estas mãos usam os mesmos filtros do outro lado; só a população muda."
 
 #: fpdb_3_legacy/GuiDrillDown.py
@@ -1715,8 +1770,9 @@ msgstr "Gráficos"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Mãos"
 
@@ -2087,8 +2143,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
-msgid "No hands were queried, to avoid presenting an incomplete result as empty."
-msgstr "Nenhuma mão foi consultada, para não apresentar um resultado incompleto como vazio."
+msgid ""
+"No hands were queried, to avoid presenting an incomplete result as empty."
+msgstr ""
+"Nenhuma mão foi consultada, para não apresentar um resultado incompleto como "
+"vazio."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2181,7 +2240,9 @@ msgid "Remove from favorites"
 msgstr "Remover este filtro"
 
 #: fpdb_3_legacy/GuiHandViewer.py
-msgid "Room hand number (as in the hand history) or fpdb hand id; searches every loaded page"
+msgid ""
+"Room hand number (as in the hand history) or fpdb hand id; searches every "
+"loaded page"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py
@@ -2264,8 +2325,14 @@ msgstr "Nome de Usuário"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
-msgid "The analytics status needed by these filters could not be verified. No results were queried; check the database and rebuild analytics data before retrying."
-msgstr "Não foi possível verificar o estado dos dados de análise necessários para estes filtros. Nenhum resultado foi consultado; verifique o banco de dados e reconstrua os dados de análise antes de tentar novamente."
+msgid ""
+"The analytics status needed by these filters could not be verified. No "
+"results were queried; check the database and rebuild analytics data before "
+"retrying."
+msgstr ""
+"Não foi possível verificar o estado dos dados de análise necessários para "
+"estes filtros. Nenhum resultado foi consultado; verifique o banco de dados e "
+"reconstrua os dados de análise antes de tentar novamente."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
@@ -2275,12 +2342,16 @@ msgstr "O mínimo não pode exceder o máximo para {}."
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
 msgid "These analytics rows were created by a newer fpdb version: {names}."
-msgstr "Estas linhas de análise foram criadas por uma versão mais nova do fpdb: {names}."
+msgstr ""
+"Estas linhas de análise foram criadas por uma versão mais nova do fpdb: "
+"{names}."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy, python-brace-format
 msgid "These filters need missing or outdated analytics data: {names}."
-msgstr "Estes filtros precisam de dados de análise ausentes ou desatualizados: {names}."
+msgstr ""
+"Estes filtros precisam de dados de análise ausentes ou desatualizados: "
+"{names}."
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "This column sorts the current page only"
@@ -2309,9 +2380,10 @@ msgstr "Atualize o fpdb antes de usar estes filtros."
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Use Database → Rebuild Analytics Data, then retry the filter."
-msgstr "Use Banco de dados → Reconstruir dados de análise e tente o filtro de novo."
+msgstr ""
+"Use Banco de dados → Reconstruir dados de análise e tente o filtro de novo."
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "VPIP"
 msgstr "VPIP"
@@ -2538,7 +2610,9 @@ msgid "%s (wins)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and each figure's assumptions"
+msgid ""
+"Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and "
+"each figure's assumptions"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2624,7 +2698,10 @@ msgid "HUD profile"
 msgstr "Perfil de HUD"
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "HUD profile shown on the replayed table. The panels it has in HUD Preferences > Dynamic Panels follow the hand here, even when they are off at the tables."
+msgid ""
+"HUD profile shown on the replayed table. The panels it has in HUD "
+"Preferences > Dynamic Panels follow the hand here, even when they are off at "
+"the tables."
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2682,7 +2759,9 @@ msgstr "Próxima ação"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
-msgid "No HUD: this hand has no start time, so the hands played before it are unknown"
+msgid ""
+"No HUD: this hand has no start time, so the hands played before it are "
+"unknown"
 msgstr "Este jogo não tem big blind para contar."
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2751,7 +2830,9 @@ msgid "Show Dynamic HUD"
 msgstr "🧩 Painéis dinâmicos"
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Show SPR, bet sizing, pot odds, MDF and fold equity for every player, not only the hero"
+msgid ""
+"Show SPR, bet sizing, pot odds, MDF and fold equity for every player, not "
+"only the hero"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2759,7 +2840,9 @@ msgid "Show stacks, bets and pots in big blinds"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Show your HUD on the replayed table, with the statistics each player had before this hand was dealt"
+msgid ""
+"Show your HUD on the replayed table, with the statistics each player had "
+"before this hand was dealt"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -2819,7 +2902,9 @@ msgid "Use the arrows or space to review the decisions"
 msgstr "Três ou mais jogadores viram a decisão."
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Weighted range analysis requires a verified heads-up No Limit Hold’em cash call on one board with one eligible pot."
+msgid ""
+"Weighted range analysis requires a verified heads-up No Limit Hold’em cash "
+"call on one board with one eligible pot."
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_range_dialog.py
@@ -2831,7 +2916,8 @@ msgid "While playing, go on to the next hand once this one is over"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Write the choice to the shared card deck setting instead of this screen only"
+msgid ""
+"Write the choice to the shared card deck setting instead of this screen only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
@@ -2875,7 +2961,8 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "A gap is only as good as the smaller of the two samples beside it."
-msgstr "Uma diferença só é tão boa quanto a menor das duas amostras ao lado dela."
+msgstr ""
+"Uma diferença só é tão boa quanto a menor das duas amostras ao lado dela."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
@@ -3003,7 +3090,10 @@ msgid "Double-click a cell to load the hands behind it."
 msgstr "Clique duas vezes em uma célula para carregar as mãos por trás dela."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Double-click a rate for its decision ledger. Rates require proven legal opportunities; missing room/cap rules remain UNKNOWN, and an em dash is not 0%."
+msgid ""
+"Double-click a rate for its decision ledger. Rates require proven legal "
+"opportunities; missing room/cap rules remain UNKNOWN, and an em dash is not "
+"0%."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3012,23 +3102,31 @@ msgid "Double-click a result row to load its hands."
 msgstr "Clique duas vezes em uma linha de resultado para carregar suas mãos."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Double-click a row to inspect its decisions. Rates require verified room rules. Unknown rights do not count as zero."
+msgid ""
+"Double-click a row to inspect its decisions. Rates require verified room "
+"rules. Unknown rights do not count as zero."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid "Double-click a row to load its hands. Numerator/denominator are shown per row."
-msgstr "Clique duas vezes em uma linha para carregar suas mãos. Numerador/denominador são mostrados por linha."
+msgid ""
+"Double-click a row to load its hands. Numerator/denominator are shown per "
+"row."
+msgstr ""
+"Clique duas vezes em uma linha para carregar suas mãos. Numerador/"
+"denominador são mostrados por linha."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Double-click a row to open its source hand in the replayer."
-msgstr "Clique duas vezes em uma linha para ver suas mãos e as do field, lado a lado."
+msgstr ""
+"Clique duas vezes em uma linha para ver suas mãos e as do field, lado a lado."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Double-click a row to see your hands and the field's, side by side."
-msgstr "Clique duas vezes em uma linha para ver suas mãos e as do field, lado a lado."
+msgstr ""
+"Clique duas vezes em uma linha para ver suas mãos e as do field, lado a lado."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3072,7 +3170,8 @@ msgid "Excluded"
 msgstr "Incluir"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Explained opener rates do not support group-by, numerator or comparison."
+msgid ""
+"Explained opener rates do not support group-by, numerator or comparison."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3106,7 +3205,7 @@ msgstr "Amostra do field"
 msgid "Filters"
 msgstr "Filtros"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "First page"
 msgstr "Cartas trocadas"
@@ -3185,28 +3284,33 @@ msgstr "Próxima ação"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Próxima ação"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "No"
 msgstr "Não"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "No matching Triple Draw hands were found."
-msgstr "Nenhuma mão correspondente foi encontrada para nenhuma das duas populações."
+msgstr ""
+"Nenhuma mão correspondente foi encontrada para nenhuma das duas populações."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "No matching Triple Draw hands. Adjust the player, game, or date filters."
+msgid ""
+"No matching Triple Draw hands. Adjust the player, game, or date filters."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "No matching hands were found for either population."
-msgstr "Nenhuma mão correspondente foi encontrada para nenhuma das duas populações."
+msgstr ""
+"Nenhuma mão correspondente foi encontrada para nenhuma das duas populações."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Numerator"
@@ -3230,7 +3334,7 @@ msgstr "Abrir o guia rápido do Research Browser"
 msgid "Opening bets / choices"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Opponent"
 msgstr "Relatório de adversários"
@@ -3258,7 +3362,9 @@ msgid "Pairwise cells"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Pairwise rows retain one cell per opponent. Multiway totals count one result per player decision; double-click a row to open its hand in the replayer."
+msgid ""
+"Pairwise rows retain one cell per opponent. Multiway totals count one result "
+"per player decision; double-click a row to open its hand in the replayer."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3390,7 +3496,18 @@ msgstr "Salvar predefinição"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
 msgid "Saved as \"{saved}\". The built-in preset \"{original}\" is unchanged."
-msgstr "Salvo como \"{saved}\". A predefinição embutida \"{original}\" não foi alterada."
+msgstr ""
+"Salvo como \"{saved}\". A predefinição embutida \"{original}\" não foi "
+"alterada."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Shared history"
+msgstr "Copiar histórico da mão"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history · Reverse HUD"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3430,18 +3547,36 @@ msgstr "Nomes técnicos"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid "The Research Browser answers questions about the hands in your database. Pick a question below, change any value that should be different for you, then press Run. The sample size is always shown, and every row can be opened as the hands behind it."
-msgstr "O Research Browser responde perguntas sobre as mãos do seu banco de dados. Escolha uma pergunta abaixo, altere os valores que devem ser diferentes para você e clique em Executar. O tamanho da amostra é sempre mostrado, e cada linha pode ser aberta para ver as mãos por trás dela."
+msgid ""
+"The Research Browser answers questions about the hands in your database. "
+"Pick a question below, change any value that should be different for you, "
+"then press Run. The sample size is always shown, and every row can be opened "
+"as the hands behind it."
+msgstr ""
+"O Research Browser responde perguntas sobre as mãos do seu banco de dados. "
+"Escolha uma pergunta abaixo, altere os valores que devem ser diferentes para "
+"você e clique em Executar. O tamanho da amostra é sempre mostrado, e cada "
+"linha pode ser aberta para ver as mãos por trás dela."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
-msgid "The analytics data for {names} has never been built. A question that reads it answers zero until it is: Database -> Rebuild Analytics Data."
-msgstr "Os dados de análise de {names} nunca foram construídos. Uma pergunta que os leia responde zero até que sejam: Banco de dados -> Reconstruir dados de análise."
+msgid ""
+"The analytics data for {names} has never been built. A question that reads "
+"it answers zero until it is: Database -> Rebuild Analytics Data."
+msgstr ""
+"Os dados de análise de {names} nunca foram construídos. Uma pergunta que os "
+"leia responde zero até que sejam: Banco de dados -> Reconstruir dados de "
+"análise."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
-msgid "The analytics data for {names} was derived by older rules, so a question that reads it may answer zero: Database -> Rebuild Analytics Data."
-msgstr "Os dados de análise de {names} foram derivados por regras antigas, então uma pergunta que os leia pode responder zero: Banco de dados -> Reconstruir dados de análise."
+msgid ""
+"The analytics data for {names} was derived by older rules, so a question "
+"that reads it may answer zero: Database -> Rebuild Analytics Data."
+msgstr ""
+"Os dados de análise de {names} foram derivados por regras antigas, então uma "
+"pergunta que os leia pode responder zero: Banco de dados -> Reconstruir "
+"dados de análise."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3455,8 +3590,13 @@ msgstr "A pergunta que os controles acima fazem no momento."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
-msgid "These questions need the analytics tables rebuilt before they can answer: {subsystems}. Rebuild them from the database menu, then run a question."
-msgstr "Estas perguntas precisam que as tabelas de análise sejam reconstruídas antes de responder: {subsystems}. Reconstrua-as pelo menu de banco de dados e depois execute uma pergunta."
+msgid ""
+"These questions need the analytics tables rebuilt before they can answer: "
+"{subsystems}. Rebuild them from the database menu, then run a question."
+msgstr ""
+"Estas perguntas precisam que as tabelas de análise sejam reconstruídas antes "
+"de responder: {subsystems}. Reconstrua-as pelo menu de banco de dados e "
+"depois execute uma pergunta."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -3470,12 +3610,14 @@ msgstr "Experimente uma destas:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Unavailable"
 msgstr "Atualizar prévia"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Unknown"
 msgstr "Sala desconhecida"
@@ -3483,7 +3625,8 @@ msgstr "Sala desconhecida"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
-msgstr "Dimensão(ões) de agrupamento desconhecida(s): {names}. Conhecidas: {known}."
+msgstr ""
+"Dimensão(ões) de agrupamento desconhecida(s): {names}. Conhecidas: {known}."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -3506,6 +3649,7 @@ msgstr "Vocabulário"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
 msgid "Yes"
 msgstr "Sim"
 
@@ -3585,7 +3729,9 @@ msgstr "Sala desconhecida"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
-msgid "{count} candidate hands; {known} known opening-bet opportunities; {unknown} opening-bet unknown"
+msgid ""
+"{count} candidate hands; {known} known opening-bet opportunities; {unknown} "
+"opening-bet unknown"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3630,8 +3776,12 @@ msgstr "＋ Adicionar divisão"
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
-msgid "Cells without enough of a sample stay uncoloured; hover one to read its count."
-msgstr "Células sem amostra suficiente ficam sem cor; passe o mouse sobre uma para ver sua contagem."
+msgid ""
+"Cells without enough of a sample stay uncoloured; hover one to read its "
+"count."
+msgstr ""
+"Células sem amostra suficiente ficam sem cor; passe o mouse sobre uma para "
+"ver sua contagem."
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy
@@ -3645,8 +3795,11 @@ msgstr "Nenhuma célula está abaixo do limite de amostra."
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy, python-brace-format
-msgid "Realized {realized} over {hands} hands; EV-adjusted {ev} ({luck} of it luck)."
-msgstr "Realizado {realized} em {hands} mãos; ajustado por EV {ev} ({luck} disso é sorte)."
+msgid ""
+"Realized {realized} over {hands} hands; EV-adjusted {ev} ({luck} of it luck)."
+msgstr ""
+"Realizado {realized} em {hands} mãos; ajustado por EV {ev} ({luck} disso é "
+"sorte)."
 
 #: fpdb_3_legacy/GuiResearchViews.py fpdb_3_legacy/pack_share_dialog.py
 #, fuzzy
@@ -3655,13 +3808,18 @@ msgstr "Proporção"
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy, python-brace-format
-msgid "{decisions} decisions in this selection have no known hole cards and are not in the grid; {share} of the decisions are drawn."
-msgstr "{decisions} decisões desta seleção não têm cartas fechadas conhecidas e não estão na grade; {share} das decisões estão representadas."
+msgid ""
+"{decisions} decisions in this selection have no known hole cards and are not "
+"in the grid; {share} of the decisions are drawn."
+msgstr ""
+"{decisions} decisões desta seleção não têm cartas fechadas conhecidas e não "
+"estão na grade; {share} das decisões estão representadas."
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy, python-brace-format
 msgid "{label}: {classified} classified decisions of {total} ({share} covered)"
-msgstr "{label}: {classified} decisões classificadas de {total} ({share} cobertas)"
+msgstr ""
+"{label}: {classified} decisões classificadas de {total} ({share} cobertas)"
 
 #: fpdb_3_legacy/GuiResearchViews.py
 #, fuzzy, python-brace-format
@@ -3695,8 +3853,14 @@ msgstr "Sessões"
 
 #: fpdb_3_legacy/GuiSessionViewer.py
 #, fuzzy, python-brace-format
-msgid "Sessions: {sessions} · Hands: {hands} · Playing time: {duration} · Profit: {profit_bb} BB · bb/100: {bb100} · BB/hour: {bb_hour} · BB hands: {bb_hands}/{hands}"
-msgstr "Sessões: {sessions} · Mãos: {hands} · Tempo de jogo: {duration} · Lucro: {profit_bb} BB · bb/100: {bb100} · BB/hora: {bb_hour} · Mãos em BB: {bb_hands}/{hands}"
+msgid ""
+"Sessions: {sessions} · Hands: {hands} · Playing time: {duration} · Profit: "
+"{profit_bb} BB · bb/100: {bb100} · BB/hour: {bb_hour} · BB hands: {bb_hands}/"
+"{hands}"
+msgstr ""
+"Sessões: {sessions} · Mãos: {hands} · Tempo de jogo: {duration} · Lucro: "
+"{profit_bb} BB · bb/100: {bb100} · BB/hora: {bb_hour} · Mãos em BB: "
+"{bb_hands}/{hands}"
 
 #: fpdb_3_legacy/GuiSessionViewer.py
 #, fuzzy, python-brace-format
@@ -3742,6 +3906,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Hero"
 msgstr "Herói"
@@ -3860,7 +4025,9 @@ msgstr "quantas ações"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
-msgid "{classified}/{total} classified decisions ({coverage}% coverage; {unclassified} without hand state)"
+msgid ""
+"{classified}/{total} classified decisions ({coverage}% coverage; "
+"{unclassified} without hand state)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -4339,7 +4506,8 @@ msgid "Not a favorite"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorerList.py
-msgid "Use the arrow keys to browse, Space to toggle a favorite, and Enter to open."
+msgid ""
+"Use the arrow keys to browse, Space to toggle a favorite, and Enter to open."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
@@ -4377,7 +4545,9 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
-msgid "The results with the luck of every priced all-in taken out, in prize equity. Slower: each all-in hand is rebuilt and priced."
+msgid ""
+"The results with the luck of every priced all-in taken out, in prize equity. "
+"Slower: each all-in hand is rebuilt and priced."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -4495,7 +4665,9 @@ msgstr "Cash"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 #, fuzzy
-msgid "Choose a hero and the tournaments to include on the left, then press Refresh Stats."
+msgid ""
+"Choose a hero and the tournaments to include on the left, then press Refresh "
+"Stats."
 msgstr "Marque pelo menos uma moeda à esquerda e depois atualize."
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -4559,7 +4731,10 @@ msgid "ITM %"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Imported from their hands only: no prize was recorded. They are left out of the buy-ins, net won, ROI and ITM rather than counted as losses. Import the tournament summaries to complete them."
+msgid ""
+"Imported from their hands only: no prize was recorded. They are left out of "
+"the buy-ins, net won, ROI and ITM rather than counted as losses. Import the "
+"tournament summaries to complete them."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -4599,7 +4774,8 @@ msgid "No tournament matches these filters."
 msgstr "Nenhuma mão corresponde aos filtros selecionados."
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Not available in this drill-down: computed over every tournament of the type"
+msgid ""
+"Not available in this drill-down: computed over every tournament of the type"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
@@ -4735,7 +4911,9 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #, python-format
-msgid "%(hands)d hands and %(summaries)d tournament summaries read from the database."
+msgid ""
+"%(hands)d hands and %(summaries)d tournament summaries read from the "
+"database."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -4755,7 +4933,9 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #, python-format
-msgid "%d of them were stored with the wrong character set (a euro sign read as Ä); fpdb restores the room's own text."
+msgid ""
+"%d of them were stored with the wrong character set (a euro sign read as Ä); "
+"fpdb restores the room's own text."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -4895,11 +5075,15 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
 #, python-format
-msgid "Set your screen name for %s in Configure > Site Settings before importing, or your own stats will not be told apart from your opponents'."
+msgid ""
+"Set your screen name for %s in Configure > Site Settings before importing, "
+"or your own stats will not be told apart from your opponents'."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
-msgid "Stats, the HUD and player notes are not part of this import; see the migration guide in the docs."
+msgid ""
+"Stats, the HUD and player notes are not part of this import; see the "
+"migration guide in the docs."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -4912,7 +5096,10 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
-msgid "The files do not say which iPoker room these names played on. Choose the room of each one. Setting the name as that room's screen name in Configure > Site Settings spares you this question."
+msgid ""
+"The files do not say which iPoker room these names played on. Choose the "
+"room of each one. Setting the name as that room's screen name in Configure > "
+"Site Settings spares you this question."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -4949,11 +5136,16 @@ msgid "Which tracker are you coming from?"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
-msgid "fpdb imports the hands it kept. Stats, HUD and notes come over separately."
+msgid ""
+"fpdb imports the hands it kept. Stats, HUD and notes come over separately."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
-msgid "fpdb reads the hands PokerTracker 4 keeps in its PostgreSQL database. The connection is read-only: fpdb never writes to it. PokerTracker 4 shows these settings in Database > Database Management. The password is used for this import only and is not saved."
+msgid ""
+"fpdb reads the hands PokerTracker 4 keeps in its PostgreSQL database. The "
+"connection is read-only: fpdb never writes to it. PokerTracker 4 shows these "
+"settings in Database > Database Management. The password is used for this "
+"import only and is not saved."
 msgstr ""
 
 #: fpdb_3_legacy/GuiTrackerMigration.py
@@ -4998,7 +5190,8 @@ msgstr "Copiar relatório"
 #: fpdb_3_legacy/GuiVersionInfo.py
 #, fuzzy
 msgid "Copy these details to the clipboard for a bug report"
-msgstr "Copiar estes detalhes para a área de transferência para um relatório de erro"
+msgstr ""
+"Copiar estes detalhes para a área de transferência para um relatório de erro"
 
 #: fpdb_3_legacy/GuiVersionInfo.py
 #, fuzzy
@@ -5210,8 +5403,14 @@ msgstr "Apelidos de herói de %s:"
 
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, fuzzy
-msgid "A data source such as PHH is not a poker room: it has no screen name. Name the players that are you in its hands, and the reports read them as one hero, as a room's aliases are."
-msgstr "Uma fonte de dados como PHH não é uma sala de pôquer: não tem nome de usuário. Indique quais jogadores são você nas mãos dela, e os relatórios os leem como um só herói, como os apelidos de uma sala."
+msgid ""
+"A data source such as PHH is not a poker room: it has no screen name. Name "
+"the players that are you in its hands, and the reports read them as one "
+"hero, as a room's aliases are."
+msgstr ""
+"Uma fonte de dados como PHH não é uma sala de pôquer: não tem nome de "
+"usuário. Indique quais jogadores são você nas mãos dela, e os relatórios os "
+"leem como um só herói, como os apelidos de uma sala."
 
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, fuzzy
@@ -5358,7 +5557,8 @@ msgstr ""
 
 #: fpdb_3_legacy/OnGameToFpdb.py
 #, fuzzy, python-format
-msgid "OnGameToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+msgid ""
+"OnGameToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 msgstr "Lim_Blinds não tem base para '%s'"
 
 #: fpdb_3_legacy/OnGameToFpdb.py
@@ -5613,7 +5813,9 @@ msgid "Cancelling the check…"
 msgstr ""
 
 #: fpdb_3_legacy/database_health_dialog.py
-msgid "Check the current SQLite database. The check runs on a working copy and does not change it."
+msgid ""
+"Check the current SQLite database. The check runs on a working copy and does "
+"not change it."
 msgstr ""
 
 #: fpdb_3_legacy/database_health_dialog.py
@@ -5775,11 +5977,15 @@ msgid "Kyoto 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-msgid "List of complete card face sets. Use the up and down arrow keys to change the selection."
+msgid ""
+"List of complete card face sets. Use the up and down arrow keys to change "
+"the selection."
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-msgid "List of usable card backs. Use the up and down arrow keys to change the selection."
+msgid ""
+"List of usable card backs. Use the up and down arrow keys to change the "
+"selection."
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/modern_hud_preferences/dialogs.py
@@ -5797,7 +6003,9 @@ msgid "Pop! 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-msgid "Preview of the selected deck: A, K, Q, J and the ten at real size, the card back, and an overlapping six-card hand."
+msgid ""
+"Preview of the selected deck: A, K, Q, J and the ten at real size, the card "
+"back, and an overlapping six-card hand."
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -5866,23 +6074,40 @@ msgid "Dynamic HUD panels"
 msgstr "🧩 Painéis dinâmicos"
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
-msgid "With dynamic panels on, the HUD changes which of a player's statistics it shows with the hand being played: preflop panels preflop, c-bet panels when a c-bet is made. The statistics are still the player's history; fpdb never shows a recommended action."
+msgid ""
+"With dynamic panels on, the HUD changes which of a player's statistics it "
+"shows with the hand being played: preflop panels preflop, c-bet panels when "
+"a c-bet is made. The statistics are still the player's history; fpdb never "
+"shows a recommended action."
 msgstr ""
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
-msgid "Your room's terms prevail. Read them, and turn this on only if they allow it. Help ▸ What fpdb does while you play says what each room's page says."
+msgid ""
+"Your room's terms prevail. Read them, and turn this on only if they allow "
+"it. Help ▸ What fpdb does while you play says what each room's page says."
 msgstr ""
 
 #: fpdb_3_legacy/dynamic_panels_consent.py
-msgid "fpdb shows dynamic panels only at tables of rooms whose rules were reviewed and allow them, and your yes does not change that. PokerStars forbids in-game statistics that change automatically with the game state. Winamax lists dynamic range software and certain dynamic features of Hand2Note as prohibited, so the panels stay off there until its integrity team approves them. They stay off on the iPoker network, whose skins are documented as allowing neither positional nor dynamic HUDs, and in every room not reviewed yet. Until then, the panels can be set up and previewed in Preferences."
+msgid ""
+"fpdb shows dynamic panels only at tables of rooms whose rules were reviewed "
+"and allow them, and your yes does not change that. PokerStars forbids in-"
+"game statistics that change automatically with the game state. Winamax lists "
+"dynamic range software and certain dynamic features of Hand2Note as "
+"prohibited, so the panels stay off there until its integrity team approves "
+"them. They stay off on the iPoker network, whose skins are documented as "
+"allowing neither positional nor dynamic HUDs, and in every room not reviewed "
+"yet. Until then, the panels can be set up and previewed in Preferences."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
-msgid "Hold'em hands at the no limit stakes this database holds. Cash screens only."
+msgid ""
+"Hold'em hands at the no limit stakes this database holds. Cash screens only."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
-msgid "Knockout tournaments of the month so far, on the screens that can tell a knockout from a freezeout."
+msgid ""
+"Knockout tournaments of the month so far, on the screens that can tell a "
+"knockout from a freezeout."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
@@ -5900,7 +6125,9 @@ msgid "No Limit Hold'em"
 msgstr "Hold'em AoF"
 
 #: fpdb_3_legacy/filter_builtin_presets.py
-msgid "Omaha High hands at the pot limit stakes this database holds. Cash screens only."
+msgid ""
+"Omaha High hands at the pot limit stakes this database holds. Cash screens "
+"only."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
@@ -5910,7 +6137,9 @@ msgid "Pot Limit Omaha"
 msgstr "Pot-Limit Omaha 4 cartas"
 
 #: fpdb_3_legacy/filter_builtin_presets.py
-msgid "The hands and tournaments of the poker day you are in, from your day start hour."
+msgid ""
+"The hands and tournaments of the poker day you are in, from your day start "
+"hour."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
@@ -5918,7 +6147,8 @@ msgid "The last seven poker days, including today."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py
-msgid "The poker days since the first of the month. A starting point for a review."
+msgid ""
+"The poker days since the first of the month. A starting point for a review."
 msgstr ""
 
 #: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
@@ -6294,8 +6524,12 @@ msgid "Cal"
 msgstr "Cal"
 
 #: fpdb_3_legacy/fpdb.pyw
-msgid "Cannot open Database Maintenance window because other windows have been opened. Re-start fpdb to use this option."
-msgstr "Não é possível abrir a janela de Manutenção de Database porque outra janela está aberta. Reinicie o FPDB para usar esta opção."
+msgid ""
+"Cannot open Database Maintenance window because other windows have been "
+"opened. Re-start fpdb to use this option."
+msgstr ""
+"Não é possível abrir a janela de Manutenção de Database porque outra janela "
+"está aberta. Reinicie o FPDB para usar esta opção."
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
@@ -6498,7 +6732,10 @@ msgstr "Você tem alterações de configuração não salvas."
 
 #: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
-msgid "{count} hand(s) hold wrong bet and raise counts per street. They are recomputed from the actions of each player already stored: no hand history files are needed. It can take a while on a large database."
+msgid ""
+"{count} hand(s) hold wrong bet and raise counts per street. They are "
+"recomputed from the actions of each player already stored: no hand history "
+"files are needed. It can take a while on a large database."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -6508,12 +6745,22 @@ msgstr "{count} limite(s) atingido(s)"
 
 #: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
-msgid "{count} player row(s) are missing a VPIP opportunity: a blind who folded was not counted, so the small blind's VPIP reads 100% and everyone's is too high. They are corrected from the data already stored, then the statistics caches are rebuilt: no hand history files are needed. It can take a while on a large database."
+msgid ""
+"{count} player row(s) are missing a VPIP opportunity: a blind who folded was "
+"not counted, so the small blind's VPIP reads 100% and everyone's is too "
+"high. They are corrected from the data already stored, then the statistics "
+"caches are rebuilt: no hand history files are needed. It can take a while on "
+"a large database."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 #, python-brace-format
-msgid "{count} player row(s) hold a VPIP or aggression opportunity they never had: the big blind of a hand everyone folded to, a player sitting out, or one all-in from posting a blind or an ante. They are corrected from the data already stored, then the statistics caches are rebuilt: no hand history files are needed. It can take a while on a large database."
+msgid ""
+"{count} player row(s) hold a VPIP or aggression opportunity they never had: "
+"the big blind of a hand everyone folded to, a player sitting out, or one all-"
+"in from posting a blind or an ante. They are corrected from the data already "
+"stored, then the statistics caches are rebuilt: no hand history files are "
+"needed. It can take a while on a large database."
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -6532,8 +6779,12 @@ msgstr ""
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
-msgid "Check the hero selected in the Heroes filter and make sure hands for that player were imported for the selected site."
-msgstr "Verifique o herói selecionado no filtro Heróis e se mãos desse jogador foram importadas para a sala selecionada."
+msgid ""
+"Check the hero selected in the Heroes filter and make sure hands for that "
+"player were imported for the selected site."
+msgstr ""
+"Verifique o herói selecionado no filtro Heróis e se mãos desse jogador foram "
+"importadas para a sala selecionada."
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
@@ -6573,13 +6824,17 @@ msgstr "Nenhuma sala está selecionada nos filtros."
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
 msgid ""
-"Nothing has been imported into this database — that is normal right after creating or recreating the tables.\n"
+"Nothing has been imported into this database — that is normal right after "
+"creating or recreating the tables.\n"
 "\n"
-"Import hand histories first (Import > Bulk Import, or start the auto-import), then refresh this tab."
+"Import hand histories first (Import > Bulk Import, or start the auto-"
+"import), then refresh this tab."
 msgstr ""
-"Nada foi importado para este banco de dados — isso é normal logo após criar ou recriar as tabelas.\n"
+"Nada foi importado para este banco de dados — isso é normal logo após criar "
+"ou recriar as tabelas.\n"
 "\n"
-"Importe primeiro históricos de mãos (Importar > Importação em massa, ou inicie a importação automática) e depois atualize esta aba."
+"Importe primeiro históricos de mãos (Importar > Importação em massa, ou "
+"inicie a importação automática) e depois atualize esta aba."
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
@@ -6610,7 +6865,8 @@ msgstr "Marque pelo menos um limite (stake) à esquerda e depois atualize."
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
 msgid "Tick at least one site in the Sites section on the left, then refresh."
-msgstr "Marque pelo menos uma sala na seção Salas à esquerda e depois atualize."
+msgstr ""
+"Marque pelo menos uma sala na seção Salas à esquerda e depois atualize."
 
 #: fpdb_3_legacy/gui_empty_state.py
 #, fuzzy
@@ -6659,7 +6915,8 @@ msgid "Tagging a hand also adds it to your favorites"
 msgstr ""
 
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
-msgid "The annotations of this hand changed in another window; nothing was deleted."
+msgid ""
+"The annotations of this hand changed in another window; nothing was deleted."
 msgstr ""
 
 #: fpdb_3_legacy/hand_annotation_actions.py
@@ -6816,7 +7073,9 @@ msgstr "Excluir"
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
 #, python-brace-format
-msgid "Delete the tag '{name}'? It is removed from every hand that has it; the hands stay favorites."
+msgid ""
+"Delete the tag '{name}'? It is removed from every hand that has it; the "
+"hands stay favorites."
 msgstr ""
 
 #: fpdb_3_legacy/hand_bookmark_dialogs.py
@@ -7029,8 +7288,12 @@ msgstr "Abrir no PreflopAdvisor"
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy
-msgid "Open it in PreflopAdvisor, or save the file and load it there with Review Hands > Load a hand review."
-msgstr "Abra-a no PreflopAdvisor, ou salve o arquivo e carregue-o lá com Review Hands > Load a hand review."
+msgid ""
+"Open it in PreflopAdvisor, or save the file and load it there with Review "
+"Hands > Load a hand review."
+msgstr ""
+"Abra-a no PreflopAdvisor, ou salve o arquivo e carregue-o lá com Review "
+"Hands > Load a hand review."
 
 #: fpdb_3_legacy/hand_review_dialog.py
 #, fuzzy, python-format
@@ -7249,7 +7512,9 @@ msgid "GIF export cancelled."
 msgstr "Consulta cancelada."
 
 #: fpdb_3_legacy/hand_share_dialog.py
-msgid "GIF export requires Pillow. From a source checkout, install the replay-gif extra. For a packaged app, reinstall the matching distribution."
+msgid ""
+"GIF export requires Pillow. From a source checkout, install the replay-gif "
+"extra. For a packaged app, reinstall the matching distribution."
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
@@ -7375,11 +7640,15 @@ msgid "Table name"
 msgstr "Nome de Usuário"
 
 #: fpdb_3_legacy/hand_share_dialog.py
-msgid "The Pillow GIF plugin could not be loaded. Reinstall Pillow or the packaged app."
+msgid ""
+"The Pillow GIF plugin could not be loaded. Reinstall Pillow or the packaged "
+"app."
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
-msgid "The Pillow native image module could not be loaded. Reinstall Pillow or the packaged app."
+msgid ""
+"The Pillow native image module could not be loaded. Reinstall Pillow or the "
+"packaged app."
 msgstr ""
 
 #: fpdb_3_legacy/hand_share_dialog.py
@@ -7436,14 +7705,17 @@ msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
 #, fuzzy, python-format
-msgid "The file %(filename)s is part of this installation but could not be opened."
+msgid ""
+"The file %(filename)s is part of this installation but could not be opened."
 msgstr ""
 "Não foi possível exibir esta mão:\n"
 "%s"
 
 #: fpdb_3_legacy/help_reader.py
 #, python-format
-msgid "The guide %(filename)s is not part of this installation, so there is nothing to read here yet."
+msgid ""
+"The guide %(filename)s is not part of this installation, so there is nothing "
+"to read here yet."
 msgstr ""
 
 #: fpdb_3_legacy/help_reader.py
@@ -7610,7 +7882,8 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Developer fixtures retain original IDs and timestamps. Keep them private."
+msgid ""
+"Developer fixtures retain original IDs and timestamps. Keep them private."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7654,7 +7927,8 @@ msgid "Include file %s as %s?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Individual hand preview is unavailable for this format. Review the full file."
+msgid ""
+"Individual hand preview is unavailable for this format. Review the full file."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7861,7 +8135,9 @@ msgid "Scanning"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Select a hand from the validated snapshot. Changes to inputs or settings require a new preview."
+msgid ""
+"Select a hand from the validated snapshot. Changes to inputs or settings "
+"require a new preview."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7877,7 +8153,9 @@ msgid "Skipped"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Skipping files changes the batch. Replace the input selection with the included files and build a new preview?"
+msgid ""
+"Skipping files changes the batch. Replace the input selection with the "
+"included files and build a new preview?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7931,7 +8209,9 @@ msgid "ZIP archives (*.zip)"
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
-msgid "Cards, stakes and distinctive play may still identify a hand. Keep the package private."
+msgid ""
+"Cards, stakes and distinctive play may still identify a hand. Keep the "
+"package private."
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
@@ -7966,11 +8246,14 @@ msgid "Package selection"
 msgstr "Ação"
 
 #: fpdb_3_legacy/hh_package_dialog.py
-msgid "Prepare a short offer with case, PokerStars and tournament for manual review"
+msgid ""
+"Prepare a short offer with case, PokerStars and tournament for manual review"
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
-msgid "Select files and whole hand numbers, for example 1-3,5. M02 requires two to five consecutive hands across a game change."
+msgid ""
+"Select files and whole hand numbers, for example 1-3,5. M02 requires two to "
+"five consecutive hands across a game change."
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
@@ -8012,13 +8295,15 @@ msgstr "Salvar revisão de mão"
 msgid "Reset sample"
 msgstr "Redefinir alertas"
 
-#: fpdb_3_legacy/hh_sample_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Sample"
 msgstr "Amostra mín."
 
 #: fpdb_3_legacy/hh_sample_dialog.py
-msgid "Sample blocked. Multiple private deals make Hero ambiguous. Choose the original history with one account."
+msgid ""
+"Sample blocked. Multiple private deals make Hero ambiguous. Choose the "
+"original history with one account."
 msgstr ""
 
 #: fpdb_3_legacy/hh_sample_dialog.py
@@ -8026,7 +8311,9 @@ msgid "Sample unverified. Check the source format and identity evidence."
 msgstr ""
 
 #: fpdb_3_legacy/hh_sample_dialog.py
-msgid "Samples use a separate local preview. Reset clears the local sample and leaves your batch unchanged."
+msgid ""
+"Samples use a separate local preview. Reset clears the local sample and "
+"leaves your batch unchanged."
 msgstr ""
 
 #: fpdb_3_legacy/hh_sample_dialog.py
@@ -8126,7 +8413,9 @@ msgid "Opponents"
 msgstr "Relatório de adversários"
 
 #: fpdb_3_legacy/hud_options_panel.py
-msgid "Period is independent from blind level. All time does not change the selected blind range."
+msgid ""
+"Period is independent from blind level. All time does not change the "
+"selected blind range."
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -8136,7 +8425,8 @@ msgid "Seats"
 msgstr "Assentos"
 
 #: fpdb_3_legacy/hud_options_panel.py
-msgid "Select which blind levels are included; Any blind level includes every level."
+msgid ""
+"Select which blind levels are included; Any blind level includes every level."
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -8144,7 +8434,8 @@ msgid "This level"
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
-msgid "Used by tables opened from now on. Open tables keep their current options."
+msgid ""
+"Used by tables opened from now on. Open tables keep their current options."
 msgstr ""
 
 #: fpdb_3_legacy/i18n.py
@@ -8158,15 +8449,22 @@ msgid "Stack (bb)"
 msgstr "Stack (bb)"
 
 #: fpdb_3_legacy/live_capture_consent.py
-msgid "Anti-cheat systems look for software that loads into a poker client or reads its traffic. A room may treat it as a breach of its terms and restrict or close the account, whatever fpdb does with the data."
+msgid ""
+"Anti-cheat systems look for software that loads into a poker client or reads "
+"its traffic. A room may treat it as a breach of its terms and restrict or "
+"close the account, whatever fpdb does with the data."
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
-msgid "Live capture is not part of this install. From a source install: pip install -e '.[capture]'."
+msgid ""
+"Live capture is not part of this install. From a source install: pip install "
+"-e '.[capture]'."
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
-msgid "Not turned on: run this command from a terminal to answer, or use Tools ▸ Live capture…"
+msgid ""
+"Not turned on: run this command from a terminal to answer, or use Tools ▸ "
+"Live capture…"
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
@@ -8178,11 +8476,18 @@ msgid "Type yes to turn it on: "
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
-msgid "Your room's terms prevail. Read them, and turn this on only if they allow it. fpdb never shows a recommended action and never acts in the client."
+msgid ""
+"Your room's terms prevail. Read them, and turn this on only if they allow "
+"it. fpdb never shows a recommended action and never acts in the client."
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
-msgid "fpdb loads a small library of its own into the SwC Poker client: injected into the running client on Windows, preloaded when fpdb launches the client on macOS and Linux. Inside the client, it reads the table traffic after the client has decrypted it, and writes it to a file fpdb imports. It stays loaded until the client exits."
+msgid ""
+"fpdb loads a small library of its own into the SwC Poker client: injected "
+"into the running client on Windows, preloaded when fpdb launches the client "
+"on macOS and Linux. Inside the client, it reads the table traffic after the "
+"client has decrypted it, and writes it to a file fpdb imports. It stays "
+"loaded until the client exits."
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_consent.py
@@ -8194,7 +8499,9 @@ msgstr "Sim"
 
 #: fpdb_3_legacy/live_capture_consent.py
 #, python-brace-format
-msgid "{title} is off. Turn it on in Tools ▸ Live capture… after reading what it does."
+msgid ""
+"{title} is off. Turn it on in Tools ▸ Live capture… after reading what it "
+"does."
 msgstr ""
 
 #: fpdb_3_legacy/live_capture_dialog.py
@@ -8207,7 +8514,10 @@ msgid "Turn on live capture?"
 msgstr "Captura ao vivo do CoinPoker"
 
 #: fpdb_3_legacy/live_capture_dialog.py
-msgid "fpdb imports the hand histories your rooms write. For a room that writes none, these captures read the hands from the client itself. Each is off until you turn it on."
+msgid ""
+"fpdb imports the hand histories your rooms write. For a room that writes "
+"none, these captures read the hands from the client itself. Each is off "
+"until you turn it on."
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -8221,13 +8531,17 @@ msgid "About the program"
 msgstr "Sobre o programa"
 
 #: fpdb_3_legacy/menu_layout.py
-msgid "Add PokerTracker 4 player notes and tags to fpdb's notes, never overwriting one"
+msgid ""
+"Add PokerTracker 4 player notes and tags to fpdb's notes, never overwriting "
+"one"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Add, edit, test and select the database (SQLite / PostgreSQL / MySQL)"
-msgstr "Adicionar, editar, testar e selecionar o banco de dados (SQLite / PostgreSQL / MySQL)"
+msgstr ""
+"Adicionar, editar, testar e selecionar o banco de dados (SQLite / "
+"PostgreSQL / MySQL)"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -8236,8 +8550,10 @@ msgstr "Gerenciador avançado de registros"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
-msgid "Alerts for the session being played: loss, win, duration, hands, drawdown"
-msgstr "Alertas para a sessão em andamento: perda, ganho, duração, mãos, drawdown"
+msgid ""
+"Alerts for the session being played: loss, win, duration, hands, drawdown"
+msgstr ""
+"Alertas para a sessão em andamento: perda, ganho, duração, mãos, drawdown"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -8310,7 +8626,9 @@ msgid "Convert PT4 HUD to .fpdbhud…"
 msgstr "Importar HUD do PT4 (.pt4hud)"
 
 #: fpdb_3_legacy/menu_layout.py
-msgid "Count the blinds a player folded in their VPIP, for hands imported by older versions"
+msgid ""
+"Count the blinds a player folded in their VPIP, for hands imported by older "
+"versions"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -8394,12 +8712,16 @@ msgstr "Importar estatísticas do PT4 (.pt4stat)"
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Import PokerTracker 4 custom statistics as declarative stat descriptors"
-msgstr "Importar estatísticas personalizadas do PokerTracker 4 como descritores declarativos"
+msgstr ""
+"Importar estatísticas personalizadas do PokerTracker 4 como descritores "
+"declarativos"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Import a PokerTracker 4 HUD layout (stats + range charts)"
-msgstr "Importar um layout de HUD do PokerTracker 4 (estatísticas + gráficos de range)"
+msgstr ""
+"Importar um layout de HUD do PokerTracker 4 (estatísticas + gráficos de "
+"range)"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -8409,7 +8731,9 @@ msgstr "Filtros de importação"
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "Import, enable, disable, uninstall and export declarative stat packs"
-msgstr "Importar, ativar, desativar, desinstalar e exportar pacotes de estatísticas declarativas"
+msgstr ""
+"Importar, ativar, desativar, desinstalar e exportar pacotes de estatísticas "
+"declarativas"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Install HUDs and stat packs shared by other players"
@@ -8480,8 +8804,10 @@ msgstr "Sair do programa"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
-msgid "Re-derive the situations and hand states the Research Browser and HUD read"
-msgstr "Recalcular as situações e estados de mão que o Research Browser e o HUD leem"
+msgid ""
+"Re-derive the situations and hand states the Research Browser and HUD read"
+msgstr ""
+"Recalcular as situações e estados de mão que o Research Browser e o HUD leem"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -8503,7 +8829,9 @@ msgid "Recompute the bets and raises per street stored with each hand"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
-msgid "Remove the VPIP and aggression opportunities of players who were never asked to act"
+msgid ""
+"Remove the VPIP and aggression opportunities of players who were never asked "
+"to act"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -8531,8 +8859,11 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
-msgid "Save a PokerTracker 4 HUD layout as a package you can share or re-import"
-msgstr "Importar um layout de HUD do PokerTracker 4 (estatísticas + gráficos de range)"
+msgid ""
+"Save a PokerTracker 4 HUD layout as a package you can share or re-import"
+msgstr ""
+"Importar um layout de HUD do PokerTracker 4 (estatísticas + gráficos de "
+"range)"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
@@ -8630,10 +8961,14 @@ msgstr "Ver estatísticas do banco de dados"
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "What every filter is for in a four-card game, and the two that are not"
-msgstr "Para que serve cada filtro em um jogo de quatro cartas, e os dois que não servem"
+msgstr ""
+"Para que serve cada filtro em um jogo de quatro cartas, e os dois que não "
+"servem"
 
 #: fpdb_3_legacy/menu_layout.py
-msgid "What runs during play, what only runs afterwards, and where rooms draw the line"
+msgid ""
+"What runs during play, what only runs afterwards, and where rooms draw the "
+"line"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -8714,7 +9049,9 @@ msgid "Drag to move; drop on another item to swap them. Double-click to edit."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/design_canvas.py
-msgid "Drag to reorder: the item takes the place it is dropped on. Double-click to edit."
+msgid ""
+"Drag to reorder: the item takes the place it is dropped on. Double-click to "
+"edit."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/design_canvas.py
@@ -8789,7 +9126,9 @@ msgid "Automatic"
 msgstr "Notas automáticas"
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
-msgid "Below the low threshold the value takes the low colour, above the high one the high colour"
+msgid ""
+"Below the low threshold the value takes the low colour, above the high one "
+"the high colour"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
@@ -8867,8 +9206,11 @@ msgstr "Cor intermediária:"
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid "Minimum width of each statistic cell; Automatic keeps the legacy default"
-msgstr "Largura mínima de cada célula de estatística; Automático mantém o padrão antigo"
+msgid ""
+"Minimum width of each statistic cell; Automatic keeps the legacy default"
+msgstr ""
+"Largura mínima de cada célula de estatística; Automático mantém o padrão "
+"antigo"
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
@@ -8948,7 +9290,8 @@ msgid ""
 "This will let other users position the HUD boxes exactly like yours."
 msgstr ""
 "Selecione as coordenadas de layout das salas que deseja incluir no pacote.\n"
-"Assim outros usuários poderão posicionar as caixas do HUD exatamente como as suas."
+"Assim outros usuários poderão posicionar as caixas do HUD exatamente como as "
+"suas."
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
@@ -8958,7 +9301,8 @@ msgstr "Mostrar nas estatísticas por posição"
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
 msgid "Show this panel only for a villain in this position (blank = always)"
-msgstr "Mostrar este painel só para um adversário nesta posição (vazio = sempre)"
+msgstr ""
+"Mostrar este painel só para um adversário nesta posição (vazio = sempre)"
 
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #, fuzzy
@@ -9178,7 +9522,8 @@ msgstr "Adicionar rótulo"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add a horizontal separator line (PT4 'Horz Line') to a panel"
-msgstr "Adicionar uma linha separadora horizontal (PT4 'Horz Line') a um painel"
+msgstr ""
+"Adicionar uma linha separadora horizontal (PT4 'Horz Line') a um painel"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -9188,17 +9533,23 @@ msgstr "Adicionar um novo painel (bloco) a um HUD de vários painéis"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add a stat, a text label, a separator line or a panel"
-msgstr "Adicionar um rótulo de texto (cabeçalho de coluna/linha ou legenda) a um painel"
+msgstr ""
+"Adicionar um rótulo de texto (cabeçalho de coluna/linha ou legenda) a um "
+"painel"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add a text label (column/row header or caption) to a panel"
-msgstr "Adicionar um rótulo de texto (cabeçalho de coluna/linha ou legenda) a um painel"
+msgstr ""
+"Adicionar um rótulo de texto (cabeçalho de coluna/linha ou legenda) a um "
+"painel"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add an empty column on the right of the panel"
-msgstr "Adicionar um rótulo de texto (cabeçalho de coluna/linha ou legenda) a um painel"
+msgstr ""
+"Adicionar um rótulo de texto (cabeçalho de coluna/linha ou legenda) a um "
+"painel"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Add an empty row at the bottom of the panel"
@@ -9243,8 +9594,12 @@ msgstr "Estatísticas baseadas em análise"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid "Append the profile emoji (e.g. 🐟, 🐌, 🎯) and color the player's name in the HUD."
-msgstr "Acrescenta o emoji do perfil (ex.: 🐟, 🐌, 🎯) e colore o nome do jogador no HUD."
+msgid ""
+"Append the profile emoji (e.g. 🐟, 🐌, 🎯) and color the player's name in "
+"the HUD."
+msgstr ""
+"Acrescenta o emoji do perfil (ex.: 🐟, 🐌, 🎯) e colore o nome do jogador no "
+"HUD."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy, python-brace-format
@@ -9388,11 +9743,15 @@ msgid "Disabled: this rule never matches."
 msgstr "Desativada: esta regra nunca corresponde."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Do you want to include custom table coordinates (Layout Sets) in this HUD package?"
+msgid ""
+"Do you want to include custom table coordinates (Layout Sets) in this HUD "
+"package?"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Do you want to overwrite your existing layout coordinates for this site with the imported ones?"
+msgid ""
+"Do you want to overwrite your existing layout coordinates for this site with "
+"the imported ones?"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -9405,11 +9764,16 @@ msgid "Drag a stat into the popup, or double-click it to add it at the end."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Drag an item to move it, onto another to swap them. Drop a stat from Available Stats on an empty cell. Arrows select, Alt+arrows move, Delete removes; right-click a cell for rows and columns."
+msgid ""
+"Drag an item to move it, onto another to swap them. Drop a stat from "
+"Available Stats on an empty cell. Arrows select, Alt+arrows move, Delete "
+"removes; right-click a cell for rows and columns."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Drag an item to move it; drop a stat from Available Stats where it should go. Arrows select, Alt+arrows move, Delete removes, double-click edits."
+msgid ""
+"Drag an item to move it; drop a stat from Available Stats where it should "
+"go. Arrows select, Alt+arrows move, Delete removes, double-click edits."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -9453,8 +9817,12 @@ msgstr "Ativar o perfilamento de jogadores (categorização)"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid "Enable auto-classification of players into Nit, Calling Station, Fish, Maniac, LAG, Reg, TAG."
-msgstr "Ativar a classificação automática de jogadores em Nit, Calling Station, Fish, Maniac, LAG, Reg, TAG."
+msgid ""
+"Enable auto-classification of players into Nit, Calling Station, Fish, "
+"Maniac, LAG, Reg, TAG."
+msgstr ""
+"Ativar a classificação automática de jogadores em Nit, Calling Station, "
+"Fish, Maniac, LAG, Reg, TAG."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
@@ -9570,7 +9938,9 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "HUD window: no game is mapped to this profile (a profile rule may still pick it). The window handler is set per game, not here."
+msgid ""
+"HUD window: no game is mapped to this profile (a profile rule may still pick "
+"it). The window handler is set per game, not here."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -9652,7 +10022,9 @@ msgstr "Propriedades do item"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Label text (e.g. column header, caption):"
-msgstr "Adicionar um rótulo de texto (cabeçalho de coluna/linha ou legenda) a um painel"
+msgstr ""
+"Adicionar um rótulo de texto (cabeçalho de coluna/linha ou legenda) a um "
+"painel"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -9742,7 +10114,8 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid "No HUD profile of this name exists; the game default will be used instead."
+msgid ""
+"No HUD profile of this name exists; the game default will be used instead."
 msgstr "Não existe perfil de HUD com este nome; o padrão do jogo será usado."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -9760,8 +10133,13 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid "Off by default. When it is on, the panels a rule names are shown and every other block keeps the position rule it has always had."
-msgstr "Desativado por padrão. Quando ativado, os painéis que uma regra nomeia são mostrados e todos os outros blocos mantêm a regra de posição que sempre tiveram."
+msgid ""
+"Off by default. When it is on, the panels a rule names are shown and every "
+"other block keeps the position rule it has always had."
+msgstr ""
+"Desativado por padrão. Quando ativado, os painéis que uma regra nomeia são "
+"mostrados e todos os outros blocos mantêm a regra de posição que sempre "
+"tiveram."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Only an empty row or column can be deleted."
@@ -9774,7 +10152,9 @@ msgstr "Posição do adversário"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, python-brace-format
-msgid "Only {rich} draws rich text: {handlers} will show this profile as standard text."
+msgid ""
+"Only {rich} draws rich text: {handlers} will show this profile as standard "
+"text."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -9798,7 +10178,9 @@ msgid "Overwrite"
 msgstr "Confirmar substituição"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "PT4 HUD Layouts (*.pt4hud);;XML Files (*.xml);;FPDB HUD Files (*.fpdbhud);;All Files (*)"
+msgid ""
+"PT4 HUD Layouts (*.pt4hud);;XML Files (*.xml);;FPDB HUD Files "
+"(*.fpdbhud);;All Files (*)"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -9855,7 +10237,9 @@ msgid "Pixels added to the HUD's default gap between rows."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Point size of this profile's cells. The lowest value uses the HUD window's size."
+msgid ""
+"Point size of this profile's cells. The lowest value uses the HUD window's "
+"size."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -9953,7 +10337,8 @@ msgid "Rich text"
 msgstr "Texto simples"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Rich text draws each value in bold with a smaller, dimmed prefix and suffix."
+msgid ""
+"Rich text draws each value in bold with a smaller, dimmed prefix and suffix."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -10014,7 +10399,11 @@ msgid "Show the panels that fit the hand"
 msgstr "Mostrar os painéis adequados à mão"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Some rooms forbid statistics that change with the hand: fpdb asks once before turning them on, and shows them only in rooms whose reviewed rules allow them. None does yet: you can build and preview rules here, and tables keep the static HUD."
+msgid ""
+"Some rooms forbid statistics that change with the hand: fpdb asks once "
+"before turning them on, and shows them only in rooms whose reviewed rules "
+"allow them. None does yet: you can build and preview rules here, and tables "
+"keep the static HUD."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -10068,22 +10457,40 @@ msgstr "Texto"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid "The HUD profile was imported and saved, but the application could not refresh its configuration. Restart fpdb to apply it. You do not need to import the file again."
-msgstr "O perfil de HUD foi importado e salvo, mas o aplicativo não conseguiu atualizar sua configuração. Reinicie o fpdb para aplicá-lo. Não é necessário importar o arquivo de novo."
+msgid ""
+"The HUD profile was imported and saved, but the application could not "
+"refresh its configuration. Restart fpdb to apply it. You do not need to "
+"import the file again."
+msgstr ""
+"O perfil de HUD foi importado e salvo, mas o aplicativo não conseguiu "
+"atualizar sua configuração. Reinicie o fpdb para aplicá-lo. Não é necessário "
+"importar o arquivo de novo."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid "The HUDs fpdb ships, as a seat would see them. Pick a context to watch the Dynamic package change panel, and read the popup paths to find where a number lives before you go looking for it at a table."
-msgstr "Os HUDs que vêm com o fpdb, como um assento os veria. Escolha um contexto para ver o pacote Dynamic trocar de painel, e leia os caminhos dos pop-ups para saber onde está um número antes de procurá-lo numa mesa."
+msgid ""
+"The HUDs fpdb ships, as a seat would see them. Pick a context to watch the "
+"Dynamic package change panel, and read the popup paths to find where a "
+"number lives before you go looking for it at a table."
+msgstr ""
+"Os HUDs que vêm com o fpdb, como um assento os veria. Escolha um contexto "
+"para ver o pacote Dynamic trocar de painel, e leia os caminhos dos pop-ups "
+"para saber onde está um número antes de procurá-lo numa mesa."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "The current profile is not saved to the configuration yet. Please save your changes before exporting."
+msgid ""
+"The current profile is not saved to the configuration yet. Please save your "
+"changes before exporting."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid "The minimum number of hands tracked on an opponent before profiling is computed."
-msgstr "O número mínimo de mãos registradas de um adversário antes de calcular o perfil."
+msgid ""
+"The minimum number of hands tracked on an opponent before profiling is "
+"computed."
+msgstr ""
+"O número mínimo de mãos registradas de um adversário antes de calcular o "
+"perfil."
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -10354,8 +10761,14 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
 #, fuzzy
-msgid "Every popup a cell of this package opens, and everything those popups navigate to. A row ending in an arrow leaves the package for the shipped popup library."
-msgstr "Cada pop-up que uma célula deste pacote abre, e tudo para onde esses pop-ups levam. Uma linha que termina em seta sai do pacote para a biblioteca de pop-ups incluída."
+msgid ""
+"Every popup a cell of this package opens, and everything those popups "
+"navigate to. A row ending in an arrow leaves the package for the shipped "
+"popup library."
+msgstr ""
+"Cada pop-up que uma célula deste pacote abre, e tudo para onde esses pop-ups "
+"levam. Uma linha que termina em seta sai do pacote para a biblioteca de pop-"
+"ups incluída."
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
 #, python-brace-format
@@ -10374,7 +10787,11 @@ msgstr "HUD de referência"
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
 #, python-brace-format
-msgid "Sample: under {low} hands a number is marked thin, over {high} it is solid, and a contextual stat needs {contextual} before it is shown at all. The colour is never the only signal — every cell carries its prefix and its tooltip."
+msgid ""
+"Sample: under {low} hands a number is marked thin, over {high} it is solid, "
+"and a contextual stat needs {contextual} before it is shown at all. The "
+"colour is never the only signal — every cell carries its prefix and its "
+"tooltip."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
@@ -10393,7 +10810,10 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
 #, python-brace-format
-msgid "{package} — the resolver has selected “{title}”. At a table this panel appears when the rule that names it matches, and disappears again when the spot changes."
+msgid ""
+"{package} — the resolver has selected “{title}”. At a table this panel "
+"appears when the rule that names it matches, and disappears again when the "
+"spot changes."
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/reference_preview.py
@@ -10716,7 +11136,9 @@ msgid "Updated %s."
 msgstr "Salvo"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
-msgid "Updating replaces the profiles and popups this pack installed, with any change you made to them. Continue?"
+msgid ""
+"Updating replaces the profiles and popups this pack installed, with any "
+"change you made to them. Continue?"
 msgstr ""
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
@@ -10767,7 +11189,9 @@ msgstr ""
 msgid ""
 "Written to %(folder)s.\n"
 "\n"
-"To submit it, copy the folder's content into your copy of the packs repository (%(repository)s), add the entry in %(entry)s to index.json, and open a pull request."
+"To submit it, copy the folder's content into your copy of the packs "
+"repository (%(repository)s), add the entry in %(entry)s to index.json, and "
+"open a pull request."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -10867,7 +11291,9 @@ msgid "Copy bug report"
 msgstr "Copiar relatório"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Could not assign distinct aliases. Check the player names and Hero in the original hand, then try again."
+msgid ""
+"Could not assign distinct aliases. Check the player names and Hero in the "
+"original hand, then try again."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -10916,7 +11342,9 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
-msgid "Fixture saved to {path}. Review the anonymized text before committing it. If it changes generated statistics, regenerate the stats guide."
+msgid ""
+"Fixture saved to {path}. Review the anonymized text before committing it. If "
+"it changes generated statistics, regenerate the stats guide."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -10929,6 +11357,7 @@ msgid "Found"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "Mão"
@@ -11049,7 +11478,9 @@ msgid "Paste a hand history here, or open a file"
 msgstr "Caminho dos históricos de mãos"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Player names to replace, one per line. Review the list and add any names the parser missed."
+msgid ""
+"Player names to replace, one per line. Review the list and add any names the "
+"parser missed."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11146,7 +11577,9 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
-msgid "The saved text does not reproduce this hand ({expected}); validation returned {actual}."
+msgid ""
+"The saved text does not reproduce this hand ({expected}); validation "
+"returned {actual}."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11155,7 +11588,9 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #, python-brace-format
-msgid "These real names or account tokens are still present: {values}. Add them to the list or review the text."
+msgid ""
+"These real names or account tokens are still present: {values}. Add them to "
+"the list or review the text."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -11311,7 +11746,9 @@ msgstr "Exportado para %s."
 
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
-msgid "Not in the package: %s. Import the .pt4hud itself to get the range charts and info popups."
+msgid ""
+"Not in the package: %s. Import the .pt4hud itself to get the range charts "
+"and info popups."
 msgstr ""
 
 #: fpdb_3_legacy/pt4hud_dialogs.py
@@ -11344,7 +11781,9 @@ msgstr ""
 
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
-msgid "This package was converted from PokerTracker 4: %d of its stats have no fpdb equivalent and are not in it:"
+msgid ""
+"This package was converted from PokerTracker 4: %d of its stats have no fpdb "
+"equivalent and are not in it:"
 msgstr ""
 
 #: fpdb_3_legacy/quick_filter_bar.py
@@ -11367,7 +11806,8 @@ msgid "Chips"
 msgstr "fichas"
 
 #: fpdb_3_legacy/replay_chip_graph.py
-msgid "Click a point to jump the replayer to that hand. Drag or scroll to zoom."
+msgid ""
+"Click a point to jump the replayer to that hand. Drag or scroll to zoom."
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
@@ -11381,7 +11821,9 @@ msgid "Hand #%(number)s: %(stack)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
-msgid "Keep the graph above the replayer, to click on it while the replayer is behind"
+msgid ""
+"Keep the graph above the replayer, to click on it while the replayer is "
+"behind"
 msgstr ""
 
 #: fpdb_3_legacy/replay_chip_graph.py
@@ -11740,10 +12182,11 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 09:56+0100\n"
+"POT-Creation-Date: 2026-12-30 10:47+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
-"Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/fpdb/team/pt_BR/)\n"
+"Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
+"fpdb/team/pt_BR/)\n"
 "Language: pt_BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -11757,7 +12200,9 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
-msgid "After public and dead cards: %(base)s combinations. Hero removes %(removed)s (%(share)s%% of baseline weight). Remaining: %(remaining)s."
+msgid ""
+"After public and dead cards: %(base)s combinations. Hero removes %(removed)s "
+"(%(share)s%% of baseline weight). Remaining: %(remaining)s."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -11791,7 +12236,8 @@ msgid "Call EV vs fold: %(value)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
-msgid "Card removal could not be calculated from the supplied cards and weights."
+msgid ""
+"Card removal could not be calculated from the supplied cards and weights."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -11808,7 +12254,9 @@ msgid "Enter an explicit range to calculate equity."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
-msgid "Enter two cards and a nonnegative weight per line. Rake must be a nonnegative integer."
+msgid ""
+"Enter two cards and a nonnegative weight per line. Rake must be a "
+"nonnegative integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -11836,7 +12284,8 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
-msgid "Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
+msgid ""
+"Model: %(model)s v%(version)s · Samples: %(samples)s · Method: %(method)s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12150,7 +12599,10 @@ msgid "%(value)s%%"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "A hand history never carries the payout structure, and a tournament summary often lists only your own result: out of the money, it settles nothing. Enter the lobby's payouts, or apply a preset, while you review the hand."
+msgid ""
+"A hand history never carries the payout structure, and a tournament summary "
+"often lists only your own result: out of the money, it settles nothing. "
+"Enter the lobby's payouts, or apply a preset, while you review the hand."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12203,7 +12655,8 @@ msgid "Chip EV"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Chip EV plus the bounty EV converted to chips at the buy-in's chip value."
+msgid ""
+"Chip EV plus the bounty EV converted to chips at the buy-in's chip value."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12250,11 +12703,17 @@ msgid "Estimated hand equity"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Estimated hand equity less the required equity, in percentage points. It describes the spot; it is not a fold, call or raise recommendation, and it leaves out later betting and prize equity."
+msgid ""
+"Estimated hand equity less the required equity, in percentage points. It "
+"describes the spot; it is not a fold, call or raise recommendation, and it "
+"leaves out later betting and prize equity."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Everything the call can win, the call included. An all-in caller only wins as much of each bet as they match: the rest is returned uncalled or goes to a side pot."
+msgid ""
+"Everything the call can win, the call included. An all-in caller only wins "
+"as much of each bet as they match: the rest is returned uncalled or goes to "
+"a side pot."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12274,11 +12733,16 @@ msgid "Heads-up all-in, priced with the stored payouts."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "How often the hand wins the pot, ties counted as shares, against the other hands shown in this history if every card were dealt now. Known only after the hand: these cards were hidden at the table."
+msgid ""
+"How often the hand wins the pot, ties counted as shares, against the other "
+"hands shown in this history if every card were dealt now. Known only after "
+"the hand: these cards were hidden at the table."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "How often the opponent must fold for a bet that never wins when called to break even. Same simplified heads-up model as MDF, not a solver prescription."
+msgid ""
+"How often the opponent must fold for a bet that never wins when called to "
+"break even. Same simplified heads-up model as MDF, not a solver prescription."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12291,7 +12755,9 @@ msgid "ICM result"
 msgstr "Resultado líquido (BB)"
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Independent Chip Model: the prize equity expected after the all-in less the prize equity the stacks held before the hand, in the payout's unit."
+msgid ""
+"Independent Chip Model: the prize equity expected after the all-in less the "
+"prize equity the stacks held before the hand, in the payout's unit."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12308,7 +12774,10 @@ msgid "MDF and fold equity: heads-up only."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Minimum defence frequency: how often the opponent must continue so that a bet that never wins when called makes no profit. Simplified heads-up model, not a solver prescription."
+msgid ""
+"Minimum defence frequency: how often the opponent must continue so that a "
+"bet that never wins when called makes no profit. Simplified heads-up model, "
+"not a solver prescription."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12317,16 +12786,23 @@ msgid "Model status"
 msgstr "Adicionar estatística"
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Money on the table the call cannot win: the part of a bet larger than the caller's stack, which goes back uncalled, or a side pot between other players."
+msgid ""
+"Money on the table the call cannot win: the part of a bet larger than the "
+"caller's stack, which goes back uncalled, or a side pot between other "
+"players."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Multiway all-in on a single pot: split pots are split evenly among the players left."
+msgid ""
+"Multiway all-in on a single pot: split pots are split evenly among the "
+"players left."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
 #, python-format
-msgid "Multiway pot: %(n)s opponents live; the odds and equity are against all of them."
+msgid ""
+"Multiway pot: %(n)s opponents live; the odds and equity are against all of "
+"them."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12343,11 +12819,17 @@ msgid "Pot odds"
 msgstr "Pot odds"
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Pot odds in chips: the share of the final pot the call costs. In a tournament chips are not prize money, so this is not an ICM calling threshold."
+msgid ""
+"Pot odds in chips: the share of the final pot the call costs. In a "
+"tournament chips are not prize money, so this is not an ICM calling "
+"threshold."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Pot odds: the share of the final pot the call costs. A hand that wins at least this often breaks even in chips if it goes to showdown with no more betting."
+msgid ""
+"Pot odds: the share of the final pot the call costs. A hand that wins at "
+"least this often breaks even in chips if it goes to showdown with no more "
+"betting."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12356,15 +12838,21 @@ msgid "Pot on the table"
 msgstr "Posição na mesa"
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Priced as if this table were the whole field: the other stacks are unknown."
+msgid ""
+"Priced as if this table were the whole field: the other stacks are unknown."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Prize equity of the all-in under the Independent Chip Model, with the existing payout structure and stacks. Separate from chip EV and from any bounty."
+msgid ""
+"Prize equity of the all-in under the Independent Chip Model, with the "
+"existing payout structure and stacks. Separate from chip EV and from any "
+"bounty."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Progressive knockout: what winning adds to the player's own bounty on average, paid later if at all."
+msgid ""
+"Progressive knockout: what winning adds to the player's own bounty on "
+"average, paid later if at all."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12385,7 +12873,11 @@ msgid "Simplified model: one opponent, a bluff that never wins when called."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "Stack-to-pot ratio: the effective stack at the start of the street divided by the pot then. A range when the opponents' stacks differ. Below 3 the stack is shallow against the pot, above 10 it is deep: descriptive bands, not advice."
+msgid ""
+"Stack-to-pot ratio: the effective stack at the start of the street divided "
+"by the pot then. A range when the opponents' stacks differ. Below 3 the "
+"stack is shallow against the pot, above 10 it is deep: descriptive bands, "
+"not advice."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12399,19 +12891,26 @@ msgid "The bet or raise, in percent of the pot before it."
 msgstr "O tamanho da aposta feita, em porcentagem do pote."
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "The bounty cash the all-in wins on average: the chance to win the whole pot times the bounty paid now."
+msgid ""
+"The bounty cash the all-in wins on average: the chance to win the whole pot "
+"times the bounty paid now."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "The bounty the all-in can win. Separate from ICM $EV: the two are not added."
+msgid ""
+"The bounty the all-in can win. Separate from ICM $EV: the two are not added."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "The hand's equity share of the pot less what the player put in, in chips. Chip EV is not tournament money."
+msgid ""
+"The hand's equity share of the pot less what the player put in, in chips. "
+"Chip EV is not tournament money."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "The pot drawn on the table: every chip put in so far, including any bet the caller cannot match."
+msgid ""
+"The pot drawn on the table: every chip put in so far, including any bet the "
+"caller cannot match."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12419,7 +12918,9 @@ msgid "The pot on the table less the money the call cannot win."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "The prize equity the hand actually moved: read it next to ICM $EV as winnings next to chip EV."
+msgid ""
+"The prize equity the hand actually moved: read it next to ICM $EV as "
+"winnings next to chip EV."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12432,7 +12933,9 @@ msgid "Uncalled or side money"
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
-msgid "What the call can win from the others against what it costs: 3:1 wins three times the call."
+msgid ""
+"What the call can win from the others against what it costs: 3:1 wins three "
+"times the call."
 msgstr ""
 
 #: fpdb_3_legacy/replayer_panel.py
@@ -12791,8 +13294,12 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Cards discarded at the draw; zero means stand pat and unknown discard counts stay unclassified."
-msgstr "Cartas descartadas na troca; zero significa servido, e descartes desconhecidos ficam sem classificação."
+msgid ""
+"Cards discarded at the draw; zero means stand pat and unknown discard counts "
+"stay unclassified."
+msgstr ""
+"Cartas descartadas na troca; zero significa servido, e descartes "
+"desconhecidos ficam sem classificação."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -12832,7 +13339,8 @@ msgstr "Número da troca"
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Draws the actor had: flush draws, gutshots and the rest (any of them)."
-msgstr "Projetos de quem agiu: projetos de flush, gutshots e o resto (algum deles)."
+msgstr ""
+"Projetos de quem agiu: projetos de flush, gutshots e o resto (algum deles)."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -12866,8 +13374,15 @@ msgstr "Stack efetivo nas faixas em que um torneio é jogado."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Every situation the decision matched, not only the most specific one. Use this to ask how often an opportunity was taken: raising an open makes the decision a 3-bet, so only this keeps it among the opens faced."
-msgstr "Cada situação em que a decisão se encaixou, não só a mais específica. Use para perguntar com que frequência uma oportunidade foi aproveitada: aumentar um open torna a decisão um 3-bet, e só este filtro a mantém entre os opens enfrentados."
+msgid ""
+"Every situation the decision matched, not only the most specific one. Use "
+"this to ask how often an opportunity was taken: raising an open makes the "
+"decision a 3-bet, so only this keeps it among the opens faced."
+msgstr ""
+"Cada situação em que a decisão se encaixou, não só a mais específica. Use "
+"para perguntar com que frequência uma oportunidade foi aproveitada: aumentar "
+"um open torna a decisão um 3-bet, e só este filtro a mantém entre os opens "
+"enfrentados."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Exact limit type and big blind pairs."
@@ -12949,7 +13464,8 @@ msgstr "Mãos antes de"
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero's own decisions, or everyone except hero. Any keeps both."
-msgstr "As decisões do herói, ou todos exceto o herói. \"Qualquer\" mantém ambos."
+msgstr ""
+"As decisões do herói, ou todos exceto o herói. \"Qualquer\" mantém ambos."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -12977,7 +13493,9 @@ msgid "How many raises came before this decision."
 msgstr "Quantos aumentos vieram antes desta decisão."
 
 #: fpdb_3_legacy/research_labels.py
-msgid "How much more prize equity an all-in risks than it wins (sit-and-gos and Spins with a known payout structure)."
+msgid ""
+"How much more prize equity an all-in risks than it wins (sit-and-gos and "
+"Spins with a known payout structure)."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -13058,7 +13576,8 @@ msgstr "Multiway"
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Named texture flags such as monotone or connected (any of them)."
-msgstr "Marcadores de textura nomeados, como monotone ou conectado (algum deles)."
+msgstr ""
+"Marcadores de textura nomeados, como monotone ou conectado (algum deles)."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -13087,12 +13606,16 @@ msgstr "Somente decisões jogadas nesta data ou antes."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Only decisions played strictly before this instant, as a point-in-time read needs."
+msgid ""
+"Only decisions played strictly before this instant, as a point-in-time read "
+"needs."
 msgstr "Somente decisões jogadas nesta data ou antes."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Only decisions where the player being answered held none of the named blockers."
+msgid ""
+"Only decisions where the player being answered held none of the named "
+"blockers."
 msgstr "Somente decisões sem nenhum dos bloqueadores citados."
 
 #: fpdb_3_legacy/research_labels.py
@@ -13324,7 +13847,9 @@ msgid "Stud completion"
 msgstr "Mãos depois de"
 
 #: fpdb_3_legacy/research_labels.py
-msgid "Stud decisions nobody had voluntarily called, completed or raised before on the street."
+msgid ""
+"Stud decisions nobody had voluntarily called, completed or raised before on "
+"the street."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -13377,7 +13902,9 @@ msgid "The decision, normalized: fold, check, call, bet or raise."
 msgstr "A decisão, normalizada: desistir, check, pagar, apostar ou aumentar."
 
 #: fpdb_3_legacy/research_labels.py
-msgid "The exact ordered action history before the decision, named line by line. A decision only matches the actions it had already seen."
+msgid ""
+"The exact ordered action history before the decision, named line by line. A "
+"decision only matches the actions it had already seen."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -13403,7 +13930,8 @@ msgstr "A letra que uma coluna de estatística antiga do PT4 registra."
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "The made hand the actor held: pairs, sets, straights and so on."
-msgstr "A mão feita de quem agiu: pares, trincas, sequências e assim por diante."
+msgstr ""
+"A mão feita de quem agiu: pares, trincas, sequências e assim por diante."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "The made hand the player being answered held."
@@ -13521,8 +14049,11 @@ msgstr "Era o agressor anterior"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "What the actor did, including draw-game discards and stand-pat decisions."
-msgstr "O que quem agiu fez, incluindo descartes e decisões de ficar servido nos jogos de troca."
+msgid ""
+"What the actor did, including draw-game discards and stand-pat decisions."
+msgstr ""
+"O que quem agiu fez, incluindo descartes e decisões de ficar servido nos "
+"jogos de troca."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -13599,7 +14130,9 @@ msgid "Whether the hand was a splash pot."
 msgstr "Se quem agiu estava em posição."
 
 #: fpdb_3_legacy/research_labels.py
-msgid "Whether the number of cards discarded is known; zero is a known stand-pat count."
+msgid ""
+"Whether the number of cards discarded is known; zero is a known stand-pat "
+"count."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -13614,8 +14147,12 @@ msgstr "Três ou mais jogadores viram a decisão."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
-msgid "Which draw round the player reached; only recorded discard or stand-pat actions count."
-msgstr "Qual rodada de troca o jogador alcançou; só contam descartes ou mesas servidas registrados."
+msgid ""
+"Which draw round the player reached; only recorded discard or stand-pat "
+"actions count."
+msgstr ""
+"Qual rodada de troca o jogador alcançou; só contam descartes ou mesas "
+"servidas registrados."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -13637,7 +14174,9 @@ msgid "Yes for hands played on one board, No for multiple boards."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
-msgid "Yes for hands you marked as favorites, No for the others. A hand counts once however many tags it has."
+msgid ""
+"Yes for hands you marked as favorites, No for the others. A hand counts once "
+"however many tags it has."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -13661,7 +14200,9 @@ msgid "Yes only for decisions whose cards were shown."
 msgstr "Sim só para decisões cujas cartas foram mostradas."
 
 #: fpdb_3_legacy/research_labels.py
-msgid "Yes only for the actor's first decision on its street -- the chance to bet or check, not the answer to a raise later on the same street."
+msgid ""
+"Yes only for the actor's first decision on its street -- the chance to bet "
+"or check, not the answer to a raise later on the same street."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -13670,7 +14211,9 @@ msgid "Yes only where the cards were known and classified."
 msgstr "Sim só onde as cartas eram conhecidas e classificadas."
 
 #: fpdb_3_legacy/research_labels.py
-msgid "Yes only where the player being answered had known, classified cards on the same hand and street."
+msgid ""
+"Yes only where the player being answered had known, classified cards on the "
+"same hand and street."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -13805,6 +14348,127 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid " · Small sample"
+msgstr "Sua amostra"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "All earlier shared hands"
+msgstr "Todas as mãos iniciais"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Database hand ID"
+msgstr "Mãos do banco de dados"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Enter a positive database hand ID."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "First action"
+msgstr "Ação anterior"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"Hero room sample, same filters and own window ({hands} hands) · VPIP "
+"{vpip} · PFR {pfr}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "I have verified these room identities are unambiguous"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 1,000"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 100"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Last 500"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Load seats"
+msgstr "Mãos"
+
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/results_calendar.py
+#, fuzzy
+msgid "Loading…"
+msgstr "Mãos"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid ""
+"Local post-session estimate for cash NLHE. Choose a stored hand to set the "
+"cutoff and room. The opponent's actual HUD and filters are unknown."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "No opportunity"
+msgstr "Top N adversários:"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "No shared history loaded."
+msgstr "Caminho dos históricos de mãos"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Open selected action"
+msgstr "Atualizar selecionada"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "PFR"
+msgstr "SPR"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"Remove the unsupported Research filter before opening shared history: {name}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy, python-brace-format
+msgid "Research filters: {filters}"
+msgstr "Redefinir alertas"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Shared history requires cash NLHE filters."
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Show shared history"
+msgstr "Copiar histórico da mão"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "The saved action could not be verified. Reload the report."
+msgstr ""
+"Não foi possível exibir esta mão:\n"
+"%s"
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid ""
+"{hands} shared hands · VPIP {vpip} · PFR {pfr} · Unknown {v}/{p}{warning}"
+msgstr ""
+
+#: fpdb_3_legacy/research_shared_dialog.py
+#, python-brace-format
+msgid "{site} · cutoff {time}"
+msgstr ""
+
 #: fpdb_3_legacy/research_studies.py
 msgid "How do I study a mixed-game decision?"
 msgstr ""
@@ -13839,7 +14503,9 @@ msgstr ""
 
 #: fpdb_3_legacy/research_study_dashboard.py
 #, python-brace-format
-msgid "Field includes only non-Hero decisions for {player}. If this name identifies Hero, the Field population is empty."
+msgid ""
+"Field includes only non-Hero decisions for {player}. If this name identifies "
+"Hero, the Field population is empty."
 msgstr ""
 
 #: fpdb_3_legacy/research_study_explorer.py
@@ -13905,13 +14571,10 @@ msgstr ""
 
 #: fpdb_3_legacy/results_calendar.py
 #, python-brace-format
-msgid "Hands: {hands} · Profit: {profit} · All-in EV: {ev} · BB/100: {bb100} · EV BB/100: {ev100} · Days played: {days} ({winning} winning)"
+msgid ""
+"Hands: {hands} · Profit: {profit} · All-in EV: {ev} · BB/100: {bb100} · EV "
+"BB/100: {ev100} · Days played: {days} ({winning} winning)"
 msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
-#, fuzzy
-msgid "Loading…"
-msgstr "Mãos"
 
 #: fpdb_3_legacy/results_calendar.py
 msgid "Months"
@@ -14040,7 +14703,9 @@ msgid "To review"
 msgstr "Prévia do HUD"
 
 #: fpdb_3_legacy/review_filter_bar.py
-msgid "Which favorite hands to show, by where they are in your review. Not the splash-pot filter."
+msgid ""
+"Which favorite hands to show, by where they are in your review. Not the "
+"splash-pot filter."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
@@ -14081,11 +14746,15 @@ msgid "Showing the hand report: no analyzed actions match these hands."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-msgid "Showing the hand report: the filtered range does not apply the detailed filters."
+msgid ""
+"Showing the hand report: the filtered range does not apply the detailed "
+"filters."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-msgid "Showing the hand report: the filtered range needs a selection of Hold'em games only."
+msgid ""
+"Showing the hand report: the filtered range needs a selection of Hold'em "
+"games only."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
@@ -14254,7 +14923,8 @@ msgid "All-in EV in big blinds per 100 hands"
 msgstr "Big blinds ganhos por 100 mãos"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid "All-in hands for which equity was successfully calculated (new imports only)"
+msgid ""
+"All-in hands for which equity was successfully calculated (new imports only)"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -14278,7 +14948,9 @@ msgid "Game type (Hold'em, Omaha, etc.)"
 msgstr "Tipo de jogo (Hold'em, Omaha etc.)"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid "Net profit adjusted for all-in equity; uncalculated hands retain realized results"
+msgid ""
+"Net profit adjusted for all-in equity; uncalculated hands retain realized "
+"results"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -14297,7 +14969,9 @@ msgid "Player name"
 msgstr "Nome de Usuário"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid "Player-hands marked all-in or included in a successful all-in equity calculation"
+msgid ""
+"Player-hands marked all-in or included in a successful all-in equity "
+"calculation"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -14331,7 +15005,9 @@ msgid "Profit per hand excluding rake"
 msgstr "Lucro por mão sem rake"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid "Realized net profit minus all-in EV; positive means results ran above all-in equity"
+msgid ""
+"Realized net profit minus all-in EV; positive means results ran above all-in "
+"equity"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -14340,7 +15016,9 @@ msgid "River aggression frequency"
 msgstr "Frequência de agressão no river"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid "Standard deviation of per-hand net results in the selected currency; this is not session volatility"
+msgid ""
+"Standard deviation of per-hand net results in the selected currency; this is "
+"not session volatility"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -14349,7 +15027,9 @@ msgid "Starting cards (Hole cards)"
 msgstr "Cartas iniciais (cartas fechadas)"
 
 #: fpdb_3_legacy/ring_stats/controller.py
-msgid "Successful all-in equity calculations divided by all-in or successfully evaluated player-hands (new imports only)"
+msgid ""
+"Successful all-in equity calculations divided by all-in or successfully "
+"evaluated player-hands (new imports only)"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/controller.py
@@ -14396,7 +15076,8 @@ msgid "Profit over time"
 msgstr "Lucro por mão"
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
-msgid "Results in several currencies are shown side by side, never added together."
+msgid ""
+"Results in several currencies are shown side by side, never added together."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
@@ -14469,8 +15150,12 @@ msgstr "amostra mín.:"
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
 #, fuzzy, python-brace-format
-msgid "{0} decisions in this selection have no known hole cards and are not in the grid"
-msgstr "{0} decisões desta seleção não têm cartas fechadas conhecidas e não estão na grade"
+msgid ""
+"{0} decisions in this selection have no known hole cards and are not in the "
+"grid"
+msgstr ""
+"{0} decisões desta seleção não têm cartas fechadas conhecidas e não estão na "
+"grade"
 
 #: fpdb_3_legacy/ring_stats/views/table_view.py
 msgid "Essentials"
@@ -14519,8 +15204,14 @@ msgstr "Ciente"
 
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
-msgid "Alerts only: fpdb never closes, sits out or otherwise touches a poker client. The session is the Session Viewer's: cash hands, ended by a 30-minute pause."
-msgstr "Somente alertas: o fpdb nunca fecha, tira da mesa nem mexe de outra forma num cliente de pôquer. A sessão é a do visualizador de sessões: mãos de cash, encerrada por uma pausa de 30 minutos."
+msgid ""
+"Alerts only: fpdb never closes, sits out or otherwise touches a poker "
+"client. The session is the Session Viewer's: cash hands, ended by a 30-"
+"minute pause."
+msgstr ""
+"Somente alertas: o fpdb nunca fecha, tira da mesa nem mexe de outra forma "
+"num cliente de pôquer. A sessão é a do visualizador de sessões: mãos de "
+"cash, encerrada por uma pausa de 30 minutos."
 
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
@@ -14636,13 +15327,20 @@ msgstr ""
 
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
-msgid "“{identifier}” names several stats: {candidates}. Use the code identifier to open one page."
+msgid ""
+"“{identifier}” names several stats: {candidates}. Use the code identifier to "
+"open one page."
 msgstr ""
 
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
-msgid "A stat pack adds declarative stats, and optionally Research presets, without changing fpdb. Packs are data only: no Python, no SQL."
-msgstr "Um pacote de estatísticas adiciona estatísticas declarativas e, opcionalmente, predefinições do Research, sem alterar o fpdb. Pacotes são só dados: sem Python, sem SQL."
+msgid ""
+"A stat pack adds declarative stats, and optionally Research presets, without "
+"changing fpdb. Packs are data only: no Python, no SQL."
+msgstr ""
+"Um pacote de estatísticas adiciona estatísticas declarativas e, "
+"opcionalmente, predefinições do Research, sem alterar o fpdb. Pacotes são só "
+"dados: sem Python, sem SQL."
 
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
@@ -14899,7 +15597,8 @@ msgid "Your tags"
 msgstr "Suas ações"
 
 #: fpdb_3_legacy/tourney_payouts.py
-msgid "knockout winnings include bounties, so the results do not give the payouts"
+msgid ""
+"knockout winnings include bounties, so the results do not give the payouts"
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts.py
@@ -14932,7 +15631,11 @@ msgid "9-max sit-and-go: 50 / 30 / 20"
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
-msgid "A hand history never carries the payout structure, and a tournament summary often lists only your own result: out of the money, it settles nothing. Enter the lobby's payouts, or apply a preset, while you review: ICM prices this tournament's hands with them."
+msgid ""
+"A hand history never carries the payout structure, and a tournament summary "
+"often lists only your own result: out of the money, it settles nothing. "
+"Enter the lobby's payouts, or apply a preset, while you review: ICM prices "
+"this tournament's hands with them."
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -14968,7 +15671,9 @@ msgid "Not saved: %s"
 msgstr "Salvo"
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
-msgid "One place per line (\"1st  $45.00\", \"2: 30%\"), or on one line: 45, 27, 18 or 50% 30% 20%"
+msgid ""
+"One place per line (\"1st  $45.00\", \"2: 30%\"), or on one line: 45, 27, 18 "
+"or 50% 30% 20%"
 msgstr ""
 
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -15000,33 +15705,49 @@ msgid "preset: %s"
 msgstr ""
 
 #: fpdb_3_legacy/tracker_migration.py
-msgid "Choose that folder below: fpdb reads those files as they are, room by room."
+msgid ""
+"Choose that folder below: fpdb reads those files as they are, room by room."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_migration.py
-msgid "Holdem Manager 3 can move the hand histories it imports to an archive folder, in the room's own format. Its import settings show where that folder is."
+msgid ""
+"Holdem Manager 3 can move the hand histories it imports to an archive "
+"folder, in the room's own format. Its import settings show where that folder "
+"is."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_migration.py
-msgid "PokerTracker 4 archives every hand history it imports, in the room's own format. Its archive folder is set in Configure > Site & Import Options > Preferences."
+msgid ""
+"PokerTracker 4 archives every hand history it imports, in the room's own "
+"format. Its archive folder is set in Configure > Site & Import Options > "
+"Preferences."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_migration.py
-msgid "Without the archive, Database > Export Hands writes the hands out again. Check the summary afterwards for any file fpdb could not read."
+msgid ""
+"Without the archive, Database > Export Hands writes the hands out again. "
+"Check the summary afterwards for any file fpdb could not read."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_migration.py
-msgid "Without the archive, export the hands from Holdem Manager 3 to a folder. Check the summary afterwards for any file fpdb could not read."
+msgid ""
+"Without the archive, export the hands from Holdem Manager 3 to a folder. "
+"Check the summary afterwards for any file fpdb could not read."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_notes.py
 #, python-format
-msgid "%(added)d notes added, %(appended)d appended, %(updated)d updated, %(already)d already in fpdb, %(skipped)d skipped, %(unmatched)d not matched."
+msgid ""
+"%(added)d notes added, %(appended)d appended, %(updated)d updated, "
+"%(already)d already in fpdb, %(skipped)d skipped, %(unmatched)d not matched."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_notes.py
 #, python-format
-msgid "Preview, nothing written: %(added)d notes to add, %(appended)d to append, %(updated)d to update, %(already)d already in fpdb, %(skipped)d to skip, %(unmatched)d not matched."
+msgid ""
+"Preview, nothing written: %(added)d notes to add, %(appended)d to append, "
+"%(updated)d to update, %(already)d already in fpdb, %(skipped)d to skip, "
+"%(unmatched)d not matched."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_notes.py
@@ -15079,18 +15800,27 @@ msgstr "Host:"
 #: fpdb_3_legacy/tracker_notes_dialog.py
 #, fuzzy
 msgid "Import PokerTracker 4 notes"
-msgstr "Importar um layout de HUD do PokerTracker 4 (estatísticas + gráficos de range)"
+msgstr ""
+"Importar um layout de HUD do PokerTracker 4 (estatísticas + gráficos de "
+"range)"
 
 #: fpdb_3_legacy/tracker_notes_dialog.py
 msgid "Leave players who already have an fpdb note alone"
 msgstr ""
 
 #: fpdb_3_legacy/tracker_notes_dialog.py
-msgid "PT4 rewrites its automatic notes as it imports hands, so fpdb keeps them in a section of their own and replaces that section on each import. Your own text stays as it is."
+msgid ""
+"PT4 rewrites its automatic notes as it imports hands, so fpdb keeps them in "
+"a section of their own and replaces that section on each import. Your own "
+"text stays as it is."
 msgstr ""
 
 #: fpdb_3_legacy/tracker_notes_dialog.py
-msgid "fpdb reads the notes and player tags from PokerTracker 4's database, read-only. An fpdb note is never overwritten: the PT4 note is added after it. Notes on players fpdb has no hands of are listed, not imported: import the hands first."
+msgid ""
+"fpdb reads the notes and player tags from PokerTracker 4's database, read-"
+"only. An fpdb note is never overwritten: the PT4 note is added after it. "
+"Notes on players fpdb has no hands of are listed, not imported: import the "
+"hands first."
 msgstr ""
 
 #: fpdb_3_legacy/update_notice.py
@@ -15123,132 +15853,17 @@ msgstr ""
 
 #: fpdb_3_legacy/update_notice.py
 msgid ""
-"fpdb can check once a day whether a newer release is available on GitHub, and tell you in the status bar.\n"
+"fpdb can check once a day whether a newer release is available on GitHub, "
+"and tell you in the status bar.\n"
 "\n"
-"The check is a single anonymous request to the GitHub releases page: it sends nothing about you or your hands, and fpdb never downloads or installs anything by itself.\n"
+"The check is a single anonymous request to the GitHub releases page: it "
+"sends nothing about you or your hands, and fpdb never downloads or installs "
+"anything by itself.\n"
 "\n"
-"You can change this later in File > Preferences (general: check_for_updates), and check by hand with Help > Check for updates.\n"
+"You can change this later in File > Preferences (general: "
+"check_for_updates), and check by hand with Help > Check for updates.\n"
 "\n"
 "Check for updates automatically?"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Shared history"
-msgstr "Copiar histórico da mão"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
-msgid "Shared history · Reverse HUD"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid " · Small sample"
-msgstr "Sua amostra"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "All earlier shared hands"
-msgstr "Todas as mãos iniciais"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Database hand ID"
-msgstr "Mãos do banco de dados"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Enter a positive database hand ID."
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "First action"
-msgstr "Ação anterior"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, python-brace-format
-msgid "Hero room sample, same filters and own window ({hands} hands) · VPIP {vpip} · PFR {pfr}"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "I have verified these room identities are unambiguous"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Last 1,000"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Last 100"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Last 500"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Load seats"
-msgstr "Mãos"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Local post-session estimate for cash NLHE. Choose a stored hand to set the cutoff and room. The opponent's actual HUD and filters are unknown."
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "No opportunity"
-msgstr "Top N adversários:"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "No shared history loaded."
-msgstr "Caminho dos históricos de mãos"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Open selected action"
-msgstr "Atualizar selecionada"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "PFR"
-msgstr "SPR"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, python-brace-format
-msgid "Remove the unsupported Research filter before opening shared history: {name}"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy, python-brace-format
-msgid "Research filters: {filters}"
-msgstr "Redefinir alertas"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Shared history requires cash NLHE filters."
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Show shared history"
-msgstr "Copiar histórico da mão"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "The saved action could not be verified. Reload the report."
-msgstr ""
-"Não foi possível exibir esta mão:\n"
-"%s"
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, python-brace-format
-msgid "{hands} shared hands · VPIP {vpip} · PFR {pfr} · Unknown {v}/{p}{warning}"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py
-#, python-brace-format
-msgid "{site} · cutoff {time}"
 msgstr ""
 
 #, fuzzy
@@ -15329,8 +15944,12 @@ msgstr ""
 #~ msgid "*** Database get_last_insert_id error: "
 #~ msgstr "*** Erro de database get_last_insert_id: "
 
-#~ msgid "*** ERROR - HAND: calling writeGameLine with unexpected STARTTIME value, expecting datetime.date object, received:"
-#~ msgstr "*** ERRO - HAND: chamando writeGameLine com valor de STARTTIME inesperado, esperando objeto datetime.date, recebido:"
+#~ msgid ""
+#~ "*** ERROR - HAND: calling writeGameLine with unexpected STARTTIME value, "
+#~ "expecting datetime.date object, received:"
+#~ msgstr ""
+#~ "*** ERRO - HAND: chamando writeGameLine com valor de STARTTIME "
+#~ "inesperado, esperando objeto datetime.date, recebido:"
 
 #~ msgid "*** ERROR: UNABLE TO CREATE OUTPUT DIRECTORY"
 #~ msgstr "*** ERRO: INCAPAZ DE CRIAR DIRETÓRIO DE SAÍDA"
@@ -15338,8 +15957,12 @@ msgstr ""
 #~ msgid "*** Game String:"
 #~ msgstr "*** String do Jogo:"
 
-#~ msgid "*** Make sure your HandHistoryConverter is setting hand.startTime properly!"
-#~ msgstr "*** Tenha certeza que seu HandHistoryConverter está selecionando mãos.startTime propriamente!"
+#~ msgid ""
+#~ "*** Make sure your HandHistoryConverter is setting hand.startTime "
+#~ "properly!"
+#~ msgstr ""
+#~ "*** Tenha certeza que seu HandHistoryConverter está selecionando "
+#~ "mãos.startTime propriamente!"
 
 #~ msgid "*** WARNING UNKNOWN MYSQL ERROR:"
 #~ msgstr "*** ATENÇÃO ERRO DESCONHECIDO NO MYSQL:"
@@ -15415,13 +16038,16 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "Also start HUD_main (uncheck if HUD/Auto Import is already running)."
-#~ msgstr "Iniciar também o HUD_main (desmarque se o HUD/importação automática já estiver em execução)."
+#~ msgstr ""
+#~ "Iniciar também o HUD_main (desmarque se o HUD/importação automática já "
+#~ "estiver em execução)."
 
 #~ msgid "Analyze took %.1f seconds"
 #~ msgstr "A análise levou %.1f segundos"
 
 #~ msgid "Attempted to add non-directory '%s' as an import directory"
-#~ msgstr "Tentativa de adicionar não-directório '%s' como um diretório de import"
+#~ msgstr ""
+#~ "Tentativa de adicionar não-directório '%s' como um diretório de import"
 
 #~ msgid "Auto-start Auto-import"
 #~ msgstr "Auto-start Auto-import"
@@ -15442,7 +16068,9 @@ msgstr ""
 #~ msgstr "MOEDA DO BUYIN"
 
 #, fuzzy
-#~ msgid "BetOnlineToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+#~ msgid ""
+#~ "BetOnlineToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - "
+#~ "'%s'"
 #~ msgstr "Lim_Blinds não tem base para '%s'"
 
 #, fuzzy
@@ -15454,7 +16082,8 @@ msgstr ""
 #~ msgstr "Lim_Blinds não tem base para '%s'"
 
 #, fuzzy
-#~ msgid "BovadaToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+#~ msgid ""
+#~ "BovadaToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds não tem base para '%s'"
 
 #~ msgid "Bringin: %s, %s"
@@ -15489,7 +16118,8 @@ msgstr ""
 #~ msgstr "MOEDA"
 
 #, fuzzy
-#~ msgid "CakeToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+#~ msgid ""
+#~ "CakeToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds não tem base para '%s'"
 
 #, fuzzy
@@ -15522,7 +16152,8 @@ msgstr ""
 #~ msgstr "Coluna:"
 
 #~ msgid "Completed retrieving IMAP messages, closing server connection"
-#~ msgstr "Recuperação de mensagens IMAP completa, terminando conexão com o servidor"
+#~ msgstr ""
+#~ "Recuperação de mensagens IMAP completa, terminando conexão com o servidor"
 
 #~ msgid "Converting ftpArchive format to readable"
 #~ msgstr "Convertendo formato de ftpArchive a um legível"
@@ -15530,8 +16161,12 @@ msgstr ""
 #~ msgid "Converting starsArchive format to readable"
 #~ msgstr "Convertendo formato de starsArchive a um legível"
 
-#~ msgid "Could not connect to mailserver: check mailserver and use SSL settings and internet connectivity"
-#~ msgstr "Não foi possível conectar ao servidor de e-mail: cheque o endereço e  as configurações SSL e de conectividade com a internet."
+#~ msgid ""
+#~ "Could not connect to mailserver: check mailserver and use SSL settings "
+#~ "and internet connectivity"
+#~ msgstr ""
+#~ "Não foi possível conectar ao servidor de e-mail: cheque o endereço e  as "
+#~ "configurações SSL e de conectividade com a internet."
 
 #, fuzzy
 #~ msgid "Could not identify as a %s hand"
@@ -15613,11 +16248,13 @@ msgstr ""
 #~ msgstr "ENTRADAS"
 
 #~ msgid "ERROR: query %s result does not have player_id as first column"
-#~ msgstr "ERRO: o resultado da query %s não tem player_id como primeira coluna"
+#~ msgstr ""
+#~ "ERRO: o resultado da query %s não tem player_id como primeira coluna"
 
 #, fuzzy
 #~ msgid "Edit the selected panel's title/border colours, position and label"
-#~ msgstr "Editar título, cores da borda, posição e rótulo do painel selecionado"
+#~ msgstr ""
+#~ "Editar título, cores da borda, posição e rótulo do painel selecionado"
 
 #~ msgid "Either 0 or more than one site matched (%s) - EEK"
 #~ msgstr "0 ou mais que um site são iguais(%s) - EEK"
@@ -15739,40 +16376,60 @@ msgstr ""
 
 #~ msgid ""
 #~ "Fpdb needs translators!\n"
-#~ "If you speak another language and have a few minutes or more to spare get in touch by emailing steffen@schaumburger.info\n"
+#~ "If you speak another language and have a few minutes or more to spare get "
+#~ "in touch by emailing steffen@schaumburger.info\n"
 #~ "\n"
 #~ "Welcome to Fpdb!\n"
-#~ "To be notified of new snapshots and releases go to https://lists.sourceforge.net/lists/listinfo/fpdb-announce and subscribe.\n"
-#~ "If you want to follow development more closely go to https://lists.sourceforge.net/lists/listinfo/fpdb-main and subscribe.\n"
+#~ "To be notified of new snapshots and releases go to https://"
+#~ "lists.sourceforge.net/lists/listinfo/fpdb-announce and subscribe.\n"
+#~ "If you want to follow development more closely go to https://"
+#~ "lists.sourceforge.net/lists/listinfo/fpdb-main and subscribe.\n"
 #~ "\n"
-#~ "This program is currently in an alpha-state, so our database format is still sometimes changed.\n"
-#~ "You should therefore always keep your hand history files so that you can re-import after an update, if necessary.\n"
+#~ "This program is currently in an alpha-state, so our database format is "
+#~ "still sometimes changed.\n"
+#~ "You should therefore always keep your hand history files so that you can "
+#~ "re-import after an update, if necessary.\n"
 #~ "\n"
-#~ "For documentation please visit our website/wiki at http://fpdb.sourceforge.net/.\n"
+#~ "For documentation please visit our website/wiki at http://"
+#~ "fpdb.sourceforge.net/.\n"
 #~ "If you need help click on Contact - Get Help on our website.\n"
-#~ "Please note that default.conf is no longer needed nor used, all configuration now happens in HUD_config.xml.\n"
+#~ "Please note that default.conf is no longer needed nor used, all "
+#~ "configuration now happens in HUD_config.xml.\n"
 #~ "\n"
-#~ "This program is free/libre open source software licensed partially under the AGPL3, and partially under GPL2 or later.\n"
-#~ "The Windows installer package includes code licensed under the MIT license.\n"
-#~ "You can find the full license texts in agpl-3.0.txt, gpl-2.0.txt, gpl-3.0.txt and mit.txt in the fpdb installation directory."
+#~ "This program is free/libre open source software licensed partially under "
+#~ "the AGPL3, and partially under GPL2 or later.\n"
+#~ "The Windows installer package includes code licensed under the MIT "
+#~ "license.\n"
+#~ "You can find the full license texts in agpl-3.0.txt, gpl-2.0.txt, "
+#~ "gpl-3.0.txt and mit.txt in the fpdb installation directory."
 #~ msgstr ""
 #~ "Fpdb precisa de tradutores!\n"
-#~ "Se você fala alguma outra língua e tem algum tempo livre para nos ajudar, por favor entre em contato comigo pelo e-mail steffen@schaumburger.info\n"
+#~ "Se você fala alguma outra língua e tem algum tempo livre para nos ajudar, "
+#~ "por favor entre em contato comigo pelo e-mail steffen@schaumburger.info\n"
 #~ "\n"
 #~ "Bem vindo ao Fpdb!\n"
-#~ "Para ser notificado de novas versões cadastre-se em https://lists.sourceforge.net/lists/listinfo/fpdb-announce and subscribe.\n"
-#~ "Se você quer seguir o desenvolvimento mais de perto cadastre-se em https://lists.sourceforge.net/lists/listinfo/fpdb-main.\n"
+#~ "Para ser notificado de novas versões cadastre-se em https://"
+#~ "lists.sourceforge.net/lists/listinfo/fpdb-announce and subscribe.\n"
+#~ "Se você quer seguir o desenvolvimento mais de perto cadastre-se em "
+#~ "https://lists.sourceforge.net/lists/listinfo/fpdb-main.\n"
 #~ "\n"
-#~ "Este programa está em estado de testes, logo, o formato de nossa database pode mudar.\n"
-#~ "Você deve sempre guardar seu histórico de mãos para que possa reimportar após um update do Fpdb, se necessário.\n"
+#~ "Este programa está em estado de testes, logo, o formato de nossa database "
+#~ "pode mudar.\n"
+#~ "Você deve sempre guardar seu histórico de mãos para que possa reimportar "
+#~ "após um update do Fpdb, se necessário.\n"
 #~ "\n"
-#~ "Para documentação por favor visite website/wiki em http://fpdb.sourceforge.net/.\n"
+#~ "Para documentação por favor visite website/wiki em http://"
+#~ "fpdb.sourceforge.net/.\n"
 #~ "Se precisar de ajuda clique em Contatos - Ajuda no Website.\n"
-#~ "Por favor note que o arquivo default.conf não é mais necessário, todas configurações agora ocorrem em HUD_config.xml.\n"
+#~ "Por favor note que o arquivo default.conf não é mais necessário, todas "
+#~ "configurações agora ocorrem em HUD_config.xml.\n"
 #~ "\n"
-#~ "Este programa é grátis e de código aberto, licensiado sob a AGPL3, e parcialmente sob GPL2.\n"
-#~ "O pack de instalação para Windows inclui código de liçensa sob as normas MIT.\n"
-#~ "Você pode encontrar todos textos de liçensas em agpl-3.0.txt, gpl-2.0.txt, gpl-3.0.txt e mit.txt no diretório de instalação do FPDB."
+#~ "Este programa é grátis e de código aberto, licensiado sob a AGPL3, e "
+#~ "parcialmente sob GPL2.\n"
+#~ "O pack de instalação para Windows inclui código de liçensa sob as normas "
+#~ "MIT.\n"
+#~ "Você pode encontrar todos textos de liçensas em agpl-3.0.txt, "
+#~ "gpl-2.0.txt, gpl-3.0.txt e mit.txt no diretório de instalação do FPDB."
 
 #~ msgid "GAMETYPE"
 #~ msgstr "TIPO DE JOGO"
@@ -15790,8 +16447,11 @@ msgstr ""
 #~ msgid "Grid Position:"
 #~ msgstr "Posição"
 
-#~ msgid "GuiStove not found. If you want to use it please install pypoker-eval."
-#~ msgstr "GuiStove não encontrado. Se você quiser usar esta ferramenta por favor instale pypoker-eval."
+#~ msgid ""
+#~ "GuiStove not found. If you want to use it please install pypoker-eval."
+#~ msgstr ""
+#~ "GuiStove não encontrado. Se você quiser usar esta ferramenta por favor "
+#~ "instale pypoker-eval."
 
 #~ msgid "HAND NO."
 #~ msgstr "MÃO NO."
@@ -15816,11 +16476,15 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "Hand.%s: '%s' unknown player seat from position: '%s'"
-#~ msgstr "[ERRO] Tentativa de adicionar cartas fechadas para jogador desconhecido: %s"
+#~ msgstr ""
+#~ "[ERRO] Tentativa de adicionar cartas fechadas para jogador desconhecido: "
+#~ "%s"
 
 #, fuzzy
 #~ msgid "Hand.%s: '%s' unknown player: '%s'"
-#~ msgstr "[ERRO] Tentativa de adicionar cartas fechadas para jogador desconhecido: %s"
+#~ msgstr ""
+#~ "[ERRO] Tentativa de adicionar cartas fechadas para jogador desconhecido: "
+#~ "%s"
 
 #~ msgid "Hands/status print:"
 #~ msgstr "Mostrar Mãos/status:"
@@ -15867,8 +16531,11 @@ msgstr ""
 #~ msgid "Increment player winnings: name: %s, add winnings: %s"
 #~ msgstr "incrementPlayerWinnings: nome : '%s' - Adicionar ganhos (%s)"
 
-#~ msgid "Indicates program was restarted with a different path (only allowed once)."
-#~ msgstr "Indica que o programa foi reiniciado por um caminho diferente (somente permitido uma vez)."
+#~ msgid ""
+#~ "Indicates program was restarted with a different path (only allowed once)."
+#~ msgstr ""
+#~ "Indica que o programa foi reiniciado por um caminho diferente (somente "
+#~ "permitido uma vez)."
 
 #~ msgid "Input directory"
 #~ msgstr "Diretório de input"
@@ -15877,8 +16544,11 @@ msgstr ""
 #~ msgid "Interface:"
 #~ msgstr "Interface:"
 
-#~ msgid "It is not currently possible to select \"empty\" or anything else to that end."
-#~ msgstr "Não é possível selecionar o fim ou qualquer outra coisa como \"vazio\"."
+#~ msgid ""
+#~ "It is not currently possible to select \"empty\" or anything else to that "
+#~ "end."
+#~ msgstr ""
+#~ "Não é possível selecionar o fim ou qualquer outra coisa como \"vazio\"."
 
 #, fuzzy
 #~ msgid "Items"
@@ -15890,8 +16560,14 @@ msgstr ""
 #~ msgid "KO BOUNTY"
 #~ msgstr "KO BOUNTY"
 
-#~ msgid "KeyError at the start of the for loop in update in hud_main. How this can possibly happen is totally beyond my comprehension. Your HUD may be about to get really weird. -Eric"
-#~ msgstr "KeyError no começo do loop no update de hud_main. Como isto pode acontecer está além da minha compreensão. Seu HUD deve estar muito estranho. -Eric"
+#~ msgid ""
+#~ "KeyError at the start of the for loop in update in hud_main. How this can "
+#~ "possibly happen is totally beyond my comprehension. Your HUD may be about "
+#~ "to get really weird. -Eric"
+#~ msgstr ""
+#~ "KeyError no começo do loop no update de hud_main. Como isto pode "
+#~ "acontecer está além da minha compreensão. Seu HUD deve estar muito "
+#~ "estranho. -Eric"
 
 #~ msgid "LEVEL"
 #~ msgstr "NÍVEL"
@@ -15912,8 +16588,11 @@ msgstr ""
 #~ msgid "Limit not found in %s."
 #~ msgstr "Limite não encontrado em self.limits(%s). mão: '%s'"
 
-#~ msgid "Login to mailserver failed: please check mailserver, username and password"
-#~ msgstr "Login no servidor de e-mail falhou: por favor cheque o endereço, usuário e senha."
+#~ msgid ""
+#~ "Login to mailserver failed: please check mailserver, username and password"
+#~ msgstr ""
+#~ "Login no servidor de e-mail falhou: por favor cheque o endereço, usuário "
+#~ "e senha."
 
 #~ msgid "MATRIX"
 #~ msgstr "MATRIX"
@@ -15938,14 +16617,18 @@ msgstr ""
 #~ msgstr "Medida de incerteza"
 
 #, fuzzy
-#~ msgid "MergeToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+#~ msgid ""
+#~ "MergeToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds não tem base para '%s'"
 
 #~ msgid "Module name for Hand History Converter"
 #~ msgstr "Nome do módulo para o Conversor de Hand History"
 
-#~ msgid "MySQL Server reports: Access denied. Are your permissions set correctly?"
-#~ msgstr "Report do Servidor MySQL: Acesso negado. Suas permissões estão configuradas corretamente?"
+#~ msgid ""
+#~ "MySQL Server reports: Access denied. Are your permissions set correctly?"
+#~ msgstr ""
+#~ "Report do Servidor MySQL: Acesso negado. Suas permissões estão "
+#~ "configuradas corretamente?"
 
 #~ msgid "MySQL client reports: 2002 or 2003 error. Unable to connect - "
 #~ msgstr "Reporte do Cliente MySQL: erro 2002 ou 2003. Incapaz de conectar - "
@@ -16018,11 +16701,18 @@ msgstr ""
 #~ msgid "Not using sqlalchemy connection pool."
 #~ msgstr "Não usar piscina de conexão sqlalchemy."
 
-#~ msgid "Note that you may not select any stat more than once or it will crash."
-#~ msgstr "Note que você não pode selecionar o mesmo status mais que uma vez, ou ele se quebrará."
+#~ msgid ""
+#~ "Note that you may not select any stat more than once or it will crash."
+#~ msgstr ""
+#~ "Note que você não pode selecionar o mesmo status mais que uma vez, ou ele "
+#~ "se quebrará."
 
-#~ msgid "Note: error output is being diverted to fpdb-error-log.txt and HUD-error.txt. Any major error will be reported there _only_."
-#~ msgstr "Nota: erro de output foi desviado para fpdb-error-log.txt e HUD-error.txt. Qualquer outro erro será reportado lá _somente_."
+#~ msgid ""
+#~ "Note: error output is being diverted to fpdb-error-log.txt and HUD-"
+#~ "error.txt. Any major error will be reported there _only_."
+#~ msgstr ""
+#~ "Nota: erro de output foi desviado para fpdb-error-log.txt e HUD-"
+#~ "error.txt. Qualquer outro erro será reportado lá _somente_."
 
 #~ msgid "Number of threads:"
 #~ msgstr "Número de tópicos:"
@@ -16049,7 +16739,9 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "Output and input files are the same, check config."
-#~ msgstr "HH Teste de sanidade: arquivos de output e input são os mesmos, cheque as configurações."
+#~ msgstr ""
+#~ "HH Teste de sanidade: arquivos de output e input são os mesmos, cheque as "
+#~ "configurações."
 
 #, fuzzy
 #~ msgid "Output path %s couldn't be opened."
@@ -16075,11 +16767,15 @@ msgstr ""
 #~ msgstr "Incapaz de reconhecer informação do torneio: '%s'"
 
 #, fuzzy
-#~ msgid "PartyPokerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+#~ msgid ""
+#~ "PartyPokerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - "
+#~ "'%s'"
 #~ msgstr "Lim_Blinds não tem base para '%s'"
 
 #, fuzzy
-#~ msgid "PartyPokerToFpdb.determineGameType: NLim_Blinds_20bb has no lookup for '%s' - '%s'"
+#~ msgid ""
+#~ "PartyPokerToFpdb.determineGameType: NLim_Blinds_20bb has no lookup for "
+#~ "'%s' - '%s'"
 #~ msgstr "Lim_Blinds não tem base para '%s'"
 
 #~ msgid "Please check that the MySQL service has been started"
@@ -16092,7 +16788,8 @@ msgstr ""
 #~ msgstr "Por favor selecione o diretório para onde você deseja exportar:"
 
 #~ msgid "Please choose the stats you wish to use in the below table."
-#~ msgstr "or favor selecione as estatísticas que você deseja usar na mesa abaixo."
+#~ msgstr ""
+#~ "or favor selecione as estatísticas que você deseja usar na mesa abaixo."
 
 #~ msgid "Please confirm that you want to (re-)create the tables."
 #~ msgstr "Por favor confirme que você quer (re)criar as mesas."
@@ -16105,7 +16802,9 @@ msgstr ""
 #~ msgstr "Lim_Blinds não tem base para '%s'"
 
 #, fuzzy
-#~ msgid "PokerTrackerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+#~ msgid ""
+#~ "PokerTrackerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - "
+#~ "'%s'"
 #~ msgstr "Lim_Blinds não tem base para '%s'"
 
 #, fuzzy
@@ -16119,8 +16818,12 @@ msgstr ""
 #~ msgid "Positional Stats page displayed in %4.2f seconds"
 #~ msgstr "Página de status por posição mostrada em %4.2f segundos"
 
-#~ msgid "PostgreSQL Server reports: Access denied. Are your permissions set correctly?"
-#~ msgstr "Report do Servidor PostgreSQL: Acesso negado. Suas permissões estão configuradas corretamente?"
+#~ msgid ""
+#~ "PostgreSQL Server reports: Access denied. Are your permissions set "
+#~ "correctly?"
+#~ msgstr ""
+#~ "Report do Servidor PostgreSQL: Acesso negado. Suas permissões estão "
+#~ "configuradas corretamente?"
 
 #~ msgid "PostgreSQL client reports: Unable to connect - "
 #~ msgstr "Report do Cliente PostgreSQL: Incapaz de conectar - "
@@ -16178,7 +16881,8 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."
-#~ msgstr "Solicitando privilégios… aceite o aviso e depois jogue no CoinPoker."
+#~ msgstr ""
+#~ "Solicitando privilégios… aceite o aviso e depois jogue no CoinPoker."
 
 #, fuzzy
 #~ msgid "Restart This HUD"
@@ -16287,7 +16991,8 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "Summary file '%s' correctly parsed (took %.3f seconds)"
-#~ msgstr "Arquivo de sumário '%s' corretamente definido  (levou %.3f segundos)"
+#~ msgstr ""
+#~ "Arquivo de sumário '%s' corretamente definido  (levou %.3f segundos)"
 
 #~ msgid "TABLE NAME"
 #~ msgstr "NOME DA MESA"
@@ -16338,8 +17043,12 @@ msgstr ""
 #~ msgid "This may take a while."
 #~ msgstr "Isto pode levar alguns minutos"
 
-#~ msgid "This module was developed and tested with version 2.8.18 of gtk.  You are using version %d.%d.%d.  Your milage may vary."
-#~ msgstr "Este módulo foi desenvolvido e testado com a versão 2.8.18 do gtk.  Você está usando a versão %d.%d.%d. Sua milhagem pode variar."
+#~ msgid ""
+#~ "This module was developed and tested with version 2.8.18 of gtk.  You are "
+#~ "using version %d.%d.%d.  Your milage may vary."
+#~ msgstr ""
+#~ "Este módulo foi desenvolvido e testado com a versão 2.8.18 do gtk.  Você "
+#~ "está usando a versão %d.%d.%d. Sua milhagem pode variar."
 
 #, fuzzy
 #~ msgid "This spot"
@@ -16359,7 +17068,8 @@ msgstr ""
 #~ msgstr "Inserir torneio/Update feito"
 
 #~ msgid "Tourney Summary Import started at %s - %d files to import."
-#~ msgstr "Import do Sumário do Torneio iniciado em %s - %d arquivos para importar."
+#~ msgstr ""
+#~ "Import do Sumário do Torneio iniciado em %s - %d arquivos para importar."
 
 #~ msgid "Tourney Type"
 #~ msgstr "Tipo de Torneio"
@@ -16374,7 +17084,9 @@ msgstr ""
 
 #, fuzzy
 #~ msgid "TourneySummary: Tried to add info for unknown player: '%s'"
-#~ msgstr "[ERRO] Tentativa de adicionar cartas fechadas para jogador desconhecido: %s"
+#~ msgstr ""
+#~ "[ERRO] Tentativa de adicionar cartas fechadas para jogador desconhecido: "
+#~ "%s"
 
 #~ msgid "Type of Game"
 #~ msgstr "Tipo de Jogo"
@@ -16388,8 +17100,12 @@ msgstr ""
 #~ msgid "Unable to get a valid Tournament ID -- File rejected"
 #~ msgstr "Incapaz de conseguir um ID de Torneio válido -- Arquivo rejeitado"
 
-#~ msgid "Unable to load PyGTK modules required for GUI. Please install PyCairo, PyGObject, and PyGTK from www.pygtk.org."
-#~ msgstr "Incapaz de carregar os módulos PyGTK requeridos para GUI. Por favor instale PyCairo, PyGObject, e PyGTK em www.pygtk.org."
+#~ msgid ""
+#~ "Unable to load PyGTK modules required for GUI. Please install PyCairo, "
+#~ "PyGObject, and PyGTK from www.pygtk.org."
+#~ msgstr ""
+#~ "Incapaz de carregar os módulos PyGTK requeridos para GUI. Por favor "
+#~ "instale PyCairo, PyGObject, e PyGTK em www.pygtk.org."
 
 #~ msgid "Unable to recognise Tourney Info: '%s'"
 #~ msgstr "Incapaz de reconhecer informação do torneio: '%s'"
@@ -16424,14 +17140,24 @@ msgstr ""
 #~ msgid "WINNINGS CURRENCY"
 #~ msgstr "MOEDA DOS GANHOS"
 
-#~ msgid "We appear to be running in Windows, but the Windows Python Extensions are not loading. Please install the PYWIN32 package from http://sourceforge.net/projects/pywin32/"
-#~ msgstr "Parece que o programa está rodando em Winidows, mas as Extensões de Python para Windows não estão carregando. Por favor instale o pack PYWIN32 em http://sourceforge.net/projects/pywin32/"
+#~ msgid ""
+#~ "We appear to be running in Windows, but the Windows Python Extensions are "
+#~ "not loading. Please install the PYWIN32 package from http://"
+#~ "sourceforge.net/projects/pywin32/"
+#~ msgstr ""
+#~ "Parece que o programa está rodando em Winidows, mas as Extensões de "
+#~ "Python para Windows não estão carregando. Por favor instale o pack "
+#~ "PYWIN32 em http://sourceforge.net/projects/pywin32/"
 
 #~ msgid "X location to open window"
 #~ msgstr "Localização X para abrir janela"
 
-#~ msgid "You are free to change, and distribute original or changed versions of fpdb within the rules set out by the license"
-#~ msgstr "Voce é livre para mudar e distribuir versões antigas ou atuais do FPDB de acordo com as regras de liçensa"
+#~ msgid ""
+#~ "You are free to change, and distribute original or changed versions of "
+#~ "fpdb within the rules set out by the license"
+#~ msgstr ""
+#~ "Voce é livre para mudar e distribuir versões antigas ou atuais do FPDB de "
+#~ "acordo com as regras de liçensa"
 
 #~ msgid "You need to manually enter the playername"
 #~ msgstr "Você precisa inserir o nome do jogador manualmente"
@@ -16471,7 +17197,8 @@ msgstr ""
 #~ msgstr "a conexão de db a %s, %s, %s, %s, %s falhou: %s"
 
 #~ msgid "db writer finished: stored %d hands (%d fails) in %.1f seconds"
-#~ msgstr "escritor db terminou: mãos arquivadas %d (%d falhas) em %.1f segundos"
+#~ msgstr ""
+#~ "escritor db terminou: mãos arquivadas %d (%d falhas) em %.1f segundos"
 
 #~ msgid "deadlock detected - trying again ..."
 #~ msgstr "impasse encontrado - tentando novamente ..."
@@ -16502,14 +17229,19 @@ msgstr ""
 #~ msgstr "a resposta da guidb foi "
 
 #, fuzzy
-#~ msgid "iPokerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
+#~ msgid ""
+#~ "iPokerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - '%s'"
 #~ msgstr "Lim_Blinds não tem base para '%s'"
 
 #~ msgid "invalid entry in tourney number - must enter numbers only"
 #~ msgstr "Entrada inválida em Número de Torneio - digite apenas números"
 
-#~ msgid "join_holecards: # of holecards should be either < 4, 4 or 7 - 5 and 6 should be impossible for anyone who is not a hero"
-#~ msgstr "join_holecards: # de holecards deve ser < 4, 4 or 7 - 5 e 6 deveria ser impossível para alguém que não seja o hero"
+#~ msgid ""
+#~ "join_holecards: # of holecards should be either < 4, 4 or 7 - 5 and 6 "
+#~ "should be impossible for anyone who is not a hero"
+#~ msgstr ""
+#~ "join_holecards: # de holecards deve ser < 4, 4 or 7 - 5 e 6 deveria ser "
+#~ "impossível para alguém que não seja o hero"
 
 #~ msgid "join_holecards: Player '%s' appears not to have been dealt a card"
 #~ msgstr "join_holecards: Player '%s' parecem não ter recebido cartas"

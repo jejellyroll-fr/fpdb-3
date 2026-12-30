@@ -65,7 +65,7 @@ class SharedHistory:
 
 
 @dataclass(frozen=True)
-class SharedHand:
+class SharedHand:  # pylint: disable=too-many-instance-attributes
     hand_id: int
     start_time: Any
     first_action_no: int | None
@@ -93,13 +93,13 @@ class SharedContext:
 
 def shared_context(db: Any, hand_id: int) -> SharedContext:
     """Resolve the stored hand and room-scoped seats for explicit selection."""
-    if type(hand_id) is not int or hand_id < 1:
+    if not isinstance(hand_id, int) or isinstance(hand_id, bool) or hand_id < 1:
         raise ValueError("A positive hand ID is required")
     marker = _placeholder(db)
     cursor = db.get_cursor()
     try:
         cursor.execute(
-            "SELECT H.startTime, G.siteId, S.name FROM Hands H JOIN Gametypes G ON G.id = H.gametypeId "
+            "SELECT H.startTime, G.siteId, S.name FROM Hands H JOIN Gametypes G ON G.id = H.gametypeId "  # nosec B608 - bound values
             f"JOIN Sites S ON S.id = G.siteId WHERE H.id = {marker} AND G.category = 'holdem' "
             "AND G.limitType = 'nl' AND H.tourneyId IS NULL", (hand_id,),
         )
@@ -110,7 +110,7 @@ def shared_context(db: Any, hand_id: int) -> SharedContext:
         if isinstance(cutoff, str):
             cutoff = datetime.fromisoformat(cutoff)
         cursor.execute(
-            "SELECT P.id, P.name FROM HandsPlayers HP JOIN Players P ON P.id = HP.playerId "
+            "SELECT P.id, P.name FROM HandsPlayers HP JOIN Players P ON P.id = HP.playerId "  # nosec B608 - bound values
             f"WHERE HP.handId = {marker} AND P.siteId = {marker} AND HP.sitout = FALSE ORDER BY HP.seatNo",
             (hand_id, site_id),
         )
@@ -120,21 +120,24 @@ def shared_context(db: Any, hand_id: int) -> SharedContext:
         cursor.close()
 
 
+def _date_end(end: Any) -> date | None:
+    if isinstance(end, date) and not isinstance(end, datetime):
+        return end
+    if isinstance(end, str) and len(end) == 10:
+        try:
+            return date.fromisoformat(end)
+        except ValueError:
+            pass
+    return None
+
+
 def _shared_sql(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any], *,
                 shared: bool = True) -> tuple[str, tuple[Any, ...]]:
     if set(filters) - _FILTERS:
         raise ValueError("Unsupported shared-history filters")
     marker, backend = _placeholder(db), _backend_name(db)
     public = {key: value for key, value in filters.items() if key != "position"}
-    end_day = None
-    end = public.get("date_to")
-    if isinstance(end, date) and not isinstance(end, datetime):
-        end_day = end
-    elif isinstance(end, str) and len(end) == 10:
-        try:
-            end_day = date.fromisoformat(end)
-        except ValueError:
-            pass
+    end_day = _date_end(public.get("date_to"))
     if end_day is not None:
         public.pop("date_to")
     public.update({"game": ["holdem"], "limit": ["nl"], "tournament": False})
@@ -149,7 +152,7 @@ def _shared_sql(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any], 
         values.append(bound_value(datetime.combine(end_day + timedelta(days=1), datetime.min.time())))
     if shared:
         conditions.append(
-            "EXISTS (SELECT 1 FROM HandsPlayers opponent WHERE opponent.handId = H.id "
+            "EXISTS (SELECT 1 FROM HandsPlayers opponent WHERE opponent.handId = H.id "  # nosec B608 - bound values
             f"AND opponent.playerId = {marker} AND opponent.sitout = FALSE)"
         )
         values.append(scope.opponent_id)

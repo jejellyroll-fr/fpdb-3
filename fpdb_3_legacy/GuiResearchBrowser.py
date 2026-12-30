@@ -1,3 +1,5 @@
+# Legacy Qt browser preserves its established module name and widget size.
+# pylint: disable=invalid-name,too-many-lines
 """GuiResearchBrowser.py
 
 The multidimensional research browser (issue #303), made usable by someone who
@@ -140,7 +142,7 @@ def _draw_source_hand_id(table: QTableWidget, item: QTableWidgetItem, hand_colum
     return hand_id
 
 
-def _comparison_measure_text(value: float | None, unit: str, frequency: bool) -> str:
+def _comparison_measure_text(value: float | None, unit: str, frequency: bool) -> str:  # pylint: disable=too-many-return-statements
     """Format one side of a comparison without hiding its unit."""
     if value is None:
         return ""
@@ -309,7 +311,7 @@ class _DrawDecisionLedgerDialog(QDialog):
                 self.navigation_status.setText(_("Double-click a row to open its source hand in the replayer."))
 
 
-def _result_header_label(column: Any) -> str:
+def _result_header_label(column: Any) -> str:  # pylint: disable=too-many-return-statements
     if column.source == "dimension":
         return rlabels.dimension_label(column.key)
     if column.source == "denominator":
@@ -501,7 +503,7 @@ class _ChoiceCombo(QComboBox):
         self.sync()
 
 
-class _FilterRow(QWidget):
+class _FilterRow(QWidget):  # pylint: disable=too-many-instance-attributes
     """One filter's input row: the labelled picker, the value widget, the remove.
 
     Which value widget is built depends on the filter's ``value_kind`` *and* on
@@ -812,7 +814,7 @@ class _BreakdownPicker(QWidget):
         self._render(colors)
 
 
-class GuiResearchBrowser(QWidget):
+class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attributes
     """The three-pane research browser tab (issues #303 and #329)."""
 
     def __init__(self, config, querylist, mainwin, db=None) -> None:
@@ -938,13 +940,13 @@ class GuiResearchBrowser(QWidget):
     def _panes(self) -> list[QWidget]:
         return [self.filters_pane, self.results_pane, self.hands_pane]
 
-    def showEvent(self, event) -> None:  # noqa: ANN001 - Qt signature
+    def showEvent(self, event) -> None:  # noqa: ANN001 - Qt signature  # pylint: disable=invalid-name
         super().showEvent(event)
         # A window that opens narrow is stacked from the first layout pass and
         # so never emits a change; syncing here is what puts the bar on screen.
         self._on_stacked_changed(self.splitter.is_stacked())
 
-    def resizeEvent(self, event) -> None:  # noqa: ANN001 - Qt signature
+    def resizeEvent(self, event) -> None:  # noqa: ANN001 - Qt signature  # pylint: disable=invalid-name
         super().resizeEvent(event)
         # The splitter decides on its own width, which the layout updates before
         # this handler runs. Re-syncing covers the arrangement that was already
@@ -966,7 +968,7 @@ class GuiResearchBrowser(QWidget):
         """
         refresh_theme_inks(self._ink_sites, colors)
 
-    def _build_view_row(self, filters_layout: QVBoxLayout, muted: str) -> None:
+    def _build_view_row(self, filters_layout: QVBoxLayout, muted: str) -> None:  # pylint: disable=unused-argument
         """Which question the workbench is answering (#331).
 
         Above everything else on purpose: the view is the question, and the
@@ -1128,7 +1130,7 @@ class GuiResearchBrowser(QWidget):
         self.group_edit.setVisible(False)  # Technical vocabulary only.
         filters_layout.addWidget(self.group_edit)
 
-    def _build_run_buttons(self, buttons_layout: QHBoxLayout, muted: str) -> None:
+    def _build_run_buttons(self, buttons_layout: QHBoxLayout, muted: str) -> None:  # pylint: disable=unused-argument
         """Run and Cancel: the two controls over the query's lifetime."""
         self.run_button = QLabel(_("▶ Run"))
         set_theme_ink(self._ink_sites, self.run_button, "text", "font-weight: bold; font-size: 14px;")
@@ -1164,7 +1166,7 @@ class GuiResearchBrowser(QWidget):
         if not opened:
             log.info("Help for %s is documented in docs/%s", topic, topic)
 
-    def _build_preset_buttons(self, preset_layout: QHBoxLayout, muted: str) -> None:
+    def _build_preset_buttons(self, preset_layout: QHBoxLayout, muted: str) -> None:  # pylint: disable=unused-argument
         """Save/Delete beside the preset picker."""
         self.help_button = QLabel(_("?"))
         self.help_button.setToolTip(_("Open the Research Browser quick start"))
@@ -1308,7 +1310,7 @@ class GuiResearchBrowser(QWidget):
         pair_nav.addStretch()
         return pair_nav
 
-    def _build_empty_state(self, muted: str) -> QWidget:
+    def _build_empty_state(self, muted: str) -> QWidget:  # pylint: disable=unused-argument
         """The first-open screen: what this is, and what to do next (#329)."""
         panel = QWidget()
         layout = QVBoxLayout(panel)
@@ -1350,7 +1352,7 @@ class GuiResearchBrowser(QWidget):
         layout.addStretch()
         return panel
 
-    def _build_hands_pane(self, muted: str) -> QWidget:
+    def _build_hands_pane(self, muted: str) -> QWidget:  # pylint: disable=unused-argument
         """Pane 3: the hands behind the selected result row.
 
         Two pages, because a row from a comparison is not the same object as a
@@ -1689,7 +1691,7 @@ texture*. The label already existed; nothing called it. Technical names
         self._explained_running_serial = self._query_serial + 1 if is_explained else None
         self._start_task(self._task_for(preset))
 
-    def _task_for(self, preset: dict[str, Any]) -> Any:
+    def _task_for(self, preset: dict[str, Any]) -> Any:  # pylint: disable=too-many-return-statements
         """The work the active view needs, as one callable for the worker."""
         spec = self._active_view
         filters = dict(preset["filters"])
@@ -3050,7 +3052,7 @@ texture*. The label already existed; nothing called it. Technical names
                 self.db.disconnect()
             self._owns_db = False
 
-    def closeEvent(self, event) -> None:  # noqa: N802 - Qt naming.
+    def closeEvent(self, event) -> None:  # noqa: N802 - Qt naming.  # pylint: disable=invalid-name
         """Delegate native closes to the same hooks used by tab removal."""
         self.shutdown_workers()
         self.close_owned_database()
