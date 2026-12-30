@@ -38,6 +38,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -2200,11 +2201,14 @@ class PokerStars(HandHistoryConverter):
                         # appropriate draw street instead of overwriting the deal.
                         target = draw_streets[min(next_draw, len(draw_streets) - 1)]
                         next_draw += 1
+                        kept, newcards = self._draw_cards(
+                            hand, target, player, oldcards.split(" ") if oldcards else [], newcards
+                        )
                         hand.addHoleCards(
                             target,
                             player,
                             open=newcards,
-                            closed=oldcards.split(" ") if oldcards else [],
+                            closed=kept,
                             shown=False,
                             mucked=False,
                             dealt=False,
@@ -2244,6 +2248,7 @@ class PokerStars(HandHistoryConverter):
 
                 if self._addStudStreetCards(hand, street, player, newcards, stud_street_cards):
                     continue
+                oldcards, newcards = self._draw_cards(hand, street, player, oldcards, newcards)
                 hand.addHoleCards(
                     street,
                     player,
@@ -2253,6 +2258,21 @@ class PokerStars(HandHistoryConverter):
                     mucked=False,
                     dealt=False,
                 )
+
+    @staticmethod
+    def _draw_cards(hand, street, player, kept, newcards):
+        """Use shared exchange validation for explicit draw card lines."""
+        size = len(kept) + len(newcards)
+        if not kept or not newcards or getattr(hand, "gametype", {}).get("base") != "draw" or size not in (4, 5):
+            return kept, newcards
+        try:
+            exchange = reconstruct_exchange(
+                DrawExchangeKey(str(hand.handid), hand.gametype["category"], player, street),
+                count=len(newcards), hand_size=size, kept=tuple(kept), replacements=tuple(newcards),
+            )
+        except ValueError as exc:
+            raise FpdbHandPartial("Conflicting PokerStars draw cards") from exc
+        return list(exchange.kept), list(exchange.replacements)
 
     def _addStudStreetCards(self, hand, street, player, newcards, cumulative_cards) -> bool:
         """Store Stud cards with the street-local visibility from the source line."""
