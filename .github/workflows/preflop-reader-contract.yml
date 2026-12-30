@@ -11,6 +11,9 @@ on:
       - 'tests/fixtures/preflop_reader_1280/**'
       - 'tools/check_preflop_reader_contract.py'
 
+env:
+  UV_VERSION: "0.12.7"
+
 permissions:
   contents: read
 
@@ -56,7 +59,7 @@ jobs:
           python-version: '3.11'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: '0.12.7'
+          version: ${{ env.UV_VERSION }}
           enable-cache: false
       - name: Install system dependencies
         run: >-

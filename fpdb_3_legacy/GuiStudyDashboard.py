@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QFormLayout,
+    QGridLayout,
     QHBoxLayout,
     QHeaderView,
     QInputDialog,
@@ -166,6 +167,8 @@ class GuiStudyDashboard(QWidget):
         selection: StudySelection | None = None,
         model: StudyDashboardModel | None = None,
         initial_panel_id: str | None = None,
+        layout_registry: Any = None,
+        layout_charts: Mapping[str, str] | None = None,
     ) -> None:
         super().__init__()
         self.conf = config
@@ -178,6 +181,8 @@ class GuiStudyDashboard(QWidget):
         elif initial_panel_id is not None:
             model.set_active_panel(initial_panel_id)
         self.model = model
+        self._layout_registry = layout_registry
+        self._layout_charts = dict(layout_charts or {})
         if db is None:
             from fpdb_3_legacy.Database import Database
 
@@ -259,8 +264,8 @@ class GuiStudyDashboard(QWidget):
             self.variables_section = variables
             header_layout.addWidget(variables)
 
-        controls = QHBoxLayout()
-        controls.addWidget(QLabel("Compare"))
+        controls = QGridLayout()
+        controls.addWidget(QLabel("Compare"), 0, 0)
         self.comparison_combo = QComboBox()
         self.comparison_combo.addItem("Hero only", COMPARISON_HERO)
         self.comparison_combo.addItem("Field only", COMPARISON_FIELD)
@@ -268,21 +273,28 @@ class GuiStudyDashboard(QWidget):
         self.comparison_combo.setCurrentIndex(self.comparison_combo.findData(self.model.state.comparison))
         self._sync_review_population()
         self.comparison_combo.currentIndexChanged.connect(self._comparison_changed)
-        controls.addWidget(self.comparison_combo)
+        controls.addWidget(self.comparison_combo, 0, 1)
         self.sample_label = QLabel(self._sample_threshold_text())
         self.sample_label.setStyleSheet("font-weight: bold;")
-        controls.addWidget(self.sample_label)
+        self.sample_label.setWordWrap(True)
+        controls.addWidget(self.sample_label, 0, 2, 1, 3)
         self.review_tag_button = QPushButton(_("Open review tag…"))
         self.review_tag_button.setAccessibleName(_("Open selected manual review tag"))
         self.review_tag_button.setToolTip(_("Choose Hero only to open a manually selected review cohort."))
         self.review_tag_button.setVisible(hasattr(self.db, "sql") and hasattr(self.db, "get_cursor"))
         self.review_tag_button.setEnabled(self.model.state.comparison == COMPARISON_HERO)
         self.review_tag_button.clicked.connect(self._open_review_tag)
-        controls.addWidget(self.review_tag_button)
-        controls.addStretch(1)
+        controls.addWidget(self.review_tag_button, 2, 0, 1, 3)
+        self.save_layout_button = QPushButton(_("Save layout…"))
+        self.save_layout_button.clicked.connect(self._save_layout)
+        controls.addWidget(self.save_layout_button, 1, 0, 1, 2)
+        self.layouts_button = QPushButton(_("Saved layouts…"))
+        self.layouts_button.clicked.connect(self._browse_layouts)
+        controls.addWidget(self.layouts_button, 1, 2, 1, 3)
         self.refresh_button = QPushButton("Refresh")
         self.refresh_button.clicked.connect(self.refresh)
-        controls.addWidget(self.refresh_button)
+        controls.addWidget(self.refresh_button, 2, 3, 1, 2)
+        controls.setColumnStretch(2, 1)
         header_layout.addLayout(controls)
         self.coverage_label = QLabel()
         self.coverage_label.setWordWrap(True)
@@ -395,6 +407,8 @@ class GuiStudyDashboard(QWidget):
                 result_splitter.setStretchFactor(0, 0)
                 result_splitter.setStretchFactor(1, 1)
                 result_splitter.setSizes([300, 420])
+                if self._layout_charts.get(panel.id) == "table":
+                    visual.hide()
                 page_layout.addWidget(result_splitter, 1)
                 self._result_splitters[panel.id] = result_splitter
             else:
@@ -833,6 +847,30 @@ class GuiStudyDashboard(QWidget):
         self.context_label.setText(self._context_text())
         self._render_cross_filters()
         self._load_active_panel()
+
+    def _layout_catalogue(self) -> Any:
+        if self._layout_registry is not None:
+            return self._layout_registry
+        from .localized_formats import get_format_locale  # noqa: PLC0415
+        from .mixed_game_studies import study_explorer_registry  # noqa: PLC0415
+
+        return study_explorer_registry(get_format_locale())
+
+    def _save_layout(self) -> None:
+        from .GuiStudyLayouts import save_layout_dialog  # noqa: PLC0415
+        from .research_study_layouts import StudyLayoutStore, layout_from_model  # noqa: PLC0415
+
+        try:
+            name = self.model.study.title.replace("/", " ").replace("\\", " ")[:80]
+            layout = layout_from_model(self.model, name, self._layout_charts)
+            save_layout_dialog(layout, StudyLayoutStore(self._layout_catalogue()), self)
+        except ValueError as exc:
+            QMessageBox.warning(self, _("Study layouts"), str(exc))
+
+    def _browse_layouts(self) -> None:
+        from .GuiStudyLayouts import browse_layouts  # noqa: PLC0415
+
+        browse_layouts(self, self._layout_catalogue(), self.conf, self.sql, self.main_window, self.db)
 
     def add_cross_filter(self, name: str, value: Any, label: str | None = None) -> CrossFilter:
         cross_filter = self.model.add_cross_filter(name, value, label)

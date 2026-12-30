@@ -81,22 +81,22 @@ lock = acquire_hud_instance_lock(
 Path(sys.argv[2]).touch()
 time.sleep(30)
 """
-    child = subprocess.Popen([sys.executable, "-c", script, name, str(ready)])
-    try:
-        deadline = time.monotonic() + 10
-        while not ready.exists() and child.poll() is None and time.monotonic() < deadline:
-            time.sleep(0.02)
-        assert ready.exists()
-        assert owns_hud(child, read_lock_owner(name), "test")
-        with pytest.raises(SingleInstanceError):
-            acquire_hud_instance_lock("other", name)
-        child.kill()
-        child.wait(timeout=5)
-        assert not owns_hud(child, read_lock_owner(name), "test")
-        replacement = acquire_hud_instance_lock("replacement", name)
-        replacement.release()
-    finally:
-        if child.poll() is None:
+    with subprocess.Popen([sys.executable, "-c", script, name, str(ready)]) as child:  # nosec B603  # nosemgrep
+        try:
+            deadline = time.monotonic() + 10
+            while not ready.exists() and child.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.02)
+            assert ready.exists()
+            assert owns_hud(child, read_lock_owner(name), "test")
+            with pytest.raises(SingleInstanceError):
+                acquire_hud_instance_lock("other", name)
             child.kill()
             child.wait(timeout=5)
-        Path(owner_file_path(name)).unlink(missing_ok=True)
+            assert not owns_hud(child, read_lock_owner(name), "test")
+            replacement = acquire_hud_instance_lock("replacement", name)
+            replacement.release()
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait(timeout=5)
+            Path(owner_file_path(name)).unlink(missing_ok=True)

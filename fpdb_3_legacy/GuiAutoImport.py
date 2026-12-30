@@ -679,14 +679,14 @@ class GuiAutoImport(QWidget):
         self.startButton = QCheckBox(_("Start Auto Import"))
         self.startButton.stateChanged.connect(self.startClicked)
         controlsLayout.addWidget(self.startButton)
-        self.hudButton = QPushButton(_("Start HUD"))
+        self.hudButton = QPushButton(_("Start HUD"))  # pylint: disable=invalid-name
         self.hudButton.setCheckable(True)
         self.hudButton.toggled.connect(self._toggle_hud)
         controlsLayout.addWidget(self.hudButton)
-        self.hudStatus = QLabel()
+        self.hudStatus = QLabel()  # pylint: disable=invalid-name
         self.hudStatus.setWordWrap(True)
         self._update_hud_status()
-        self.hudTimer = QTimer(self)
+        self.hudTimer = QTimer(self)  # pylint: disable=invalid-name
         self.hudTimer.setInterval(1000)
         self.hudTimer.timeout.connect(self._check_hud_process_started)
 

@@ -61,14 +61,14 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Final
 
 from fpdb_3_legacy import config_xml as cx
-from fpdb_3_legacy import stat_packs
+from fpdb_3_legacy import stat_packs, study_layout_gallery
 from fpdb_3_legacy.hud_package import package_problems
 
 INDEX_SCHEMA: Final = "fpdb-3/pack-index"
 INDEX_VERSION: Final = 1
 INDEX_NAME: Final = "index.json"
 #: Each kind of package the gallery carries, and the file suffix it must have.
-KINDS: Final = {"hud": ".fpdbhud", "stats": stat_packs.PACK_SUFFIX}
+KINDS: Final = {"hud": ".fpdbhud", "stats": stat_packs.PACK_SUFFIX, "study": study_layout_gallery.PACKAGE_SUFFIX}
 #: A package is read whole before it is judged; a stat pack archive has its own, equal, limit.
 MAX_PACKAGE_BYTES: Final = stat_packs.MAX_ARCHIVE_BYTES
 MAX_INDEX_BYTES: Final = 2 * 1024 * 1024
@@ -294,6 +294,16 @@ def updates(index: PackIndex, installed: Mapping[str, str]) -> list[tuple[Galler
 # ---------------------------------------------------------------------------
 
 
+def _study_package_problems(entry: GalleryEntry, data: bytes) -> list[str]:
+    try:
+        pack_id, version, _layout = study_layout_gallery.read_package(data)
+    except (ValueError, UnicodeError) as exc:
+        return [str(exc)]
+    if (pack_id, version) != (entry.id, entry.version):
+        return ["Study package ID or version does not match the index"]
+    return []
+
+
 def package_problems_for(entry: GalleryEntry, data: bytes, *, fpdb_version: str | None = None) -> list[str]:
     """Why *data* is not the package *entry* promises, or ``[]``.
 
@@ -309,6 +319,8 @@ def package_problems_for(entry: GalleryEntry, data: bytes, *, fpdb_version: str 
     too_new = incompatibility(entry, fpdb_version)
     if too_new:
         return [too_new]
+    if entry.kind == "study":
+        return _study_package_problems(entry, data)
     if entry.kind == "hud":
         try:
             root = cx.root(cx.parse_string(data))
@@ -466,7 +478,9 @@ def installed_versions(record: Path, packs_dir: Path | None = None) -> dict[str,
     versions = {
         pack_id: str(entry.get("version", ""))
         for pack_id, entry in read_record(record).items()
-        if entry.get("kind") != "stats"
+        if entry.get("kind") != "stats" and (
+            entry.get("kind") != "study" or study_layout_gallery.package_path(pack_id, packs_dir).is_file()
+        )
     }
     for status in stat_packs.list_packs(packs_dir):
         if status.status in (stat_packs.ENABLED, stat_packs.DISABLED):
@@ -536,6 +550,29 @@ def _committed(
     return changed
 
 
+def _install_study(entry: GalleryEntry, package: Path, record: Path, packs_dir: Path | None, replace: bool,
+                   installed: dict[str, dict[str, Any]]) -> bool:
+    data = package.read_bytes()
+    problems = package_problems_for(entry, data)
+    if problems:
+        raise GalleryError(problems, entry.id)
+    target = study_layout_gallery.package_path(entry.id, packs_dir)
+    if target.exists() and not replace:
+        raise GalleryError(["Study package is already installed"], entry.id)
+    previous = target.read_bytes() if target.exists() else None
+    _write_atomically(target, data)
+    installed[entry.id] = {"kind": "study", "version": entry.version}
+    try:
+        _write_record(record, installed)
+    except OSError:
+        if previous is None:
+            target.unlink()
+        else:
+            _write_atomically(target, previous)
+        raise
+    return False
+
+
 def install_entry(
     entry: GalleryEntry,
     package: Path,
@@ -561,6 +598,8 @@ def install_entry(
     """
     record = Path(record)
     installed = read_record(record)
+    if entry.kind == "study":
+        return _install_study(entry, Path(package), record, packs_dir, replace, installed)
     if entry.kind == "stats":
         stat_packs.install_pack(package, packs_dir, replace=replace)
         installed[entry.id] = {"kind": entry.kind, "version": entry.version}
@@ -685,6 +724,16 @@ def uninstall_entry(
     entry = installed.get(pack_id)
     if entry is None:
         raise GalleryError(["was not installed from the gallery"], pack_id)
+    if entry.get("kind") == "study":
+        target = study_layout_gallery.package_path(pack_id, packs_dir)
+        remaining = {key: value for key, value in installed.items() if key != pack_id}
+        _write_record(record, remaining)
+        try:
+            target.unlink(missing_ok=True)
+        except OSError:
+            _write_record(record, installed)
+            raise
+        return False
     if entry.get("kind") == "stats":
         # Recorded first, so a record that cannot be written leaves the pack in
         # place; a removal that then fails puts the record back (Codex, #641).
