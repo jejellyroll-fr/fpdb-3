@@ -39,6 +39,7 @@ class Betfair(HandHistoryConverter):
     codepage = "cp1252"
     site_id = 7  # Needs to match id entry in Sites database
     compiledPlayers: set[str] = set()
+    re_post_dead: re.Pattern[str] = re.compile(r"(?!)")
 
     # Static regexes
     re_game_info = re.compile(
