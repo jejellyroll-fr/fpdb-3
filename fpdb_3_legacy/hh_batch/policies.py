@@ -11,6 +11,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from . import encoding
+
 
 class PolicyError(ValueError):
     """A redacted policy error safe for a status response."""
@@ -195,13 +197,8 @@ class PreviewWriter:
 
 
 def decode_source(raw: bytes) -> str:
-    """Accept UTF-8 histories, including an optional BOM."""
-    from .contracts import BatchError
-
-    try:
-        return raw.decode("utf-8-sig").replace("\r\n", "\n").replace("\r", "\n")
-    except UnicodeDecodeError:
-        raise BatchError("privacy.unsupported_encoding") from None
+    """Decode contributor histories using the shared strict policy."""
+    return encoding.decode_source(raw)
 
 
 def encode_output(text: str) -> bytes:

@@ -838,7 +838,9 @@ def _process(run: _Run) -> None:
     elif run.options.time_shift is not None:
         run.block("privacy.unsupported_options")
         return
-    items = inventory.collect_inputs(run.paths, exclude=run.work.parent)
+    items = inventory.collect_inputs(
+        run.paths, exclude=run.work.parent, contributor=run.options.profile is Profile.CONTRIBUTOR
+    )
     run.files = [_File(item) for item in items]
     if run.reuse is not None:
         run.mapping = provisional.restore(run.reuse, run.options, tuple(items))
