@@ -6,7 +6,7 @@ from shutil import copyfile
 import pytest
 
 from fpdb_3_legacy.Configuration import Config
-from fpdb_3_legacy.first_run_setup import RoomChoice, needs_setup, save_setup, validate_rooms
+from fpdb_3_legacy.first_run_setup import RoomChoice, find_rooms, needs_setup, save_setup, validate_rooms
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "HUD_config.xml.example"
 
@@ -85,3 +85,32 @@ def test_multiple_rooms_preserve_unrelated_preferences(config, tmp_path):
     assert config.db_selected == database
     assert config.supported_sites["Winamax"].screen_name == "One"
     assert config.supported_sites["PokerStars"].screen_name == "Two"
+
+
+def test_detected_wpn_skin_maps_to_configured_room(config, monkeypatch, tmp_path):
+    class Detector:
+        supported_sites = ["ACR"]
+
+        def __init__(self, **_kwargs):
+            pass
+
+        def get_all_pokerstars_variants(self):
+            return []
+
+        get_all_ipoker_skins = get_all_pokerstars_variants
+        get_all_partypoker_skins = get_all_pokerstars_variants
+
+        def get_site_info(self, site):
+            assert site == "ACR"
+            return {"detected": True, "skin": "Americas Cardroom", "hhpath": str(tmp_path), "heroname": "Player"}
+
+    monkeypatch.setattr("fpdb_3_legacy.first_run_setup.DetectInstalledSites", Detector)
+    assert RoomChoice("WinningPoker", "Player", str(tmp_path)) in find_rooms(config)
+
+
+def test_resuming_deferred_setup_disables_unselected_template_rooms(config, tmp_path):
+    save_setup(config, [], "deferred")
+    save_setup(config, [RoomChoice("Winamax", "Player", str(tmp_path))], "done")
+    reopened = Config(file=config.file)
+    assert reopened.supported_sites["Winamax"].enabled
+    assert not reopened.supported_sites["PokerStars"].enabled

@@ -89,6 +89,12 @@ def find_rooms(config) -> list[RoomChoice]:
                 )
     for site in detector.supported_sites:
         info = detector.get_site_info(site)
+        if site == "ACR" and info:
+            skin = info.get("skin", "")
+            site = skin if skin in supported else {
+                "Americas Cardroom": "WinningPoker",
+                "ACR Poker": "WinningPoker",
+            }.get(skin, "WinningPoker")
         if site in supported and info and info.get("detected") and info.get("hhpath"):
             found.setdefault(
                 site, RoomChoice(site, info.get("heroname") or "", info["hhpath"], info.get("tspath") or "")
@@ -123,7 +129,7 @@ def validate_rooms(rooms: list[RoomChoice]) -> str | None:
 
 
 def _disable_template_rooms(config, rooms):
-    if not needs_setup(config) or not any(room.enabled for room in rooms):
+    if any(is_configured(site) for site in config.supported_sites.values()) or not any(room.enabled for room in rooms):
         return
     selected = {room.site for room in rooms}
     for site in config.supported_sites.values():
