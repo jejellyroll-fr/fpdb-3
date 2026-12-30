@@ -112,7 +112,7 @@ def test_draw_exchange_line_skipped_when_data_is_not_on_file(legacy_config: Any)
     assert "Hero: discards 1 card" in text
     # No kept/new exchange line: neither the hole cards nor the discards of
     # those rounds are on file, so there is nothing to render.
-    assert "Dealt to Hero [" not in text
+    assert sum(line.startswith("Dealt to Hero [") for line in text.splitlines()) == 1  # Opening deal only.
     assert "*** SHOW DOWN ***" in text
 
 

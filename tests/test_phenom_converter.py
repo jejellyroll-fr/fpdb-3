@@ -12,11 +12,13 @@ import pytest
 
 from fpdb_3_legacy.config_migrations import upgrade_document
 from fpdb_3_legacy.Configuration import CONFIG_VERSION, Config
+from fpdb_3_legacy.draw_exchange import DrawExchangeExportWarning
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
 from fpdb_3_legacy.IdentifySite import IdentifySite
 from fpdb_3_legacy.PhenomToFpdb import Phenom
 from fpdb_3_legacy.player_situations import decision_contexts
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -377,6 +379,41 @@ def test_visible_replacements_without_discard_identities_remain_partial(tmp_path
     (hand,) = converter.getProcessedHands()
     cards = hand.join_holecards("Beryl", asList=True, street="DRAWONE")
     assert sorted(cards) == sorted(["0x", "0x", "0x", "Ac", "Kd"])
+
+
+def test_partial_hero_exchange_is_reported_on_text_export(tmp_path, legacy_config):
+    source = HISTORY.replace("Aster: discards 2 cards [5s Jh]", "Aster: discards 2 cards")
+    path = tmp_path / "partial-hero.txt"
+    path.write_text(source)
+    (hand,) = Phenom(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()
+    output = StringIO()
+    with pytest.warns(DrawExchangeExportWarning, match="partial draw exchange"):
+        hand._write_draw_exchange(output, "DRAWTWO", "Aster")
+    assert output.getvalue() == ""
+    assert hand.join_holecards("Aster", asList=True, street="DRAWTWO").count("0x") == 3
+
+
+def test_phenom_draw_export_reparses_without_losing_opening_or_exchanges(tmp_path, legacy_config):
+    source = tmp_path / "source.txt"
+    source.write_text(HISTORY)
+    (original,) = Phenom(config=legacy_config, in_path=str(source), autostart=True).getProcessedHands()
+    output = StringIO()
+    original.writeHand(output)
+    exported = tmp_path / "export.txt"
+    exported.write_text(output.getvalue())
+    parser = PokerStars(config=legacy_config, in_path=str(exported), autostart=True)
+    (reparsed,) = parser.getProcessedHands()
+    assert parser.numErrors == parser.numPartial == 0
+    for street in ("DEAL", "DRAWTWO", "DRAWTHREE"):
+        assert sorted(reparsed.join_holecards("Aster", True, street)) == sorted(
+            original.join_holecards("Aster", True, street)
+        )
+    def draws(hand, street):
+        return [(a[0], a[1], a[2] if a[1] == "discards" else None)
+                for a in hand.actions[street] if a[1] in ("discards", "stands pat")]
+
+    for street in ("DRAWONE", "DRAWTWO", "DRAWTHREE"):
+        assert draws(reparsed, street) == draws(original, street)
 
 
 def test_multiway_all_in_player_still_draws_and_split_payout_reconciles(tmp_path, legacy_config, importer, fresh_db):

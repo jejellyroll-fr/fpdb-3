@@ -17,12 +17,14 @@ from __future__ import annotations
 import datetime
 import pprint
 import sys
+import warnings
 import weakref
 from decimal import Decimal, InvalidOperation
 from typing import Any, TextIO
 
 from fpdb_3_legacy import Card, Configuration, DerivedStats
 from fpdb_3_legacy.autonotes_aof import is_aof_category
+from fpdb_3_legacy.draw_exchange import UNKNOWN, DrawExchangeExportWarning
 from fpdb_3_legacy.Exceptions import FpdbHandDuplicate, FpdbHandPartial, FpdbParseError
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -3034,9 +3036,16 @@ class DrawHand(Hand):
         if player not in self.holecards.get(street, {}):
             return
         dc = ((self.discards or {}).get(street) or {}).get(player)
+        nc, oc = self.holecardsAsSet(street, player)
+        if UNKNOWN in nc or UNKNOWN in oc:
+            warnings.warn(
+                "The text export cannot represent this partial draw exchange; its card line was omitted.",
+                DrawExchangeExportWarning,
+                stacklevel=2,
+            )
+            return
         if dc is None:
             return
-        nc, oc = self.holecardsAsSet(street, player)
         kc = oc - dc
         fh.write(f"Dealt to {player} [{' '.join(sorted(kc))}] [{' '.join(sorted(nc))}]\n")
 
@@ -3137,14 +3146,18 @@ class DrawHand(Hand):
 
         if "BLINDSANTES" in self.actions:
             for act in self.actions["BLINDSANTES"]:
-                fh.write(f"{act[0]}: {act[1]} {act[2]} {self.sym}{act[3]}\n")
+                if act[1] in ("small blind", "big blind", "both", "dead blind", "secondsb"):
+                    all_in = " and is all-in" if len(act) > 3 and act[3] is True else ""
+                    fh.write(f"{act[0]}: posts {act[1]} {self.sym}{act[2]}{all_in}\n")
+                else:
+                    fh.write(f"{act[0]}: {act[1]} {act[2]} {self.sym}{act[3]}\n")
 
         if "DEAL" in self.actions:
             fh.write("*** DEALING HANDS ***\n")
             for player in [x[1] for x in self.players if x[1] in players_who_act_ondeal]:
                 if "DEAL" in self.holecards and player in self.holecards["DEAL"]:
-                    nc = self.holecards["DEAL"][player][0]
-                    fh.write(f"Dealt to {player}: [{' '.join(nc)}]\n")
+                    opened, closed = self.holecards["DEAL"][player]
+                    fh.write(f"Dealt to {player} [{' '.join(closed + opened)}]\n")
             for act in self.actions["DEAL"]:
                 fh.write(f"{self.actionString(act, 'DEAL')}\n")
 

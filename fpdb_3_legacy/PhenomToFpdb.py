@@ -15,6 +15,7 @@ import datetime
 import re
 from decimal import Decimal
 
+from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
 from fpdb_3_legacy.phenom_hand_id import phenom_hand_id_to_legacy
@@ -303,20 +304,22 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             self._record_replacement(hand, street, player, cards[0].split(), prior_cards)
 
     def _record_replacement(self, hand, street, player, replacement, prior_cards):
-        if len(set(replacement)) != len(replacement):
-            raise FpdbHandPartial("Duplicate Phenom replacement cards")
         previous = self._previous_cards(hand, street, player) if prior_cards else None
-        if previous is not None:
-            if len(set(prior_cards)) != len(prior_cards) or not set(prior_cards) <= set(previous):
-                raise FpdbHandPartial("Phenom discarded cards were not in the previous hand")
-            kept = [card for card in previous if card not in prior_cards]
-        else:
-            kept = ["0x"] * (5 - len(replacement))
-        updated = kept + replacement
-        known = [card for card in updated if card != "0x"]
-        if len(updated) != 5 or len(set(known)) != len(known):
-            raise FpdbHandPartial("Duplicate Phenom replacement cards")
-        hand.addHoleCards(street, player, closed=kept, open=replacement, dealt=False)
+        try:
+            exchange = reconstruct_exchange(
+                DrawExchangeKey(str(hand.handid), hand.gametype["category"], player, street),
+                count=len(replacement), hand_size=5,
+                previous=tuple(previous) if previous is not None else None,
+                discarded=tuple(prior_cards), replacements=tuple(replacement),
+                source_actions=tuple(
+                    i for i, action in enumerate(hand.actions[street], 1) if action[0] == player and action[1] == "discards"
+                ),
+            )
+        except ValueError as exc:
+            if str(exc) == "discard_not_in_previous":
+                raise FpdbHandPartial("Phenom discarded cards were not in the previous hand") from exc
+            raise FpdbHandPartial("Duplicate Phenom replacement cards") from exc
+        hand.addHoleCards(street, player, closed=list(exchange.kept), open=list(exchange.replacements), dealt=False)
 
     def _read_discard(self, hand, street, player, amount, cards, drawn, discarded):
         if player in drawn or amount is None or not amount.isdigit() or not 1 <= int(amount) <= 5:
