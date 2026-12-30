@@ -750,6 +750,16 @@ class DatabaseTournamentsMixin:
         player_column, entry_column = lower_names.index("playerid"), lower_names.index("entryid")
         # One read for the whole tournament: a large field would pay one per entrant (#705).
         stored = {(row[player_column], row[entry_column]): row for row in cursor.fetchall()}
+        # An explicit room entry count may supersede an earlier summary. Never
+        # delete extra entries here, as hands or backings can reference them.
+        # Refuse the conflicting import so its success cannot imply a correct cost.
+        authoritative = getattr(summary, "authoritative_entry_counts", {})
+        for player, count in authoritative.items():
+            player_id = summary.playerIds[player]
+            if any(pid == player_id and entry is not None and entry > count for pid, entry in stored):
+                from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
+
+                raise FpdbParseError("Tournament re-entry count conflicts with stored entries; review required")
         for player, entries in list(summary.players.items()):
             playerId = summary.playerIds[player]
             for entryIdx in range(len(entries)):
@@ -784,6 +794,15 @@ class DatabaseTournamentsMixin:
                         if ev[0] not in ("winnings", "winningsCurrency", "koWinnings"):
                             summaryAttribute += "s"
                         summaryDict = getattr(summary, summaryAttribute)
+                        if (
+                            player in authoritative
+                            and ev[0] in ("rank", "winnings", "winningsCurrency")
+                            and summaryDict[player][entryIdx] is not None
+                            and summaryDict[player][entryIdx] != result_dict[ev[1]]
+                        ):
+                            # The explicit summary supplies the aggregate result.
+                            # A corrected nonzero value must replace a stale one.
+                            updateDb = True
                         if (
                             summaryDict[player][entryIdx] is None and result_dict[ev[1]] is not None
                         ):  # DB has this value but object doesnt, so update object

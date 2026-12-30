@@ -207,6 +207,9 @@ class GGPokerSummary(TourneySummary):  # pylint: disable=too-many-instance-attri
         symbol = self._currency_symbol(amount) if amount else None
         winnings = _cents(amount) if amount and (symbol is None or self.currencies[symbol] == self.currency) else None
         self.isReEntry = count > 0
+        # Only an explicit GG re-entry statement establishes the entry count.
+        # Other summaries may omit it and must never prune existing entries.
+        self.authoritative_entry_counts = {"Hero": count + 1}
         for entry in range(count + 1):
             # Entry one also matches summaries imported before re-entry support.
             # Other entries carry cost only, as the export gives one aggregate prize.
