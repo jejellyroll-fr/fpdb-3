@@ -268,6 +268,7 @@ def test_study_layout_breakpoints_preserve_selection(qtbot, tmp_path, monkeypatc
 )
 def test_study_variants_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_config, game, tournament, study_id, panels):
     host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+    _require_client_size(host, 1024, 768)
     explorer = host.nb.currentWidget()
     explorer.game_combo.setCurrentIndex(explorer.game_combo.findData(game))
     explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(tournament))
@@ -275,6 +276,7 @@ def test_study_variants_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_confi
     assert len(rows) == 1
     explorer.study_list.setCurrentRow(rows[0])
     explorer.pane_switcher.set_active(1)
+    qtbot.wait(30)
     _open_selected_study(explorer, host, study_id)
     dashboard = host.nb.currentWidget()
     assert isinstance(dashboard, GuiStudyDashboard)
@@ -342,6 +344,7 @@ def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_co
 
 def test_study_acceptance_detects_clipping_and_lost_selection(qtbot, tmp_path, monkeypatch, study_config):
     host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+    _require_client_size(host, 1024, 768)
     explorer = host.nb.currentWidget()
     explorer.search_edit.setText("First in")
     qtbot.waitUntil(lambda: explorer.study_list.count() > 0)
@@ -371,6 +374,7 @@ def test_study_acceptance_detects_stale_theme(qapp, qtbot, tmp_path, monkeypatch
         switch_theme_like_the_app("light_blue.xml")
         light = app.styleSheet()
         host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+        _require_client_size(host, 1024, 768)
         explorer = host.nb.currentWidget()
         qapp.processEvents()
         light_base = _view_background(explorer.study_list)
@@ -390,6 +394,7 @@ def test_study_acceptance_detects_stale_theme(qapp, qtbot, tmp_path, monkeypatch
 
 def test_guided_route_returns_to_same_study_in_host(qtbot, tmp_path, monkeypatch, study_config):
     host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+    _require_client_size(host, 1024, 768)
     explorer = host.nb.currentWidget()
     explorer.game_combo.setCurrentIndex(explorer.game_combo.findData("holdem"))
     explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(False))
