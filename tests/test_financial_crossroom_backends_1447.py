@@ -71,19 +71,35 @@ def import_twice(database, config, tmp_path, room, filename, source):
         importer.close()
 
 
-def check_mutation(database, expected, check):
+def check_report(database, profits):
+    report = run_query(database, Query(metric="total_profit", group_by=("player",)))
+    assert {row.group["player"]: row.value for row in report.rows} == profits
+
+
+def check_cache(database, profits):
+    cached = fetch_all(
+        database,
+        "SELECT p.name, SUM(hc.totalProfit) FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name",
+    )
+    assert dict(cached) == profits
+
+
+def check_mutation(database, expected, validators):
     first, second = list(expected)[:2]
     execute(database, "UPDATE HandsPlayers SET totalProfit=totalProfit+1 WHERE seatNo=%s", (first,))
     execute(database, "UPDATE HandsPlayers SET totalProfit=totalProfit-1 WHERE seatNo=%s", (second,))
     try:
         database.rebuild_cache(None, None, "HudCache")
-        with pytest.raises(AssertionError):
-            check()
+        # Each consumer must independently detect the offsetting mutation.
+        for validate in validators:
+            with pytest.raises(AssertionError):
+                validate()
     finally:
         execute(database, "UPDATE HandsPlayers SET totalProfit=totalProfit-1 WHERE seatNo=%s", (first,))
         execute(database, "UPDATE HandsPlayers SET totalProfit=totalProfit+1 WHERE seatNo=%s", (second,))
         database.rebuild_cache(None, None, "HudCache")
-    check()
+    for validate in validators:
+        validate()
 
 
 @pytest.mark.parametrize("backend", ["postgresql", "mysql"])
@@ -139,13 +155,8 @@ def test_crossroom_financial_reload(tmp_path, backend, case):
                 )
                 assert {(seat, board): amount for seat, board, amount in board_rows} == {(3, 1): 45687, (5, 2): 45687}
             profits = {name: expected[seat][2] for name, seat in names.items()}
-            report = run_query(database, Query(metric="total_profit", group_by=("player",)))
-            assert {row.group["player"]: row.value for row in report.rows} == profits
-            cached = fetch_all(
-                database,
-                "SELECT p.name, SUM(hc.totalProfit) FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name",
-            )
-            assert dict(cached) == profits
+            check_report(database, profits)
+            check_cache(database, profits)
             return restored
 
         restored = check()
@@ -153,7 +164,10 @@ def test_crossroom_financial_reload(tmp_path, backend, case):
         database.rebuild_cache(None, None, "HudCache")
         check()
 
-        check_mutation(database, expected, check)
+        names = {name: seat for seat, name, *_ in restored.players}
+        profits = {name: expected[seat][2] for name, seat in names.items()}
+        check_mutation(database, expected, (check, lambda: check_report(database, profits),
+                                           lambda: check_cache(database, profits)))
 
     finally:
         database.close_connection()
