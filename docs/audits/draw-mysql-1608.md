@@ -1,45 +1,70 @@
-# Draw Research MySQL 8.4 profile · #1608
+# Draw Research MySQL profile · #1608
 
-The [server benchmark](../../tools/benchmark_draw_server.py) now instruments
-the dedicated connection used by bounded reports as well as the parent
-connection. Without this, bounded reports can show zero statements and omit
-injected latency. The worker trace test covers this path.
+The [server benchmark](../../tools/benchmark_draw_server.py) traces source
+queries, transactions and pooled-worker rollback. The pool cleanup test
+checks that the rollback is counted and delayed once. Stage profiling is a
+separate run and uses exclusive wall times. The headless benchmark measures
+serialization, not GUI rendering.
+
+## Paired 128-hand measurements
 
 The [zero-delay](../benchmarks/draw-1608/mysql-128-delay-0.json) and
-[one-millisecond-delay](../benchmarks/draw-1608/mysql-128-delay-1.json)
-raw samples were collected at clean revision
-`db9a5b49cc8016301892dc38946d4aacf1525253` on macOS ARM64,
-Python 3.13.13 and MySQL 8.4.13. A private, temporary server and randomly
-named databases were used. The application cache was cleared for each run.
-OS and server caches were retained. All modes matched the SQLite logical
-reference and persisted hand identity checks.
+[configured 1 ms](../benchmarks/draw-1608/mysql-128-delay-1.json) samples were
+collected at clean revision `4ce0eb87eed449913ca711bec5ac550a662b73a1` on
+Apple M5 ARM64, 16 GiB RAM, macOS 27.0.1, Python 3.11.15 and MySQL 8.4.13.
+The server was disposable and local. Application caches were cleared for
+each sample. OS and server caches were retained. All modes matched the
+SQLite logical reference and persisted hand identity. Order was randomized
+with seed 920. Each p95 is nearest rank over 20 samples.
 
-| Delay | Mode | Median summary ms | p95 summary ms | SELECTs |
-| ---: | --- | ---: | ---: | ---: |
-| 0 | Bounded, automatic | 581.4 | 607.9 | 11 |
-| 0 | Bounded, individual | 686.1 | 698.8 | 643 |
-| 0 | Materialized, automatic | 467.1 | 484.2 | 9 |
-| 0 | Materialized, individual | 608.3 | 627.5 | 1,025 |
-| 1 ms | Bounded, automatic | 607.7 | 629.3 | 11 |
-| 1 ms | Bounded, individual | 1,670.6 | 1,678.9 | 643 |
-| 1 ms | Materialized, automatic | 482.6 | 500.3 | 9 |
-| 1 ms | Materialized, individual | 2,570.7 | 2,660.0 | 1,025 |
+| Configured delay ms | Mode | Median summary ms | p95 summary ms | SELECTs | Measured delay ms/call |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 0 | bounded/automatic | 603.6 | 630.7 | 11 | 0.000 |
+| 0 | bounded/individual | 699.3 | 777.2 | 643 | 0.000 |
+| 0 | materialized/automatic | 519.0 | 549.0 | 9 | 0.000 |
+| 0 | materialized/individual | 657.6 | 700.9 | 1025 | 0.000 |
+| 1 | bounded/automatic | 622.0 | 662.6 | 11 | 1.504 |
+| 1 | bounded/individual | 1652.1 | 1704.1 | 643 | 1.501 |
+| 1 | materialized/automatic | 516.5 | 540.3 | 9 | 1.465 |
+| 1 | materialized/individual | 2188.5 | 2264.1 | 1025 | 1.501 |
 
-Each p95 is nearest rank over 20 measured samples. The delay is injected per
-execute or transaction call. It does not model a remote network. The raw
-files also record transaction counts, rows, driver time, injected delay and
-enumeration time. SHA-256 values are
-`c0911fbe91831e3adba976d5e3d57448e55f68d0bcd095d69e288a925045e523` and
-`71e8b090ef18494791534775571d054d6eb74d14496ffc7955c6ef31c47bbd3d`.
+The sleep overshot the configured 1 ms, averaging about 1.5 ms per call.
+This is a local sleep simulation, with no measured remote-network latency.
+The samples contain transaction counts, rows and driver time. The separate
+zero-delay bounded stage run recorded 379 ms aggregation/spooling,
+157 ms decision context, 34 ms SQL/transfer, 17 ms hand construction,
+0.5 ms selection and 119 ms enumeration/serialization.
 
-Run against a disposable loopback MySQL instance with a test account allowed
-to create and drop databases. Supply its password through
-`FPDB_BENCH_PASSWORD`.
+## Exploratory bounded 10,000-hand profile
+
+The [raw profile](../benchmarks/draw-1608/mysql-10000-bounded.json) was
+measured at clean revision `865cc02c9f0a80fc958ca88502463b002fbbc2c9` on the
+same machine and engine. One sample is exploratory and has no p95. The
+10,000 persisted hand IDs were reconciled against the generated range.
+Summary took 58.7 s, first page 58.7 s and enumeration 68.2 s. The separate
+stage run recorded 34.0 s aggregation/spooling, 16.9 s SQL/transfer,
+13.5 s decision context, 1.5 s hand construction, 0.05 s selection and
+9.6 s enumeration/serialization. The process peak RSS including setup was
+206 MiB. The bounded spool occupied about 1.12 GiB. This single process peak
+does not establish an isolated memory growth curve. Bounded buffering
+reached 128 hands; the spool grows with the detail rows.
+
+The exploratory resource ceiling was 10,000 hands and 4,096 MiB of estimated
+temporary disk. The 100,000-hand run was not attempted because its
+conservative estimate exceeds that budget and the available disk. PostgreSQL
+and MariaDB were not profiled in this MySQL run. No remote latency was measured.
+Use bounded automatic loading for larger local studies, reserve disk for the
+spool and measure the actual workload before setting a production budget.
+The full 100,000-hand acceptance remains open.
+
+## Reproduction
+
+Use a disposable loopback server and an account permitted to create and drop
+databases. Supply the password through `FPDB_BENCH_PASSWORD`. Replace PORT
+and USER with the disposable server values.
 
 ```sh
-python tools/benchmark_draw_server.py --backend mysql --host 127.0.0.1 --port PORT --user USER --hands 128 --runs 20 --seed 920 --latency-ms 0
-python tools/benchmark_draw_server.py --backend mysql --host 127.0.0.1 --port PORT --user USER --hands 128 --runs 20 --seed 920 --latency-ms 1
+python tools/benchmark_draw_server.py --backend mysql --host 127.0.0.1 --port PORT --user USER --hands 128 --runs 20 --latency-ms 0
+python tools/benchmark_draw_server.py --backend mysql --host 127.0.0.1 --port PORT --user USER --hands 128 --runs 20 --latency-ms 1
+python tools/benchmark_draw_server.py --backend mysql --host 127.0.0.1 --port PORT --user USER --hands 10000 --max-hands 10000 --profile-bounded --disk-budget-mib 4096
 ```
-
-These are 128-hand local measurements. Larger MySQL populations and remote
-latency remain unmeasured.
