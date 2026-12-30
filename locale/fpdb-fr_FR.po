@@ -352,6 +352,10 @@ msgstr "Tout"
 msgid "All Players"
 msgstr "Tous les joueurs"
 
+#: fpdb_3_legacy/Filters.py
+msgid "All rooms"
+msgstr "Toutes les rooms"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/filter_presentation.py
 msgid "All tournaments"
@@ -523,6 +527,10 @@ msgstr "Min # Mains:"
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_preset_bar.py
 msgid "Named sets of filters"
 msgstr "Ensembles de filtres nommés"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Native totals"
+msgstr "Totaux en unités natives"
 
 #: fpdb_3_legacy/Filters.py
 msgid "Net profit excluding splash pots"
@@ -1299,7 +1307,8 @@ msgid "Board"
 msgstr "Board"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py
 msgid "Cash"
 msgstr "Cash"
 
@@ -1338,7 +1347,7 @@ msgstr ""
 msgid "Flows unavailable: {message}"
 msgstr "Flux indisponibles : {message}"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Game type"
 msgstr "Type de partie"
 
@@ -1403,8 +1412,8 @@ msgid "Through"
 msgstr "Jusqu’au"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Tournament"
 msgstr "Tournoi"
 
@@ -2102,6 +2111,7 @@ msgid "Nb Players"
 msgstr "Nb joueurs"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Net"
 msgstr "Net"
 
@@ -2946,6 +2956,7 @@ msgid "Compare with the field"
 msgstr "Comparer avec le field"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Count"
 msgstr "Nombre"
 
@@ -3462,7 +3473,9 @@ msgstr "Essayez l'une de celles-ci :"
 msgid "Unavailable"
 msgstr "Indisponible"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Unknown"
@@ -10501,6 +10514,26 @@ msgstr "(aucun popup)"
 msgid "{popup} (missing)"
 msgstr "{popup} (introuvable)"
 
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/results_calendar.py
+msgid "BB/100"
+msgstr "BB/100"
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Could not read native totals."
+msgstr "Impossible de lire les totaux en unités natives."
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Room unit"
+msgstr "Unité de la room"
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Stored currency"
+msgstr "Devise stockée"
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "SwC units are shown as stored and are not converted."
+msgstr "Les unités SwC sont affichées telles que stockées, sans conversion."
+
 #: fpdb_3_legacy/nav_sidebar.py
 msgid "Auto import and HUD"
 msgstr "Import automatique et HUD"
@@ -11861,7 +11894,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 16:57+0100\n"
+"POT-Creation-Date: 2026-12-30 17:41+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -14056,10 +14089,6 @@ msgstr "EV all-in (BB)"
 #, python-brace-format
 msgid "All-in EV: {ev}"
 msgstr "EV all-in : {ev}"
-
-#: fpdb_3_legacy/results_calendar.py
-msgid "BB/100"
-msgstr "BB/100"
 
 #: fpdb_3_legacy/results_calendar.py
 #, python-brace-format

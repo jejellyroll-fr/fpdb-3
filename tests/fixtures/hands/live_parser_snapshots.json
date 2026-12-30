@@ -3093,7 +3093,7 @@
   },
   "regression/Stars/Flop/NLHE-6max-EUR-0.05-0.10-201906.RIO.walk.txt": {
     "hand_count": 1,
-    "sha256": "4b6c12c7a9c98a6dc2174b4b02556ef06152cbd03bf061ffb0e7a24382b2491f"
+    "sha256": "2872d60d8d534cf6f6bb90cbfa2d17f9ee8a96851dc6fa67758f9d55b9638388"
   },
   "regression/Stars/Flop/NLHE-6max-EUR-1.00-2.00-201212.RunItTwice.txt": {
     "hand_count": 1,
@@ -3129,7 +3129,7 @@
   },
   "regression/Stars/Flop/NLHE-6max-USD-3.00-6.00-201310.old.converted.walk.txt": {
     "hand_count": 1,
-    "sha256": "4dd5db64a9282d95826bbb43bb37096f055b696757906dba11d9031edc3fede6"
+    "sha256": "a84922d7ec65880e172195f0af89c741015a1905766e1d3faa73fcc6c61642b3"
   },
   "regression/Stars/Flop/NLHE-6max-play-25-50-201605.FullTilt.Rush.txt": {
     "hand_count": 1,

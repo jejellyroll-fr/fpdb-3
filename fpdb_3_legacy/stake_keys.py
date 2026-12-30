@@ -34,3 +34,9 @@ def parse_stake_key(key: str) -> tuple[str, int | None]:
 def parse_stake_keys(keys: Iterable[str]) -> list[tuple[str, int | None]]:
     """The ``(limit type, big blind)`` pairs of a selection, in its order."""
     return [parse_stake_key(key) for key in keys]
+
+
+def parse_tourney_buyin_key(value: str) -> tuple[int, int, str]:
+    """Decode a tournament buy-in key, accepting the historical two-part form."""
+    buyin, fee, *currency = value.split(",")
+    return int(buyin), int(fee), currency[0] if currency else ""

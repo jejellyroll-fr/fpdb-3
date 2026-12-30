@@ -100,3 +100,17 @@ ledger after reload. Research matrices and replay timelines have separate
 integration tests and are not compared to the CSV here. This test uses
 disposable SQLite only. Server parity remains covered by the separate opt-in
 backend suite.
+
+## Replay decision parity after SQLite import
+
+`tests/qt/test_native_a5_decision_parity_1557.py` opens the two native hands
+in the Qt Replayer after import. It checks all 20 betting decisions against
+the source ledger, including the actor, street, facing player, action and
+displayed wager. A raise is displayed as the raise-to amount. The pre-action
+frame must exclude the action itself and expose no response. Its price and
+facing player are compared with the canonical decision context. Draw events
+visible in the replay and canonical draw counts are checked against the
+source annotations. An unknown Merge draw count remains unknown.
+
+This covers the two pinned SQLite hands and the Qt timeline. It does not
+establish current room betting rules or parity on server databases.

@@ -442,3 +442,16 @@ about 12 GB. A process sample showed SQLite repeatedly scanning the OFFSET
 query. The temporary cluster and spool were removed. No completed 100k
 timing or digest is claimed. Indexed keyset pagination addresses that scan;
 repeat the full-scale profile after it is integrated.
+
+### Verify the published 100k partition evidence
+
+The following command streams the raw samples and checks contiguous hand
+identities, fixture provenance consistency, reference digests, distributions,
+resource maxima, medians, nearest-rank p95 values and the raw SHA-256.
+
+```sh
+python -m tools.verify_draw_partitions docs/benchmarks/draw-1608/sqlite-100k-partitions.jsonl docs/benchmarks/draw-1608/sqlite-100k-partitions-summary.json
+```
+
+This checks the recorded evidence for internal consistency. It does not rerun
+the database measurements or establish full-population latency.
