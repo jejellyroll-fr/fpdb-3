@@ -659,6 +659,23 @@ class DatabaseMigrationsMixin:
         with self.bounded_ddl_lock_wait():
             self._run_feature_migrations()
 
+    def _ensure_external_identity_tables(self) -> None:
+        """Install additive identity tables without rewriting legacy records."""
+        from fpdb_3_legacy.external_identity_store import schema_statements
+
+        backend = {self.SQLITE: "sqlite", self.PGSQL: "postgresql", self.MYSQL_INNODB: "mysql"}[self.backend]
+        for statement in schema_statements(backend):
+            if statement.startswith("CREATE TABLE "):
+                statement = statement.replace("CREATE TABLE ", "CREATE TABLE IF NOT EXISTS ", 1)
+            elif backend != "mysql":
+                statement = statement.replace("CREATE INDEX ", "CREATE INDEX IF NOT EXISTS ", 1)
+            try:
+                self.get_cursor().execute(statement)
+                self.commit()
+            except Exception:  # noqa: BLE001 - retry on the next migration pass
+                self.rollback()
+                log.debug("Could not create an external identity table or index", exc_info=True)
+
     def _run_feature_migrations(self) -> None:
         """The migrations themselves, each one best-effort and self-contained."""
         for query_name in (
@@ -710,6 +727,7 @@ class DatabaseMigrationsMixin:
                 self.rollback()
 
         self._ensure_gametype_category_width()
+        self._ensure_external_identity_tables()
         self._ensure_players_name_collation()
         self._ensure_handtags_never_reuse_ids()
         self._ensure_handtags_catalog_columns()
