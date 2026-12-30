@@ -81,6 +81,30 @@ Separate zero-delay profiles recorded 370 ms aggregation/spooling and
 205 ms context on MariaDB. These are local results with synthetic data.
 Remote network latency remains unmeasured.
 
+## Exploratory bounded server 10k profiles
+
+The [PostgreSQL](../benchmarks/draw-1608/postgresql-10000-bounded.json) and
+[MariaDB](../benchmarks/draw-1608/mariadb-10000-bounded.json) runs used the
+same seed, 10,000-hand ceiling and 4,096 MiB estimated disk budget as the
+MySQL profile. Their persisted hand identity digests match. Each has one
+sample and no reliable p95. The RSS includes setup.
+
+| Engine | Summary s | Enumeration s | Context s | SQL/transfer s | Aggregation/spooling s | Peak RSS bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PostgreSQL | 51.3 | 62.1 | 17.2 | 1.2 | 32.1 | 319586304 |
+| MariaDB | 63.5 | 72.8 | 14.8 | 30.4 | 27.9 | 317210624 |
+
+These are separate stage passes. Aggregation and spooling include work
+outside the timed regions. Local report digests can differ with database
+IDs. Cross-engine logical digests were verified on the 128-hand runs.
+The first MariaDB attempt failed while removing a temporary table file.
+The successful retry used a dedicated server temporary directory.
+
+~~~sh
+python tools/benchmark_draw_server.py --backend postgresql --host 127.0.0.1 --port PORT --user USER --hands 10000 --max-hands 10000 --profile-bounded --disk-budget-mib 4096 --seed 920
+python tools/benchmark_draw_server.py --backend mariadb --host 127.0.0.1 --port PORT --user USER --hands 10000 --max-hands 10000 --profile-bounded --disk-budget-mib 4096 --seed 920
+~~~
+
 ## SQLite 10k and 100k context
 
 The [10k stage run](../benchmarks/draw-1608/sqlite-10k-stages.jsonl)
