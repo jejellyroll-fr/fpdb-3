@@ -33,11 +33,14 @@ def test_blind_debits(lines, expected_cents):
         def __init__(self):
             self.posts = []
 
-        def addBlind(self, name, kind, amount, *, actual_post=False):
+        def add_blind(self, name, kind, amount, *, actual_post=False):
             if name is not None:
                 if kind in ("secondsb", "both"):
                     assert actual_post
                 self.posts.append((name, kind, Decimal(amount)))
+
+        # Match the legacy Hand interface used by the parser.
+        addBlind = add_blind
 
     parser = Betfair.__new__(Betfair)
     hand = RecordingHand()
