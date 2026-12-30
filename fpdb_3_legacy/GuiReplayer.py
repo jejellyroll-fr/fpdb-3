@@ -3350,7 +3350,7 @@ class GuiReplayer(QWidget):
     def _weighted_range_request(self, index: int, frame: ReplayFrame) -> ReplayRangeRequest | None:
         hand = getattr(self, "shared_hand", None)
         gametype = getattr(hand, "gametype", None) or {}
-        if gametype.get("category") != "holdem" or gametype.get("type") != "ring" or gametype.get("limitType") != "nl":
+        if gametype.get("type") != "ring" or (gametype.get("category"), gametype.get("limitType")) not in {("holdem", "nl"), ("omahahi", "pl")}:
             return None
         hero = next((player for player in frame.players if player.name == self.Heroes), None)
         if hero is None:
@@ -3368,7 +3368,7 @@ class GuiReplayer(QWidget):
         if request is None:
             QMessageBox.information(
                 self, _("Weighted range equity"),
-                _("Weighted range analysis requires a verified heads-up No Limit Hold’em cash call "
+                _("Weighted range analysis requires a verified heads-up No Limit Hold’em or Pot Limit Omaha cash call "
                   "on one board with one eligible pot."),
             )
             return
@@ -3692,7 +3692,7 @@ class GuiReplayer(QWidget):
         self._canvas_layout_cache: ReplayLayout = layout
         return layout
 
-    def play_hand(self, handidx) -> None:  # noqa: F811
+    def play_hand(self, handidx, *, preview_position=None) -> None:  # noqa: F811
         if handidx < 0 or handidx >= len(self.handlist):
             return
         # An unsaved note belongs to the hand on screen: save it or let the user
@@ -3835,6 +3835,13 @@ class GuiReplayer(QWidget):
         self._balance_street_row()
         if not is_ofc:
             self._hud_load()
+        # Both views use the same replay builder. Only transfer the position
+        # when their timelines agree, so a different reconstruction cannot
+        # silently show a different action or board.
+        if preview_position is not None:
+            index, steps = preview_position
+            if 0 <= index < len(self.states) and steps == self.replay_model.steps:
+                self.history_seek(index)
         if self.shared_hand_id is not None:
             self.hand_changed.emit(self.shared_hand_id)
 

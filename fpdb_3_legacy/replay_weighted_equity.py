@@ -100,7 +100,7 @@ def replay_range_request(
     try:
         _board(context)
         cards = _normalize_cards(hero_cards)
-        if len(cards) != 2 or "__" in cards:
+        if len(cards) != _game_size(gametype.get("category", "")) or "__" in cards:
             return None
         _validate_cards([list(cards)], list(_board(context)), [])
         call = _cents(decision.call_amount)
@@ -151,14 +151,23 @@ def _validate_frame(context: ReplayContext, hero_name: str) -> None:
         raise ValueError(N_("The replay action sequence or betting cap could not be verified"))
 
 
+def _game_size(game: str) -> int:
+    return {"holdem": 2, "omahahi": 4}.get(game, 0)
+
+
+def _engine_game(game: str) -> str:
+    return "omaha" if game == "omahahi" else game
+
+
 def _validate_context(request: ReplayRangeRequest) -> None:
     context = request.context
-    if request.game != "holdem" or not request.cash or not request.no_limit:
-        raise ValueError(N_("Only heads-up No Limit Hold’em cash is supported"))
+    limit = {"holdem": "nl", "omahahi": "pl"}.get(request.game)
+    if limit is None or not request.cash or request.no_limit != (limit == "nl"):
+        raise ValueError(N_("Only heads-up No Limit Hold’em or Pot Limit Omaha cash is supported"))
     _validate_frame(context, request.hero_name)
     decision = context.decision
-    if decision is None or decision.game != "holdem" or decision.limit_type != "nl" or decision.is_tournament:
-        raise ValueError(N_("The cash No Limit Hold’em decision could not be verified"))
+    if decision is None or decision.game != request.game or decision.limit_type != limit or decision.is_tournament:
+        raise ValueError(N_("The cash game decision could not be verified"))
     active = [seat for seat in context.seats if seat.status in {SEAT_ACTOR, SEAT_IN_HAND, SEAT_ALL_IN}]
     if len(active) != 2 or request.eligible_pots != 1:
         raise ValueError(N_("One eligible pot and one opponent are required"))
@@ -178,11 +187,12 @@ def _validate_context(request: ReplayRangeRequest) -> None:
 
 
 def _describe_range(
-    entries: Sequence[WeightedPocket], hero: tuple[str, ...], board: tuple[str, ...], dead: tuple[str, ...]
+    entries: Sequence[WeightedPocket], hero: tuple[str, ...], board: tuple[str, ...], dead: tuple[str, ...],
+    game: str = "holdem",
 ) -> tuple[tuple[WeightedPocket, ...], tuple[Decimal, ...], tuple[WeightedPocket, ...], tuple[WeightedPocket, ...]]:
     known = frozenset((*hero, *board, *dead))
     _validate_cards([list(hero)], list(board), list(dead))
-    if len(hero) != 2 or "__" in known:
+    if len(hero) != _game_size(game) or "__" in known:
         raise ValueError(N_("Hero and public cards must be fully known"))
     # The shared engine requires positive weights. Validate zero-weight
     # pockets through the same card checks, then exclude them from evaluation.
@@ -194,8 +204,8 @@ def _describe_range(
             zero.append(WeightedPocket(entry.cards, Decimal(1)))
         else:
             positive.append(entry)
-    zeros = _prepare_range("holdem", zero, frozenset()) if zero else ()
-    entries = _prepare_range("holdem", positive, frozenset()) if positive else ()
+    zeros = _prepare_range(_engine_game(game), zero, frozenset()) if zero else ()
+    entries = _prepare_range(_engine_game(game), positive, frozenset()) if positive else ()
     positive_cards = {entry.cards for entry in entries}
     zeros = tuple(WeightedPocket(entry.cards, Decimal(0)) for entry in zeros if entry.cards not in positive_cards)
     if not entries:
@@ -218,7 +228,7 @@ def _check_cancelled(cancelled: Callable[[], bool] | None) -> None:
 def _river_equity(
     engine: EquityEngine, hero: tuple[str, ...], board: tuple[str, ...],
     dead: tuple[str, ...], legal: tuple[WeightedPocket, ...], weights: tuple[Decimal, ...],
-    cancelled: Callable[[], bool] | None,
+    cancelled: Callable[[], bool] | None, game: str = "holdem",
 ) -> tuple[Decimal, int]:
     """Evaluate every legal river holding using its exact relative weight.
 
@@ -229,7 +239,7 @@ def _river_equity(
     samples = 0
     for pocket, weight in zip(legal, weights, strict=True):
         _check_cancelled(cancelled)
-        result = engine.evaluate_exact("holdem", (hero, pocket.cards), board, dead=dead)
+        result = engine.evaluate_exact(_engine_game(game), (hero, pocket.cards), board, dead=dead)
         equity += result.players[0].equity * weight
         samples += result.samples
     return equity, samples
@@ -282,7 +292,7 @@ def _sampled_equity(
     for index in sorted(counts):
         _check_cancelled(cancelled)
         estimate = engine.evaluate_weighted_range(
-            "holdem", hero, ((legal[index],),), board, dead=dead, iterations=counts[index],
+            _engine_game(request.game), hero, ((legal[index],),), board, dead=dead, iterations=counts[index],
             seed=request.seed + index, range_model=request.model, range_version=request.model_version,
         )
         equity += estimate.players[0].equity * proportions[index]
@@ -303,7 +313,7 @@ def evaluate_replay_range(
         hero = _normalize_cards(request.hero_cards)
         board = _normalize_cards(_board(request.context))
         dead = _normalize_cards(request.public_dead)
-        legal, weights, blocked, zeros = _describe_range(request.opponent_range, hero, board, dead)
+        legal, weights, blocked, zeros = _describe_range(request.opponent_range, hero, board, dead, request.game)
     except (ValueError, DecimalException) as exc:
         return ReplayRangeResult(reason=str(exc), model=request.model, model_version=request.model_version)
     if not legal:
@@ -312,7 +322,7 @@ def evaluate_replay_range(
                                  model=request.model, model_version=request.model_version)
     try:
         if len(board) == 5:
-            equity, samples = _river_equity(engine, hero, board, dead, legal, weights, cancelled)
+            equity, samples = _river_equity(engine, hero, board, dead, legal, weights, cancelled, request.game)
             exhaustive = True
         else:
             equity, samples, exhaustive = _sampled_equity(engine, request, hero, board, dead, legal, weights, cancelled)

@@ -379,7 +379,10 @@ class HandListPane(QWidget):
         _, row = self._target()
         if row is not None:
             # The viewer resolves the ID in the full sorted order, including other pages.
-            self.viewer.row_activated(row)
+            preview = self.preview
+            preview._stop()
+            position = (preview.step, preview.model.steps) if preview.model is not None else None
+            self.viewer.row_activated(row, preview_position=position)
 
     def _review(self):
         hand_id, row = self._target()

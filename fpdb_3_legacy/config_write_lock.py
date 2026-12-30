@@ -20,7 +20,7 @@ def config_write_lock(path: str | os.PathLike[str]):
     """A reentrant lock per configuration path, shared with the HUD process."""
     key = hashlib.sha256(os.fsencode(Path(path).resolve())).hexdigest()
     with _threads:
-        held = getattr(_local, "held", set())
+        held: set[str] = getattr(_local, "held", set())
         if key in held:
             yield
             return

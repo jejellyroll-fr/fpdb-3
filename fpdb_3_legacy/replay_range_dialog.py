@@ -29,26 +29,27 @@ from fpdb_3_legacy.replay_weighted_equity import (
     ReplayRangeRequest,
     ReplayRangeResult,
     _board,
+    _game_size,
     _validate_context,
 )
 
 
-def parse_range(text: str) -> tuple[WeightedPocket, ...]:
+def parse_range(text: str, pocket_size: int = 2) -> tuple[WeightedPocket, ...]:
     """Read one concrete pocket and its relative weight per line."""
     entries = []
     for line in text.splitlines():
         if not line.strip():
             continue
         parts = line.split()
-        if len(parts) != 3:
-            raise ValueError("Expected two cards and a weight")
+        if len(parts) != pocket_size + 1:
+            raise ValueError("Invalid pocket or weight")
         try:
-            weight = Decimal(parts[2])
+            weight = Decimal(parts[-1])
         except DecimalException:
-            raise ValueError("Expected two cards and a weight") from None
-        entries.append(WeightedPocket((parts[0], parts[1]), weight))
+            raise ValueError("Invalid pocket or weight") from None
+        entries.append(WeightedPocket(tuple(parts[:-1]), weight))
     if not entries:
-        raise ValueError("Expected two cards and a weight")
+        raise ValueError("Invalid pocket or weight")
     return tuple(entries)
 
 
@@ -86,12 +87,13 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
             _("Hero: %(hero)s · Board: %(board)s") % {"hero": " ".join(request.hero_cards), "board": board or "—"}
         )
         layout.addWidget(self.frame_label)
-        self.range_input = QPlainTextEdit()
-        self.range_input.setPlaceholderText("As Kd 1\nQh Qc 0.5")
-        self.range_input.setAccessibleName(_("Assumed opponent range"))
-        self.range_input.setMaximumHeight(100)
-        layout.addWidget(QLabel(_("Assumed range · two cards and weight per line")))
+        pocket_size = _game_size(request.game)
+        self.range_input = self._range_editor(pocket_size)
         layout.addWidget(self.range_input)
+        layout.addWidget(QLabel(
+            _("Assumed range · two cards and weight per line") if pocket_size == 2
+            else _("Assumed range · four cards and weight per line")
+        ))
         form = QFormLayout()
         self.rake_input = QLineEdit()
         self.rake_input.setPlaceholderText(_("Unknown"))
@@ -124,6 +126,16 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         self.range_input.textChanged.connect(self._edited)
         self.rake_input.textChanged.connect(self._edited)
 
+    @staticmethod
+    def _range_editor(pocket_size: int) -> QPlainTextEdit:
+        editor = QPlainTextEdit()
+        editor.setPlaceholderText(
+            "As Kd 1\nQh Qc 0.5" if pocket_size == 2 else "As Kd Qh Jc 1\n2h 3h 4c 5c 0.5"
+        )
+        editor.setAccessibleName(_("Assumed opponent range"))
+        editor.setMaximumHeight(100)
+        return editor
+
     def _edited(self) -> None:
         self.analysis.invalidate()
         self._blocker_effects = None
@@ -137,18 +149,24 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         self.combinations.setRowCount(0)
         self.blocker_summary.clear()
         try:
-            pockets = parse_range(self.range_input.toPlainText())
+            pockets = parse_range(self.range_input.toPlainText(), _game_size(self.request.game))
             text = self.rake_input.text().strip()
             rake = int(text) if text else None
             if rake is not None and rake < 0:
                 raise ValueError
         except ValueError:
-            self.summary.setText(_("Enter two cards and a nonnegative weight per line. Rake must be a nonnegative integer."))
+            self.summary.setText(
+                _("Enter two cards and a nonnegative weight per line. Rake must be a nonnegative integer.")
+                if _game_size(self.request.game) == 2
+                else _("Enter four cards and a nonnegative weight per line. Rake must be a nonnegative integer.")
+            )
             return
         request = replace(self.request, opponent_range=pockets, rake_cents=rake)
         try:
             _validate_context(request)
-            effects = blocker_effects(pockets, request.hero_cards, _board(request.context), request.public_dead)
+            effects = blocker_effects(
+                pockets, request.hero_cards, _board(request.context), request.public_dead, game=request.game
+            )
         except (ValueError, DecimalException):
             self.blocker_summary.setText(_("Card removal could not be calculated from the supplied cards and weights."))
         else:
