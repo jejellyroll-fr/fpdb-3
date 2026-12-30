@@ -194,23 +194,27 @@ def project_totals(book: RateBook, amounts: Iterable[NativeAmount], target: str)
     return total
 
 
+def _csv_rows(stream, fields):
+    reader = csv.DictReader(stream)
+    if tuple(reader.fieldnames or ()) != fields:
+        raise ValueError("Invalid CSV header")
+    for row in reader:
+        if None in row or any(value is None or value == "" for value in row.values()):
+            raise ValueError("Incomplete or extra CSV fields")
+        yield row
+
+
 def read_rates(path: Path) -> list[Rate]:
     with path.open(encoding="utf-8", newline="") as stream:
-        reader = csv.DictReader(stream)
-        if tuple(reader.fieldnames or ()) != RATE_FIELDS:
-            raise ValueError("Invalid rate CSV header")
         return [
             Rate(date.fromisoformat(row["date"]), row["base"], row["quote"], Decimal(row["rate"]), row["source"])
-            for row in reader
+            for row in _csv_rows(stream, RATE_FIELDS)
         ]
 
 
 def read_rules(path: Path) -> list[UnitRule]:
     fields = ("site", "stored_unit", "first", "last", "currency", "multiplier", "source")
     with path.open(encoding="utf-8", newline="") as stream:
-        reader = csv.DictReader(stream)
-        if tuple(reader.fieldnames or ()) != fields:
-            raise ValueError("Invalid unit-rule CSV header")
         return [
             UnitRule(
                 r["site"],
@@ -221,7 +225,7 @@ def read_rules(path: Path) -> list[UnitRule]:
                 Decimal(r["multiplier"]),
                 r["source"],
             )
-            for r in reader
+            for r in _csv_rows(stream, fields)
         ]
 
 

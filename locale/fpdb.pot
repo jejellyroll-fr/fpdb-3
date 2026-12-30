@@ -1231,7 +1231,7 @@ msgstr ""
 msgid "Pot contributions and collections"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/historical_fx_dialog.py
 msgid "Amount"
 msgstr ""
 
@@ -7672,6 +7672,34 @@ msgstr ""
 msgid "Ambiguous private deal — blocked"
 msgstr ""
 
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Historical currency projection"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Load rates"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Load unit rules"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Source or reason"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "UTC date"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Unit"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Native"
+msgstr ""
+
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "This level"
 msgstr ""
@@ -11203,7 +11231,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 13:55+0100\n"
+"POT-Creation-Date: 2026-12-30 15:39+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
