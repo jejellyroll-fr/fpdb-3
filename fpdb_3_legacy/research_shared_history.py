@@ -184,7 +184,7 @@ def shared_hand_page(db: Any, scope: SharedHistoryScope, filters: Mapping[str, A
     cursor = db.get_cursor()
     try:
         cursor.execute(  # nosemgrep - compiled SQL and bound values
-            "SELECT shared.*, (SELECT MIN(a.actionNo) FROM HandsActions a "  # nosemgrep
+            "SELECT shared.*, (SELECT MIN(a.actionNo) FROM HandsActions a "  # nosec B608  # nosemgrep
             f"WHERE a.handId = shared.handId AND a.playerId = {marker} AND a.street = 0 "
             "AND lower(a.actionType) IN ('folds', 'checks', 'calls', 'raises', 'bets', 'completes')) "
             f"FROM ({sql}) shared{where} ORDER BY startTime DESC, handId DESC LIMIT {marker}",
