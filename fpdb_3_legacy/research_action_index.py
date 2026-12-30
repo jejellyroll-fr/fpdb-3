@@ -25,7 +25,7 @@ class PrefixView(Sequence[T], Generic[T]):
     @overload
     def __getitem__(self, index: slice) -> "PrefixView[T]": ...
 
-    def __getitem__(self, index):
+    def __getitem__(self, index: int | slice) -> T | "PrefixView[T]":
         position = self._positions[index]
         if isinstance(position, range):
             return PrefixView(self._rows, position)

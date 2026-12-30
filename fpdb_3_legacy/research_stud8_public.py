@@ -71,14 +71,17 @@ def _catch(ranks: tuple[int, ...] | None, street: int) -> str:
     return "PAIRED_LOW" if ranks[-1] in ranks[:-1] else "NEW_LOW"
 
 
-def _low_choices(ctx, action, previous_count, possible, catch):
+def _low_choices(ctx: Any, action: str, previous_count: int | None, possible: bool | None,
+                 catch: str) -> list[tuple[str, bool | None, bool, str | None]]:
     if previous_count is None:
         return [("stud8_low_continue", None, False, "public_cards_unknown")]
     if not previous_count or not possible:
         return []
     right = ctx.can_call if ctx.rule_provenance else None
     fold_right = ctx.can_fold if ctx.rule_provenance else None
-    choices = [("stud8_low_continue", right, action in _CALLS | _RAISES, None)]
+    choices: list[tuple[str, bool | None, bool, str | None]] = [
+        ("stud8_low_continue", right, action in _CALLS | _RAISES, None)
+    ]
     if catch == "HIGH_BRICK":
         choices.append(("stud8_fold_low_brick", fold_right, action in _FOLDS, None))
     elif catch == "PAIRED_LOW":

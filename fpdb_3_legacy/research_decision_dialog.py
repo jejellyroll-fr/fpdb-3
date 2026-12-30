@@ -1,5 +1,7 @@
 """Keyboard-accessible, paged view of a source-bound Research ledger."""
 
+from typing import Any
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
@@ -16,12 +18,12 @@ from .i18n import gettext as _
 from .research_decision_explanations import DEFINITION_VERSION, VERSIONS, DecisionReference
 
 
-def state_label(state):
+def state_label(state: str) -> str:
     return {"eligible": _("Eligible"), "excluded": _("Excluded"), "unknown": _("Unknown"),
             "unsupported": _("Unsupported")}.get(state, _("Unavailable"))
 
 
-def reason_label(reason):
+def reason_label(reason: str) -> str:
     labels = {
         "no_responsive_opponent": _("No responsive opponent"),
         "raise_unavailable": _("Raise unavailable"),
@@ -38,12 +40,12 @@ def reason_label(reason):
 
 
 class ResearchExplanationDialog(QDialog):  # pylint: disable=too-many-instance-attributes
-    def __init__(self, browser, handle):
+    def __init__(self, browser: Any, handle: Any) -> None:
         super().__init__(browser)
         self.browser = browser
         self.handle = handle
         self.offset = 0
-        self.rows = []
+        self.rows: list[dict[str, Any]] = []
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(_("Research decision explanations"))
         self.resize(1050, 480)
@@ -85,7 +87,7 @@ class ResearchExplanationDialog(QDialog):  # pylint: disable=too-many-instance-a
         layout.addLayout(controls)
         self._page(0)
 
-    def _page(self, offset):
+    def _page(self, offset: int) -> None:
         if self.handle._closed:
             self.status.setText(_("This study is stale. Run the query again."))
             return
@@ -105,7 +107,7 @@ class ResearchExplanationDialog(QDialog):  # pylint: disable=too-many-instance-a
         if self.rows:
             self.table.selectRow(0)
 
-    def _details(self):
+    def _details(self) -> None:
         self.status.setText(_("Select a decision to inspect its pre-action facts."))
         index = self.table.currentRow()
         if not 0 <= index < len(self.rows):
@@ -113,7 +115,7 @@ class ResearchExplanationDialog(QDialog):  # pylint: disable=too-many-instance-a
             return
         row = self.rows[index]
         self.open_button.setEnabled(bool(row["reference"]) and not self.handle._closed)
-        def value(key):
+        def value(key: str) -> str:
             item = row.get(key)
             return _("Unavailable") if item is None else str(item)
         reference = row.get("reference") or {}
@@ -127,7 +129,7 @@ class ResearchExplanationDialog(QDialog):  # pylint: disable=too-many-instance-a
             + _("Can raise") + f" {value('can_raise')} · " + _("Rule version") + f" {value('legality_version')}"
         )
 
-    def _open(self):
+    def _open(self) -> None:
         index = self.table.currentRow()
         if self.handle._closed or not 0 <= index < len(self.rows):
             self.status.setText(_("This study is stale. Run the query again."))
