@@ -79,6 +79,11 @@ def _valid_stored_amount(hand, expected, name, player_id, gross, paid, rake):
             and paid > 0 and rake >= 0 and gross == paid + rake)
 
 
+def _valid_stored_keys(pot_id, board, hilo, player_id, seen):
+    return (pot_id >= 0 and board == 0 and hilo == "h" and player_id > 0
+            and (pot_id, player_id) not in seen)
+
+
 def _matching_totals(restored, observed, expected, hand):
     return (len({row[1] for row in restored}) >= 2 and observed == expected
             and sum(row[7] for row in restored) == _cents(hand.rake)
@@ -91,14 +96,13 @@ def restore_betfair_pot_rows(hand, rows):
         return PotRestore("unsupported", "unsupported_hand", [])
     observed: Counter[str] = Counter()
     restored: list[list[Any]] = []
-    seen = set()
+    seen: set[tuple[int, int]] = set()
     try:
         expected = {name: _cents(value) for name, value in hand.collectees.items()}
         for pot_id, board, hilo, player_id, gross, paid, rake, name in rows:
             values = (pot_id, board, player_id, gross, paid, rake)
-            if any(not isinstance(value, int) or isinstance(value, bool) for value in values):
-                return PotRestore("conflicting", "invalid_row", [])
-            if pot_id < 0 or board != 0 or hilo != "h" or player_id <= 0 or (pot_id, player_id) in seen:
+            if (any(not isinstance(value, int) or isinstance(value, bool) for value in values)
+                    or not _valid_stored_keys(pot_id, board, hilo, player_id, seen)):
                 return PotRestore("conflicting", "invalid_row", [])
             if not _valid_stored_amount(hand, expected, name, player_id, gross, paid, rake):
                 return PotRestore("conflicting", "invalid_amount", [])
