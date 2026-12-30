@@ -7,7 +7,7 @@ legal opportunities remain unknown. This module does not change legacy stats.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -392,13 +392,19 @@ def summarize_stud_first_in_from_ids(
         raise ValueError("This batch slice supports Stud High and Razz only")
     ids = tuple(hand_ids)
     batched = use_batch and len(ids) >= MIN_BATCH_HANDS
-    loader = (
+    batch_loader = (
         BatchHandLoader(db, ids, allowed_variants=frozenset({variant}), required_limit_type="fl")
-        if batched else lambda hand_id: hand_factory(hand_id, db.config, db)
+        if batched else None
     )
+
+    def loader(hand_id: int) -> Any:
+        if batch_loader is not None:
+            return batch_loader(hand_id)
+        return hand_factory(hand_id, db.config, db)
+
     matched = 0
 
-    def selected_hands():
+    def selected_hands() -> Iterator[Any]:
         nonlocal matched
         for hand_id in ids:
             hand = loader(hand_id)
@@ -408,8 +414,8 @@ def summarize_stud_first_in_from_ids(
                 yield hand
 
     rates = summarize_stud_first_in(selected_hands(), rules_for_hand=rules_for_hand)
-    reads = dict(loader.read_counts) if batched else {}
-    fallbacks = loader.fallback_counts if batched else {}
+    reads = dict(batch_loader.read_counts) if batch_loader is not None else {}
+    fallbacks = batch_loader.fallback_counts if batch_loader is not None else {}
     return StudFirstInBatchResult(rates, {
         "selected_hands": len(ids),
         "matched_hands": matched,

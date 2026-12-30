@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
 from .database_queries import DatabaseQueriesMixin
 from .loggingFpdb import get_logger
@@ -102,10 +102,13 @@ class _BatchConnection:
 
 class _BatchDatabase:  # pylint: disable=too-many-instance-attributes
     # Reuse the application's decoding and legacy handling for these reads.
-    get_gameinfo_from_hid = DatabaseQueriesMixin.get_gameinfo_from_hid
     get_hands_showdown = DatabaseQueriesMixin.get_hands_showdown
     get_hands_cashout = DatabaseQueriesMixin.get_hands_cashout
     get_hands_splash = DatabaseQueriesMixin.get_hands_splash
+
+    def get_gameinfo_from_hid(self, hand_id: int) -> Any:
+        # The mixin only uses the connection, SQL and cache provided by this adapter.
+        return DatabaseQueriesMixin.get_gameinfo_from_hid(cast(DatabaseQueriesMixin, self), hand_id)
 
     def __init__(self, source: Any, hand_ids: Sequence[int]):
         self.source = source
