@@ -22,6 +22,12 @@ decision, model conditioning, card collisions, result context, amounts and
 coverage. It refuses stale, malformed, oversized or unpriced inputs. Keep the
 bundle private because it contains modeled holdings.
 
+When assembling the bundle at evaluation time, record `model_sha256` and
+`prefix_sha256` in the result using the canonical digests of the inputs
+actually supplied to the adapter. Unbound results are rejected. Preserve
+these fields with the result when moving it between local files. Coverage
+must agree with the validated joint deals and their total weight.
+
 The checks establish consistency, not authenticity of an external result.
 The displayed equity and EV are conditional on the supplied model. They do
 not identify an opponent's real cards or certify a strategy. A missing result

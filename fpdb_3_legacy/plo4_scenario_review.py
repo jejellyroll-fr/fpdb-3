@@ -195,6 +195,24 @@ def _validate_deals(model, prefix):
         _require(len(set(cards[i : i + 2] for i in range(0, len(cards), 2))) == len(cards) // 2, "card_collision")
 
 
+def _validate_coverage(model, trace, local):
+    coverage = trace["coverage"]
+    count = local["legal_joint_deals"]
+    mass = _finite_number(local["compatible_mass"])
+    expected_mass = sum((_fraction(deal["weight"]) for deal in model["joint_deals"]), Fraction(0))
+    _require(
+        coverage["coverage"] == local["coverage"]
+        and type(count) is int
+        and type(coverage["legal_joint_deals"]) is int
+        and count == coverage["legal_joint_deals"] == len(model["joint_deals"])
+        and count > 0
+        and mass > 0
+        and _finite_number(coverage["compatible_mass"]) == mass
+        and math.isclose(mass, float(expected_mass), rel_tol=1e-9, abs_tol=0),
+        "coverage_mismatch",
+    )
+
+
 def load_scenario(path: Path, public: dict) -> ScenarioReview:
     """Load one explicitly selected bundle and bind it to current local facts."""
     with path.open("rb") as stream:
@@ -238,6 +256,11 @@ def load_scenario(path: Path, public: dict) -> ScenarioReview:
             and result.get("strategy_certification") is None,
             "unpriced_result",
         )
+        _require(
+            result.get("model_sha256") == canonical_digest(model)
+            and result.get("prefix_sha256") == canonical_digest(prefix),
+            "result_binding_mismatch",
+        )
         binding = trace["binding"]
         gross = Fraction(public["gross_pot_cents"], public["big_blind_cents"])
         call = Fraction(public["to_call_cents"], public["big_blind_cents"])
@@ -261,12 +284,7 @@ def load_scenario(path: Path, public: dict) -> ScenarioReview:
             and local["coverage"]["complete"] is True,
             "result_context_mismatch",
         )
-        _require(
-            trace["coverage"]["coverage"] == local["coverage"]
-            and trace["coverage"]["legal_joint_deals"] == local["legal_joint_deals"]
-            and trace["coverage"]["compatible_mass"] == local["compatible_mass"],
-            "coverage_mismatch",
-        )
+        _validate_coverage(model, trace, local)
         _require(
             math.isclose(_finite_number(local["pot"]), float(gross), abs_tol=1e-8)
             and math.isclose(_finite_number(local["call_price"]), float(call), abs_tol=1e-8),

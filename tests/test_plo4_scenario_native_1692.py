@@ -48,6 +48,9 @@ def test_native_adapter_on_fpdb_synthetic_prefix(tmp_path):
         "trace": json.loads((output / "trace.json").read_text()),
         "result": json.loads((output / "result.json").read_text()),
     }
+    # Record the inputs alongside the result at evaluation time.
+    bundle["result"]["model_sha256"] = canonical_digest(model)
+    bundle["result"]["prefix_sha256"] = canonical_digest(prefix)
     path = tmp_path / "bundle.json"
     path.write_text(json.dumps(bundle))
     review = load_scenario(path, public)

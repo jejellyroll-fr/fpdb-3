@@ -68,6 +68,8 @@ def bundle_for(public):
         "schema": "pe-plo4-flop-call-ev/v1",
         "status": "ok",
         "strategy_certification": None,
+        "model_sha256": canonical_digest(model),
+        "prefix_sha256": digest,
         "local_result": local,
     }
     return {"schema": "fpdb-plo4-review-bundle/v1", "model": model, "trace": trace, "result": result}
@@ -111,6 +113,28 @@ def test_unpriced_or_inconsistent_result_is_rejected(public, tmp_path):
     bundle["result"]["local_result"]["call_ev_bb"] = 0
     path.write_text(json.dumps(bundle))
     with pytest.raises(ScenarioRefusal, match="inconsistent_result"):
+        load_scenario(path, public)
+
+
+def test_result_must_remain_bound_to_the_evaluated_model(public, tmp_path):
+    bundle = bundle_for(public)
+    bundle["model"]["joint_deals"][0]["weight"] = "2"
+    bundle["trace"]["model_sha256"] = canonical_digest(bundle["model"])
+    path = tmp_path / "scenario.json"
+    path.write_text(json.dumps(bundle))
+    with pytest.raises(ScenarioRefusal, match="result_binding_mismatch"):
+        load_scenario(path, public)
+
+
+@pytest.mark.parametrize(("count", "mass"), [(0, 0), (1, 0), (2, 1), (1, 2), (True, 1)])
+def test_coverage_must_match_the_validated_model(public, tmp_path, count, mass):
+    bundle = bundle_for(public)
+    for coverage in (bundle["trace"]["coverage"], bundle["result"]["local_result"]):
+        coverage["legal_joint_deals"] = count
+        coverage["compatible_mass"] = mass
+    path = tmp_path / "scenario.json"
+    path.write_text(json.dumps(bundle))
+    with pytest.raises(ScenarioRefusal):
         load_scenario(path, public)
 
 
