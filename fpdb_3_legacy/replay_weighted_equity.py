@@ -160,11 +160,11 @@ def _validate_frame(context: ReplayContext, hero_name: str) -> None:
 
 
 def _game_size(game: str) -> int:
-    return {"holdem": 2, "omahahi": 4}.get(game, 0)
+    return {"holdem": 2, "omahahi": 4, "omahahilo": 4}.get(game, 0)
 
 
 def _engine_game(game: str) -> str:
-    return "omaha" if game == "omahahi" else game
+    return {"omahahi": "omaha", "omahahilo": "omaha8"}.get(game, game)
 
 
 def _live_seats(context: ReplayContext):
@@ -173,7 +173,7 @@ def _live_seats(context: ReplayContext):
 
 def _validate_context(request: ReplayRangeRequest) -> None:
     context = request.context
-    limit = {"holdem": "nl", "omahahi": "pl"}.get(request.game)
+    limit = {"holdem": "nl", "omahahi": "pl", "omahahilo": "pl"}.get(request.game)
     if limit is None or not request.cash or request.no_limit != (limit == "nl"):
         raise ValueError(N_("Only No Limit Hold’em or Pot Limit Omaha cash is supported"))
     _validate_frame(context, request.hero_name)

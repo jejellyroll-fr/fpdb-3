@@ -115,7 +115,7 @@ def test_real_replayer_opens_range_only_on_valid_frame(qtbot, request, monkeypat
     monkeypatch.setattr(replayer, "_weighted_range_request", lambda *_args: None)
     monkeypatch.setattr(QMessageBox, "information", lambda *args: explanations.append(args[-1]))
     replayer.weighted_range_clicked()
-    assert len(explanations) == 1 and "eligible pot" in explanations[0]
+    assert len(explanations) == 1 and "eligible live opponents" in explanations[0]
 
 def test_real_plo4_replayer_opens_four_card_editor(qtbot, request):
     replayer = request.getfixturevalue("make_replayer")("review/plo4_closing_1282.txt")
@@ -160,4 +160,30 @@ def test_real_plo4_multiway_ranges_are_bound_to_seats(qtbot, request):
     qtbot.waitUntil(lambda: dialog.combinations.rowCount() == 1, timeout=30000)
     assert "Equity:" in dialog.summary.text() and "Joint assignments:" in dialog.summary.text()
     assert "Call EV" not in dialog.summary.text()
+    dialog.reject()
+
+def test_real_hilo_replayer_routes_to_split_pot_evaluator(qtbot, request, tmp_path):
+    source = (test_replayer_frame_selection.FIXTURES / "holdem/omaha_hilo.txt").read_text(encoding="utf-8")
+    source = source.replace("Dealt to Player1", "Dealt to Player2")
+    source = source.replace("Player1: shows [As 2s 3d 4h] (HI: straight, 4 to 8; LO: 8-7-6-5-A)",
+                            "Player1: mucks hand")
+    path = tmp_path / "synthetic_hilo.txt"
+    path.write_text(source, encoding="utf-8")
+    replayer = request.getfixturevalue("make_replayer")(str(path))
+    candidates = [
+        index for index, state in enumerate(replayer.states)
+        if replayer._weighted_range_request(index, replayer._frame_from_state(state)) is not None
+    ]
+    assert candidates
+    replayer.show()
+    replayer.select_frame(candidates[-1])
+    replayer.weighted_range_clicked()
+    dialog = replayer._range_dialog
+    assert dialog is not None and dialog.request.game == "omahahilo"
+    known = set(dialog.request.hero_cards) | {c for _, cards in dialog.request.context.board for c in cards}
+    deck = [rank + suit for rank in "23456789TJQKA" for suit in "cdhs" if rank + suit not in known]
+    dialog.range_input.setPlainText(f"{' '.join(deck[:4])} 1")
+    dialog.calculate_button.click()
+    qtbot.waitUntil(lambda: dialog.combinations.rowCount() == 1, timeout=30000)
+    assert "Equity:" in dialog.summary.text()
     dialog.reject()

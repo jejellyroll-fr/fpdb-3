@@ -9,7 +9,7 @@ The caller supplies the effective call price and the eligible pot in cents.
 The call price is checked against the pre-action decision and Hero's stack.
 The caller must establish that one eligible pot exists. Unverified heads-up economics,
 tournaments and other games are refused. Supported games
-are heads-up No Limit Hold’em and Pot Limit Omaha (four hole cards). Rake can be
+are No Limit Hold’em and Pot Limit Omaha high or Hi/Lo (four hole cards). Rake can be
 unknown. In that case the result contains equity without call EV or a
 rake-adjusted threshold.
 
@@ -29,6 +29,7 @@ weighted range…** in the Action inspector. Enter one concrete pocket and its
 relative weight per line, such as `As Kd 1` or `Qh Qc 0.5` for Hold’em.
 For PLO4 enter four cards, such as `As Kd Qh Jc 1`. The PLO4 route uses
 the Omaha evaluator, which requires exactly two hole cards and three board cards.
+The Hi/Lo route uses eight-or-better low qualification and split-pot shares.
 Cards use ranks
 `23456789TJQKA` and suits `cdhs`. The input is an assumption and is never
 prefilled from the opponent's recorded cards. Enter rake in cents when known.
@@ -43,8 +44,8 @@ scope when the control is selected. The existing showdown view stays unchanged.
 The heads-up PLO4 route is limited to cash, one visible board and one eligible pot. Opponent cards are always explicit assumptions. The same blocker,
 cancellation and stale-result checks apply as for Hold’em. The native evaluator
 is exercised by a complete-board control and the Qt test opens the editor from
-a parsed PLO4 replay. PLO5/6 and Hi/Lo remain outside
-this delivery. See #1911 for the remaining certification work.
+a parsed PLO4 replay. Native Hi/Lo controls cover quartering, no qualifying low and three-way play.
+PLO5/6 remain outside this delivery. See #1911 for the remaining certification work.
 
 ## Multiway assumptions
 
