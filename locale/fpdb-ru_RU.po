@@ -913,8 +913,18 @@ msgstr "Идёт автоимпорт..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr "Не удалось найти файл %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Could not start HUD. See the log for details."
 msgstr "Не удалось найти файл %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, python-brace-format
+msgid "Current import interval: {seconds} seconds"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
@@ -965,6 +975,14 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Цикл импорта занимает больше времени, чем обычно..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr ""
 
@@ -978,6 +996,11 @@ msgstr "Журнал"
 #, fuzzy
 msgid "Ready"
 msgstr "Готово"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Save import intervals"
+msgstr "Фильтры импорта"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1022,9 +1045,8 @@ msgid "The previous HUD is still stopping. Try again shortly."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "Время между импортами (секунды):"
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -12212,7 +12234,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:19+0100\n"
+"POT-Creation-Date: 2026-12-30 12:35+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -16979,6 +17001,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "This spot"
 #~ msgstr "Предыдущее действие"
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Время между импортами (секунды):"
 
 #~ msgid "To cancel just close this tab."
 #~ msgstr "Для отмены просто закройте эту вкладку."

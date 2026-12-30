@@ -24,10 +24,13 @@ Create and manage the hud overlays.
 from __future__ import annotations
 
 import copy
+from contextlib import nullcontext
+from pathlib import Path
 from typing import Any
 
 #    FreePokerTools modules
 from fpdb_3_legacy import Card, Database, Hand
+from fpdb_3_legacy.config_write_lock import config_write_lock
 from fpdb_3_legacy.hud_diagnostics import hand_trace_key
 from fpdb_3_legacy.hud_profiles import HudContext, HudPositionScope
 
@@ -425,6 +428,11 @@ class Hud:
 
     def save_layout(self) -> None:
         """Ask each aux to save its layout back to the config object."""
+        path = getattr(self.config, "file", None)
+        with config_write_lock(path) if isinstance(path, (str, Path)) else nullcontext():
+            self._save_layout_locked()
+
+    def _save_layout_locked(self) -> None:
         # The preferences dialog runs in the fpdb process and may have written
         # the file since this config was loaded; saving now would write this
         # stale DOM over those edits (#741). Reload first, then lay out on top,

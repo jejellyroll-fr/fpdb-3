@@ -896,10 +896,23 @@ msgstr "Auto-Import läuft..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr ""
+"Das Hand-Review konnte nicht gespeichert werden:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Could not start HUD. See the log for details."
 msgstr ""
 "Das Hand-Review konnte nicht gespeichert werden:\n"
 "%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Current import interval: {seconds} seconds"
+msgstr "Vorbereitung des Import dauerte %s Sekunden"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
@@ -952,6 +965,14 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Der Importzyklus dauert länger als üblich..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr ""
 
@@ -965,6 +986,11 @@ msgstr "Protokoll"
 #, fuzzy
 msgid "Ready"
 msgstr "Bereit"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Save import intervals"
+msgstr "Importfilter"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1008,9 +1034,8 @@ msgid "The previous HUD is still stopping. Try again shortly."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "Zeit zwischen Importen (Sekunden):"
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -12275,7 +12300,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:19+0100\n"
+"POT-Creation-Date: 2026-12-30 12:35+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -18254,6 +18279,10 @@ msgstr ""
 #~ msgid "Threads: "
 #~ msgstr "Threads:"
 
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Zeit zwischen Importen (Sekunden):"
+
 #~ msgid "Timezone conversion not supported"
 #~ msgstr "Zeitzonenumwandlung nicht unterstützt"
 
@@ -18660,9 +18689,6 @@ msgstr ""
 
 #~ msgid "parseSummary: Unable to recognise Tourney Info: '%s'"
 #~ msgstr "parseSummary: Konnte Tourney Info nicht erkennen: '%s'"
-
-#~ msgid "prepare import took %s seconds"
-#~ msgstr "Vorbereitung des Import dauerte %s Sekunden"
 
 #~ msgid "press enter to end"
 #~ msgstr "Drücke Enter um zu Beenden"
