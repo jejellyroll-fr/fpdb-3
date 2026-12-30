@@ -23,7 +23,7 @@ import sys
 from contextlib import suppress
 from pathlib import Path
 from time import time
-from typing import Any, cast
+from typing import Any
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 from PySide6.QtGui import QIcon
@@ -281,7 +281,8 @@ class GuiBulkImport(QWidget):
         self.review_button.setVisible(count > 0)
 
         self.importer.clearFileList()
-        cast(interlocks.ImportLockLease, self._bulk_lease).release()
+        if self._bulk_lease is not None:
+            self._bulk_lease.release()
 
         self.load_button.setEnabled(True)
         self.load_button.setText(_("Bulk Import"))
@@ -387,7 +388,8 @@ class GuiBulkImport(QWidget):
         if hasattr(self, "progress_dialog"):
             self.progress_dialog.reject()
         self.importer.clearFileList()
-        cast(interlocks.ImportLockLease, self._bulk_lease).release()
+        if self._bulk_lease is not None:
+            self._bulk_lease.release()
 
         self.load_button.setEnabled(True)
         self.load_button.setText(_("Bulk Import"))
@@ -641,7 +643,7 @@ class GuiBulkImport(QWidget):
     def _detached_cleanup(self):
         """What an overrunning import still owes, with no widget left in it."""
         importer = self.importer
-        lease = cast(interlocks.ImportLockLease, self._bulk_lease)
+        lease = self._bulk_lease
 
         def _cleanup() -> None:
             with suppress(Exception):
@@ -651,7 +653,8 @@ class GuiBulkImport(QWidget):
                 importer.close()
             finally:
                 with suppress(Exception):
-                    lease.release()
+                    if lease is not None:
+                        lease.release()
 
         return _cleanup
 

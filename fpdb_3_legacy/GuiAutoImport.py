@@ -17,7 +17,7 @@ import traceback
 from contextlib import suppress
 from optparse import OptionParser
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 try:
     import interlocks
@@ -925,7 +925,7 @@ class GuiAutoImport(QWidget):
 
     def _wait_for_import_worker_stop(self, lease: interlocks.ImportLockLease | None = None) -> None:
         """Finish a pending Stop once the import worker has really exited."""
-        if lease is not None and (lease is not self._auto_lease or not cast(interlocks.ImportLockLease, lease).active):
+        if lease is not None and (not lease.active or lease is not self._auto_lease):
             return
         if not self._stop_cleanup_pending:
             return
@@ -1720,7 +1720,7 @@ class GuiAutoImport(QWidget):
         very crash this tab's config observer was already guilty of.
         """
         importer = self.importer
-        lease = cast(interlocks.ImportLockLease, self._auto_lease)
+        lease = self._auto_lease
         pipe = self.pipe_to_hud
         self.pipe_to_hud = None
 
@@ -1731,10 +1731,11 @@ class GuiAutoImport(QWidget):
                 importer.close()
             finally:
                 with suppress(Exception):
-                    lease.release()
-                if pipe is not None and pipe.poll() is None:
-                    with suppress(Exception):
-                        pipe.terminate()
+                    if lease is not None:
+                        lease.release()
+                        if pipe is not None and pipe.poll() is None:
+                            with suppress(Exception):
+                                pipe.terminate()
 
         return _cleanup
 
