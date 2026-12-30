@@ -73,19 +73,13 @@ def validate_registry(registry: Mapping[str, Any]) -> None:
         if not required <= entry.keys() or not entry["id"] or entry["id"] in ids:
             raise ValueError("Missing or duplicate ranking profile")
         ids.add(entry["id"])
-        if (
-            entry["rule_id"] not in RULE_IDS
-            or entry["status"] not in {"documented", "verified"}
-            or not entry["source"]
-            or not entry["qualifier"]
-            or not entry["network"]
-            or not entry["variant"]
-            or not entry["format"]
-            or not isinstance(entry["aliases"], list)
-            or not entry["aliases"]
-            or not all(isinstance(alias, str) and alias.strip() for alias in entry["aliases"])
-            or not isinstance(entry["native_evidence"], list)
-        ):
+        valid_identity = all(entry[field] for field in ("source", "qualifier", "network", "variant", "format"))
+        aliases = entry["aliases"]
+        valid_aliases = isinstance(aliases, list) and bool(aliases) and all(
+            isinstance(alias, str) and alias.strip() for alias in aliases
+        )
+        valid_rule = entry["rule_id"] in RULE_IDS and entry["status"] in {"documented", "verified"}
+        if not (valid_identity and valid_aliases and valid_rule and isinstance(entry["native_evidence"], list)):
             raise ValueError("Invalid ranking profile")
         start, end = _date(entry["valid_from"]), _date(entry["valid_until"])
         _date(entry["source_date"])
@@ -114,10 +108,8 @@ def _matching_entry(registry, room, variant, played_on, game_format):
     if not verified:
         return None, "unverified_profile"
     applicable = [entry for entry in verified if _date(entry["valid_from"]) <= played_on <= _date(entry["valid_until"])]
-    if not applicable:
-        return None, "outside_verified_dates"
     if len(applicable) != 1:
-        return None, "ambiguous_profiles"
+        return None, "ambiguous_profiles" if applicable else "outside_verified_dates"
     for entry in matches:
         start, end = _date(entry["valid_from"]), _date(entry["valid_until"])
         if (

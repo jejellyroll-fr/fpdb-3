@@ -41,12 +41,10 @@ def _five(cards, rule_id):
     straight = _straight_high(values, len(counts))
     trips_value = 4 if rule_id == "shortdeck_trips_over_straight_v1" else 3
     straight_value = 3 if trips_value == 4 else 4
-    if flush and straight:
-        return (8, straight)
+    if flush:
+        return (8, straight) if straight else (6, *values)
     if groups[0][0] == 4:
         return (7, groups[0][1], groups[1][1])
-    if flush:
-        return (6, *values)
     if groups[0][0] == 3 and groups[1][0] == 2:
         return (5, groups[0][1], groups[1][1])
     if straight:
