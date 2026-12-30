@@ -240,7 +240,9 @@ def test_closed_probe_cannot_replace_reopened_report(qtbot, monkeypatch):
     entered, release, finished = threading.Event(), threading.Event(), threading.Event()
     second_entered, second_release = threading.Event(), threading.Event()
     calls = []
-    real = version_info.collect_report_from_snapshot
+
+    def real(*args):
+        return version_info.VersionReport(args[0], "Source", version_info.GitCheckout(False))
 
     def probe(*args):
         calls.append(True)
