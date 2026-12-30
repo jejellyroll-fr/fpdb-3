@@ -729,7 +729,7 @@ class TourHandViewer(QSplitter):
 
         return card_filter.get(abbr, False)
 
-    def row_activated(self, index) -> None:
+    def row_activated(self, index, *, preview_position=None) -> None:
         try:
             hand_id = int(index.sibling(index.row(), self.colnum["HandId"]).data())
             # The rows as the table shows them: its sort and card filter, like the Hand Viewer (#941).
@@ -739,7 +739,10 @@ class TourHandViewer(QSplitter):
             if getattr(self, "replayer", None) is not None and self.replayer.isVisible():
                 self.replayer.handlist = handlist
                 self._show_chip_series(self._chip_series(hand_id))
-                self.replayer.play_hand(hand_index)
+                if preview_position is None:
+                    self.replayer.play_hand(hand_index)
+                else:
+                    self.replayer.play_hand(hand_index, preview_position=preview_position)
                 self.replayer.raise_()
                 self.replayer.activateWindow()
                 return
@@ -758,7 +761,10 @@ class TourHandViewer(QSplitter):
             # the same annotation this viewer draws and filters by (#1167).
             self.replayer.annotations_changed.connect(self._on_annotations_changed)
             self._show_chip_series(self._chip_series(hand_id))
-            self.replayer.play_hand(hand_index)
+            if preview_position is None:
+                self.replayer.play_hand(hand_index)
+            else:
+                self.replayer.play_hand(hand_index, preview_position=preview_position)
             self.replayer.raise_()
             self.replayer.activateWindow()
         except Exception as exc:

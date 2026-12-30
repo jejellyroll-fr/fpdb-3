@@ -1,13 +1,25 @@
 """The sorted cash list, inline preview and full replay share the selected frame (#1757)."""
 
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
 from fpdb_3_legacy.GuiHandViewer import GuiHandViewer
+from fpdb_3_legacy.GuiTourHandViewer import TourHandViewer
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
+
+
+def test_tournament_preview_forwards_the_selected_frame():
+    viewer, index = MagicMock(), MagicMock()
+    viewer.colnum = {"HandId": 0}
+    index.sibling.return_value.data.return_value = "42"
+    viewer.displayed_hand_ids.return_value = [17, 42]
+    viewer.replayer.isVisible.return_value = True
+    position = (3, ["step"])
+    TourHandViewer.row_activated(viewer, index, preview_position=position)
+    viewer.replayer.play_hand.assert_called_once_with(1, preview_position=position)
 
 
 def test_preview_opens_at_the_same_frame_and_keeps_list_selection(
