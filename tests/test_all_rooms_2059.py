@@ -43,12 +43,15 @@ def test_selection_resolves_real_players_and_respects_site_filters(
         def _offered_site(self, site):
             return site
 
-        def getSites(self):
+        def __init__(self):
+            self.conf, self.db = legacy_config, fresh_db
+            self.cbSites, self.sites = {"PokerStars": True}, ["PokerStars"]
+            self.selection = None
+
+        def getSites(self):  # pylint: disable=invalid-name
             return self.sites
 
     selection = Selection()
-    selection.conf, selection.db = legacy_config, fresh_db
-    selection.cbSites, selection.sites = {"PokerStars": True}, ["PokerStars"]
     selection.selection = ("profile", "Other")
     assert selection.get_selected_hero_profile() is configured["Other"]
     selection.selection = ALL_ROOMS
@@ -56,7 +59,7 @@ def test_selection_resolves_real_players_and_respects_site_filters(
     assert len(pairs) == 1
     assert fresh_db.get_player_identity(pairs[0][1]) == ("PokerStars.COM", "Player2")
     selection.sites = []
-    assert selection.get_selected_players() == []
+    assert not selection.get_selected_players()
     selection.selection = ("profile", "Main")
     selection.get_selected_hero_profile()
     selection.selection = ALL_ROOMS
@@ -103,7 +106,7 @@ def test_native_cash_reads_only_selected_players_and_stakes(importer, fresh_db, 
     total = totals[NativeUnit("cash", "USD")]
     assert (total.count, total.amount) == (len(expected), sum(expected))
     assert total.bb_per_100 == Decimal(100 * sum(expected)) / (2 * len(expected))
-    assert native_cash_totals(fresh_db, [], ("2000-01-01", "2100-01-01"), ["2nl"], ["holdem"], ["USD"]) == {}
+    assert not native_cash_totals(fresh_db, [], ("2000-01-01", "2100-01-01"), ["2nl"], ["holdem"], ["USD"])
 
 
 def test_native_tourney_counts_reentries_once_and_separates_unknown(importer, fresh_db, tmp_path):
@@ -125,7 +128,7 @@ def test_native_tourney_counts_reentries_once_and_separates_unknown(importer, fr
     dates = ("2000-01-01", "2100-01-01")
     total = native_tourney_totals(fresh_db, [player, player], dates)[NativeUnit("tournament", "USD")]
     assert (total.count, total.amount, total.unknown) == (1, -300, 0)
-    assert native_tourney_totals(fresh_db, [player], dates, categories=set()) == {}
+    assert not native_tourney_totals(fresh_db, [player], dates, categories=set())
     cursor.execute("UPDATE TourneysPlayers SET winningsCurrency = 'EUR' WHERE winnings > 0")
     fresh_db.commit()
     total = native_tourney_totals(fresh_db, [player], dates)[NativeUnit("tournament", "USD")]

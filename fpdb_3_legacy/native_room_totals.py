@@ -56,13 +56,19 @@ def _cash_totals(rows: Iterable[tuple], stakes: set, games: set, currencies: set
     return totals
 
 
-def native_cash_totals(db, player_ids, dates, stakes, games, currencies, seats=None, detail_sql="") -> dict:
+def native_cash_totals(db, player_ids, dates, stakes, games, currencies, seats=None, detail_filters=(), cards_filters=()) -> dict:
     """Aggregate only selected players and filters, using bound SQL parameters."""
     ids = sorted(set(player_ids))
     if not ids:
         return {}
     ph = db.sql.query["placeholder"]
     marks = ",".join([ph] * len(ids))
+    # The existing report builder accepts only allowlisted columns and card
+    # conditions, and converts numeric bounds to integers.
+    from fpdb_3_legacy.ring_stats.controller import detail_filter_sql
+
+    detail_sql = detail_filter_sql(detail_filters, cards_filters)
+    # SQL contains only placeholders and allowlisted report filters.
     query = f"""
         SELECT s.name, gt.currency, gt.category, gt.limitType, gt.bigBlind, h.seats,
                COUNT(*), COUNT(hp.totalProfit), SUM(hp.totalProfit)
@@ -76,7 +82,7 @@ def native_cash_totals(db, player_ids, dates, stakes, games, currencies, seats=N
         GROUP BY s.name, gt.currency, gt.category, gt.limitType, gt.bigBlind, h.seats
     """
     cursor = db.get_cursor()
-    cursor.execute(query, (*ids, *dates))
+    cursor.execute(query, (*ids, *dates))  # nosec B608 - values are bound
     return _cash_totals(cursor.fetchall(), set(parse_stake_keys(stakes)), set(games), set(currencies), seats or {})
 
 
@@ -111,7 +117,7 @@ def native_tourney_totals(
         WHERE tp.playerId IN ({marks}) AND
               ((t.startTime >= {ph} AND t.startTime <= {ph}) OR t.startTime IS NULL)
         GROUP BY t.id, tp.playerId, s.name, tt.currency, tt.category, tt.limitType,
-                 tt.buyIn, tt.fee, tt.knockout, tt.maxSeats, t.tourneyName
+                 tt.buyIn, tt.fee, tt.knockout, tt.maxSeats, t.tourneyName, tt.limitType
     """
     cursor = db.get_cursor()
     cursor.execute(query, (*ids, *dates))
@@ -150,15 +156,10 @@ def native_tourney_totals(
         unit = _unit("tournament", prize_currency if free else currency, site)
         total = totals.setdefault(unit, NativeTotal())
         total.count += 1
-        if (
-            known != entries
-            or currency_count != entries
-            or distinct_currencies != 1
-            or buyin is None
-            or fee is None
-            or not prize_currency
-            or not (free or prize_currency == currency)
-        ):
+        incomplete_prizes = known != entries or currency_count != entries or distinct_currencies != 1
+        unknown_cost = buyin is None or fee is None
+        incompatible_unit = not prize_currency or not (free or prize_currency == currency)
+        if incomplete_prizes or unknown_cost or incompatible_unit:
             total.unknown += 1
             continue
         cost = buyin * 100 if currency == "play" else buyin + fee

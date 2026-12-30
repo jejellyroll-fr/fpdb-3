@@ -67,7 +67,7 @@ from fpdb_3_legacy.filter_sidebar_collapse import SidebarCollapse
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.phh_import import PHH_SITE_ID, PHH_SITE_NAME, phh_source_players
-from fpdb_3_legacy.stake_keys import UNKNOWN_BIG_BLIND_KEY, parse_stake_keys
+from fpdb_3_legacy.stake_keys import UNKNOWN_BIG_BLIND_KEY, parse_stake_keys, parse_tourney_buyin_key
 
 if __name__ == "__main__":
     Configuration.set_logfile("fpdb-log.txt")
@@ -135,11 +135,6 @@ def tourney_buyin_key(buyin: int, fee: int, currency: str | None) -> str:
     """Encode a tournament buy-in identity without losing its currency."""
     return f"{buyin},{fee},{currency or ''}"
 
-
-def parse_tourney_buyin_key(value: str) -> tuple[int, int, str]:
-    """Decode a tournament buy-in key, accepting the historical two-part form."""
-    buyin, fee, *currency = value.split(",")
-    return int(buyin), int(fee), currency[0] if currency else ""
 
 
 ROOM_ICON_NETWORK_HINTS = (
