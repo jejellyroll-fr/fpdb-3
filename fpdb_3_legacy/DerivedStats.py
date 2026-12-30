@@ -118,7 +118,8 @@ class DerivedStats(
         if stored_pots:
             from fpdb_3_legacy.native_stars_tournament import restore_stars_tournament_pot_rows
 
-            self.handspots = restore_stars_tournament_pot_rows(hand, stored_pots)
+            restoration = restore_stars_tournament_pot_rows(hand, stored_pots)
+            self.handspots = restoration.rows if restoration.status == "balanced" else []
         elif pokereval and hand.gametype["category"] in Card.games and getattr(hand, "playerIds", None):
             self.assembleHandsStove(hand)
             self.assembleHandsPots(hand)

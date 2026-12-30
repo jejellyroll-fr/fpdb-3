@@ -48,7 +48,7 @@ def _check(tmp_path, config):
         assert compare_stars_stored_pots(evidence, [(pot, seat, amount // 100) for pot, seat, amount in cursor.fetchall()]).status == "balanced"
         placeholder = db.sql.query["placeholder"]
         cursor.execute(
-            f"UPDATE HandsPots SET pot=pot+100, collected=collected+100 WHERE handId={placeholder} AND potId=0",
+            "UPDATE HandsPots SET pot=pot+100, collected=collected+100 WHERE handId=? AND potId=0".replace("?", placeholder),
             (hand_id,),
         )
         db.commit()

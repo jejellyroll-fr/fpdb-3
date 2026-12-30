@@ -111,6 +111,20 @@ def test_tournament_chip_result_survives_storage_and_duplicate_import(tmp_path):
         db.close_connection()
 
 
+def _check_restored_rows(restored, rows, rebuilt):
+    valid = restore_stars_tournament_pot_rows(restored, rows)
+    assert (valid.status, valid.reason, valid.rows) == ("balanced", "stored_awards_match", rebuilt)
+    duplicate = restore_stars_tournament_pot_rows(restored, rows + (rows[0],))
+    assert (duplicate.status, duplicate.reason) == ("conflicting", "duplicate_row")
+    shifted = list(rows[0])
+    shifted[5] += 1
+    mismatch = restore_stars_tournament_pot_rows(restored, (tuple(shifted), *rows[1:]))
+    assert (mismatch.status, mismatch.reason) == ("conflicting", "total_mismatch")
+    restored.collectees["Player5"] += 1
+    mismatch = restore_stars_tournament_pot_rows(restored, rows)
+    assert (mismatch.status, mismatch.reason) == ("conflicting", "total_mismatch")
+
+
 def test_tournament_side_pot_awards_survive_storage(tmp_path):
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Hand import hand_factory
@@ -172,13 +186,7 @@ def test_tournament_side_pot_awards_survive_storage(tmp_path):
         rows = restored._stored_stars_pots
         rebuilt = restored.handspots
         assert [(r[1], r[5], r[6], r[7]) for r in rebuilt] == pots
-        assert restore_stars_tournament_pot_rows(restored, rows) == rebuilt
-        assert restore_stars_tournament_pot_rows(restored, rows + (rows[0],)) == []
-        shifted = list(rows[0])
-        shifted[5] += 1
-        assert restore_stars_tournament_pot_rows(restored, (tuple(shifted), *rows[1:])) == []
-        restored.collectees["Player5"] += 1
-        assert restore_stars_tournament_pot_rows(restored, rows) == []
+        _check_restored_rows(restored, rows, rebuilt)
         assert compare_stars_stored_pots(evidence, [(0, 7, 16040), (1, 7, 22600)]).status == "balanced"
         assert compare_stars_stored_pots(evidence, [(0, 7, 16041), (1, 7, 22599)]).reason == "stored_pot_award_mismatch"
     finally:
