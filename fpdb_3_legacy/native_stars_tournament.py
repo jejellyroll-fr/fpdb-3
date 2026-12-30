@@ -198,6 +198,35 @@ def stars_tournament_pot_awards(hand: Any) -> list[tuple[int, str, int]]:
     return [(pot, name, amount) for (pot, name), amount in sorted(awards.items())]
 
 
+def restore_stars_tournament_pot_rows(hand: Any, rows: tuple) -> list[list]:
+    """Restore stored zero-rake layers when they still match the loaded awards.
+
+    These are database rows, not independent evidence of the original history.
+    Never infer a missing layer from aggregate winnings or revealed cards.
+    """
+    if hand.runItTimes or hand.cashedOut or hand.rake:
+        return []
+    expected = {name: Decimal(str(amount)) * 100 for name, amount in hand.collectees.items()}
+    observed: Counter[str] = Counter()
+    keys = set()
+    restored = []
+    for pot_id, board_id, hi_lo, player_id, pot, collected, rake, name in rows:
+        numbers = (pot_id, board_id, player_id, pot, collected, rake)
+        if (
+            any(type(value) is not int for value in numbers)
+            or pot_id < 0 or board_id != 0 or hi_lo != "h" or player_id <= 0
+            or pot <= 0 or pot != collected or rake != 0
+            or name not in expected or (pot_id, player_id) in keys
+        ):
+            return []
+        keys.add((pot_id, player_id))
+        observed[name] += collected
+        restored.append([None, pot_id, board_id, hi_lo, player_id, pot, collected, rake])
+    if len({row[1] for row in restored}) < 2 or dict(observed) != expected:
+        return []
+    return restored
+
+
 def _declared_layers(layers: str, total: int) -> tuple[tuple[int, int], ...] | ChipEvidence:
     if layers.strip() and not re.fullmatch(r"(?:\s+(?:Main pot|Side pot(?:-\d+)?) \d+\.)+\s*", layers):
         return ChipEvidence("insufficient", "unknown_pot_summary")

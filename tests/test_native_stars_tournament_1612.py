@@ -9,6 +9,7 @@ from fpdb_3_legacy.native_stars_tournament import (
     capture_stars_tournament_chips,
     compare_stars_stored_pots,
     compare_stars_tournament_chips,
+    restore_stars_tournament_pot_rows,
     stars_tournament_pot_awards,
 )
 
@@ -158,8 +159,6 @@ def test_tournament_side_pot_awards_survive_storage(tmp_path):
         restored = hand_factory(hid, config, db)
         assert restored is not None
         restored.assembleHand()
-        # A database-only reconstruction has no native source layer labels.
-        assert not restored.stats.handspots
         assert compare_stars_tournament_chips(restored, evidence).status == "totals_balanced"
         stored = db.connection.execute(
             "SELECT p.potId, hp.seatNo, p.collected FROM HandsPots p "
@@ -169,6 +168,17 @@ def test_tournament_side_pot_awards_survive_storage(tmp_path):
         assert all(amount % 100 == 0 for _, _, amount in stored)
         chip_rows = [(pot, seat, amount // 100) for pot, seat, amount in stored]
         assert compare_stars_stored_pots(evidence, chip_rows).status == "balanced"
+        # Rebuild from SQL without the original hand text or inferred cards.
+        rows = restored._stored_stars_pots
+        rebuilt = restored.handspots
+        assert [(r[1], r[5], r[6], r[7]) for r in rebuilt] == pots
+        assert restore_stars_tournament_pot_rows(restored, rows) == rebuilt
+        assert restore_stars_tournament_pot_rows(restored, rows + (rows[0],)) == []
+        shifted = list(rows[0])
+        shifted[5] += 1
+        assert restore_stars_tournament_pot_rows(restored, (tuple(shifted), *rows[1:])) == []
+        restored.collectees["Player5"] += 1
+        assert restore_stars_tournament_pot_rows(restored, rows) == []
         assert compare_stars_stored_pots(evidence, [(0, 7, 16040), (1, 7, 22600)]).status == "balanced"
         assert compare_stars_stored_pots(evidence, [(0, 7, 16041), (1, 7, 22599)]).reason == "stored_pot_award_mismatch"
     finally:

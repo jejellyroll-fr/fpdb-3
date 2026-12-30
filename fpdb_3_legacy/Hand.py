@@ -340,6 +340,7 @@ class Hand:
         # A reloaded SQL NULL must not be replaced by the parser's usual
         # unchanged-bounty default when statistics are rebuilt.
         self._missing_stored_bounty_ends: set[str] = set()
+        self._stored_stars_pots = ()
 
         # Sets of players
         self.folded: set[str] = set()
@@ -946,6 +947,22 @@ class Hand:
                 # Headsup the BB is the button, only set the button position if it's not set before
                 if self.buttonpos is None or self.buttonpos == 0:
                     self.buttonpos = row["seatno"]
+
+        # Preserve explicitly stored tournament layers for database-only rebuilds.
+        # They cannot be recovered from aggregate winnings or hidden cards.
+        self._stored_stars_pots = ()
+        if (
+            (self.sitename or "").split(".", 1)[0] == "PokerStars"
+            and self.gametype.get("type") == "tour"
+            and self.gametype.get("category") == "holdem"
+        ):
+            placeholder = db.sql.query["placeholder"]
+            c.execute(
+                "SELECT hp.potId, hp.boardId, hp.hiLo, hp.playerId, hp.pot, hp.collected, hp.rake, p.name "
+                "FROM HandsPots hp JOIN Players p ON p.id=hp.playerId "
+                f"WHERE hp.handId={placeholder} ORDER BY hp.potId, hp.playerId", (handId,),
+            )
+            self._stored_stars_pots = tuple(c.fetchall())
 
         # HandInfo
         q = db.sql.query["singleHand"]
