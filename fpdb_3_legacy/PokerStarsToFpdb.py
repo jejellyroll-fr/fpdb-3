@@ -486,7 +486,7 @@ class PokerStars(HandHistoryConverter):
     )
 
     re_identify = re.compile(
-        r"(PokerStars|POKERSTARS|Betfair|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker)(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:",
+        r"(PokerStars|POKERSTARS|Betfair|888Poker|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker)(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:",
     )
     re_split_hands = re.compile("(?:\\s?\n){2,}")
     re_tail_split_hands = re.compile("(\n\n\n+)")
@@ -1379,6 +1379,8 @@ class PokerStars(HandHistoryConverter):
                 hand_text,
                 self.in_path if hasattr(self, "in_path") else None,
             )
+        else:
+            raise FpdbParseError(f"Unsupported explicit PokerStars-format room: {mg['SITE']}")
 
     def determineGameType(self, hand_text: str) -> dict[str, Any]:
         """Determines the game type and related attributes from hand text.
@@ -1391,6 +1393,11 @@ class PokerStars(HandHistoryConverter):
         Returns:
             dict[str, str]: Dictionary containing parsed game type and related attributes.
         """
+        # A converter is reused for every hand in a file. Site-specific
+        # patterns and identity must never carry over from the previous hand.
+        self.sitename, self.site_id = self._initial_site_identity
+        self.compiledPlayers = set()
+
         # PokerStars occasionally inserts spaces around separators in Stud
         # stakes (``$2.50 / $5``) and in the Hi/Lo label.  The canonical
         # parser format is compact, so normalize these harmless variations
