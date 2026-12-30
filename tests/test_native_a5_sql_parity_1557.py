@@ -1,6 +1,8 @@
 """Verify the pinned native A-5 decisions across disposable SQL backends."""
 
+import csv
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -30,6 +32,9 @@ def _snapshot(db, config):
     ids = _hands(db)
     assert set(ids) == set(NORMALIZED_IDS.values())
     result = {}
+    with (ROOT / "docs/wave10-a5-decision-diff.csv").open(newline="", encoding="utf-8") as source:
+        oracle = list(csv.DictReader(source))
+    assert len(oracle) == 140
     for site, _, _ in SOURCES:
         hand = hand_factory(ids[NORMALIZED_IDS[site]], config, db)
         hand.stats.getStats(hand)
@@ -38,6 +43,10 @@ def _snapshot(db, config):
         assert all(row["analysis_key"] == ids[NORMALIZED_IDS[site]] for row in rows)
         for row in rows:
             row["analysis_key"] = NORMALIZED_IDS[site]
+        def normalized(records):
+            return [{key: "" if value is None else str(value) for key, value in row.items()
+                     if key != "analysis_key"} for row in records]
+        assert normalized(rows) == normalized([row for row in oracle if row["site"] == site])
         result[site] = (rows, report.rates, report.draw_matrix)
     assert sum(len(value[0]) for value in result.values()) == 140
     return result
@@ -59,9 +68,16 @@ def _exercise(directory, backend):
                 assert importer.runImport()[0] == 1
             initial = _snapshot(db, config)
             original_ids = _hands(db)
+            importer.database = None
+            importer.close()
+            importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+            importer.database.disconnect()
+            importer.database = db
             for site, _, source in SOURCES:
-                importer.addImportFile(str(ROOT / source), site)
-                importer.runImport()
+                duplicate = directory / ("duplicate-" + Path(source).name)
+                shutil.copyfile(ROOT / source, duplicate)
+                assert importer.addImportFile(str(duplicate), site)
+                assert importer.runImport()[:5] == (0, 1, 0, 0, 0)
             assert _hands(db) == original_ids
             assert _snapshot(db, config) == initial
             db.rebuild_cache(None, None, "HudCache")
@@ -85,7 +101,7 @@ def test_native_a5_sql_parity(backend):
         if os.name != "posix" or backend not in requested:
             pytest.skip("Disposable server not requested or POSIX unavailable")
     # Short paths also work for database Unix sockets on macOS.
-    with tempfile.TemporaryDirectory(prefix="fpdb-a5-", dir="/tmp") as directory:
+    with tempfile.TemporaryDirectory(prefix="fpdb-a5-", dir="/tmp" if os.name == "posix" else None) as directory:
         root = Path(directory)
         reference_dir = root / "reference"
         reference_dir.mkdir()
