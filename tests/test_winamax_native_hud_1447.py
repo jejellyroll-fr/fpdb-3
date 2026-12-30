@@ -58,10 +58,10 @@ METRICS = {
 }
 
 
-def _rows(db, query):
+def _rows(db, query, params=()):
     cursor = db.get_cursor()
     try:
-        cursor.execute(query)
+        cursor.execute(query, params)
         return cursor.fetchall()
     finally:
         cursor.close()
@@ -94,6 +94,33 @@ def _check(db, case):
     return hand_id, players
 
 
+def _situations(db, hand_id):
+    # The persisted row ID identifies each decision across projection checks.
+    query = "SELECT id, actionNo, facingPlayer, facingAmount FROM HandsSituations WHERE handId=? AND street=0 ORDER BY actionNo"
+    rows = _rows(db, query.replace("?", db.sql.query["placeholder"]), (hand_id,))
+    return {action: (row_id, actor, amount) for row_id, action, actor, amount in rows}
+
+
+def _check_facing_actor_mutation(db, hand_id):
+    before = _situations(db, hand_id)
+    # The opener raises at action 3 and the small blind three-bets at action 4.
+    assert before[4][1:] == ("Player0", 30)
+    assert before[5][1:] == ("Player1", 180)
+    cursor = db.get_cursor()
+    try:
+        cursor.execute(
+            "UPDATE HandsSituations SET facingPlayer=CASE WHEN actionNo=4 THEN ? ELSE ? END "
+            "WHERE handId=? AND street=0 AND actionNo IN (4, 5)".replace("?", db.sql.query["placeholder"]),
+            ("Player1", "Player0", hand_id),
+        )
+    finally:
+        cursor.close()
+    after = _situations(db, hand_id)
+    mismatched_ids = {row_id for action, (row_id, actor, _) in after.items() if actor != before[action][1]}
+    assert mismatched_ids == {before[4][0], before[5][0]}
+    assert {action: row[2] for action, row in after.items()} == {action: row[2] for action, row in before.items()}
+
+
 def _exercise(tmp_path, case, config):
     assert hashlib.sha256(SOURCES[case].read_bytes()).hexdigest() == DIGESTS[case]
     db = Database(config)
@@ -118,6 +145,8 @@ def _exercise(tmp_path, case, config):
         db = Database(config)
         hand_id, players = _check(db, case)
         if case == "three_bet":
+            _check_facing_actor_mutation(db, hand_id)
+            situations = _situations(db, hand_id)
             # Swap the opening opportunity and outcome to the small blind.
             # The aggregate remains 1/1 but both seat identities are wrong.
             cursor = db.get_cursor()
@@ -135,6 +164,10 @@ def _exercise(tmp_path, case, config):
                           if (row["rfi_opp_0"], row["rfi_0"]) !=
                           (int(players[pid] == "Player0"), int(players[pid] == "Player0"))}
             assert mismatches == {"Player0", "Player1"}
+            # The opening decision and the falsely attributed opportunity have distinct IDs.
+            changed_ids = {situations[action][0] for action, name in ((3, "Player0"), (4, "Player1"))
+                           if name in mismatches}
+            assert changed_ids == {situations[3][0], situations[4][0]}
             assert sum(row["rfi_opp_0"] for row in changed.values()) == 1
             assert sum(row["rfi_0"] for row in changed.values()) == 1
     finally:
@@ -153,11 +186,13 @@ def test_native_winamax_hud_after_duplicate_rebuild_and_reopen(tmp_path, case):
 @pytest.mark.parametrize("backend", ["postgresql", "mariadb", "mysql"])
 @pytest.mark.parametrize("case", SOURCES)
 def test_native_winamax_hud_disposable_server(tmp_path, backend, case):
+    if os.name != "posix":
+        pytest.skip("disposable server initialization requires POSIX")
     requested = set(filter(None, os.environ.get("FPDB_WINAMAX_HUD_ENGINES", "").split(",")))
     if backend not in requested:
         pytest.skip("local disposable engine not requested")
     with (
-        tempfile.TemporaryDirectory(prefix="fpdb-whud-", dir="/tmp" if os.name == "posix" else None) as directory,
+        tempfile.TemporaryDirectory(prefix="fpdb-whud-", dir="/tmp") as directory,
         _server(backend, Path(directory), os.environ.get("FPDB_WINAMAX_MYSQL_BINARY")) as params,
     ):
         config = build_config(tmp_path, config_file="HUD_config.xml.example")

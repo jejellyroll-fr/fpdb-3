@@ -19,3 +19,5 @@ Run `python -m pytest -q tests/test_winamax_native_hud_1447.py` for SQLite.
 For disposable local servers set `FPDB_WINAMAX_HUD_ENGINES` to a comma-separated
 subset of `postgresql,mariadb,mysql`. Set `FPDB_WINAMAX_MYSQL_BINARY` to the
 MySQL 8.4 `mysqld` path when needed. The test starts and stops its own servers.
+
+Disposable server initialization requires POSIX. Windows runs the SQLite controls and skips the server cases. The three-bet mutation also checks persisted decision IDs and facing-actor attribution at unchanged amounts.
