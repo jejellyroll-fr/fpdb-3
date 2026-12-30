@@ -577,6 +577,12 @@ def _check_import_filters(config: Config) -> None:
     assert config.imp.importFilters == ["holdem", "razz"]
 
 
+def _check_import_intervals(config: Config) -> None:
+    settings = config.get_import_parameters()
+    assert settings["interval"] == "3"
+    assert settings["backgroundInterval"] == "45"
+
+
 def _set_hand_viewer_preferences(config: Config) -> None:
     config.set_hand_viewer_preferences(200, {"Date", "HandId", "Net"})
 
@@ -720,6 +726,12 @@ EDITS = (
         "editImportFilters",
         lambda config: config.editImportFilters("holdem,razz"),
         _check_import_filters,
+        {"import": None},
+    ),
+    Edit(
+        "set_import_intervals",
+        lambda config: config.set_import_intervals(3, 45),
+        _check_import_intervals,
         {"import": None},
     ),
     Edit(
