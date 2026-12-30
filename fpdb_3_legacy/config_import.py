@@ -24,6 +24,8 @@ from fpdb_3_legacy.config_common import (
     ConfigBase,
     string_to_bool,
 )
+from fpdb_3_legacy.config_write_lock import config_write_lock
+from fpdb_3_legacy.import_intervals import valid_interval
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("configuration")
@@ -45,6 +47,7 @@ class Import:
         # pylint: disable=invalid-name  # the attribute names are the HUD_config.xml ones, read by name elsewhere
         self.node = node
         self.interval = cx.attr(node, "interval")
+        self.backgroundInterval = cx.attr(node, "backgroundInterval") or None
         self.sessionTimeout = string_to_bool(cx.attr(node, "sessionTimeout"), default=30)
         self.ResultsDirectory = cx.attr(node, "ResultsDirectory")
         self.hhBulkPath = cx.attr(node, "hhBulkPath")
@@ -150,6 +153,7 @@ class ConfigImportMixin(ConfigBase):
         except AttributeError as e:
             log.exception(f"Error getting 'interval': {e}")
             imp["interval"] = 10
+        imp["backgroundInterval"] = getattr(self.imp, "backgroundInterval", None)
 
         # Use if instead of try/except for ResultsDirectory
         if self.imp.ResultsDirectory != "":
@@ -212,6 +216,31 @@ class ConfigImportMixin(ConfigBase):
             imp["timezone"] = "America/New_York"
 
         return imp
+
+    def set_import_intervals(self, live: int, background: int | None) -> None:
+        """Update only interval attributes on the latest file under the HUD write lock."""
+        live = valid_interval(live)
+        background = valid_interval(background) if background is not None else None
+        with config_write_lock(self.file):
+            if self.reload() is False:
+                raise OSError("Could not reload the configuration")
+            nodes = cx.find_all(self.doc, "import")
+            if not nodes:
+                raise ValueError("Configuration has no import settings")
+            node = nodes[-1]
+            cx.set_attr(node, "interval", live)
+            self.imp.interval = str(live)
+            if background is None:
+                cx.del_attr(node, "backgroundInterval")
+                self.imp.backgroundInterval = None
+            else:
+                cx.set_attr(node, "backgroundInterval", background)
+                self.imp.backgroundInterval = str(background)
+            try:
+                self.save()
+            except Exception:
+                self.reload()
+                raise
 
     def set_timezone(self, timezone) -> None:
         self.imp.timezone = timezone

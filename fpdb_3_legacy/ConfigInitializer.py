@@ -89,11 +89,14 @@ class ConfigInitializer:
             if isinstance(config_path_result, tuple):
                 # get_config returns (config_path, example_copy, example_path)
                 actual_config_path = config_path_result[0]
+                created = config_path_result[1]
             else:
                 actual_config_path = config_path_result
+                created = False
 
             # Create the actual Configuration object
             cls._config = Configuration.Config(file=actual_config_path)
+            cls._config.example_copy = created
             cls._config_file = actual_config_path
             cls._initialized = True
 

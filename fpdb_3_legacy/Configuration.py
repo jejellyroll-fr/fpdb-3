@@ -588,7 +588,7 @@ class Config(
                 file = None
 
         uses_default_config = file is None
-        self.example_copy, example_file = True, None
+        self.example_copy, example_file = False, None
         if file is None:
             (file, self.example_copy, example_file) = get_config("HUD_config.xml", True)
 
