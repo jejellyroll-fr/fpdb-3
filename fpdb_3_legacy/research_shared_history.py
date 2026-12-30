@@ -35,7 +35,7 @@ class SharedHistoryScope:
     identities_verified: bool = False
     last_hands: int | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         ids = (self.hero_id, self.opponent_id, self.site_id, self.current_hand_id)
         if any(type(value) is not int or value < 1 for value in ids) or self.hero_id == self.opponent_id:
             raise ValueError("Distinct, positive player and hand identities are required")
@@ -229,7 +229,7 @@ def shared_hand_page(db: Any, scope: SharedHistoryScope, filters: Mapping[str, A
             f"FROM ({sql}) shared{where} ORDER BY startTime DESC, handId DESC LIMIT {marker}",
             (scope.hero_id, scope.hero_id, *params, limit),  # nosec B608 - compiled SQL and bound values
         )
-        def flag(value):
+        def flag(value: Any) -> bool | None:
             return None if value is None else bool(value)
 
         return tuple(SharedHand(int(hid), time, action, flag(vc), flag(ve), flag(pc), flag(pe),
