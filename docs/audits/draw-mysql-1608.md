@@ -57,6 +57,77 @@ Use bounded automatic loading for larger local studies, reserve disk for the
 spool and measure the actual workload before setting a production budget.
 The full 100,000-hand acceptance remains open.
 
+## PostgreSQL and MariaDB comparisons
+
+The [PostgreSQL 0 ms](../benchmarks/draw-1608/postgresql-128-delay-0.json),
+[PostgreSQL 1 ms](../benchmarks/draw-1608/postgresql-128-delay-1.json),
+[MariaDB 0 ms](../benchmarks/draw-1608/mariadb-128-delay-0.json) and
+[MariaDB 1 ms](../benchmarks/draw-1608/mariadb-128-delay-1.json) files
+record 20 interleaved samples per mode on isolated loopback servers.
+The source revision is eb30ae260ecc4d451bcfd6e963ea478cda0c7d8b.
+Application caches were cold and OS and server caches were retained.
+The requested delay is per execute or transaction. Actual sleep time is
+recorded in server_io and can exceed the requested delay.
+
+| Engine | Delay | Bounded automatic median ms | p95 ms | Bounded individual median ms | SELECTs automatic / individual |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| PostgreSQL 16.16 | 0 ms | 639.9 | 724.6 | 732.4 | 11 / 643 |
+| PostgreSQL 16.16 | 1 ms | 632.5 | 667.7 | 1608.3 | 11 / 643 |
+| MariaDB 13.1.2 | 0 ms | 643.0 | 669.8 | 745.2 | 11 / 643 |
+| MariaDB 13.1.2 | 1 ms | 665.6 | 700.4 | 1706.5 | 11 / 643 |
+
+Separate zero-delay profiles recorded 370 ms aggregation/spooling and
+199 ms context on PostgreSQL, and 390 ms aggregation/spooling and
+205 ms context on MariaDB. These are local results with synthetic data.
+Remote network latency remains unmeasured.
+
+## Exploratory bounded server 10k profiles
+
+The [PostgreSQL](../benchmarks/draw-1608/postgresql-10000-bounded.json) and
+[MariaDB](../benchmarks/draw-1608/mariadb-10000-bounded.json) runs used the
+same seed, 10,000-hand ceiling and 4,096 MiB estimated disk budget as the
+MySQL profile. Their persisted hand identity digests match. Each has one
+sample and no reliable p95. The RSS includes setup. The server profiles do not report traced Python allocations.
+
+| Engine | Summary s | Enumeration s | Context s | SQL/transfer s | Aggregation/spooling s | Peak RSS bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| PostgreSQL | 51.3 | 62.1 | 17.2 | 1.2 | 32.1 | 319586304 |
+| MariaDB | 63.5 | 72.8 | 14.8 | 30.4 | 27.9 | 317210624 |
+
+These are separate stage passes. Aggregation and spooling include work
+outside the timed regions. Local report digests can differ with database
+IDs. Cross-engine logical digests were verified on the 128-hand runs.
+The first MariaDB attempt failed while removing a temporary table file.
+The successful retry used a dedicated server temporary directory.
+
+~~~sh
+python tools/benchmark_draw_server.py --backend postgresql --host 127.0.0.1 --port PORT --user USER --hands 10000 --max-hands 10000 --profile-bounded --disk-budget-mib 4096 --seed 920
+python tools/benchmark_draw_server.py --backend mariadb --host 127.0.0.1 --port PORT --user USER --hands 10000 --max-hands 10000 --profile-bounded --disk-budget-mib 4096 --seed 920
+~~~
+
+## SQLite 10k and 100k context
+
+The [10k stage run](../benchmarks/draw-1608/sqlite-10k-stages.jsonl)
+at eb30ae260ecc4d451bcfd6e963ea478cda0c7d8b used a 3,000 MiB
+estimated disk budget and 128-hand import batches. Summary took 49,155 ms
+and full enumeration took 58,353 ms. Isolated bounded RSS was 224,690,176
+bytes. The separate stage pass recorded 27.4 s aggregation/spooling,
+14.8 s context, 2.8 s SQL/transfer, 1.5 s construction, 0.03 s selection
+and 8.8 s enumeration and serialization combined. This run had one sample.
+
+The [100k full run](../benchmarks/draw-1608/sqlite-100000-v2-batched-isolated-rss.json)
+used a 30,000 MiB estimated budget and had one sample at its recorded
+revision. Its isolated RSS was 320,274,432 bytes. The
+[partitioned run](../benchmarks/draw-1608/sqlite-100k-partitions-summary.json)
+also reconciled 100,000 identities in 128-hand partitions. These runs
+used earlier revisions and different cache conditions. The RSS figures
+do not establish a controlled growth curve. The current disk estimate
+for a full 100k run is roughly 26.3 GB. Check capacity before starting.
+
+~~~sh
+python tools/benchmark_draw_stream.py --hands 10000 --max-hands 10000 --estimated-disk-budget-mib 3000 --import-batch-size 128 --bounded-only --stages --isolated-rss --cache cold --runs 1 --warmups 0
+~~~
+
 ## Reproduction
 
 Use a disposable loopback server and an account permitted to create and drop
