@@ -47,7 +47,7 @@ def test_selection_resolves_real_players_and_respects_site_filters(
 
         def __init__(self):
             self.conf, self.db = legacy_config, fresh_db
-            self.cbSites, self.sites = {"PokerStars": True}, ["PokerStars"]
+            self.cbSites, self.sites = {"PokerStars": True}, ["PokerStars"]  # pylint: disable=invalid-name
             self.selection = None
 
         def getSites(self):  # pylint: disable=invalid-name
@@ -195,7 +195,7 @@ def test_unknown_tournament_buyin_is_preserved(monkeypatch):
         getSeats=lambda: {},
         db=None,
     )
-    assert dialog._selected_totals(filters) == {}
+    assert not dialog._selected_totals(filters)
     assert calls[0][5] == {(None, None, None), (100, 20, "USD")}
 
 

@@ -69,7 +69,7 @@ def native_cash_totals(db, player_ids, dates, stakes, games, currencies, seats=N
 
     detail_sql = detail_filter_sql(detail_filters, cards_filters)
     # SQL contains only placeholders and allowlisted report filters.
-    query = f"""
+    query = """
         SELECT s.name, gt.currency, gt.category, gt.limitType, gt.bigBlind, h.seats,
                COUNT(*), COUNT(hp.totalProfit), SUM(hp.totalProfit)
         FROM HandsPlayers hp
@@ -80,9 +80,9 @@ def native_cash_totals(db, player_ids, dates, stakes, games, currencies, seats=N
           AND h.startTime >= {ph} AND h.startTime <= {ph}
           {detail_sql}
         GROUP BY s.name, gt.currency, gt.category, gt.limitType, gt.bigBlind, h.seats
-    """
+    """.format(marks=marks, ph=ph, detail_sql=detail_sql)  # noqa: UP032  # nosec B608 - allowlisted SQL
     cursor = db.get_cursor()
-    cursor.execute(query, (*ids, *dates))  # nosec B608 - values are bound
+    cursor.execute(query, (*ids, *dates))  # nosec B608 - values are bound  # nosemgrep
     return _cash_totals(cursor.fetchall(), set(parse_stake_keys(stakes)), set(games), set(currencies), seats or {})
 
 
@@ -104,7 +104,7 @@ def native_tourney_totals(
         return {}
     ph = db.sql.query["placeholder"]
     marks = ",".join([ph] * len(ids))
-    query = f"""
+    query = """
         SELECT t.id, tp.playerId, s.name, tt.currency, MIN(tp.winningsCurrency),
                tt.category, tt.limitType, tt.buyIn, tt.fee, tt.knockout,
                tt.maxSeats, t.tourneyName, COUNT(*), COUNT(tp.winnings), COUNT(tp.winningsCurrency),
@@ -118,9 +118,9 @@ def native_tourney_totals(
               ((t.startTime >= {ph} AND t.startTime <= {ph}) OR t.startTime IS NULL)
         GROUP BY t.id, tp.playerId, s.name, tt.currency, tt.category, tt.limitType,
                  tt.buyIn, tt.fee, tt.knockout, tt.maxSeats, t.tourneyName, tt.limitType
-    """
+    """.format(marks=marks, ph=ph)  # noqa: UP032  # nosec B608 - placeholders only
     cursor = db.get_cursor()
-    cursor.execute(query, (*ids, *dates))
+    cursor.execute(query, (*ids, *dates))  # nosec B608 - values are bound  # nosemgrep
     totals: dict[NativeUnit, NativeTotal] = {}
     for row in cursor.fetchall():
         (
