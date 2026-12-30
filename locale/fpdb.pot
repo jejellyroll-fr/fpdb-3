@@ -737,7 +737,7 @@ msgid "Time between imports (seconds):"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
+msgid "Do not start HUD with Auto Import"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/parser_debugger_dialog.py
@@ -746,6 +746,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Start Auto Import"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Start HUD"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -859,6 +863,38 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Stop HUD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD stopped"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD starting…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Could not start HUD. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py

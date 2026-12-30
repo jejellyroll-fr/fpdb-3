@@ -896,6 +896,13 @@ msgid "Auto Import Running..."
 msgstr "Auto-Import läuft..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr ""
+"Das Hand-Review konnte nicht gespeichert werden:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -906,17 +913,44 @@ msgstr "Datenbank nicht erreichbar – neuer Versuch"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+#| msgid "  Start Auto Import  "
+msgid "Do not start HUD with Auto Import"
+msgstr "  Starte Autoimport  "
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "FPDB Auto-Import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "Läuft nicht."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD_main starting"
+msgid "HUD starting…"
+msgstr "HUD_main startet"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD Test mode"
+msgid "HUD stopped"
+msgstr "HUD-Testmodus"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Import cycle is taking longer than usual..."
 msgstr "Der Importzyklus dauert länger als üblich..."
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "Nur importieren (ohne HUD)"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -943,8 +977,18 @@ msgid "Start Auto Import"
 msgstr "Starte Autoimport"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Start HUD"
+msgstr "Anfang"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Autoimport Anhalten"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "Stopp"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -959,6 +1003,10 @@ msgid ""
 msgstr ""
 "SwC-Live-Aufzeichnung konnte sich nicht verbinden: {reason}. Der Import von "
 "SwC-Handhistorien funktioniert weiterhin."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -17975,6 +18023,9 @@ msgstr ""
 
 #~ msgid "Import database module: psycopg2 not found"
 #~ msgstr "Import von Datenbankmodul: psycopg2 nicht gefunden"
+
+#~ msgid "Import only (no HUD)"
+#~ msgstr "Nur importieren (ohne HUD)"
 
 #~ msgid "Import through eMail/IMAP"
 #~ msgstr "Import per eMail/IMAP"

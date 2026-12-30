@@ -917,6 +917,11 @@ msgid "Auto Import Running..."
 msgstr "Vyksta automatinis importas..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr "Failas nerastas %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -927,17 +932,41 @@ msgstr "Duomenų bazė nepasiekiama - bandoma dar kartą"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Do not start HUD with Auto Import"
+msgstr "Pradėti automatinį importą"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "FPDB automatinis importas"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "Neveikia."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD starting…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD Test mode"
+msgid "HUD stopped"
+msgstr "HUD bandymo rėžimas"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Import cycle is taking longer than usual..."
 msgstr "Importo ciklas trunka ilgiau nei įprastai..."
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "Tik importavimas (be HUD)"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -966,8 +995,18 @@ msgstr "Pradėti automatinį importą"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Start HUD"
+msgstr "Pradžia"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Stop Auto Import"
 msgstr "Stabdyti automatinį importą"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "Stabdyti"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -982,6 +1021,10 @@ msgid ""
 msgstr ""
 "SwC tiesioginis fiksavimas negalėjo prisijungti: {reason}. SwC rankų "
 "istorijų importas vis dar veikia."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -16889,6 +16932,9 @@ msgstr ""
 #, fuzzy
 #~ msgid "Idle."
 #~ msgstr "Neaktyvus."
+
+#~ msgid "Import only (no HUD)"
+#~ msgstr "Tik importavimas (be HUD)"
 
 #, fuzzy
 #~ msgid "Interface:"

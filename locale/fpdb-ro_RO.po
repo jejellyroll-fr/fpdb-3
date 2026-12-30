@@ -911,6 +911,11 @@ msgid "Auto Import Running..."
 msgstr "Import automat în curs..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr "Nu se gaseste fisierul %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -921,17 +926,44 @@ msgstr "Baza de date inaccesibilă - nouă încercare"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+#| msgid "  Start Auto Import  "
+msgid "Do not start HUD with Auto Import"
+msgstr "  Pornire Auto Import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "Import automat FPDB"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "Nu rulează."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD_main starting"
+msgid "HUD starting…"
+msgstr "Pornire HUD_main"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD Test mode"
+msgid "HUD stopped"
+msgstr "HUD Mod de testare"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Import cycle is taking longer than usual..."
 msgstr "Ciclul de import durează mai mult decât de obicei..."
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "Doar import (fără HUD)"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -958,8 +990,18 @@ msgid "Start Auto Import"
 msgstr "Pornire Auto Importare"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Start HUD"
+msgstr "Început"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Opreste Auto Import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "Oprește"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -974,6 +1016,10 @@ msgid ""
 msgstr ""
 "Captura live SwC nu s-a putut conecta: {reason}. Importul istoricelor de "
 "mâini SwC funcționează în continuare."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -17971,6 +18017,9 @@ msgstr ""
 
 #~ msgid "Import database module: psycopg2 not found"
 #~ msgstr "Importare modul baza de date: psycopg2 nu a fost gasit"
+
+#~ msgid "Import only (no HUD)"
+#~ msgstr "Doar import (fără HUD)"
 
 #~ msgid "Import through eMail/IMAP"
 #~ msgstr "Importare prin eMail/IMAP"

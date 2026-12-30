@@ -913,6 +913,11 @@ msgid "Auto Import Running..."
 msgstr "Идёт автоимпорт..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr "Не удалось найти файл %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -923,17 +928,42 @@ msgstr "База данных недоступна - повторная попы
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+#| msgid "  Start Auto Import  "
+msgid "Do not start HUD with Auto Import"
+msgstr "Старт автоимпорта"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "Автоимпорт FPDB"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "Не запущено."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD_main starting"
+msgid "HUD starting…"
+msgstr "HUD_main загружается"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Import cycle is taking longer than usual..."
 msgstr "Цикл импорта занимает больше времени, чем обычно..."
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "Только импорт (без HUD)"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -961,8 +991,18 @@ msgid "Start Auto Import"
 msgstr "Запустить автоимпорт"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Start HUD"
+msgstr "Начало"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Автоимпорт"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "Стоп"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -977,6 +1017,10 @@ msgid ""
 msgstr ""
 "Не удалось подключить захват SwC в реальном времени: {reason}. Импорт "
 "историй раздач SwC по-прежнему работает."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -17097,6 +17141,9 @@ msgstr ""
 
 #~ msgid "Import database module: psycopg2 not found"
 #~ msgstr "Импорт модуля базы данных: psycopg2 не найден"
+
+#~ msgid "Import only (no HUD)"
+#~ msgstr "Только импорт (без HUD)"
 
 #~ msgid "Import through eMail/IMAP"
 #~ msgstr "Импорт eMail/IMAP"

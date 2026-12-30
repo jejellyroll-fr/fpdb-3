@@ -922,6 +922,11 @@ msgid "Auto Import Running..."
 msgstr "Automatisch importeren bezig..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr "Kan bestand %s niet vinden"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -932,17 +937,39 @@ msgstr "Database onbereikbaar - nieuwe poging"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Do not start HUD with Auto Import"
+msgstr "Automatisch importeren starten"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "FPDB automatisch importeren"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "Niet actief."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD starting…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Import cycle is taking longer than usual..."
 msgstr "De importcyclus duurt langer dan gewoonlijk..."
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "Alleen importeren (zonder HUD)"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -971,8 +998,18 @@ msgstr "Automatisch importeren starten"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Start HUD"
+msgstr "Begin"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Stop Auto Import"
 msgstr "Automatisch importeren stoppen"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "Stoppen"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -987,6 +1024,10 @@ msgid ""
 msgstr ""
 "Live-opname van SwC kon niet koppelen: {reason}. Het importeren van SwC-"
 "handgeschiedenissen werkt nog steeds."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -16628,6 +16669,9 @@ msgstr ""
 #, fuzzy
 #~ msgid "Idle."
 #~ msgstr "Inactief."
+
+#~ msgid "Import only (no HUD)"
+#~ msgstr "Alleen importeren (zonder HUD)"
 
 #, fuzzy
 #~ msgid "Interface:"

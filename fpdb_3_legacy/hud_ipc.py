@@ -1,10 +1,13 @@
 """How the HUD hears about new hands: the ZMQ worker and receiver."""
 
+import os
 import time
 from typing import Any
 
 import zmq as _zmq
 from PySide6.QtCore import QObject, QThread, Signal
+
+from fpdb_3_legacy.hud_lifecycle import HUD_TOKEN_ENV, decode_hand
 
 zmq: Any = _zmq
 from fpdb_3_legacy.hud_main_base import log
@@ -46,6 +49,7 @@ class ZMQReceiver(QObject):
     def __init__(self, port: str = "5555", parent: QObject | None = None) -> None:
         """Initialize the ZMQ receiver."""
         super().__init__(parent)
+        self.notification_token = os.environ.get(HUD_TOKEN_ENV)
         self.context = zmq.Context()
         self.socket = self.context.socket(zmq.PULL)
         self.socket.bind(f"tcp://127.0.0.1:{port}")
@@ -66,9 +70,10 @@ class ZMQReceiver(QObject):
             if self.socket.closed:
                 return
             if self.socket in socks and socks[self.socket] == zmq.POLLIN:
-                message = self.socket.recv_string(zmq.NOBLOCK)
-                log.info("ZMQ received hand ID: %s", message)
-                self.message_received.emit(message)
+                message = decode_hand(self.socket.recv_string(zmq.NOBLOCK), self.notification_token)
+                if message is not None:
+                    log.info("ZMQ received hand ID: %s", message)
+                    self.message_received.emit(message)
             else:
                 # Heartbeat
                 log.debug("Heartbeat: No message received")

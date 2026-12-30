@@ -898,6 +898,13 @@ msgid "Auto Import Running..."
 msgstr "Automatikus importálás folyamatban..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Could not start HUD. See the log for details."
+msgstr ""
+"A leosztáselemzés mentése nem sikerült:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
 msgstr ""
 
@@ -908,17 +915,44 @@ msgstr "Az adatbázis nem érhető el - újrapróbálás"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+#| msgid "  Start Auto Import  "
+msgid "Do not start HUD with Auto Import"
+msgstr "  Auto Import indítása  "
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "FPDB Auto Import"
 msgstr "FPDB automatikus importálás"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD did not acquire its lock. See the log for details."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "HUD running"
+msgstr "Nem fut."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "HUD running · Auto Import stopped. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD_main starting"
+msgid "HUD starting…"
+msgstr "HUD_main indítás"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+#| msgid "HUD Test mode"
+msgid "HUD stopped"
+msgstr "HUD teszt mód"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Import cycle is taking longer than usual..."
 msgstr "Az importálási ciklus a szokásosnál tovább tart..."
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Import only (no HUD)"
-msgstr "Csak importálás (HUD nélkül)"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
@@ -945,8 +979,18 @@ msgid "Start Auto Import"
 msgstr "Auto Import indítása"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Start HUD"
+msgstr "Eleje"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Auto Import leállítása"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Stop HUD"
+msgstr "Leállítás"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -961,6 +1005,10 @@ msgid ""
 msgstr ""
 "Az SwC élő rögzítés nem tudott csatlakozni: {reason}. Az SwC "
 "leosztástörténetek importálása továbbra is működik."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "The previous HUD is still stopping. Try again shortly."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -18375,6 +18423,9 @@ msgstr ""
 
 #~ msgid "Import database module: psycopg2 not found"
 #~ msgstr "Nem található a következő adatbázis-modul: psycopg2"
+
+#~ msgid "Import only (no HUD)"
+#~ msgstr "Csak importálás (HUD nélkül)"
 
 #~ msgid "Import through eMail/IMAP"
 #~ msgstr "Email import (IMAP)"
