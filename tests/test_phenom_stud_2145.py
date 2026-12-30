@@ -120,6 +120,7 @@ def test_stud_split_uses_showdown_evidence_for_pots(tmp_path, importer, fresh_db
 
     class SplitEvaluator:
         def winners(self, game, pockets, board):
+            assert board == []
             assert game == "7stud8"
             assert all(len(pocket) == 7 and "0x" not in pocket for pocket in pockets)
             high = next(i for i, pocket in enumerate(pockets) if "Ah" in pocket)
@@ -143,7 +144,8 @@ def test_incomplete_showdown_does_not_invent_cards():
     class Incomplete:
         phenomStudShows = {"Bravo": ["Ks", "0x", "3d"]}
 
-        def join_holecards(self, name, asList):
+        def join_holecards(self, name, **options):
+            assert name == "Bravo" and options == {"asList": True}
             return ["0x", "0x", "3d", "4d", "5d", "6d", "8h"]
 
     assert showdown_cards(Incomplete(), "Bravo") is None
