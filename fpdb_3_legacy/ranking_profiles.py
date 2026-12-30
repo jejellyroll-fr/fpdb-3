@@ -140,28 +140,28 @@ def select_profile(
     engine capabilities are deliberately unavailable.
     """
 
-    def unavailable(reason: str) -> ProfileSelection:
-        return ProfileSelection(None, None, reason, engine)
-
+    reason = None
+    entry = None
     if operation not in OPERATIONS:
-        return unavailable("unsupported_operation")
-    if not room or not room.strip():
-        return unavailable("unknown_room")
-    if isinstance(played_on, datetime):
-        played_on = played_on.date()
-    if not isinstance(played_on, date):
-        return unavailable("unknown_date")
-    if not game_format:
-        return unavailable("unknown_format")
-    if registry is None:
-        registry = load_registry()
+        reason = "unsupported_operation"
+    elif not room or not room.strip():
+        reason = "unknown_room"
+    elif not isinstance(played_on, date):
+        reason = "unknown_date"
+    elif not game_format:
+        reason = "unknown_format"
     else:
-        validate_registry(registry)
-    entry, reason = _matching_entry(registry, room, variant, played_on, game_format)
-    if reason:
-        return unavailable(reason)
-    if not engine or entry["rule_id"] not in supported_rules:
-        return unavailable("unsupported_engine")
+        if isinstance(played_on, datetime):
+            played_on = played_on.date()
+        if registry is None:
+            registry = load_registry()
+        else:
+            validate_registry(registry)
+        entry, reason = _matching_entry(registry, room, variant, played_on, game_format)
+        if not reason and (entry is None or not engine or entry["rule_id"] not in supported_rules):
+            reason = "unsupported_engine"
+    if reason or entry is None:
+        return ProfileSelection(None, None, reason or "no_profile", engine)
     return ProfileSelection(entry["rule_id"], entry["id"], None, engine)
 
 

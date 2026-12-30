@@ -47,10 +47,10 @@ def _five(cards, rule_id):
         return (7, groups[0][1], groups[1][1])
     if groups[0][0] == 3 and groups[1][0] == 2:
         return (5, groups[0][1], groups[1][1])
-    if straight:
-        return (straight_value, straight)
-    if groups[0][0] == 3:
-        return (trips_value, groups[0][1], *(rank for count, rank in groups[1:]))
+    if straight or groups[0][0] == 3:
+        return (straight_value, straight) if straight else (
+            trips_value, groups[0][1], *(rank for count, rank in groups[1:])
+        )
     if groups[0][0] == 2:
         pairs = sorted((rank for count, rank in groups if count == 2), reverse=True)
         kickers = sorted((rank for count, rank in groups if count == 1), reverse=True)
