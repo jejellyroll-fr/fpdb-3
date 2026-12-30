@@ -963,6 +963,10 @@ class PokerStars(HandHistoryConverter):
             return
         if hand.totalpot not in (small + big, matched):
             raise FpdbHandPartial("Converted walk summary disagrees with the blind contributions")
+        folds = {action[0] for action in hand.actions.get("PREFLOP", []) if action[1] == "folds"}
+        other_players = {player[1] for player in hand.players} - hand.sitout - {winner}
+        if not other_players.issubset(folds) or winner in folds:
+            raise FpdbHandPartial("Converted walk is missing a valid fold")
         hand.addUncalled("PREFLOP", winner, str(big - small))
         hand.totalpot = matched
 
@@ -2644,12 +2648,14 @@ class PokerStars(HandHistoryConverter):
             and acts is not None
             and all(a[1] == "folds" for a in acts)
         ):
+            blinds_antes = hand.actions.get("BLINDSANTES") or []
+            if any(sum(a[1] == kind for a in blinds_antes) > 1 for kind in ("small blind", "big blind")):
+                return False, False, blindsantes, adjustment
             m0 = self.re_uncalled.search(hand.handText)
             if m0 and Decimal(m0.group("BET")) == Decimal(hand.bb):
                 bovada_uncalled_v2 = True
             elif m0 is None:
                 bovada_uncalled_v1 = True
-                blinds_antes = hand.actions.get("BLINDSANTES") or []
                 has_sb = any(a[1] == "small blind" for a in blinds_antes)
                 adjustment = (Decimal(hand.bb) - Decimal(hand.sb)) if has_sb else Decimal(hand.bb)
                 blindsantes = sum((Decimal(a[2]) for a in blinds_antes), Decimal("0"))

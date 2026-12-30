@@ -88,6 +88,38 @@ def test_contradictory_converted_summary_is_rejected(tmp_path):
         PokerStars(config=config, in_path="hand.txt", autostart=False).processHand(source)
 
 
+@pytest.mark.parametrize("missing_fold", ["Small Blind", "Dealer"])
+def test_converted_walk_requires_each_other_player_to_fold(tmp_path, missing_fold):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    source = walk(True).replace(f"{missing_fold}: folds\n", "")
+    with pytest.raises(FpdbHandPartial):
+        PokerStars(config=config, in_path="hand.txt", autostart=False).processHand(source)
+
+
+def test_walk_with_a_second_big_blind_keeps_the_matched_post(tmp_path):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    source = walk(True).replace("*** HOLE CARDS ***", "Dealer: posts big blind $0.20\n*** HOLE CARDS ***")
+    source = source.replace("$0.30", "$0.50")
+    hand = PokerStars(config=config, in_path="hand.txt", autostart=False).processHand(source)
+    assert hand.pot.returned == {}
+    assert sum(hand.pot.committed.values()) == hand.totalpot == Decimal("0.50")
+    assert hand.collectees == {"Big Blind": Decimal("0.50")}
+    assert hand.rake == 0
+
+
+@pytest.mark.parametrize("net_summary", [False, True])
+def test_fractional_converted_walk_accepts_gross_or_net_summary(tmp_path, net_summary):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    source = walk(True).replace("$0.10", "$0.01").replace("$0.20", "$0.02").replace("$0.30", "$0.03")
+    if net_summary:
+        source = source.replace("Total pot $0.03", "Total pot $0.02")
+    hand = PokerStars(config=config, in_path="hand.txt", autostart=False).processHand(source)
+    assert hand.pot.returned == {"Big Blind": Decimal("0.01")}
+    assert sum(hand.pot.committed.values()) == hand.totalpot == Decimal("0.02")
+    assert hand.collectees == {"Big Blind": Decimal("0.02")}
+    assert hand.rake == 0
+
+
 @pytest.mark.parametrize(
     "filename,small,big",
     [
