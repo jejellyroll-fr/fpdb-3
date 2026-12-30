@@ -72,7 +72,7 @@ class Explanation:  # pylint: disable=too-many-instance-attributes
     legality_version: str | None = None
 
 
-def _money(value):
+def _money(value: Any) -> str | None:
     return None if value is None else format(Decimal(str(value)).normalize(), "f")
 
 
@@ -110,7 +110,7 @@ def verify_reference(hand: Any, ref: DecisionReference) -> bool:
                 and row[:4] == (ref.action_no, ref.street_index + 1, 0, ref.player))
 
 
-def _four_bet_classification(decision, action_kind):
+def _four_bet_classification(decision: Any, action_kind: str) -> tuple[str, str, bool]:
     if action_kind in _AGGRESSIVE and decision.can_raise is not True:
         return "unknown", "inconsistent_observed_action", False
     if decision.can_raise is None:
@@ -122,7 +122,8 @@ def _four_bet_classification(decision, action_kind):
     return "eligible", "legal_four_bet_opportunity", action_kind in _AGGRESSIVE
 
 
-def _classification(metric, decision, valid, action_kind, unsupported):
+def _classification(metric: str, decision: Any, valid: bool, action_kind: str,
+                    unsupported: str | None) -> tuple[str, str, bool]:
     if unsupported == "unsupported_betting_structure":
         return "unsupported", unsupported, False
     if not valid or not decision or not decision.source_id:
@@ -136,7 +137,8 @@ def _classification(metric, decision, valid, action_kind, unsupported):
     return "eligible", "legal_fold_response", action_kind == "folds"
 
 
-def _explain_action(hand, hid, player, action_no, index, kind, metric, snapshot, source, rows, timeline):
+def _explain_action(hand: Any, hid: int, player: str, action_no: int, index: int, kind: str, metric: str,
+                    snapshot: str, source: Any, rows: Any, timeline: Any) -> Explanation:
     row = rows.get(action_no)
     prefix = source_prefix(hand, action_no)
     seat = source[3].get(player) if source else None
@@ -161,12 +163,12 @@ def _explain_action(hand, hid, player, action_no, index, kind, metric, snapshot,
     return Explanation(ref, hid, player, action_no, state, reason, kind, event, **facts)
 
 
-def _validate_selected(rows, selected):
+def _validate_selected(rows: Any, selected: set[tuple[str, int]]) -> None:
     if any(action not in rows or rows[action][3] != player for player, action in selected):
         raise ValueError("Selected decision identity could not be reconstructed; restart the study")
 
 
-def _validate_preflop(rows, selected, preflop, offset):
+def _validate_preflop(rows: Any, selected: set[tuple[str, int]], preflop: Any, offset: int) -> None:
     for player, number in selected:
         row = rows[number]
         if row[2] == 0:
@@ -175,7 +177,7 @@ def _validate_preflop(rows, selected, preflop, offset):
                 raise ValueError("Selected preflop action could not be reconstructed; restart the study")
 
 
-def _nlhe_filters(filters):
+def _nlhe_filters(filters: Mapping[str, Any]) -> dict[str, Any]:
     if any(filters.get(key) is not None for key in _DRAW_EVIDENCE_FILTERS):
         raise ValueError("Explained NLHE rates do not support draw filters")
     effective = dict(filters)

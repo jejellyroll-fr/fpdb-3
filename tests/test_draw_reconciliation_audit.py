@@ -122,6 +122,8 @@ def test_exact_sql_selection(case, number):
         dependent_sources = {
             1: {1}, 6: {1, 6}, 7: {9}, 8: {9}, 9: {9}, 10: {6, 9}, 11: {9, 11},
         }.get(number, set())
+        dependent_sources |= {row["source_action_no"] for row in before.transition_ledger
+                              if row["bettor_final_action_no"] == number}
         assert changed.transition_ledger == tuple(
             row for row in before.transition_ledger if row["source_action_no"] not in dependent_sources
         )

@@ -40,14 +40,13 @@ DRAWMAHA_FIXTURES = [
     pytest.param(FOUR_HANDED, id="four-handed"),
 ]
 
-# The digests the two Drawmaha files had in
-# tests/fixtures/hands/live_parser_snapshots.json before #1157. Taking the board
-# streets back out of a snapshot must reproduce them exactly: it proves the
-# board is the only thing that moved in these hands.
+# Original pre-#1157 snapshots, before #9537 restored the native button.
+# The board-only projection below restores that one historical field.
 PRE_1157_DIGESTS = {
     SHOWDOWN.name: "14226feaaac09f73e5b51e4953cb7f9919840d6c2f257c2c12e7a84523d4eca6",
     FOUR_HANDED.name: "2fa9f4deca5d90181f6cd3261c584d9de263a59674a19e3d6432fb64994c2226",
 }
+NATIVE_BUTTONS = {SHOWDOWN: 3, FOUR_HANDED: 4}
 BOARD_STREETS = ("FLOP", "TURN", "RIVER")
 
 
@@ -93,8 +92,12 @@ def test_a_discard_lands_on_the_draw_street_it_always_did(legacy_config: Any) ->
 @pytest.mark.parametrize("path", DRAWMAHA_FIXTURES)
 def test_the_snapshot_of_a_drawmaha_file_moves_on_the_board_only(path: Path, legacy_config: Any) -> None:
     snapshot = file_snapshot(parse(path, legacy_config))
+    # The source headers explicitly name seats 3 and 4. Before #9537 the
+    # parser missed those headers and recorded None.
+    assert [fingerprint["button"] for fingerprint in snapshot] == [NATIVE_BUTTONS[path]]
 
     for fingerprint in snapshot:
+        fingerprint["button"] = None
         assert set(fingerprint["board"]) >= {*BOARD_STREETS, "DRAWONE", "DRAWTWO", "DRAWTHREE"}
         fingerprint["board"] = {
             street: cards for street, cards in fingerprint["board"].items() if street not in BOARD_STREETS
