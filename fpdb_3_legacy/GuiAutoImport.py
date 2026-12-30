@@ -1733,9 +1733,9 @@ class GuiAutoImport(QWidget):
                 with suppress(Exception):
                     if lease is not None:
                         lease.release()
-                        if pipe is not None and pipe.poll() is None:
-                            with suppress(Exception):
-                                pipe.terminate()
+                if pipe is not None and pipe.poll() is None:
+                    with suppress(Exception):
+                        pipe.terminate()
 
         return _cleanup
 
