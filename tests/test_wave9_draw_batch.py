@@ -7,7 +7,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from fpdb_3_legacy.Hand import hand_factory
-from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, _draw_action_prefixes, run_draw_advantage_research
+from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
 from fpdb_3_legacy.research_draw_batch import BatchHandLoader
 
 FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/draw/triple_draw.txt"
@@ -86,14 +86,12 @@ def test_prefix_index_excludes_future_and_other_streets():
         1: {"actionNo": 2, "street": 1, "player": "A", "actionType": "checks"},
         2: {"actionNo": 4, "street": 2, "player": "C", "actionType": "bets"},
     }
-    from bisect import bisect_left
+    from fpdb_3_legacy.research_action_index import ResearchActionIndex
 
-    index = _draw_action_prefixes(rows)
-    numbers, actions = index[1]
-    assert numbers == (2, 9)
-    assert [(a.action_no, a.player_id, a.action_type) for a in actions[:bisect_left(numbers, 9)]] == [
-        (2, "A", "checks"),
-    ]
+    index = ResearchActionIndex(42, list(rows.values()))
+    assert [event.action_no for event in index.streets[1]] == [2, 9]
+    assert [(event.action_no, event.player, event.source["actionType"])
+            for event in index.before_street((42, "B", 1, 1, 9))] == [(2, "A", "checks")]
 
 
 def test_batch_preserves_persisted_action_order(importer, fresh_db, tmp_path):
@@ -271,3 +269,35 @@ def test_missing_splash_column_preserves_caller_transaction(fresh_db, monkeypatc
     assert batch.disabled == {key}
     cursor.execute("SELECT value FROM pending_entry")
     assert cursor.fetchone()[0] == 73
+
+
+def test_unprovable_prefix_keeps_selected_decisions_in_ledger(importer, fresh_db, legacy_config, tmp_path, monkeypatch):
+    from fpdb_3_legacy.research_action_index import ResearchActionIndex
+    from fpdb_3_legacy.research_draw_advantage import _hand_decisions
+
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    hand = hand_factory(ids[0], legacy_config, fresh_db)
+    original, _, _ = _hand_decisions(hand, _profile(hand), database_hand_id=ids[0])
+    monkeypatch.setattr(ResearchActionIndex, "cutoff", lambda self, key: None)
+    unknown, _, _ = _hand_decisions(hand, _profile(hand), database_hand_id=ids[0])
+    assert original
+    assert [decision.context.decision_key for decision, _ in unknown] == [
+        decision.context.decision_key for decision, _ in original
+    ]
+    assert all(decision.prior_actions is None for decision, _ in unknown)
+
+
+def test_indexed_prefix_matches_validated_linear_prefix(importer, fresh_db, legacy_config, tmp_path):
+    from dataclasses import replace
+
+    from fpdb_3_legacy.draw_response_advantage import _strict_action_prefix
+    from fpdb_3_legacy.research_draw_advantage import _hand_decisions
+
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    hand = hand_factory(ids[0], legacy_config, fresh_db)
+    decisions, _, _ = _hand_decisions(hand, _profile(hand), database_hand_id=ids[0])
+    assert decisions
+    for decision, _ in decisions:
+        indexed = _strict_action_prefix(decision)
+        linear = _strict_action_prefix(replace(decision, prior_actions=tuple(decision.prior_actions)))
+        assert tuple(indexed) == tuple(linear)

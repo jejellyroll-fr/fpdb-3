@@ -21,9 +21,8 @@ observations as UNKNOWN and returns no frequency.
 from __future__ import annotations
 
 import traceback
-from bisect import bisect_left
 from collections import Counter
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
 from decimal import Decimal
 from types import SimpleNamespace
@@ -55,6 +54,7 @@ from .draw_decision_reference import (
 from .draw_evidence import EvidenceState, _future_source, _source_fact, resolve_hero_draw, resolve_opponent_draw
 from .draw_multiway_opening import classify_multiway_opening
 from .draw_response_advantage import (
+    DrawActionIndex,
     DrawBettingAction,
     classify_check_raise_draw_disadvantage,
     classify_raise_pat_vs_draw,
@@ -62,6 +62,7 @@ from .draw_response_advantage import (
 )
 from .draw_transitions import _pressure_by_action, classify_draw_transitions, summarize_draw_transitions
 from .loggingFpdb import get_logger
+from .research_action_index import ResearchActionIndex
 
 RESEARCH_SCHEMA: Final = "fpdb-3.research.draw-advantage"
 RESEARCH_SCHEMA_VERSION: Final = 3
@@ -289,7 +290,7 @@ class _VersionedDecision:
 
     context: Any
     rule_version: str
-    prior_actions: tuple[DrawBettingAction, ...]
+    prior_actions: Sequence[DrawBettingAction] | None
     position: int | None
     database_hand_id: int | None = None
     site_name: str | None = None
@@ -506,21 +507,16 @@ def _prepare_draw_stats(hand: Any) -> Any:
     return prepared_draw_stats(hand)
 
 
-def _draw_action_prefixes(actions: Mapping[Any, Any]) -> dict[int, tuple[tuple[int, ...], tuple[DrawBettingAction, ...]]]:
-    """Index actions once per street. Each decision takes only its strict prefix."""
-    by_street: dict[int, list[DrawBettingAction]] = {}
-    for row in sorted(actions.values(), key=lambda value: int(value["actionNo"])):
-        street = int(row.get("street") or 0)
-        action = DrawBettingAction(
-            action_no=int(row["actionNo"]),
-            player_id=str(row.get("player") or row.get("playerId") or ""),
-            action_type=str(row.get("actionType") or "").casefold(),
-        )
-        by_street.setdefault(street, []).append(action)
-    return {
-        street: (tuple(action.action_no for action in rows), tuple(rows))
-        for street, rows in by_street.items()
+def _indexed_draw_actions(contexts: Any, rows: Any) -> tuple[ResearchActionIndex, dict[int, DrawActionIndex]]:
+    index = ResearchActionIndex(contexts[0].hand_id if contexts else 0, rows)
+    actions = {
+        street: DrawActionIndex(tuple(
+            DrawBettingAction(event.action_no or 0, event.player, str(event.source.get("actionType") or "").casefold())
+            for event in events
+        ))
+        for street, events in index.streets.items()
     }
+    return index, actions
 
 
 def _record_invalid_actions(invalid: set[int], output: set[int] | None) -> None:
@@ -579,7 +575,7 @@ def _hand_decisions(
 ) -> tuple[list[tuple[Any, str]], bool, Counter[str]]:
     """Rebuild one hand's draw decisions using the canonical Python producers."""
     from .fixed_limit_eligibility import fixed_limit_timeline
-    from .player_situations import _position_code, decision_contexts
+    from .player_situations import _betting_prefix_rows, _ordered_rows, _position_code, decision_contexts
 
     stats = _prepare_draw_stats(hand)
     if stats is None:
@@ -609,12 +605,13 @@ def _hand_decisions(
             rules_by_street=rules_by_street or None,
         )
 
-    contexts = decision_contexts(hand, players, actions, legal)
+    normalized_rows = _betting_prefix_rows(hand, _ordered_rows(actions))
+    contexts = decision_contexts(hand, players, actions, legal, normalized_rows=normalized_rows)
     if require_persisted_identity:
         _record_invalid_actions(_missing_draw_contexts(hand, actions, contexts), invalid_actions_out)
     identities = persisted_identities(hand)
     action_by_no = {int(row["actionNo"]): str(row.get("actionType") or "") for row in actions.values()}
-    action_prefixes = _draw_action_prefixes(actions)
+    index, street_actions = _indexed_draw_actions(contexts, normalized_rows)
     draw_decisions = []
     invalid_counts: Counter[str] = Counter()
     for context in contexts:
@@ -624,8 +621,10 @@ def _hand_decisions(
         validated, invalid_roles = _variant_validated_context(context)
         for role in invalid_roles:
             invalid_counts[f"{context.variant}:{role}_count_exceeds_variant_limit"] += 1
-        numbers, actions_on_street = action_prefixes.get(validated.street, ((), ()))
-        prior_actions = actions_on_street[:bisect_left(numbers, validated.action_no)]
+        cutoff = index.cutoff(validated.decision_key)
+        # Keep the decision in the ledger even when its prefix cannot be proved.
+        # Response classifiers report the missing prefix as unknown.
+        prior_actions = street_actions[cutoff.street].prefix(cutoff.street_end) if cutoff is not None else None
         version = profile.version if profile is not None else "UNKNOWN"
         player_stats = players.get(validated.player_id, {})
         position = _position_code(player_stats.get("position"))
