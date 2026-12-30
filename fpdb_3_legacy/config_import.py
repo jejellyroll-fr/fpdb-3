@@ -133,11 +133,11 @@ class RawTourneys:
 
 
 class ConfigImportMixin(ConfigBase):
+    """Read and edit the import settings."""
+
     if TYPE_CHECKING:
 
         def reload(self) -> bool | None: ...
-
-    """Read and edit the import settings."""
 
     # end def editStats
     def editImportFilters(self, games) -> None:
