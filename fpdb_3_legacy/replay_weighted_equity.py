@@ -222,7 +222,12 @@ def _describe_range(
     positive = []
     zero = []
     for entry in entries:
-        weight = Decimal(entry.weight)
+        try:
+            weight = Decimal(entry.weight)
+        except (TypeError, ValueError, DecimalException) as exc:
+            raise ValueError(N_("Range weights must be finite and nonnegative")) from exc
+        if not weight.is_finite() or weight < 0:
+            raise ValueError(N_("Range weights must be finite and nonnegative"))
         if weight.is_zero():
             zero.append(WeightedPocket(entry.cards, Decimal(1)))
         else:
