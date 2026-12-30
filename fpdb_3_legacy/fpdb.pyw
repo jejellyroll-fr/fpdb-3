@@ -1416,6 +1416,22 @@ class fpdb(QMainWindow):
         except Exception as e:
             self.logger.error(f"Failed to open SwC Poker Console & Replayer: {e}")
 
+    def show_first_run_setup(self) -> None:
+        """Resume the setup guide on the active configuration."""
+        from fpdb_3_legacy.first_run_setup import SetupGuide, start_configured_import
+        from fpdb_3_legacy.ThemeManager import ThemeManager
+
+        guide = SetupGuide(self.config, ThemeManager(), self)
+        accepted = bool(guide.exec())
+        thread = start_configured_import(self) if accepted and guide.wants_import() else None
+        if options.autoimport:
+            if thread is not None:
+                thread.finished.connect(lambda: QTimer.singleShot(0, lambda: self.tab_auto_import(None)))
+            elif accepted or guide.deferred:
+                self.tab_auto_import(None)
+        if options.initialRun and not options.hidden:
+            self.choose_navigation_layout()
+
     def dia_site_preferences(self, widget, data=None) -> None:
         """Open modern site preferences dialog."""
         from fpdb_3_legacy.ModernSitePreferences import ModernSitePreferencesDialog
@@ -1945,16 +1961,8 @@ class fpdb(QMainWindow):
         log.info(f"{self.display_config_created_dialogue}")
         log.info(f"{self.config.wrongConfigVersion}")
 
-        if self.config.example_copy or self.display_config_created_dialogue:
-            self.info_box(
-                "Config file",
-                [
-                    "Config file has been created at " + self.config.file + ".",
-                    "Enter your screen_name and hand history path in the Site Preferences window"
-                    " (Main menu) before trying to import hands.",
-                ],
-            )
-            self.display_config_created_dialogue = False
+        # First-run guidance is scheduled after the window is ready.
+        self.display_config_created_dialogue = False
         if self.config.wrongConfigVersion or self.config.config_reference_errors:
             warning = QMessageBox(self)
             warning.setIcon(QMessageBox.Warning)
@@ -2902,12 +2910,8 @@ class fpdb(QMainWindow):
         # Logger level is now controlled by Logger Dev Tool configuration
         # No need to override the level here as get_logger() handles this automatically
 
-        if options.initialRun:
-            self.display_config_created_dialogue = True
-            self.display_site_preferences = True
-        else:
-            self.display_config_created_dialogue = False
-            self.display_site_preferences = False
+        self.display_config_created_dialogue = False
+        self.display_site_preferences = False
 
         if options.xloc is not None or options.yloc is not None:
             if options.xloc is None:
@@ -2969,22 +2973,6 @@ class fpdb(QMainWindow):
         # Register GUI observer (ConfigurationManager already initialized dans load_profile)
         self._register_gui_observer()
 
-        if self.config.install_method == "app":
-            for site in list(self.config.supported_sites.values()):
-                if site.screen_name != "YOUR SCREEN NAME HERE":
-                    break
-            else:
-                options.initialRun = True
-                self.display_config_created_dialogue = True
-                self.display_site_preferences = True
-
-        if options.initialRun and self.display_site_preferences:
-            self.dia_site_preferences(None, None)
-            self.display_site_preferences = False
-
-        if options.initialRun and not options.hidden:
-            QTimer.singleShot(0, self.choose_navigation_layout)
-
         if not options.errorsToConsole:
             fileName = os.path.join(self.config.dir_log, "fpdb-errors.txt")
             try:
@@ -2999,7 +2987,12 @@ class fpdb(QMainWindow):
 
         sys.stderr.write("fpdb starting ...")
 
-        if options.autoimport:
+        from fpdb_3_legacy.first_run_setup import needs_setup
+
+        show_setup = not options.hidden and not options.minimized and (options.initialRun or needs_setup(self.config))
+        if show_setup:
+            QTimer.singleShot(0, self.show_first_run_setup)
+        elif options.autoimport:
             self.tab_auto_import(None)
 
         # After the event loop starts, so the window is up before any first-run question.
