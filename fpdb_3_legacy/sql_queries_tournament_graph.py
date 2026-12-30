@@ -33,7 +33,7 @@ def tournament_graph_queries() -> dict[str, str]:
     # belongs to the selected time window. The results table above remains
     # able to display summary-only imports whose start time is unknown.
     query["tourneyGraph"] = """
-        SELECT tp.tourneyId, (coalesce(tp.winnings,0) + coalesce(tp.koWinnings,tp.koCount*tt.koBounty,0) - coalesce(tt.buyIn,0) - coalesce(tt.fee,0)) as profit, tp.koCount, tp.rebuyCount, tp.addOnCount, tt.buyIn, tt.fee, t.siteTourneyNo
+        SELECT tp.tourneyId, (SUM(coalesce(tp.winnings,0) + coalesce(tp.koWinnings,tp.koCount*tt.koBounty,0)) - COUNT(*) * (coalesce(tt.buyIn,0) + coalesce(tt.fee,0))) as profit, SUM(tp.koCount), SUM(tp.rebuyCount), SUM(tp.addOnCount), tt.buyIn, tt.fee, t.siteTourneyNo
         FROM TourneysPlayers tp
         INNER JOIN Players pl      ON  (pl.id = tp.playerId)
         INNER JOIN Tourneys t         ON  (t.id  = tp.tourneyId)
@@ -42,10 +42,9 @@ def tournament_graph_queries() -> dict[str, str]:
         AND   pl.siteId in <site_test>
         AND   (t.startTime > '<startdate_test>' AND t.startTime < '<enddate_test>')
              <currency_test>
-        GROUP BY t.startTime, tp.tourneyId, tp.winningsCurrency,
-                 tp.winnings, tp.koCount, tp.koWinnings, tt.koBounty,
-                 tp.rebuyCount, tp.addOnCount,
-                 tt.buyIn, tt.fee, t.siteTourneyNo
+        GROUP BY t.startTime, tp.tourneyId, tp.playerId, tt.buyIn, tt.fee, t.siteTourneyNo, tt.currency
+        HAVING COUNT(tp.winnings) = COUNT(*)
+           AND COUNT(CASE WHEN tp.winningsCurrency <> tt.currency THEN 1 END) = 0
         ORDER BY t.startTime"""
 
     # AND   gt.type = 'ring'
@@ -53,7 +52,7 @@ def tournament_graph_queries() -> dict[str, str]:
     # <game_test>
     # Same dated-tournament contract, with tournament-type filters.
     query["tourneyGraphType"] = """
-        SELECT tp.tourneyId, (coalesce(tp.winnings,0) + coalesce(tp.koWinnings,tp.koCount*tt.koBounty,0) - coalesce(tt.buyIn,0) - coalesce(tt.fee,0)) as profit, tp.koCount, tp.rebuyCount, tp.addOnCount, tt.buyIn, tt.fee, t.siteTourneyNo, tt.currency
+        SELECT tp.tourneyId, (SUM(coalesce(tp.winnings,0) + coalesce(tp.koWinnings,tp.koCount*tt.koBounty,0)) - COUNT(*) * (coalesce(tt.buyIn,0) + coalesce(tt.fee,0))) as profit, SUM(tp.koCount), SUM(tp.rebuyCount), SUM(tp.addOnCount), tt.buyIn, tt.fee, t.siteTourneyNo, tt.currency
         FROM TourneysPlayers tp
         INNER JOIN Players pl      ON  (pl.id = tp.playerId)
         INNER JOIN Tourneys t         ON  (t.id  = tp.tourneyId)
@@ -65,10 +64,9 @@ def tournament_graph_queries() -> dict[str, str]:
         AND tt.buyin in <tourney_buyin>
         AND   (t.startTime > '<startdate_test>' AND t.startTime < '<enddate_test>')
              <currency_test>
-        GROUP BY t.startTime, tp.tourneyId, tp.winningsCurrency,
-                 tp.winnings, tp.koCount, tp.koWinnings, tt.koBounty,
-                 tp.rebuyCount, tp.addOnCount,
-                 tt.buyIn, tt.fee, t.siteTourneyNo, tt.currency
+        GROUP BY t.startTime, tp.tourneyId, tp.playerId, tt.buyIn, tt.fee, t.siteTourneyNo, tt.currency
+        HAVING COUNT(tp.winnings) = COUNT(*)
+           AND COUNT(CASE WHEN tp.winningsCurrency <> tt.currency THEN 1 END) = 0
         ORDER BY t.startTime"""
 
     # AND   gt.type = 'ring'
