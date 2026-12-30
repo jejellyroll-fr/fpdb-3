@@ -152,6 +152,41 @@ def compare_stars_stored_pots(evidence: ChipEvidence, rows: list[tuple[int, int,
     return ChipCheck("balanced", "stored_pot_awards_match")
 
 
+def stars_tournament_pot_awards(hand: Any) -> list[tuple[int, str, int]]:
+    """Return evidenced multi-pot awards for zero-rake, single-board tournaments.
+
+    Each returned amount is in whole chips. An empty result leaves the usual
+    pot calculation in charge when the source or parsed attribution is unclear.
+    """
+    if (
+        hand.sitename.split(".", 1)[0] != "PokerStars"
+        or hand.gametype.get("type") != "tour"
+        or hand.gametype.get("category") != "holdem"
+        or hand.runItTimes
+        or hand.cashedOut
+        or hand.rake
+        or not getattr(hand, "handText", None)
+    ):
+        return []
+    evidence = capture_stars_tournament_chips(hand.handText)
+    if evidence.status != "captured" or evidence.rake != 0:
+        return []
+    if compare_stars_tournament_chips(hand, evidence).status != "totals_balanced":
+        return []
+    labels = {label for _, _, label in evidence.awards}
+    if "pot" in labels or "side pot" in labels and "side pot-1" in labels:
+        return []
+    awards: Counter[tuple[int, str]] = Counter()
+    for name, amount, label in evidence.awards:
+        pot = 0 if label == "main pot" else 1 if label == "side pot" else int(label.removeprefix("side pot-"))
+        if amount <= 0 or name not in hand.playerIds:
+            return []
+        awards[pot, name] += amount
+    if len({pot for pot, _ in awards}) < 2:
+        return []
+    return [(pot, name, amount) for (pot, name), amount in sorted(awards.items())]
+
+
 def _declared_layers(layers: str, total: int) -> tuple[tuple[int, int], ...] | ChipEvidence:
     if layers.strip() and not re.fullmatch(r"(?:\s+(?:Main pot|Side pot(?:-\d+)?) \d+\.)+\s*", layers):
         return ChipEvidence("insufficient", "unknown_pot_summary")

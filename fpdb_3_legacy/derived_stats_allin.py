@@ -288,6 +288,18 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
 
     def assembleHandsPots(self, hand: Any) -> None:  # noqa: C901, PLR0912, PLR0915
         """Assemble hands pots data and calculate winnings."""
+        # Explicit tournament awards retain pot identity even when the parser's
+        # reconstructed pot layers are unavailable. No rake is allocated here.
+        if (getattr(hand, "sitename", "") or "").split(".", 1)[0] == "PokerStars" and hand.gametype.get("type") == "tour":
+            from fpdb_3_legacy.native_stars_tournament import stars_tournament_pot_awards
+
+            awards = stars_tournament_pot_awards(hand)
+            if awards:
+                self.handspots.extend(
+                    [None, pot, 0, "h", hand.playerIds[name], amount * 100, amount * 100, 0]
+                    for pot, name, amount in awards
+                )
+                return
         engine = pokereval
         if engine is None:
             return
