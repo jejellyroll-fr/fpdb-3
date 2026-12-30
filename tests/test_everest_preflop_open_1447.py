@@ -1,8 +1,9 @@
 """Verify the first Everest open against the native posted blind."""
 
-import xml.etree.ElementTree as ET
 from decimal import Decimal
 from pathlib import Path
+
+from defusedxml import ElementTree as ET
 
 from fpdb_3_legacy.EverestToFpdb import Everest
 from fpdb_3_legacy.phh_export import compare_native_round_trip, export_hand_to_phh
