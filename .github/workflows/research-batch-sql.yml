@@ -1,0 +1,91 @@
+name: Research batch SQL
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/research-batch-sql.yml'
+      - 'fpdb_3_legacy/Hand.py'
+      - 'fpdb_3_legacy/database_queries.py'
+      - 'fpdb_3_legacy/hand_read.py'
+      - 'fpdb_3_legacy/research_hand_batch.py'
+      - 'fpdb_3_legacy/sql_queries*.py'
+      - 'tools/wave9_database_parity.py'
+      - 'fpdb_3_legacy/research_batch_sql.py'
+      - 'fpdb_3_legacy/research_draw_batch.py'
+      - 'fpdb_3_legacy/research_hand_batch.py'
+      - 'fpdb_3_legacy/research_stud_first_in.py'
+      - 'fpdb_3_legacy/research_decision_explanations.py'
+      - 'fpdb_3_legacy/research_preflop_opportunities.py'
+      - 'fpdb_3_legacy/research_draw_advantage.py'
+      - 'tests/test_research_batch_sql_1609.py'
+      - 'tests/test_wave9_draw_batch.py'
+      - 'tests/test_stud_bounded_research_1610.py'
+      - 'tests/test_plo4_bounded_research_1610.py'
+      - 'tests/test_nlhe_bounded_research_1610.py'
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: fpdb_wave10_1609_pg
+          POSTGRES_USER: fpdb
+          POSTGRES_PASSWORD: fpdb
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fpdb -d fpdb_wave10_1609_pg"
+          --health-interval 10s --health-timeout 5s --health-retries 5
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: fpdb_wave10_1609_mysql
+          MYSQL_USER: fpdb
+          MYSQL_PASSWORD: fpdb
+          MYSQL_ROOT_PASSWORD: fpdb-root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -ufpdb -pfpdb"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.12.7'
+          enable-cache: false
+      - name: Install system dependencies
+        run: >-
+          bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3 libxkbcommon0
+      - name: Install test dependencies
+        env:
+          UV_CONSTRAINT: .github/ci-constraints.txt
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/install_ci_dependencies.py --extra test-no-gui
+      - name: Compare explicit reads with individual reads
+        env:
+          FPDB_BATCH_TEST_DATABASES: postgresql,mysql
+          FPDB_BATCH_POSTGRES_DB: fpdb_wave10_1609_pg
+          FPDB_BATCH_POSTGRES_PORT: '5432'
+          FPDB_BATCH_POSTGRES_USER: fpdb
+          FPDB_BATCH_POSTGRES_PASSWORD: fpdb
+          FPDB_BATCH_MYSQL_DB: fpdb_wave10_1609_mysql
+          FPDB_BATCH_MYSQL_PORT: '3306'
+          FPDB_BATCH_MYSQL_USER: fpdb
+          FPDB_BATCH_MYSQL_PASSWORD: fpdb
+        run: >-
+          python -m pytest -q -rs -p no:pytest-qt
+          tests/test_research_batch_sql_1609.py tests/test_wave9_draw_batch.py
+          tests/test_stud_bounded_research_1610.py
+          tests/test_plo4_bounded_research_1610.py
+          tests/test_nlhe_bounded_research_1610.py

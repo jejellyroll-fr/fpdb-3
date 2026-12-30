@@ -14,10 +14,11 @@ from decimal import Decimal
 from typing import Any
 
 from .draw_decision_reference import persisted_identities
+from .Hand import hand_factory
 from .raise_eligibility import _decision_source_context, hand_decision_timeline
 from .research_draw_advantage import _DRAW_EVIDENCE_FILTERS
-from .research_draw_batch import BatchHandLoader
 from .research_draw_stream import _consistent_draw_read, _selection_pages
+from .research_hand_batch import BATCH_SIZE, MIN_BATCH_HANDS, BatchHandLoader, _BatchDatabase
 
 OPENER_FOUR_BET = "explained_opener_four_bet"
 OPENER_FOLD_TO_THREE_BET = "explained_opener_fold_to_three_bet"
@@ -243,7 +244,7 @@ class ExplanationHandle:  # pylint: disable=too-many-instance-attributes
     """Own a bounded, local decision ledger until the result is replaced."""
     def __init__(self, db: Any, filters: Mapping[str, Any], metric: str, *,
                  cancelled: Callable[[], bool] | None = None, batch_size: int = 128, min_sample: int = 1,
-                 max_selected: int | None = None):
+                 max_selected: int | None = None, use_batch: bool = True):
         if metric not in VERSIONS or batch_size < 1 or (max_selected is not None and max_selected < 1):
             raise ValueError("Invalid explanation request")
         effective = _nlhe_filters(filters)
@@ -260,6 +261,9 @@ class ExplanationHandle:  # pylint: disable=too-many-instance-attributes
         self.min_sample = max(1, min_sample)
         self.hands = 0
         self.candidates = 0
+        reads: Counter[str] = Counter()
+        fallbacks: Counter[tuple[str, str]] = Counter()
+        self.read_diagnostics: dict[str, Any] = {}
         self._closed = False
         try:
             with _consistent_draw_read(db, custom_loader=False) as pinned:
@@ -268,11 +272,19 @@ class ExplanationHandle:  # pylint: disable=too-many-instance-attributes
                 for selected in _selection_pages(pinned, effective, batch_size):
                     if cancelled and cancelled():
                         raise InterruptedError("Research cancelled")
-                    loader = BatchHandLoader(pinned, tuple(selected), batch_size)
+                    batched = use_batch and len(selected) >= MIN_BATCH_HANDS
+                    loader = BatchHandLoader(
+                        pinned, tuple(selected), min(batch_size, BATCH_SIZE),
+                        allowed_variants=frozenset({"holdem"}), required_limit_type="nl",
+                    ) if batched else None
+                    # Individual reads need the same optional-query rollback
+                    # protection as batched reads while the snapshot is open.
+                    individual = _BatchDatabase(pinned, ()) if loader is None else None
                     for hid, actions in selected.items():
                         if cancelled and cancelled():
                             raise InterruptedError("Research cancelled")
-                        records = explain_hand(loader(hid), hid, actions, metric, self.snapshot)
+                        hand = loader(hid) if loader else hand_factory(hid, pinned.config, individual)
+                        records = explain_hand(hand, hid, actions, metric, self.snapshot)
                         self.hands += bool(records)
                         for record in records:
                             self.counts[record.state] += 1
@@ -280,6 +292,15 @@ class ExplanationHandle:  # pylint: disable=too-many-instance-attributes
                             self.candidates += 1
                             self.connection.execute("INSERT INTO ledger(hid,player,action,state,payload) VALUES(?,?,?,?,?)",
                                 (hid, record.player, record.action_no, record.state, json.dumps(asdict(record))))
+                    if loader:
+                        reads.update(loader.read_counts)
+                        fallbacks.update(loader.fallback_counts)
+            if reads or fallbacks:
+                self.read_diagnostics = {
+                    "batch_queries": dict(sorted(reads.items())),
+                    "fallbacks": [{"operation": operation, "reason": reason, "count": count}
+                                  for (operation, reason), count in sorted(fallbacks.items())],
+                }
             self.connection.commit()
         except BaseException:
             self.close()
