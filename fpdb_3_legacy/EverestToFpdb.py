@@ -301,6 +301,19 @@ class Everest(HandHistoryConverter):
             # print "DEBUG: addHoleCards(%s, %s, %s)" %('PREFLOP', hand.hero, cards)
             hand.addHoleCards("PREFLOP", hand.hero, closed=cards, shown=False, mucked=False, dealt=True)
 
+    def _add_preflop_bet(self, hand, player, amount, amountstr):
+        # BET amounts are chips added by this action. The posted blind
+        # is already live before the first BET element.
+        paid = amount / Decimal("100")
+        already = sum(hand.bets["PREFLOP"][player], Decimal(0))
+        live = hand.lastBet["PREFLOP"]
+        if already + paid > live and live > 0:
+            hand.addCallandRaise("PREFLOP", player, amountstr)
+        elif live > 0:
+            hand.addCall("PREFLOP", player, amountstr)
+        else:
+            hand.addBet("PREFLOP", player, amountstr)
+
     def readAction(self, hand, street):
         # print "DEBUG: readAction (%s)" % street
         m = self.re_Action.finditer(hand.streets[street])
@@ -314,6 +327,8 @@ class Everest(HandHistoryConverter):
                 # Gah! BET can mean check, bet, call or raise...
                 if action.group("BET") == "0":
                     hand.addCheck(street, player)
+                elif street == "PREFLOP" and amount > 0:
+                    self._add_preflop_bet(hand, player, amount, amountstr)
                 elif amount > 0 and curr_pot == 0:
                     # Open
                     curr_pot = amount
