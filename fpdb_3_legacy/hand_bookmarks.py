@@ -400,7 +400,9 @@ class HandBookmarkRepository:
                     raise BookmarkError("The bookmark changed. Review the finding again.")
                 bookmark_id = int(row[0])
             note = previous + ("\n\n" if previous else "") + finding
-            self._run("bookmark_set_note", (note, bookmark_id))
+            cursor = self._run("bookmark_set_note_if_unchanged", (note, bookmark_id, previous))
+            if cursor.rowcount != 1:
+                raise BookmarkError("The bookmark changed. Review the finding again.")
 
         self._transaction(work)
 

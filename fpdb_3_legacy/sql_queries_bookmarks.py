@@ -68,6 +68,8 @@ def bookmark_queries() -> dict[str, str]:
         "bookmark_tags_of_all": """SELECT bt.bookmarkId, t.name FROM HandBookmarkTags bt
             INNER JOIN HandTags t ON (t.id = bt.tagId) ORDER BY t.nameKey""",
         "bookmark_set_note": "UPDATE HandBookmarks SET note = %s, updatedTs = CURRENT_TIMESTAMP WHERE id = %s",
+        "bookmark_set_note_if_unchanged": """UPDATE HandBookmarks SET note = %s, updatedTs = CURRENT_TIMESTAMP
+            WHERE id = %s AND COALESCE(note, '') = %s""",
         "bookmark_set_status": """UPDATE HandBookmarks SET reviewStatus = %s, updatedTs = CURRENT_TIMESTAMP
             WHERE id = %s""",
         "bookmark_set_note_and_status": """UPDATE HandBookmarks SET note = %s, reviewStatus = %s,
