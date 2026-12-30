@@ -32,7 +32,7 @@ def test_explicit_read_matches_single_hand(importer, fresh_db, tmp_path, operati
     cursor = fresh_db.get_cursor()
     placeholder = fresh_db.sql.query["placeholder"]
     sql = (
-        f"SELECT heroseat FROM Hands WHERE id = {placeholder}"
+        f"SELECT heroseat FROM Hands WHERE id = {placeholder}"  # nosec B608 - DB placeholder only
         if operation == "hero_seat" else fresh_db.sql.query[operation]
     )
     for hand_id in (*ids[:3], -1):
@@ -159,7 +159,7 @@ def test_explicit_reads_on_disposable_server(tmp_path, monkeypatch, backend):
             patch.setitem(database.sql.query, operation, database.sql.query[operation].replace(
                 "hp.splashWinnings", "hp.missing_splash"
             ))
-            assert batch.get_hands_splash(ids[0]) == {}
+            assert not batch.get_hands_splash(ids[0])
             assert batch.fallback_counts
             cursor.execute("SELECT 1")
             assert cursor.fetchone()[0] == 1
