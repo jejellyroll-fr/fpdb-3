@@ -1080,7 +1080,8 @@ msgstr "Заметки: 0"
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/quick_filter_bar.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Player"
@@ -1112,6 +1113,7 @@ msgid "Rule set"
 msgstr "Набор правил"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #, fuzzy
 msgid "Run"
 msgstr "Запустить"
@@ -1127,6 +1129,7 @@ msgstr "Поиск"
 #: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 msgid "Site"
 msgstr "Сайт"
 
@@ -1717,7 +1720,7 @@ msgstr "Следующая ▶"
 msgid "Select a row to see the hands behind both sides of it."
 msgstr "Выберите строку, чтобы увидеть раздачи с обеих сторон."
 
-#: fpdb_3_legacy/GuiDrillDown.py
+#: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
 #, fuzzy
 msgid "Source hands"
 msgstr "Исходные раздачи"
@@ -1764,8 +1767,10 @@ msgstr "Графики"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Руки"
 
@@ -3273,6 +3278,7 @@ msgid "Next draw"
 msgstr "Следующее действие"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Next page"
@@ -3280,6 +3286,7 @@ msgstr "Следующее действие"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 msgid "No"
 msgstr "Нет"
 
@@ -3362,6 +3369,10 @@ msgstr "Выберите один из ответов, которые умеет
 #, fuzzy
 msgid "Player ID"
 msgstr "Игрок"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Player scatter plot…"
+msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Player × opponent matrix"
@@ -3622,6 +3633,7 @@ msgstr "Словарь"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 msgid "Yes"
 msgstr "Да"
 
@@ -3878,7 +3890,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Hero"
 msgstr "Герой"
@@ -7976,7 +7989,8 @@ msgstr ""
 msgid "Preview ready for review."
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 #, fuzzy
 msgid "Previous page"
 msgstr "Предыдущее действие"
@@ -11666,6 +11680,132 @@ msgstr ""
 msgid "{site} (disabled)"
 msgstr "Отключён"
 
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Any date"
+msgstr "Обновить правило"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Big blinds / 100 hands"
+msgstr "Больших блайндов выиграно на 100 раздач"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Cash game"
+msgstr "Кэш"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Clear selection"
+msgstr "Проверить подключение"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Export anonymous CSV…"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+#| msgid "Filters"
+msgid "Filters and axes"
+msgstr "Фильтры"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "From (UTC)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Loading players…"
+msgstr "Руки"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Minimum hands"
+msgstr "Подходящие раздачи"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Minimum opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "No compatible cash games found."
+msgstr "Не найдены лимиты"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "No points in the selected rectangle."
+msgstr "Ни одна раздача не подходит под выбранные фильтры."
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Open selected hand"
+msgstr "Обновить выбранное"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Opportunities (X / Y)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "PFR (%)"
+msgstr "VPIP"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+#| msgid "Ring Player Stats"
+msgid "Player scatter plot"
+msgstr "Статы по кэш игрокам"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Player table"
+msgstr "Имя пользователя"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Plot unavailable. Use the player table."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid ""
+"Post-session cash results. Select a point or drag a rectangle to filter the "
+"table."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Save settings"
+msgstr "Настройка"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, fuzzy
+msgid "Scatter settings saved."
+msgstr "Настройка"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, python-format
+msgid "Showing %(shown)s of %(total)s players with sufficient samples."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Through (completed UTC day)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
+#, fuzzy
+msgid "VPIP (%)"
+msgstr "VPIP"
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "X axis"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Y axis"
+msgstr ""
+
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "%(stats)d stats translated, in %(blocks)d panels."
@@ -12151,7 +12291,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 09:56+0100\n"
+"POT-Creation-Date: 2026-12-30 11:14+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -14992,11 +15132,6 @@ msgstr "Анализ стартовых рук"
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
 #, fuzzy
-msgid "VPIP (%)"
-msgstr "VPIP"
-
-#: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
-#, fuzzy
 msgid "min sample:"
 msgstr "мин. выборка:"
 
@@ -16415,10 +16550,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "No currencies returned from database"
 #~ msgstr "База данный не вернула тип игры"
-
-#, fuzzy
-#~ msgid "No games found"
-#~ msgstr "Не найдены лимиты"
 
 #~ msgid "No games returned from database"
 #~ msgstr "База данный не вернула тип игры"

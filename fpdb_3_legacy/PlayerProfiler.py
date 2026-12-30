@@ -46,6 +46,11 @@ PROFILE_COLORS = {
 }
 
 
+def preflop_rate(count, opportunities):
+    """Return a percentage when the native opportunity count is available."""
+    return 100.0 * float(count) / float(opportunities) if opportunities and opportunities > 0 and count is not None else None
+
+
 def classify_player(stat_dict, player_id, min_hands=10):
     """Classifies a player based on their statistics.
 
@@ -77,12 +82,12 @@ def classify_player(stat_dict, player_id, min_hands=10):
     # Calculate VPIP
     vpip_opp = float(player_stats.get("vpip_opp", 0))
     vpip_val = float(player_stats.get("vpip", 0))
-    vpip = 100.0 * vpip_val / vpip_opp if vpip_opp > 0 else 0.0
+    vpip = preflop_rate(vpip_val, vpip_opp) or 0.0
 
     # Calculate PFR
     pfr_opp = float(player_stats.get("pfr_opp", 0))
     pfr_val = float(player_stats.get("pfr", 0))
-    pfr = 100.0 * pfr_val / pfr_opp if pfr_opp > 0 else 0.0
+    pfr = preflop_rate(pfr_val, pfr_opp) or 0.0
 
     vpip_pfr_gap = vpip - pfr
 

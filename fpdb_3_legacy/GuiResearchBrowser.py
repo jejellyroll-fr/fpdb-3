@@ -844,6 +844,7 @@ class GuiResearchBrowser(QWidget):
         self._draw_handle: DrawResearchHandle | None = None
         self._explanation_handle: ExplanationHandle | None = None
         self._explanation_dialog: ResearchExplanationDialog | None = None
+        self._scatter_dialog = None
         self._explained_running_serial: int | None = None
         self._draw_pair_cursor: Any = None
         self._filter_rows: list[_FilterRow] = []
@@ -991,7 +992,23 @@ class GuiResearchBrowser(QWidget):
         self.view_question.setWordWrap(True)
         set_theme_ink(self._ink_sites, self.view_question, "muted_text", "font-size: 11px;")
         filters_layout.addWidget(self.view_question)
+        scatter_button = QPushButton(_("Player scatter plot…"))
+        scatter_button.clicked.connect(self.open_player_scatter)
+        filters_layout.addWidget(scatter_button)
         self.view_combo.currentIndexChanged.connect(self.on_view_changed)
+
+    def open_player_scatter(self) -> None:
+        """Open a post-session view without replacing the current Research query."""
+        from fpdb_3_legacy.player_scatter_dialog import PlayerScatterDialog
+
+        if self._scatter_dialog is None:
+            dialog = PlayerScatterDialog(self.db, self._open_in_replayer, self)
+            self._scatter_dialog = dialog
+            dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            dialog.finished.connect(lambda _result: setattr(self, "_scatter_dialog", None))
+        self._scatter_dialog.show()
+        self._scatter_dialog.raise_()
+        self._scatter_dialog.activateWindow()
 
     def _build_filters_pane(self, muted: str) -> QWidget:
         """Pane 1: the mode, the filter list, the metric, the breakdown, presets."""
@@ -2982,6 +2999,9 @@ texture*. The label already existed; nothing called it. Technical names
         """
         # Invalidate callbacks before waiting: a completed worker may already
         # have queued a result for the GUI thread when its tab is closed.
+        if self._scatter_dialog is not None:
+            self._scatter_dialog.stop()
+            self._scatter_dialog = None
         self._query_serial += 1
         self._drill_serial += 1
         workers = live_workers(

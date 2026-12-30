@@ -895,6 +895,7 @@ msgid "Generate automatic notes"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 msgid "Run"
 msgstr ""
 
@@ -954,7 +955,8 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/quick_filter_bar.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
 msgid "Player"
 msgstr ""
@@ -985,6 +987,7 @@ msgstr ""
 #: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 msgid "Site"
 msgstr ""
 
@@ -1459,7 +1462,7 @@ msgstr ""
 msgid "Field actions"
 msgstr ""
 
-#: fpdb_3_legacy/GuiDrillDown.py
+#: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
 msgid "Source hands"
 msgstr ""
 
@@ -1521,8 +1524,10 @@ msgstr ""
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr ""
 
@@ -2592,6 +2597,7 @@ msgid "First page"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 msgid "Next page"
 msgstr ""
@@ -2623,11 +2629,13 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 msgid "No"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 msgid "Yes"
 msgstr ""
 
@@ -2687,6 +2695,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Pick one of the answers this workbench knows how to show."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Player scatter plot…"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3359,7 +3371,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
 msgid "Hero"
 msgstr ""
 
@@ -6788,7 +6801,8 @@ msgstr ""
 msgid "Original source"
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
 msgid "Previous page"
 msgstr ""
 
@@ -10138,6 +10152,114 @@ msgstr ""
 msgid "go to line"
 msgstr ""
 
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Big blinds / 100 hands"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "PFR (%)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
+msgid "VPIP (%)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Opportunities (X / Y)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Player scatter plot"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Any date"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Cash game"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "From (UTC)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Through (completed UTC day)"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "X axis"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Y axis"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Minimum hands"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Minimum opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Save settings"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Export anonymous CSV…"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Clear selection"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid ""
+"Post-session cash results. Select a point or drag a rectangle to filter the "
+"table."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Open selected hand"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Player table"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Plot unavailable. Use the player table."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Filters and axes"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "No compatible cash games found."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Loading players…"
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+#, python-format
+msgid "Showing %(shown)s of %(total)s players with sufficient samples."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "No points in the selected rectangle."
+msgstr ""
+
+#: fpdb_3_legacy/player_scatter_dialog.py
+msgid "Scatter settings saved."
+msgstr ""
+
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "Imported '%s'."
@@ -10688,7 +10810,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 09:56+0100\n"
+"POT-Creation-Date: 2026-12-30 11:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -13014,10 +13136,6 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
 msgid "Color the grid by:"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
-msgid "VPIP (%)"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
