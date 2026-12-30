@@ -13,6 +13,7 @@ discards stay exactly where they were.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -40,13 +41,11 @@ DRAWMAHA_FIXTURES = [
     pytest.param(FOUR_HANDED, id="four-handed"),
 ]
 
-# The digests the two Drawmaha files had in
-# tests/fixtures/hands/live_parser_snapshots.json before #1157. Taking the board
-# streets back out of a snapshot must reproduce them exactly: it proves the
-# board is the only thing that moved in these hands.
+# Pre-#1157 snapshots with the native button restored by #9537.
+# Removing the board streets must reproduce these digests exactly.
 PRE_1157_DIGESTS = {
-    SHOWDOWN.name: "14226feaaac09f73e5b51e4953cb7f9919840d6c2f257c2c12e7a84523d4eca6",
-    FOUR_HANDED.name: "2fa9f4deca5d90181f6cd3261c584d9de263a59674a19e3d6432fb64994c2226",
+    SHOWDOWN.name: "80221d176c90b71a1ca0f95fb779397807ef77b2ca79afba70dcf7d4573dc603",
+    FOUR_HANDED.name: "9284dcd49bb616af2fea9206b38540014e3cad63b74eb963370c0e1f97923bec",
 }
 BOARD_STREETS = ("FLOP", "TURN", "RIVER")
 
@@ -93,6 +92,9 @@ def test_a_discard_lands_on_the_draw_street_it_always_did(legacy_config: Any) ->
 @pytest.mark.parametrize("path", DRAWMAHA_FIXTURES)
 def test_the_snapshot_of_a_drawmaha_file_moves_on_the_board_only(path: Path, legacy_config: Any) -> None:
     snapshot = file_snapshot(parse(path, legacy_config))
+    button = re.search(r"Seat #?(\d+) is the button", path.read_text(encoding="utf-8"))
+    assert button is not None
+    assert [fingerprint["button"] for fingerprint in snapshot] == [int(button[1])]
 
     for fingerprint in snapshot:
         assert set(fingerprint["board"]) >= {*BOARD_STREETS, "DRAWONE", "DRAWTWO", "DRAWTHREE"}
