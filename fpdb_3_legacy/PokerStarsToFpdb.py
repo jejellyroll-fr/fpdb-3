@@ -964,7 +964,8 @@ class PokerStars(HandHistoryConverter):
         if (
             small_player == winner
             or hand.collectees != {winner: matched}
-            or sum(hand.pot.committed.values(), Decimal(0)) != small + big
+            or {player: amount for player, amount in hand.pot.committed.items() if amount}
+            != {small_player: small, winner: big}
             or hand.pot.returned
         ):
             raise FpdbHandPartial("Converted walk collection disagrees with the blind contributions")
@@ -982,7 +983,8 @@ class PokerStars(HandHistoryConverter):
         folds = set(fold_actions)
         other_players = {player[1] for player in hand.players} - hand.sitout - {winner}
         if (
-            small_player not in other_players
+            winner not in {player[1] for player in hand.players} - hand.sitout
+            or small_player not in other_players
             or folds != other_players
             or len(fold_actions) != len(folds)
         ):

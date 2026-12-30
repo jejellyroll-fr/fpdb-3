@@ -95,6 +95,18 @@ def test_converted_walk_rejects_contradictory_seat_award(tmp_path):
         PokerStars(config=config, in_path="hand.txt", autostart=False).processHand(source)
 
 
+def test_converted_walk_rejects_misattributed_blind_contributions(tmp_path):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    parser = PokerStars(config=config, in_path="hand.txt", autostart=False)
+    hand = parser.processHand(walk(True))
+    hand.pot.returned.clear()
+    hand.totalpot = Decimal("0.30")
+    hand.pot.committed["Small Blind"] = Decimal("0.05")
+    hand.pot.committed["Big Blind"] = Decimal("0.25")
+    with pytest.raises(FpdbHandPartial):
+        parser._reconcile_converted_blind_walk(hand)
+
+
 @pytest.mark.parametrize(
     "collection",
     ["Big Blind collected $0.29", "Small Blind collected $0.30"],
