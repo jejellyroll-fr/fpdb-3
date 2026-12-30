@@ -172,6 +172,7 @@ class FixedLimitRound:
     # although the price moved by less than one whole bet size.
     reopened: set[str] = field(default_factory=set)
     bring_in_posted: bool = False
+    bring_in_amount_unknown: bool = False
     completion_cap_already_accounted: bool = False
     cap_accounting_reason: str | None = None
     uncertain_cap_units: int = 0
@@ -236,7 +237,7 @@ class FixedLimitRound:
             player=player,
             to_call=due,
             call_amount=min(due, self.stacks[player]) if actor_can_act else Decimal(0),
-            can_check=actor_can_act and due == 0,
+            can_check=actor_can_act and due == 0 and not (self.bring_in_amount_unknown and self.live_price == 0),
             can_bet=can_bet,
             can_call=actor_can_act and due > 0 and self.stacks[player] > 0,
             can_fold=actor_can_act and due > 0,
@@ -287,6 +288,8 @@ class FixedLimitRound:
             return None, None, None, "stud_completion_rule_unknown", None
         if self.live_price >= rules.bet_size:
             return False, None, None, "completion_already_made", False
+        if self.bring_in_amount_unknown:
+            return None, rules.bet_size, None, "bring_in_amount_unknown", None
         return None
 
     def _completion_eligibility(
@@ -364,6 +367,8 @@ class FixedLimitRound:
         actor_block = self._actor_raise_block(player, responders, due, actor_can_act)
         if actor_block is not None:
             return False, actor_block
+        if self.bring_in_amount_unknown and self.live_price < rules.bet_size:
+            return None, "bring_in_amount_unknown"
         if not _valid_rule_values(rules):
             return None, "fixed_limit_rule_unknown"
         if reopened is None:
@@ -458,6 +463,8 @@ class FixedLimitRound:
         # a big blind with the option owes nothing and still cannot open.
         if not actor_can_act or self.stacks[player] <= 0 or self.live_price > 0 or not responders:
             return False
+        if self.bring_in_amount_unknown:
+            return None
         if rules.bet_size <= 0:
             return None
         if rules.max_full_bets is not None and rules.max_full_bets <= 0:
@@ -888,6 +895,11 @@ def _apply_unknown_post(
         state.stacks[player] = Decimal(0)
     if kind in {"dead blind", "secondsb", "both"}:
         state.dead_blind = None
+    if kind in {"bring-in", "bring in", "bringin"}:
+        state.bring_in_amount_unknown = True
+        if rules.stud_bring_in is not None and 0 < rules.stud_bring_in < rules.bet_size:
+            state.live_price = max(state.live_price, rules.stud_bring_in)
+        return
     if kind not in {"big blind", "both"}:
         return
     state.nominal_big_blind = rules.bet_size if rules.bet_size > 0 else None

@@ -97,6 +97,33 @@ def test_completion_requires_responder_and_profile_and_street_resets():
     assert later.live_price == 0
 
 
+def test_missing_bring_in_amount_does_not_invent_completion_rights():
+    result = timeline(
+        [("P", "bringin"), ("A", "calls", D(".25")), ("B", "raises", D("1"), D("1"))],
+        fourth=[("C", "checks")],
+    )
+    before = result[(0, 2)]
+    assert before.live_price == D(".25")
+    assert before.can_complete is None
+    assert before.can_raise is None
+    assert before.completion_target == D("1")
+    assert before.completion_required is None
+    assert before.completion_reason == "bring_in_amount_unknown"
+    assert before.forced_post_amount_unknown
+    assert result[(0, 3)].can_complete is None
+    assert result[(1, 4)].can_complete is False
+
+
+def test_missing_bring_in_and_nominal_price_do_not_create_an_open_bet():
+    result = timeline(
+        [("P", "bringin"), ("A", "checks")], rules=FixedLimitRules(D("1"), 4)
+    )
+    decision = result[(0, 2)]
+    assert decision.can_bet is None
+    assert decision.can_complete is None
+    assert not decision.can_check
+
+
 @pytest.mark.parametrize("counts", [True, False])
 @pytest.mark.parametrize("kind", ["completes", "raises"])
 def test_completion_cap_policy_does_not_change_subsequent_raise(counts, kind):
