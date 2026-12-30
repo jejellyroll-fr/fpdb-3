@@ -35,8 +35,7 @@ def imported_rows(tmp_path_factory):
             importer.database = db
             importer.addImportFile(str(path), "SealsWithClubs")
             importer.runImport()
-            if path == paths[-1]:
-                first = read()
+        first = read()
         for path in paths:
             importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
             importer.database = db
