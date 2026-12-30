@@ -137,3 +137,16 @@ def test_pinned_export_is_verified_and_only_pre_action_facts_reach_rules():
     manifest["content_hash"] = content_hash(changed)
     with pytest.raises(ValueError, match="inconsistent"):
         observed_from_export(changed, manifest, rules_for=rules)
+
+
+def test_zero_effective_stack_allows_call_or_fold_against_all_in():
+    call = ActionDescriptor("Call")
+    ctx = replace(context(0), effective_stack=D(0), legal_actions=(FOLD, call))
+    observed = [ObservedDecision(ctx, call)]
+    missing = compare(observed, [])
+    assert missing.exclusions == {"missing_reference": 1}
+    reply = ReferenceDecision(ctx, "generation", "exact", ((FOLD, D("0.25")), (call, D("0.75"))))
+    assert compare(observed, [reply]).matched_count == 1
+    for invalid_stack in (D("-1"), D("NaN")):
+        with pytest.raises(ValueError, match="invalid observed"):
+            compare([ObservedDecision(replace(ctx, effective_stack=invalid_stack), call)], [])

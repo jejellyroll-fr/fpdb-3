@@ -255,7 +255,7 @@ def compare_matched_frequency(
         identity = (ctx.hand_id, ctx.action_index)
         if (not ctx.row_ref or ctx.manifest_digest != manifest_digest or ctx.action_index < 0
                 or not all((ctx.actor, ctx.prefix_digest, ctx.variant, ctx.rake_profile, ctx.position))
-                or not ctx.effective_stack.is_finite() or ctx.effective_stack <= 0
+                or not ctx.effective_stack.is_finite() or ctx.effective_stack < 0
                 or not ctx.legal_actions or len(set(ctx.legal_actions)) != len(ctx.legal_actions)):
             raise ValueError("invalid observed identity")
         if ctx.row_ref in source or identity in identities:
