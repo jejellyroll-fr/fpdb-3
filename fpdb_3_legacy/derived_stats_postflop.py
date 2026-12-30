@@ -546,7 +546,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                         intervening_raise = wager_seen and action_type == "raises"
                         wager_seen = True
 
-    def calc3BetPostflop(self, hand: Any, *, pot_limit_policy: PotLimitPolicy | None = None) -> None:
+    def calc3BetPostflop(self, hand: Any, *, pot_limit_policy: PotLimitPolicy | None = None) -> None:  # pylint: disable=invalid-name
         """Per-street postflop 3-bet (re-raise) chance/done and fold-to-3bet.
 
         A postflop 3-bet is the third level of aggression on a street
@@ -611,7 +611,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
                     if bet_level == 2:
                         raiser = pname
 
-    def calc4BetPostflop(self, hand: Any, *, pot_limit_policy: PotLimitPolicy | None = None) -> None:
+    def calc4BetPostflop(self, hand: Any, *, pot_limit_policy: PotLimitPolicy | None = None) -> None:  # pylint: disable=invalid-name
         """Per-street postflop 4-bet chance/done and fold-to-4bet.
 
         A postflop 4-bet is the fourth level of aggression on a street
