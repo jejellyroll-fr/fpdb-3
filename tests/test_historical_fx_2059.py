@@ -129,7 +129,7 @@ def test_network_requires_consent_and_sends_no_player_data(monkeypatch):
     monkeypatch.setattr("fpdb_3_legacy.historical_fx.urlopen", fetch)
     with pytest.raises(PermissionError):
         fetch_ecb_history()
-    assert calls == []
+    assert not calls
     assert fetch_ecb_history(consent=True) == [Rate(DAY, "EUR", "USD", Decimal("1.25"), "ECB reference rate")]
     assert calls == [("https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml", 30)]
     with pytest.raises(ValueError):
@@ -137,8 +137,6 @@ def test_network_requires_consent_and_sends_no_player_data(monkeypatch):
 
 @pytest.mark.parametrize("row", ["2026-01-15,EUR,USD,1.25", "2026-01-15,EUR,USD,1.25,source,extra"])
 def test_malformed_rate_rows_are_rejected(tmp_path, row):
-    from fpdb_3_legacy.historical_fx import read_rates
-
     path = tmp_path / "rates.csv"
     path.write_text("date,base,quote,rate,source\n" + row + "\n", encoding="utf-8")
     with pytest.raises(ValueError):

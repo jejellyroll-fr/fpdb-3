@@ -275,7 +275,7 @@ def fetch_ecb_history(*, consent: bool = False) -> list[Rate]:
     """Fetch the public ECB file only after explicit consent, with no user data."""
     if not consent:
         raise PermissionError("Explicit network consent is required")
-    with urlopen(ECB_HISTORY, timeout=30) as response:  # noqa: S310 - fixed HTTPS source
+    with urlopen(ECB_HISTORY, timeout=30) as response:  # noqa: S310  # nosec B310 - fixed HTTPS source
         data = response.read(16 * 1024 * 1024 + 1)
     if len(data) > 16 * 1024 * 1024:
         raise ValueError("ECB response exceeds the size limit")
