@@ -42,7 +42,10 @@ def _five(cards, rule):
     shape = tuple(sorted(counts.values(), reverse=True))
     category = _SHAPES[shape]
     if rule == "a5":
-        category = {(3, 2): 4, (4, 1): 5}.get(shape, category)
+        if shape == (3, 2):
+            category = 4
+        elif shape == (4, 1):
+            category = 5
         label = _A5_CATEGORIES[category]
     else:
         straight = len(counts) == 5 and max(ranks) - min(ranks) == 4
