@@ -198,6 +198,57 @@ def stars_tournament_pot_awards(hand: Any) -> list[tuple[int, str, int]]:
     return [(pot, name, amount) for (pot, name), amount in sorted(awards.items())]
 
 
+@dataclass(frozen=True)
+class PotRestore:
+    status: str
+    reason: str
+    rows: list[list]
+
+
+def _stored_layer_error(row: tuple, expected: dict, keys: set) -> PotRestore | None:
+    pot_id, board_id, hi_lo, player_id, pot, collected, rake, name = row
+    numbers = (pot_id, board_id, player_id, pot, collected, rake)
+    if any(not isinstance(value, int) or isinstance(value, bool) for value in numbers):
+        return PotRestore("conflicting", "invalid_row", [])
+    if pot_id < 0 or board_id != 0 or hi_lo != "h" or player_id <= 0:
+        return PotRestore("unsupported", "unsupported_layer", [])
+    if pot <= 0 or pot != collected or rake != 0:
+        return PotRestore("conflicting", "total_mismatch", [])
+    if name not in expected:
+        return PotRestore("insufficient", "missing_collectee", [])
+    if (pot_id, player_id) in keys:
+        return PotRestore("conflicting", "duplicate_row", [])
+    return None
+
+
+def restore_stars_tournament_pot_rows(hand: Any, rows: tuple) -> PotRestore:
+    """Restore stored zero-rake layers when they still match the loaded awards.
+
+    These are database rows, not independent evidence of the original history.
+    Never infer a missing layer from aggregate winnings or revealed cards.
+    """
+    if hand.runItTimes or hand.cashedOut or hand.rake:
+        return PotRestore("unsupported", "unsupported_hand", [])
+    if not rows or not hand.collectees:
+        return PotRestore("insufficient", "missing_collectee" if not hand.collectees else "missing_rows", [])
+    expected = {name: Decimal(str(amount)) * 100 for name, amount in hand.collectees.items()}
+    observed: Counter[str] = Counter()
+    keys = set()
+    restored = []
+    for pot_id, board_id, hi_lo, player_id, pot, collected, rake, name in rows:
+        error = _stored_layer_error((pot_id, board_id, hi_lo, player_id, pot, collected, rake, name), expected, keys)
+        if error is not None:
+            return error
+        keys.add((pot_id, player_id))
+        observed[name] += collected
+        restored.append([None, pot_id, board_id, hi_lo, player_id, pot, collected, rake])
+    if len({row[1] for row in restored}) < 2:
+        return PotRestore("insufficient", "missing_layers", [])
+    if dict(observed) != expected:
+        return PotRestore("conflicting", "total_mismatch", [])
+    return PotRestore("balanced", "stored_awards_match", restored)
+
+
 def _declared_layers(layers: str, total: int) -> tuple[tuple[int, int], ...] | ChipEvidence:
     if layers.strip() and not re.fullmatch(r"(?:\s+(?:Main pot|Side pot(?:-\d+)?) \d+\.)+\s*", layers):
         return ChipEvidence("insufficient", "unknown_pot_summary")

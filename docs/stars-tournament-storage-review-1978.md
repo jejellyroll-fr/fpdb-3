@@ -48,3 +48,18 @@ PYTHONPATH="$PWD" python /path/to/review_stars_tournament_storage.py > /tmp/befo
 
 Compare the `hands` and `players` snapshots for equality and compare `pots`
 by hand, pot and player. Check `duplicate_unchanged` in both results.
+
+## Database-only reconstruction follow-up
+
+Starting at `d411e49697868dbda073d8b995edc9d18e09076c`, the follow-up
+restores explicitly stored zero-rake, single-board multi-pot rows when their
+per-player totals match the loaded awards. It never derives missing layers
+from cards or aggregate winnings. Duplicate, inconsistent and unsupported rows
+are rejected for reconstruction. The restored rows remain database evidence;
+they do not independently certify the original hand history.
+
+Run `python -m pytest -q tests/test_stars_pot_rebuild_1612.py` for SQLite.
+The optional disposable PostgreSQL, MariaDB and MySQL tests use
+`FPDB_STARS_POTS_ENGINES=postgresql,mariadb,mysql` and
+`FPDB_STARS_POTS_MYSQL_BINARY=/path/to/mysqld` with `-m integration`.
+The fixture verifies exact stored amounts and rejects a mutated SQL award.
