@@ -911,7 +911,11 @@ class KingsClub(HandHistoryConverter):
                     newcards = [x for x in action.group("DRAWS1").split(" ") if x != "X"]
                     discards = action.group("CARDS").split(" ")
                     laststreet = hand.allStreets[hand.allStreets.index(street) - 1]
-                    oldcards = [x for x in hand.join_holecards(player, True, laststreet) if x not in discards]
+                    oldcards = hand.join_holecards(player, True, laststreet)
+                    for discarded in discards:
+                        slot = "0x" if discarded == "X" else discarded
+                        if slot in oldcards:
+                            oldcards.remove(slot)
                     hand.addHoleCards(
                         street,
                         player,

@@ -136,3 +136,12 @@ def test_header_controls_and_mutated_awards(tmp_path):
     ):
         with pytest.raises(AssertionError):
             assert_source_evidence(parser.processHand(changed))
+
+
+def test_unknown_discard_replaced_in_partial_holding(tmp_path):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    source = HISTORY.replace("[As 2d 3c 4h 5s]", "[As 2d 3c 4h X]").replace(
+        "Alpha discards [5s] draws [Kh]", "Alpha discards [X] draws [Kh]"
+    )
+    hand = KingsClub(config=config, in_path="synthetic.txt", autostart=False).processHand(source)
+    assert sorted(hand.join_holecards("Alpha", True, "DRAWONE")) == sorted(["As", "2d", "3c", "4h", "Kh"])
