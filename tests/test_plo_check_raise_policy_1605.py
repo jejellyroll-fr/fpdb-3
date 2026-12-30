@@ -74,8 +74,12 @@ def test_explicit_plo_policy_classifies_first_response(case, expected, street):
     default = DerivedStats()
     default.handsplayers = {player[1]: {} for player in hand.players}
     default.calcCheckCallRaise(hand)
-    assert default.handsplayers["Hero"][f"street{street}CheckRaiseChanceV2"] is None
-    assert default.handsplayers["Hero"][f"street{street}CheckRaiseDoneV2"] is None
+    # An intervening raise excludes the first response from check-raise
+    # opportunities even without a pot-limit policy. Other responses need
+    # verified rights before either V2 flag can be measured.
+    expected_default = False if case == "intervening" else None
+    assert default.handsplayers["Hero"][f"street{street}CheckRaiseChanceV2"] is expected_default
+    assert default.handsplayers["Hero"][f"street{street}CheckRaiseDoneV2"] is expected_default
     assert hero.get(f"street{street}CheckCallDone") == default.handsplayers["Hero"].get(f"street{street}CheckCallDone")
 
 
