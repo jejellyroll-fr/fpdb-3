@@ -61,7 +61,7 @@ msgstr ""
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/hh_sample_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Close"
 msgstr "Chiudi"
@@ -423,6 +423,7 @@ msgid "Buyin"
 msgstr "Buy-in"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiResearchViews.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Category"
 msgstr "Categoria"
@@ -467,7 +468,7 @@ msgstr "Euro"
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/filter_model/definitions.py
 #: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Format"
 msgstr "Formato"
 
@@ -1067,6 +1068,7 @@ msgstr "Note: 0"
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/quick_filter_bar.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Player"
 msgstr "Giocatore"
@@ -1547,6 +1549,7 @@ msgstr "Crea tabelle"
 
 #: fpdb_3_legacy/GuiDatabase.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Default"
 msgstr "Predefinito"
@@ -1752,8 +1755,9 @@ msgstr "Grafici"
 #: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Mani"
 
@@ -3219,7 +3223,7 @@ msgstr "Mani corrispondenti"
 msgid "Measure"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Metric"
 msgstr "Metrica"
@@ -3244,6 +3248,7 @@ msgstr "Azione successiva"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Next page"
 msgstr "Azione successiva"
@@ -3268,7 +3273,7 @@ msgstr ""
 msgid "No matching hands were found for either population."
 msgstr "Nessuna mano corrispondente trovata per nessuna delle due popolazioni."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Numerator"
 msgstr ""
 
@@ -3441,7 +3446,7 @@ msgid "Running…"
 msgstr "In esecuzione…"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hand_review_pane.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Save"
 msgstr "Salva"
 
@@ -4628,7 +4633,7 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
-#: fpdb_3_legacy/pack_share_dialog.py
+#: fpdb_3_legacy/pack_share_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Description"
 msgstr "Descrizione"
 
@@ -6322,7 +6327,7 @@ msgstr "Nome del profilo"
 msgid "Detach from preset"
 msgstr "Elimina"
 
-#: fpdb_3_legacy/filter_preset_bar.py
+#: fpdb_3_legacy/filter_preset_bar.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Duplicate"
 msgstr "📋 Duplica"
@@ -7988,6 +7993,7 @@ msgid "Preview ready for review."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Previous page"
 msgstr "Azione precedente"
@@ -10273,6 +10279,7 @@ msgid "Positional panels:"
 msgstr "Pannelli per posizione:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Presentation"
 msgstr "Azione precedente"
@@ -11080,7 +11087,7 @@ msgid "Share yours…"
 msgstr ""
 
 #: fpdb_3_legacy/pack_gallery_dialog.py fpdb_3_legacy/pack_share_dialog.py
-#: fpdb_3_legacy/stat_packs_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
 msgid "Stat pack"
 msgstr "Pacchetto di statistiche"
@@ -11380,6 +11387,7 @@ msgid "Found"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "Mano"
@@ -12221,7 +12229,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 09:56+0100\n"
+"POT-Creation-Date: 2026-12-30 10:56+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -12434,7 +12442,8 @@ msgstr ""
 msgid "Open a hand to see a preview."
 msgstr "Copia storico della mano"
 
-#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/tracker_notes_dialog.py
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/tracker_notes_dialog.py
 #, fuzzy
 msgid "Preview"
 msgstr "Anteprima dell'HUD"
@@ -13012,6 +13021,7 @@ msgid "Decision identity is unavailable."
 msgstr "Serve un nome di database."
 
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Eligible"
 msgstr ""
 
@@ -15260,6 +15270,252 @@ msgstr "{label}: non disponibile (una mano non ha grande buio) / {threshold}"
 msgid "{value} BB"
 msgstr "{value} BB"
 
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Add filter"
+msgstr "Aggiungi questo filtro"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Cancel preview"
+msgstr "Salva revisione di mano"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+#| msgid "Unknown Site"
+msgid "Cannot express this statistic: %s"
+msgstr "Sito conosciuto"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Cannot preview statistic"
+msgstr "Sito conosciuto"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Cannot save statistic"
+msgstr "Sito conosciuto"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Classification"
+msgstr "Classe:"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Compare legal rule"
+msgstr "Regole dei pannelli"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid ""
+"Compare the population with a source-bound NLHE rule. This comparison does "
+"not change the saved statistic."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Compare with a wider reference population"
+msgstr "Confronta con il field"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Decimal places"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Decision"
+msgstr "Decisioni"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+msgid "Duplicate filter: %s"
+msgstr "Regola duplicata"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Examples of values: \"preflop\", true, 3, [\"flop\", \"turn\"]."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Export saved pack…"
+msgstr "Esporta pacchetto di statistiche"
+
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Export stat pack"
+msgstr "Esporta pacchetto di statistiche"
+
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+msgid "Export..."
+msgstr "Esporta..."
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Filters"
+msgid "Filter"
+msgstr "Filtri"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Frequency = 100 × matching %(unit)s / population %(unit)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Grouping:"
+msgid "Group by"
+msgstr "Raggruppamenti:"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Identifier"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+#| msgid "Invalid config value for %s, defaulting to %s"
+msgid "Invalid JSON value for %s"
+msgstr "Valore di configurazione invalido per %s,messo di default a %s"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Label"
+msgstr "Aggiungi etichetta"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Label language"
+msgstr "Lingua"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Load or clone"
+msgstr "Carica note"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Loading preview…"
+msgstr "Caricamento delle mani…"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid ""
+"Metric results use the full statistic population. Reference counts use the "
+"preview filters."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+msgid "Metric: %s"
+msgstr "Metrica"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Minimum sample"
+msgstr "Campione min."
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid ""
+"NLHE legal comparison · Candidates: %(candidates)s · Eligible: "
+"%(eligible)s · Numerator: %(numerator)s · Excluded: %(excluded)s · Unknown: "
+"%(unknown)s · Unsupported: %(unsupported)s · Distinct hands: %(hands)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "NLHE opener 4-bet"
+msgstr "% 4-bet al flop"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "NLHE opener fold to 3-bet"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "New statistic"
+msgstr "Sito conosciuto"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "No rate at the current minimum sample."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Outside population"
+msgstr "Popolazione del field"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Population"
+msgstr "La tua popolazione"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Population: %(population)s · Numerator filters: %(numerator)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Site Preferences"
+msgid "Preview reference"
+msgstr "Preferenze sito"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Preview results"
+msgstr "Salva mano"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Rate: %.1f%%"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid ""
+"Reference decisions: %(candidates)s · Eligible: %(eligible)s · Numerator: "
+"%(numerator)s · Outside population: %(excluded)s · Distinct hands: %(hands)s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Remove selected filter"
+msgstr "Aggiorna selezionata"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Saved. Restart fpdb and the HUD to use the statistic everywhere."
+msgstr "Riavvia fpdb e l'HUD per usare la modifica ovunque."
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Stat editor"
+msgstr "Statistiche"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Stat Name"
+msgid "Statistic formula"
+msgstr "Nome Stat"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Value (JSON)"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "decisions"
+msgstr "Decisioni"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Hands"
+msgid "hands"
+msgstr "Mani"
+
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
 msgid "No glossary page knows the stat “{identifier}”."
@@ -15322,16 +15578,6 @@ msgid "Enabled %s."
 msgstr "%s attivato."
 
 #: fpdb_3_legacy/stat_packs_dialog.py
-#, fuzzy
-msgid "Export stat pack"
-msgstr "Esporta pacchetto di statistiche"
-
-#: fpdb_3_legacy/stat_packs_dialog.py
-#, fuzzy
-msgid "Export..."
-msgstr "Esporta..."
-
-#: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy, python-format
 msgid "Exported to %s."
 msgstr "Esportato in %s."
@@ -15355,6 +15601,16 @@ msgstr "Non valido"
 #, fuzzy
 msgid "Location:"
 msgstr "Posizione:"
+
+#: fpdb_3_legacy/stat_packs_dialog.py
+msgid "Stat editor closed."
+msgstr ""
+
+#: fpdb_3_legacy/stat_packs_dialog.py
+#, fuzzy
+#| msgid "Statistics"
+msgid "Stat editor…"
+msgstr "Statistiche"
 
 #: fpdb_3_legacy/stat_packs_dialog.py
 #, fuzzy
@@ -16964,9 +17220,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Interface:"
 #~ msgstr "Interfaccia:"
-
-#~ msgid "Invalid config value for %s, defaulting to %s"
-#~ msgstr "Valore di configurazione invalido per %s,messo di default a %s"
 
 #~ msgid ""
 #~ "It is not currently possible to select \"empty\" or anything else to that "

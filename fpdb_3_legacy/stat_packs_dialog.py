@@ -53,9 +53,10 @@ _RESTART_NOTICE = N_("Restart fpdb and the HUD to use the change everywhere.")
 class StatPacksDialog(QDialog):
     """Import, enable, disable, uninstall and export stat packs."""
 
-    def __init__(self, parent: QWidget | None = None, packs_dir: str | Path | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, packs_dir: str | Path | None = None, db: Any = None) -> None:
         super().__init__(parent)
         self.packs_dir = packs_dir
+        self.db = db
         self.rows: list[stat_packs.PackStatus] = []
         self.setWindowTitle(_("Stat packs"))
         self.resize(820, 520)
@@ -85,12 +86,14 @@ class StatPacksDialog(QDialog):
         self.toggle_button = QPushButton(_("Disable"))
         self.uninstall_button = QPushButton(_("Uninstall"))
         self.export_button = QPushButton(_("Export..."))
+        self.editor_button = QPushButton(_("Stat editor…"))
+        self.editor_button.clicked.connect(self.open_editor)
         self.import_button.clicked.connect(self.import_pack)
         self.toggle_button.clicked.connect(self.toggle_selected)
         self.uninstall_button.clicked.connect(self.uninstall_selected)
         self.export_button.clicked.connect(self.export_selected)
         actions = QHBoxLayout()
-        for button in (self.import_button, self.toggle_button, self.uninstall_button, self.export_button):
+        for button in (self.editor_button, self.import_button, self.toggle_button, self.uninstall_button, self.export_button):
             actions.addWidget(button)
         actions.addStretch(1)
 
@@ -168,6 +171,12 @@ class StatPacksDialog(QDialog):
         self.notice.setText(f"{message} {_(_RESTART_NOTICE)}")
 
     # -- actions ----------------------------------------------------------------
+
+    def open_editor(self) -> None:
+        from .stat_editor_dialog import StatEditorDialog
+
+        StatEditorDialog(self, self.db, self.packs_dir).exec()
+        self._changed(_("Stat editor closed."))
 
     def import_pack(self, path: str | None = None) -> bool:
         """Install a pack chosen by the user (or ``path``); report every problem."""
@@ -264,6 +273,6 @@ class StatPacksDialog(QDialog):
         return target
 
 
-def open_stat_packs(parent: Any = None, packs_dir: str | Path | None = None) -> None:
+def open_stat_packs(parent: Any = None, packs_dir: str | Path | None = None, db: Any = None) -> None:
     """Show the manager modally (``packs_dir`` defaults to the user's data)."""
-    StatPacksDialog(parent, packs_dir=packs_dir).exec()
+    StatPacksDialog(parent, packs_dir=packs_dir, db=db).exec()

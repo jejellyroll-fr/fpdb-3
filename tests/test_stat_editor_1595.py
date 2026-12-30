@@ -1,0 +1,192 @@
+"""Stat editor validation, pack round trips and decision previews."""
+
+import os
+from types import SimpleNamespace
+
+import pytest
+
+from fpdb_3_legacy import analytics_definitions as definitions
+from fpdb_3_legacy import analytics_query as analytics
+from fpdb_3_legacy import stat_editor as editor
+from fpdb_3_legacy import stat_packs
+
+
+def draft(**changes):
+    return {
+        "name": "user.editor.test.stat",
+        "metric": "frequency",
+        "filters": {"street": "preflop"},
+        "numerator": {"action_taken": "raises"},
+        "display": {"label": {"en": "Test", "fr": "Essai"}, "format": "percentage", "min_sample": 10},
+        **changes,
+    }
+
+
+def test_pack_round_trip_and_collision(tmp_path):
+    root = tmp_path / "profile1"
+    pack = editor.save_draft(draft(), "test", root)
+    assert pack.definitions[0].display.label_for("fr") == "Essai"
+    with pytest.raises(stat_packs.PackError, match="already installed"):
+        editor.save_draft(draft(), "test", root)
+    archive = tmp_path / "shared.fpdbstats"
+    stat_packs.export_pack(pack.id, archive, root)
+    other = tmp_path / "profile2"
+    imported = stat_packs.install_pack(archive, other)
+    assert imported.definitions[0].as_dict() == pack.definitions[0].as_dict()
+    copied = editor.read_editor_pack("test", other).definitions[0]
+    renamed = editor.editable_data(copied, {})
+    renamed["display"]["label"] = {"en": "Renamed", "fr": "Essai"}
+    editor.save_draft(renamed, "test", other, replace=True)
+    editor.save_draft(renamed, "copy", other)
+    assert editor.read_editor_pack("test", other).definitions[0].display.label_for() == "Renamed"
+    assert editor.read_editor_pack("copy", other).id != pack.id
+
+
+def test_invalid_drafts_leave_existing_pack_untouched(tmp_path):
+    editor.save_draft(draft(), "test", tmp_path)
+    original = (tmp_path / "user.editor.test" / "stats" / "stat.json").read_bytes()
+    for data in (
+        draft(filters={"not_a_filter": "x"}),
+        draft(fragments=["loop"]),
+        draft(metric="SELECT * FROM Hands"),
+        draft(filters={"position": "not-a-position"}),
+    ):
+        with pytest.raises((ValueError, TypeError)):
+            editor.save_draft(data, "test", tmp_path, replace=True)
+        assert (tmp_path / "user.editor.test" / "stats" / "stat.json").read_bytes() == original
+    with pytest.raises(ValueError):
+        editor.save_draft(draft(), "../escape", tmp_path)
+
+
+def test_clone_resolves_fragments_and_compiles_for_backends():
+    registry = definitions.load_default_registry(include_packs=False)
+    source = next(d for d in registry.all() if d.fragments)
+    data = editor.editable_data(source, registry.fragments)
+    clone = editor.draft_definition(data)
+    assert not clone.fragments
+    assert clone.to_query().filters == definitions.resolve_query(source, fragments=registry.fragments).filters
+    for backend in ("sqlite", "postgresql", "mysql"):
+        compiled = definitions.compile_definition(clone, backend=backend, placeholder="?" if backend == "sqlite" else "%s")
+        assert compiled.sql
+
+
+@pytest.mark.parametrize("successes", [0, 31])
+def test_reference_partition_and_multiple_decisions(monkeypatch, successes):
+    # 269 decisions, with two decisions per hand. The 17 outside the
+    # population never contribute to the denominator or numerator.
+    all_ids = [(i // 2, "player", i % 2 + 1) for i in range(269)]
+    definition = editor.draft_definition(draft())
+
+    def ids(_db, query):
+        if query.filters.get("action_taken"):
+            return all_ids[:successes]
+        if query.filters.get("street"):
+            return all_ids[:250]
+        return all_ids
+
+    monkeypatch.setattr(analytics, "run_decision_ids", ids)
+    monkeypatch.setattr(analytics, "run_query", lambda *_args: SimpleNamespace(rows=[]))
+    result = editor.preview(None, definition, {})
+    assert (result["candidates"], result["eligible"], result["numerator"], result["excluded"]) == (269, 250, successes, 19)
+    assert result["hands"] == 135
+    assert not any(state == "numerator" for _, state in result["decisions"][250:])
+
+
+@pytest.mark.qt
+def test_editor_keyboard_clone_and_reopen(qtbot, tmp_path):
+    from PySide6.QtCore import Qt
+
+    from fpdb_3_legacy.stat_editor_dialog import StatEditorDialog
+
+    dialog = StatEditorDialog(packs_dir=tmp_path)
+    qtbot.addWidget(dialog)
+    dialog.resize(540, 440)
+    dialog.show()
+    dialog.source.setCurrentIndex(1)
+    dialog.load_source()
+    assert dialog.editing_slug is None
+    dialog.duplicate()
+    dialog.slug.setText("clone")
+    dialog.label.setText("Clone")
+    dialog.language.setCurrentText("fr")
+    dialog.label.setText("Copie")
+    dialog.language.setCurrentText("en")
+    dialog.save()
+    assert dialog.editing_slug == "clone"
+    dialog.load_source()
+    assert dialog.slug.isReadOnly()
+    dialog.tabs.setFocus()
+    qtbot.keyClick(dialog.tabs, Qt.Key.Key_Right)
+    if output := os.environ.get("FPDB_STAT_EDITOR_SCREENSHOT"):
+        assert dialog.grab().save(output)
+    assert editor.read_editor_pack("clone", tmp_path).definitions[0].display.label_for() == "Clone"
+    assert editor.read_editor_pack("clone", tmp_path).definitions[0].display.label_for("fr") == "Copie"
+
+
+def test_real_query_preview(importer, fresh_db):
+    from tests.helpers import analytics_golden as golden
+
+    importer.addImportFile(str(next(iter(golden.golden_files()))), "PokerStars")
+    assert importer.runImport()[0] > 0
+    definition = editor.draft_definition(draft())
+    result = editor.preview(fresh_db, definition, None)
+    assert result["eligible"] == result["candidates"]
+    assert result["excluded"] == 0
+    assert result["numerator"] <= result["eligible"]
+    assert all(len(identity) == 3 for identity, _state in result["decisions"])
+
+
+def test_legal_comparison_keeps_all_states_separate(monkeypatch):
+    from fpdb_3_legacy import research_decision_explanations as explanations
+
+    class Ledger:
+        candidates = 269
+        hands = 135
+        numerator = 31
+        counts = {"eligible": 250, "excluded": 17, "unknown": 1, "unsupported": 1}
+        rate = 31 / 250
+        closed = False
+
+        def __init__(self, _db, filters, metric, min_sample, cancelled=None):
+            assert filters == {"street": "preflop"}
+            assert metric == explanations.OPENER_FOUR_BET
+            assert min_sample == 10
+
+        def page(self, offset, limit):
+            rows = []
+            for i in range(offset, min(offset + limit, self.candidates)):
+                state = "eligible" if i < 250 else "excluded" if i < 267 else "unknown" if i == 267 else "unsupported"
+                rows.append({"database_hand_id": i // 2, "player": "p", "action_no": i % 2 + 1,
+                             "state": state, "numerator": i < 31, "reason": state})
+            return rows
+
+        def close(self):
+            self.closed = True
+
+    monkeypatch.setattr(explanations, "ExplanationHandle", Ledger)
+    result = editor.legal_preview(None, editor.draft_definition(draft()), explanations.OPENER_FOUR_BET)
+    assert result["rate"] == 0.124
+    assert (result["candidates"], result["eligible"], result["numerator"]) == (269, 250, 31)
+    assert (result["excluded"], result["unknown"], result["unsupported"]) == (17, 1, 1)
+    assert len({identity for identity, _, _ in result["decisions"]}) == 269
+    assert all(state != "numerator" for _, state, _ in result["decisions"][250:])
+
+
+def test_legal_comparison_uses_source_bound_rules(importer, fresh_db, tmp_path):
+    import shutil
+
+    from fpdb_3_legacy import research_decision_explanations as explanations
+    from tests.test_wave3_preflop_decisions import FIXTURES
+
+    path = tmp_path / "99000000005.txt"
+    shutil.copyfile(FIXTURES / path.name, path)
+    importer.addImportFile(str(path), "PokerStars")
+    assert importer.runImport()[0] > 0
+    definition = editor.draft_definition(draft(filters={}, display={"label": "Test", "min_sample": 1}))
+    fold = editor.legal_preview(fresh_db, definition, explanations.OPENER_FOLD_TO_THREE_BET)
+    four = editor.legal_preview(fresh_db, definition, explanations.OPENER_FOUR_BET)
+    assert fold["eligible"] == 1
+    assert fold["numerator"] == 1
+    assert four["eligible"] == 0
+    assert four["excluded"] == 1
+    assert four["rate"] is None
