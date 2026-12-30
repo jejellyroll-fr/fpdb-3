@@ -328,7 +328,12 @@ def _stars_action_ledger(hand: Any, transforms: CopyTransforms) -> tuple | None:
     street = ""
     rows = []
     for line in hand.handText.splitlines():
-        marker = _BETTING_STREET.match(line.strip())
+        line = line.strip()
+        if line == "*** SUMMARY ***":
+            break
+        if re.match(r"^Seat \d+:", line):
+            continue  # Seat declarations are not betting actions.
+        marker = _BETTING_STREET.match(line)
         if marker:
             street = marker[0]
             continue

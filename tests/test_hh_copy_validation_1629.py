@@ -283,3 +283,14 @@ def test_native_all_in_marker_is_not_lost_by_converter(tmp_path):
     assert compare_parsed_copies(parsed[0].hands, parsed[1].hands).matches
     findings = compare_pokerstars_copies(parsed[0].hands, parsed[1].hands).differences
     assert {item.field for item in findings} == {"native_actions"}
+
+
+def test_player_named_like_action_is_not_a_seat_action(tmp_path):
+    from tests.helpers.hh_synthetic import HOLDEM_HAND
+
+    source = HOLDEM_HAND.replace("Charlie", "calls")
+    path = tmp_path / "source.txt"
+    path.write_text(source, encoding="utf-8")
+    parsed = _parse(get_parser_class("PokerStars"), _temp_config(tmp_path), path)
+    assert not parsed.failed and len(parsed.hands) == 1
+    assert compare_pokerstars_copies(parsed.hands, parsed.hands).matches
