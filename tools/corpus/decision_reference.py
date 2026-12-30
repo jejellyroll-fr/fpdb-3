@@ -243,9 +243,12 @@ def _compare_actions(rows: list[dict[str, Any]], seats: dict[str, Any], actions:
 
 def compare_decisions(source: str, observed: dict[str, Any], actions: list[Any] | None = None) -> dict[str, Any]:
     """Compare hand/player flags and keep only pseudonymous decision evidence."""
+    from tools.corpus.source_partition import source_partition
+
     result = decisions(source)
+    partition = source_partition(source, result, tuple(COLUMNS))
     if result["status"] != "available":
-        return result
+        return {**result, "partition": partition}
     seats = reference(source)["rows"]
     findings = []
     for name, metrics in result["flags"].items():
@@ -292,5 +295,6 @@ def compare_decisions(source: str, observed: dict[str, Any], actions: list[Any] 
         "status": "fail" if findings else "pass",
         "findings": findings,
         "decisions": result["rows"],
+        "partition": partition,
         "counts": [{"metric": metric, "state": state, "count": n} for (metric, state), n in sorted(counts.items())],
     }
