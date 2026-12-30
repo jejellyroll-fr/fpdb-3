@@ -22,7 +22,8 @@ def test_setup_validates_then_saves_and_offers_explicit_import(qtbot, tmp_path):
     guide = SetupGuide(config, detector=lambda _config: [RoomChoice("Winamax", "", str(folder))])
     qtbot.addWidget(guide)
     guide.show()
-    qtbot.keyClick(guide, Qt.Key.Key_Return)
+    qtbot.waitUntil(lambda: guide.currentId() == 0)
+    qtbot.keyClick(guide.button(QWizard.WizardButton.NextButton), Qt.Key.Key_Space)
     qtbot.waitUntil(lambda: "Winamax" in guide.rooms_page.rows)
     guide.next()
     assert guide.currentId() == 1

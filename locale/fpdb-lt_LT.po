@@ -6606,6 +6606,122 @@ msgstr ""
 msgid "Double-click to hide or show the filters"
 msgstr "Dukart spustelėkite eilutę, kad įkeltumėte jos rankas."
 
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Add room"
+msgstr "Pridėti į bloką"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Browse…"
+msgstr "Naršyti"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Check the detected rooms and screen names."
+msgstr "Nė viena ranka neatitinka pasirinktų filtrų."
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "Choose a hand history folder for {room}."
+msgstr "Pasirinkti rankas…"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose an appearance, or keep your current theme."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose whether to import your existing hands now."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose your rooms and the folders where they save hand histories."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Could not save the configuration. Please try again."
+msgstr "Failas nerastas %s"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Each room needs a different hand history folder."
+msgstr "Pasirinkti rankas…"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "Enter a screen name for {room}."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Hand history folder"
+msgstr "Pasirinkti rankas…"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "Hand history folder for {room}"
+msgstr "Pasirinkti rankas…"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Import the configured folders after setup"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Keep current appearance"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "No rooms found. You can add one below."
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Poker room to add"
+msgstr "Pokerio kambarys"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Ready to import"
+msgstr "HUD ir automatinis importas"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy
+msgid "Screen name"
+msgstr "Slapyvardis:"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "Screen name on {room}"
+msgstr "Slapyvardis:"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Set up FPDB"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Set up later"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+#, fuzzy, python-brace-format
+msgid "The hand history folder for {room} cannot be read."
+msgstr ""
+"Šios rankos nepavyko atvaizduoti:\n"
+"%s"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Welcome to FPDB"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Where do you play?"
+msgstr ""
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "You can also import later from Bulk Import."
+msgstr ""
+
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
 msgstr ""
@@ -12296,7 +12412,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:18+0100\n"
+"POT-Creation-Date: 2026-12-30 12:46+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"

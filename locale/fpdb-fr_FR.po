@@ -6080,6 +6080,111 @@ msgstr ""
 msgid "Double-click to hide or show the filters"
 msgstr "Double-cliquez pour masquer ou afficher les filtres"
 
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Add room"
+msgstr "Ajouter une salle"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Browse…"
+msgstr "Parcourir…"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Check the detected rooms and screen names."
+msgstr "Vérifiez les salles détectées et les pseudos."
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "Choose a hand history folder for {room}."
+msgstr "Choisissez un dossier d’historiques de mains pour {room}."
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose an appearance, or keep your current theme."
+msgstr "Choisissez une apparence ou conservez votre thème actuel."
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose whether to import your existing hands now."
+msgstr "Choisissez si vous souhaitez importer vos mains existantes maintenant."
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Choose your rooms and the folders where they save hand histories."
+msgstr "Choisissez vos salles et les dossiers où elles enregistrent les historiques de mains."
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Could not save the configuration. Please try again."
+msgstr "Impossible d’enregistrer la configuration. Veuillez réessayer."
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Each room needs a different hand history folder."
+msgstr "Chaque salle doit avoir un dossier d’historiques distinct."
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "Enter a screen name for {room}."
+msgstr "Saisissez un pseudo pour {room}."
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Hand history folder"
+msgstr "Dossier d’historiques de mains"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "Hand history folder for {room}"
+msgstr "Dossier d’historiques de mains pour {room}"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Import the configured folders after setup"
+msgstr "Importer les dossiers configurés après la configuration"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Keep current appearance"
+msgstr "Conserver l’apparence actuelle"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "No rooms found. You can add one below."
+msgstr "Aucune salle détectée. Vous pouvez en ajouter une ci-dessous."
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Poker room to add"
+msgstr "Salle de poker à ajouter"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Ready to import"
+msgstr "Prêt à importer"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Screen name"
+msgstr "Pseudo"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "Screen name on {room}"
+msgstr "Pseudo sur {room}"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Set up FPDB"
+msgstr "Configurer FPDB"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Set up later"
+msgstr "Configurer plus tard"
+
+#: fpdb_3_legacy/first_run_setup.py
+#, python-brace-format
+msgid "The hand history folder for {room} cannot be read."
+msgstr "Le dossier d’historiques de mains de {room} est inaccessible."
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Welcome to FPDB"
+msgstr "Bienvenue dans FPDB"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "Where do you play?"
+msgstr "Dans quelles salles jouez-vous ?"
+
+#: fpdb_3_legacy/first_run_setup.py
+msgid "You can also import later from Bulk Import."
+msgstr "Vous pourrez aussi importer plus tard depuis l’import en masse."
+
 #: fpdb_3_legacy/fpdb.pyw
 msgid "A backup is already running."
 msgstr "Une sauvegarde est déjà en cours."
@@ -11363,7 +11468,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:18+0100\n"
+"POT-Creation-Date: 2026-12-30 12:46+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -16945,9 +17050,6 @@ msgstr ""
 
 #~ msgid "Thank you"
 #~ msgstr "Merci"
-
-#~ msgid "The failed hand-history file can no longer be read."
-#~ msgstr "Le fichier d’historique en échec n’est plus accessible."
 
 #, fuzzy
 #~ msgid "The lower, the more stable the amounts won"
