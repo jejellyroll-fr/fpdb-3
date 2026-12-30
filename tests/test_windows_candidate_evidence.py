@@ -52,3 +52,27 @@ def test_cli_checks_checkout_and_does_not_overwrite(tmp_path):
     assert subprocess.run(command, capture_output=True).returncode != 0
     command[command.index("--source-sha") + 1] = "0" * 40
     assert subprocess.run(command, capture_output=True).returncode != 0
+
+
+def test_recorded_windows_acceptance_matches_pinned_candidate():
+    candidate = json.loads((ROOT / "docs/audits/windows-x64-candidate-20261230.json").read_text(encoding="utf-8"))
+    evidence = json.loads((ROOT / "docs/audits/windows-x64-evidence-20261230.json").read_text(encoding="utf-8"))
+    for field in ("source_sha", "run_id", "artifact_id", "archive_sha256"):
+        assert evidence[field] == candidate[field]
+    assert evidence["smoke"] == evidence["recovery_and_replay"] == "passed"
+    recovery = evidence["recovery_checks"]
+    for field in (
+        "import",
+        "duplicate",
+        "annotations",
+        "report_cache",
+        "replay",
+        "interrupted_write",
+        "double_restore",
+        "integrity",
+        "restart",
+        "replay_actions",
+    ):
+        assert recovery[field] == "passed"
+    assert evidence["multi_table_endurance"] == evidence["tournament_restore"] == "passed"
+    assert evidence["display_scaling"] == "unverified"
