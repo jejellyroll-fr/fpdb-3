@@ -2992,7 +2992,7 @@ class fpdb(QMainWindow):
 
         bootstrap = ConfigInitializer.get_config()
         new_setup = needs_setup(self.config, bootstrap)
-        show_setup = not options.hidden and not options.minimized and (options.initialRun or new_setup)
+        show_setup = not options.hidden and not options.minimized and not options.autoimport and (options.initialRun or new_setup)
         if new_setup and self.config.general.get("first_run_setup") is None:
             try:
                 save_pending(self.config)
