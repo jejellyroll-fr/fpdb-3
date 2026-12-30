@@ -144,4 +144,5 @@ def test_unknown_discard_replaced_in_partial_holding(tmp_path):
         "Alpha discards [5s] draws [Kh]", "Alpha discards [X] draws [Kh]"
     )
     hand = KingsClub(config=config, in_path="synthetic.txt", autostart=False).processHand(source)
-    assert sorted(hand.join_holecards("Alpha", True, "DRAWONE")) == sorted(["As", "2d", "3c", "4h", "Kh"])
+    opened, closed = hand.holecards["DRAWONE"]["Alpha"]
+    assert sorted(opened + closed) == sorted(["As", "2d", "3c", "4h", "Kh"])
