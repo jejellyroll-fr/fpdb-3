@@ -28,6 +28,23 @@ def test_existing_probe_is_never_overwritten(tmp_path):
     assert module.read_text(encoding="utf-8") == "existing"
 
 
+def test_dangling_probe_symlink_is_never_followed(tmp_path):
+    app = tmp_path / "fpdb.app"
+    executable, module = bundle_paths(app)
+    executable.parent.mkdir(parents=True)
+    executable.touch()
+    module.parent.mkdir(parents=True)
+    target = tmp_path / "outside.py"
+    try:
+        module.symlink_to(target)
+    except OSError:
+        pytest.skip("symlinks are unavailable")
+    with pytest.raises(SystemExit):
+        run_bundle(app)
+    assert module.is_symlink()
+    assert not target.exists()
+
+
 @pytest.mark.qt
 def test_complete_worker_smoke_from_source(qapp, tmp_path):
     assert qapp is not None

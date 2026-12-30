@@ -156,8 +156,13 @@ def run_bundle(bundle: Path) -> int:
     executable, module = bundle_paths(bundle)
     if not executable.is_file() or not module.parent.is_dir() or module.exists():
         raise SystemExit("Expected a fresh PyInstaller onedir bundle or macOS app")
-    shutil.copyfile(__file__, module)
     try:
+        probe = module.open("xb")
+    except FileExistsError:
+        raise SystemExit("Expected a fresh PyInstaller onedir bundle or macOS app") from None
+    try:
+        with probe, Path(__file__).open("rb") as source:
+            shutil.copyfileobj(source, probe)
         with tempfile.TemporaryDirectory(prefix="fpdb-hh-smoke-") as directory:
             root = Path(directory)
             for name in ("data", "tmp", "home"):
