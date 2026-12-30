@@ -71,7 +71,8 @@ SOURCES = (
         [
             ("", "6c 3c Ad 2s 9s"),
             ("", "6c 3c Ad 2s 2h"),
-            ("", "6c 3c Ad 2s 8h"),
+            # The last stored holding can come from showdown alone.
+            ("", "6c 3c Ad 2s 2h"),
         ],
         [
             ("Player3", "checks"),
@@ -134,6 +135,10 @@ def test_native_draw_seats_and_seek(
         assert all(p.holecards == ["0x"] * 5 for p in frame.players if p.name != "Hero")
 
     frames = _check_draw_frames(widget, seats, draws, hero_cards, draw_steps)
+    if site == "Merge":
+        final = widget._frame_from_state(widget.states[-1])
+        hero = next(p for p in final.players if p.name == "Hero")
+        assert set(hero.holecards) == set("6c 3c Ad 2s 8h".split())
     widget.play_hand(0)
     for index in reversed(frames):
         widget.select_frame(index)

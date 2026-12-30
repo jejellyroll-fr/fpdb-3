@@ -4490,6 +4490,11 @@ def _table_cap(hand) -> Decimal:
 
 class TableState:
     def __init__(self, hand, *, hero_name=None) -> None:
+        # Showdown cards can occupy the last action street after a DB reload.
+        # That street cannot establish when a count-only draw was observed.
+        self.last_action_street = next(
+            (street for street in reversed(hand.actionStreets) if hand.actions.get(street)), None
+        )
         self.pot = Decimal(0)
         self.street: str | None = None
         self.board = hand.board
@@ -4622,7 +4627,7 @@ class TableState:
                 # cards. Reveal the hero's recorded holding when the draw is
                 # applied, while keeping opponents' showdown cards private.
                 cards = player.streetcards.get(self.street, [])
-                if player.is_hero and cards and "0x" not in cards:
+                if player.is_hero and self.street != self.last_action_street and cards and "0x" not in cards:
                     player.holecards = cards
         elif action[1] == "stands pat":
             pass
