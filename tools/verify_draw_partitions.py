@@ -30,7 +30,7 @@ def verify(raw_path: Path, summary_path: Path) -> dict:
     published = json.loads(summary_path.read_text(encoding="utf-8"))
     summary = published["summary"]
     size = summary["partition_size"]
-    _require(type(size) is int and size > 0, "invalid partition size")
+    _require(isinstance(size, int) and not isinstance(size, bool) and size > 0, "invalid partition size")
     repetitions = _repetition_count(summary)
     sums = None
     raw_hash = hashlib.sha256()
@@ -94,7 +94,7 @@ def verify(raw_path: Path, summary_path: Path) -> dict:
 
 def _time(value):
     try:
-        valid = type(value) in (int, float) and math.isfinite(value) and value >= 0
+        valid = isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
     except OverflowError:
         valid = False
     _require(valid, "invalid timing value")
@@ -113,7 +113,11 @@ def _repetition_count(summary):
         return None
     _require(present == REPETITION_FIELDS, "incomplete repetition summary")
     runs, warmups = summary["runs"], summary["warmups"]
-    _require(type(runs) is int and runs > 0 and type(warmups) is int and warmups >= 0, "invalid repetition count")
+    _require(
+        isinstance(runs, int) and not isinstance(runs, bool) and runs > 0
+        and isinstance(warmups, int) and not isinstance(warmups, bool) and warmups >= 0,
+        "invalid repetition count",
+    )
     _require(summary["p95_label"] == ("nearest rank" if runs >= 20 else "exploratory until at least 20 samples"),
              "invalid p95 label")
     return runs
