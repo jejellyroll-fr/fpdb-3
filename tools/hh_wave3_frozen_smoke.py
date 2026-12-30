@@ -125,6 +125,61 @@ def _cancel(source):
         raise AssertionError("cancellation cleanup failed")
 
 
+def _publish_checked(job, count, target):
+    from fpdb_3_legacy.hh_batch.contracts import InputStatus
+
+    _wait(job)
+    preview = job.result()
+    if len(preview.items) != count or any(item.status is not InputStatus.SUPPORTED for item in preview.items):
+        raise AssertionError("multi-file inputs were not recognised")
+    if not preview.report.ready or preview.staging_dir is None:
+        raise AssertionError("multi-file preview did not validate")
+    job.save(target)
+    outputs = list(target.iterdir())
+    if len(outputs) != count:
+        raise AssertionError("multi-file publication count differs")
+    for output in outputs:
+        text = output.read_text(encoding="utf-8")
+        if any(marker in text for marker in ("PrivateHero", "PrivateBob", "90000000091", "990000001")):
+            raise AssertionError("multi-file publication was not masked")
+
+
+def _multi_preview(folder):
+    """Run independent real workers and publish a multi-file batch."""
+    from fpdb_3_legacy.hh_batch.contracts import BatchOptions
+    from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+
+    sources = []
+    for index in range(3):
+        source = folder / f"multi-{index}.txt"
+        content = (_HAND.replace("SmokeAlice", "PrivateHero")
+                   .replace("SmokeBob", f"PrivateBob{index}")
+                   .replace("900000000901", str(900000000910 + index))
+                   .replace("9900000009", str(9900000010 + index)))
+        source.write_text(content, encoding="utf-8")
+        sources.append(source)
+    originals = [source.read_bytes() for source in sources]
+    jobs = []
+    private = []
+    try:
+        for inputs in (sources[:2], sources[2:]):
+            job = QtBatchJob.start_preview(inputs, BatchOptions())
+            jobs.append(job)
+            private.append(job._session.job.path)
+        if private[0] == private[1]:
+            raise AssertionError("independent workers share a private directory")
+        for job, count, destination in zip(jobs, (2, 1), ("multi-published", "other-published"), strict=True):
+            _publish_checked(job, count, folder / destination)
+    finally:
+        for job in jobs:
+            job.close()
+    if any(path.exists() for path in private):
+        raise AssertionError("multi-file cleanup failed")
+    if [source.read_bytes() for source in sources] != originals:
+        raise AssertionError("multi-file source protection failed")
+    return "independent_batches_validated_and_saved"
+
+
 def exercise(folder: Path) -> dict:
     from PySide6.QtCore import QCoreApplication
 
@@ -135,10 +190,11 @@ def exercise(folder: Path) -> dict:
     _probe_parser(folder, source)
     outcome = _preview(folder, source)
     _cancel(source)
+    multi = _multi_preview(folder)
     if source.read_bytes() != original:
         raise AssertionError("source protection failed")
     app.processEvents()
-    return {"parser_probe": "passed", "preview": outcome, "cancel": "passed", "cleanup": "passed"}
+    return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "cancel": "passed", "cleanup": "passed"}
 
 
 def bundle_paths(bundle: Path) -> tuple[Path, Path]:
