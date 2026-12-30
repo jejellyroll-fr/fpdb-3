@@ -146,7 +146,9 @@ def _check_imported(importer, database, tmp_path):
     assert importer.runImport()[0] == 3
     cursor = database.get_cursor()
     marker = database.sql.query["placeholder"]
-    cursor.execute(f"SELECT id, siteId FROM Players WHERE name IN ({marker}, {marker}) ORDER BY name", ("Hero", "Player1"))
+    cursor.execute(  # nosemgrep - placeholders only, names are bound
+        f"SELECT id, siteId FROM Players WHERE name IN ({marker}, {marker}) ORDER BY name", ("Hero", "Player1")
+    )
     (hero, site), (opponent, opponent_site) = cursor.fetchall()
     assert site == opponent_site
     cursor.execute("SELECT id FROM Hands ORDER BY id")

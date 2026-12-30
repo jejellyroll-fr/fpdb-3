@@ -151,7 +151,7 @@ def shared_history(db: Any, scope: SharedHistoryScope, filters: Mapping[str, Any
     _require_post_session(db, scope.hero_id)
     cursor = db.get_cursor()
     try:
-        cursor.execute(
+        cursor.execute(  # nosemgrep - compiled SQL and bound values
             "SELECT COUNT(*), "
             "SUM(CASE WHEN vChance AND vEvent IS NOT NULL THEN 1 ELSE 0 END), "
             "SUM(CASE WHEN vChance AND vEvent THEN 1 ELSE 0 END), "
@@ -183,8 +183,8 @@ def shared_hand_page(db: Any, scope: SharedHistoryScope, filters: Mapping[str, A
         params += (after[0], after[0], after[1])
     cursor = db.get_cursor()
     try:
-        cursor.execute(
-            "SELECT shared.*, (SELECT MIN(a.actionNo) FROM HandsActions a "
+        cursor.execute(  # nosemgrep - compiled SQL and bound values
+            "SELECT shared.*, (SELECT MIN(a.actionNo) FROM HandsActions a "  # nosemgrep
             f"WHERE a.handId = shared.handId AND a.playerId = {marker} AND a.street = 0 "
             "AND lower(a.actionType) IN ('folds', 'checks', 'calls', 'raises', 'bets', 'completes')) "
             f"FROM ({sql}) shared{where} ORDER BY startTime DESC, handId DESC LIMIT {marker}",
