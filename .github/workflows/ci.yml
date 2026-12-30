@@ -577,9 +577,17 @@ jobs:
               db.execute("CREATE DATABASE fpdb_financial_ipoker_ci")
               db.execute("CREATE DATABASE fpdb_financial_everest_nlhe_ci")
               db.execute("CREATE DATABASE fpdb_financial_everest_lhe_ci")
+              for name in ("fpdb_financial_cross_phenom_ci", "fpdb_financial_cross_wpn_ci",
+                           "fpdb_financial_cross_ipoker_ci", "fpdb_financial_cross_winamax_ci",
+                           "fpdb_financial_cross_winamax_stud_ci"):
+                  db.execute(f"CREATE DATABASE {name}")
           PY
           docker exec "$MYSQL_CONTAINER" mysql -uroot -pfpdb-root -e \
             "CREATE DATABASE fpdb_financial_wpn_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_financial_wpn_ci.* TO 'fpdb'@'%'; CREATE DATABASE fpdb_financial_ipoker_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_financial_ipoker_ci.* TO 'fpdb'@'%'; CREATE DATABASE fpdb_financial_everest_nlhe_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_financial_everest_nlhe_ci.* TO 'fpdb'@'%'; CREATE DATABASE fpdb_financial_everest_lhe_ci CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON fpdb_financial_everest_lhe_ci.* TO 'fpdb'@'%';"
+          for name in fpdb_financial_cross_phenom_ci fpdb_financial_cross_wpn_ci fpdb_financial_cross_ipoker_ci fpdb_financial_cross_winamax_ci fpdb_financial_cross_winamax_stud_ci; do
+            docker exec "$MYSQL_CONTAINER" mysql -uroot -pfpdb-root -e \
+              "CREATE DATABASE $name CHARACTER SET utf8mb4; GRANT ALL PRIVILEGES ON $name.* TO 'fpdb'@'%';"
+          done
       - name: Certify native financial HUD reads across SQL backends
         env:
           FPDB_FINANCIAL_HUD_CERT: "1"
@@ -596,6 +604,7 @@ jobs:
           python -m pytest -q -rs -p no:pytest-qt
           tests/test_financial_native_hud_backends_1447.py
           tests/test_financial_native_everest_backends_1447.py
+          tests/test_financial_crossroom_backends_1447.py
       # The database guard discovers these opt-in tests too. Give each
       # campaign its own empty databases, as its dedicated workflow does.
       - name: Create isolated research integration databases

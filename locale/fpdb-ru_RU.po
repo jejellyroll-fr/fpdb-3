@@ -1040,7 +1040,8 @@ msgstr "Файл:"
 msgid "Folder"
 msgstr "Папка"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "С"
@@ -1132,7 +1133,8 @@ msgstr "Поиск"
 msgid "Site"
 msgstr "Сайт"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "To"
 msgstr "Для:"
@@ -1292,6 +1294,154 @@ msgstr ""
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "All games"
+msgstr "Все файлы"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Amount"
+msgstr "Суммы"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Board"
+msgstr "Борд"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Cash"
+msgstr "Кэш"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Choose a sample and load flows."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Chord"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Contributing hands · double-click to replay"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Currency or tournament"
+msgstr "Турниры"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid ""
+"Examined {total} hands · {resolved} reconciled · {heads} heads-up net "
+"transfers · Charges {charge} · Excluded {excluded}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy, python-brace-format
+msgid "Flows unavailable: {message}"
+msgstr "Буфер обмена недоступен"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Game type"
+msgstr "Тип лимита"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Hand limit"
+msgstr "Раздача"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiGraphViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+msgid "Hands"
+msgstr "Руки"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Heads-up net transfers"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Load flows"
+msgstr "Руки"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Loading flows…"
+msgstr "Руки"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "No resolved flows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Player net changes"
+msgstr "Имя пользователя"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Post-session chip flows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Pot"
+msgstr "Порт:"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Pot contributions and collections"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy, python-brace-format
+msgid "Replay unavailable: {message}"
+msgstr "Обновить предпросмотр"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Table"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Through"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
+#, fuzzy
+msgid "Tournament"
+msgstr "Турниры"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+msgid "Tournaments"
+msgstr "Турниры"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Use the table to inspect these flows."
+msgstr "Дважды щёлкните строку, чтобы загрузить её раздачи."
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "chips"
+msgstr "фишки"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
@@ -1764,15 +1914,6 @@ msgstr "Экспорт в файл"
 msgid "Graph export"
 msgstr "Графики"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
-#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
-#: fpdb_3_legacy/session_guard_dialog.py
-msgid "Hands"
-msgstr "Руки"
-
 #: fpdb_3_legacy/GuiGraphViewer.py
 #, fuzzy
 msgid "Net profit excluding splash"
@@ -1920,12 +2061,6 @@ msgstr "Ставка"
 #, fuzzy
 msgid "Bet / raise sizing"
 msgstr "Размер ставки / рейза"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Board"
-msgstr "Борд"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -3389,11 +3524,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid "Pot"
-msgstr "Порт:"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
 msgid "Query cancelled."
 msgstr "Запрос отменён."
 
@@ -4359,10 +4489,6 @@ msgstr ""
 msgid "Subject"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
-msgid "Table"
-msgstr ""
-
 #: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "The end of the range must be on or after the start."
@@ -4409,12 +4535,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "All table sizes"
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
-msgid "Cash"
-msgstr "Кэш"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, fuzzy
@@ -4480,12 +4600,6 @@ msgstr ""
 #, python-brace-format
 msgid "Table size {size}"
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
-#, fuzzy
-msgid "Tournament"
-msgstr "Турниры"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Try another search or clear the spot filter."
@@ -5052,12 +5166,6 @@ msgstr "Турниры"
 #| msgid "Tournament Results Import"
 msgid "Tournament results"
 msgstr "Импорт результатов турниров"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/nav_sidebar.py
-#: fpdb_3_legacy/research_study_explorer.py
-#, fuzzy
-msgid "Tournaments"
-msgstr "Турниры"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Tournaments imported without their result (no summary)"
@@ -8774,6 +8882,11 @@ msgstr "Базы данных…"
 msgid "Check for updates"
 msgstr ""
 
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Chip flows"
+msgstr "фишки"
+
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the blinds, seats and period that new HUD tables start with"
 msgstr ""
@@ -12324,7 +12437,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 12:18+0100\n"
+"POT-Creation-Date: 2026-12-30 12:38+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -14407,11 +14520,6 @@ msgstr "частота колла"
 #, fuzzy
 msgid "check frequency"
 msgstr "частота чека"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "chips"
-msgstr "фишки"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -16894,6 +17002,10 @@ msgstr ""
 
 #~ msgid "Main"
 #~ msgstr "Параметры"
+
+#, fuzzy
+#~ msgid "Maximum recent hands"
+#~ msgstr "Исходные раздачи"
 
 #, fuzzy
 #~ msgid "Measure of uncertainty"
