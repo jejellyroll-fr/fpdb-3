@@ -1,5 +1,6 @@
 """Verify range EV is invariant to information revealed after the decision."""
 
+from copy import deepcopy
 from dataclasses import replace
 from decimal import Decimal
 
@@ -36,13 +37,19 @@ Btn collected $3.70 from pot"""
                  and c.actor == "Btn" and c.decision and c.decision.to_call > 0)
     prefix = [c for c in frames if c.actions_applied <= frame.actions_applied]
     changed = _future_changed(hand, frame.actions_applied, prefix)
-    changed.holecards["PREFLOP"]["Small"][1] = ["Td", "Tc"]
-    assert hand.join_holecards("Small", asList=True) != changed.join_holecards("Small", asList=True)
+    future_board = deepcopy(changed.board)
     assert hand.actions["FLOP"][-1][1] == "calls"
     assert changed.actions["FLOP"][-1][:2] == ("Btn", "folds")
     assert hand.board["TURN"] != changed.board["TURN"]
-    other = contexts_of(changed, hand.stats.getHandsPlayers()).at(frame.frame_index)
-    assert other == frame
+    changed.board = deepcopy(hand.board)
+    board_only = deepcopy(hand)
+    board_only.board = future_board
+    cards_only = deepcopy(hand)
+    cards_only.holecards["PREFLOP"]["Small"][1] = ["Td", "Tc"]
+    assert hand.join_holecards("Small", asList=True) != cards_only.join_holecards("Small", asList=True)
+    others = [contexts_of(variant, hand.stats.getHandsPlayers()).at(frame.frame_index)
+              for variant in (changed, board_only, cards_only)]
+    assert all(other == frame for other in others)
 
     def analyze(context):
         call = Decimal(context.decision.to_call) / 100
@@ -54,4 +61,4 @@ Btn collected $3.70 from pot"""
         req = replace(req, opponent_range=(WeightedPocket(("Ad", "Kd")),), rake_cents=0)
         return evaluate_replay_range(req, FixedShare("0.45"))
 
-    assert analyze(frame) == analyze(other)
+    assert all(analyze(frame) == analyze(other) for other in others)
