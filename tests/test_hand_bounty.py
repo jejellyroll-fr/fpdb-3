@@ -113,6 +113,26 @@ def test_a_regular_knockout_without_its_bounty_says_so(tmp_path) -> None:
     assert priced.allin is None and "bounty in play" in priced.reason
 
 
+def test_explicit_zero_seat_bounty_does_not_fall_back_to_fixed_bounty(tmp_path) -> None:
+    hand, _ = parse(tmp_path, KNOCKOUT)
+    villain = next(player for player in hand.players if player[1] == "Villain")
+    villain[4] = "0.00"
+    priced = hand_allin_bounty(hand, BountyRules(bounty=Decimal("0.50")), equity_fn=EQUITY).allin
+    assert priced is not None
+    assert priced.collects["Hero"] == priced.cash["Hero"] == priced.bounty_ev["Hero"] == 0
+
+    villain[4] = None
+    fallback = hand_allin_bounty(hand, BountyRules(bounty=Decimal("0.50")), equity_fn=EQUITY).allin
+    assert fallback is not None and fallback.cash["Hero"] == Decimal("0.50")
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "-1", "unknown"])
+def test_invalid_seat_bounties_are_not_money(value) -> None:
+    from fpdb_3_legacy.hand_bounty import _money
+
+    assert _money(value) is None
+
+
 def test_what_the_all_in_cannot_price_is_said(tmp_path) -> None:
     # Short calls for 800 out of 1000: 2000 of Hero's 4000 is a side pot, said as such.
     # A clean three-way shove on one pot is refused as multiway (test_hand_icm covers it).

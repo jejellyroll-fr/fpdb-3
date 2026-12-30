@@ -79,7 +79,7 @@ def _money(value: Any) -> Decimal | None:
         amount = Decimal(str(value).strip().lstrip("$€£₹").replace(",", ""))
     except InvalidOperation:
         return None
-    return amount if amount > 0 else None
+    return amount if amount.is_finite() and amount >= 0 else None
 
 
 def hand_allin_bounty(
@@ -95,7 +95,7 @@ def hand_allin_bounty(
     if allin is None:
         return HandBounty(None, unpriced)
     seat_bounty = {player[1]: _money(player[4] if len(player) > 4 else None) for player in hand.players}
-    progressive = rules.progressive or any(amount is not None for amount in seat_bounty.values())
+    progressive = rules.progressive or any(amount is not None and amount > 0 for amount in seat_bounty.values())
     a, b = allin.players
     win = {a: allin.win[0], b: allin.win[1]}
     collects: dict[str, Decimal] = {}
@@ -106,7 +106,9 @@ def hand_allin_bounty(
         if not busts:
             collects[player] = Decimal(0)
             continue
-        bounty = seat_bounty.get(opponent) or (None if progressive else rules.bounty)
+        bounty = seat_bounty.get(opponent)
+        if bounty is None and not progressive:
+            bounty = rules.bounty
         if bounty is None:
             return HandBounty(None, "the bounty in play is not in the hand history")
         collects[player] = bounty
