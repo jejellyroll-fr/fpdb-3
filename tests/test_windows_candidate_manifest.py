@@ -1,12 +1,11 @@
 """Candidate selection must preserve immutable artifact and fixture identities."""
 
 import json
-import subprocess
 import sys
 
 import pytest
 
-from tools.windows_candidate_manifest import DEFAULT, ROOT, load_manifest
+from tools.windows_candidate_manifest import DEFAULT, load_manifest, main
 
 
 def write_manifest(root, data):
@@ -49,9 +48,8 @@ def test_invalid_candidate_is_rejected(tmp_path, field, value):
 def test_github_outputs_use_validated_values(tmp_path, monkeypatch):
     output = tmp_path / "outputs"
     monkeypatch.setenv("GITHUB_OUTPUT", str(output))
-    subprocess.run(
-        [sys.executable, "tools/windows_candidate_manifest.py", "--github-output"], cwd=ROOT, check=True
-    )
+    monkeypatch.setattr(sys, "argv", ["windows_candidate_manifest", "--github-output"])
+    main()
     candidate = load_manifest(DEFAULT)
     assert dict(line.split("=", 1) for line in output.read_text().splitlines()) == {
         "manifest": DEFAULT,
