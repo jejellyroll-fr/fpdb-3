@@ -1018,7 +1018,8 @@ msgstr "ファイル"
 msgid "Folder"
 msgstr "フォルダー"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "開始"
@@ -1110,7 +1111,8 @@ msgstr "検索"
 msgid "Site"
 msgstr "ポーカーサイト"
 
-#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To"
 msgstr "〜"
 
@@ -1270,6 +1272,155 @@ msgstr ""
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "All games"
+msgstr "すべてのファイル"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Amount"
+msgstr "金額"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Board"
+msgstr "ボード"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+msgid "Cash"
+msgstr "リングゲーム"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Choose a sample and load flows."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Chord"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Contributing hands · double-click to replay"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "Add Tournament"
+msgid "Currency or tournament"
+msgstr "トーナメントを追加"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid ""
+"Examined {total} hands · {resolved} reconciled · {heads} heads-up net "
+"transfers · Charges {charge} · Excluded {excluded}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy, python-brace-format
+msgid "Flows unavailable: {message}"
+msgstr "クリップボードを利用できません"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Game type"
+msgstr "リミットの種類"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Hand limit"
+msgstr "ハンド"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiGraphViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/results_calendar.py fpdb_3_legacy/session_guard_dialog.py
+msgid "Hands"
+msgstr "ハンド数"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Heads-up net transfers"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Load flows"
+msgstr "ノートを読み込む"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Loading flows…"
+msgstr "ハンドを読み込み中…"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "No resolved flows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Player net changes"
+msgstr "ハンド参加人数"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Post-session chip flows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Pot"
+msgstr "ポート:"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "not connected but no exception"
+msgid "Pot contributions and collections"
+msgstr "接続できませんが例外が上がっていません"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy, python-brace-format
+msgid "Replay unavailable: {message}"
+msgstr "プレビューを更新"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Table"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Through"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
+msgid "Tournament"
+msgstr "トーナメント"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/research_study_explorer.py
+#, fuzzy
+#| msgid "Tournament"
+msgid "Tournaments"
+msgstr "トーナメント"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Use the table to inspect these flows."
+msgstr "行をダブルクリックすると、そのハンドを読み込みます。"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "chips"
+msgstr "チップ"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
@@ -1741,15 +1892,6 @@ msgstr "ファイルにエクスポート"
 msgid "Graph export"
 msgstr "グラフ"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
-#: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
-#: fpdb_3_legacy/session_guard_dialog.py
-msgid "Hands"
-msgstr "ハンド数"
-
 #: fpdb_3_legacy/GuiGraphViewer.py
 #, fuzzy
 msgid "Net profit excluding splash"
@@ -1894,12 +2036,6 @@ msgstr "ベット"
 #, fuzzy
 msgid "Bet / raise sizing"
 msgstr "ベット / レイズのサイズ"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Board"
-msgstr "ボード"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -3347,11 +3483,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid "Pot"
-msgstr "ポート:"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
 msgid "Query cancelled."
 msgstr "クエリをキャンセルしました。"
 
@@ -4295,10 +4426,6 @@ msgid "Subject"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-msgid "Table"
-msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "The end of the range must be on or after the start."
 msgstr "そのハンドが勝つレンジの割合。"
@@ -4344,11 +4471,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "All table sizes"
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/nav_sidebar.py
-msgid "Cash"
-msgstr "リングゲーム"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, fuzzy
@@ -4414,11 +4536,6 @@ msgstr ""
 #, python-brace-format
 msgid "Table size {size}"
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
-msgid "Tournament"
-msgstr "トーナメント"
 
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 msgid "Try another search or clear the spot filter."
@@ -4820,13 +4937,6 @@ msgstr "トーナメント"
 #| msgid "Tournament Results Import"
 msgid "Tournament results"
 msgstr "トーナメント結果インポート"
-
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/nav_sidebar.py
-#: fpdb_3_legacy/research_study_explorer.py
-#, fuzzy
-#| msgid "Tournament"
-msgid "Tournaments"
-msgstr "トーナメント"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Tournaments imported without their result (no summary)"
@@ -8594,6 +8704,11 @@ msgstr "データベース…"
 msgid "Check for updates"
 msgstr ""
 
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Chip flows"
+msgstr "チップ"
+
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the blinds, seats and period that new HUD tables start with"
 msgstr ""
@@ -12188,7 +12303,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 11:31+0100\n"
+"POT-Creation-Date: 2026-12-30 12:18+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -14282,11 +14397,6 @@ msgstr "コール頻度"
 #, fuzzy
 msgid "check frequency"
 msgstr "チェック頻度"
-
-#: fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "chips"
-msgstr "チップ"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -17098,6 +17208,10 @@ msgstr ""
 
 #~ msgid "Maintenance"
 #~ msgstr "保守"
+
+#, fuzzy
+#~ msgid "Maximum recent hands"
+#~ msgstr "元のハンド"
 
 #~ msgid "Measure of uncertainty"
 #~ msgstr "バラツキの尺度"

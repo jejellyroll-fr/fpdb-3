@@ -2741,6 +2741,14 @@ class fpdb(QMainWindow):
 
         return ThemeManager().get_theme_colors()
 
+    def tab_chip_flows(self, widget, data=None) -> None:
+        """Open the read-only post-session chip-flow report."""
+        self.open_tab(
+            "Chip flows",
+            lambda module: module.GuiChipFlows(self.config, self.sql, self),
+            module="fpdb_3_legacy.GuiChipFlows",
+        )
+
     def tabGraphViewer(self, widget, data=None) -> None:
         """Opens a graph viewer tab."""
 

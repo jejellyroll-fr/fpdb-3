@@ -68,7 +68,7 @@ _READS = {
 }
 
 
-def batch_read_sql(operation, placeholder, count):
+def batch_read_sql(operation: str, placeholder: str, count: int) -> str:
     """Build only placeholder lists. Hand IDs are always passed separately."""
     if placeholder not in ("?", "%s") or count < 1:
         raise ValueError("Invalid batch read parameters")
