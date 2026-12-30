@@ -216,7 +216,9 @@ def _known_hole_cards(player: Any) -> tuple[str, ...]:
     return tuple(card for card in cards if len(card) == 2 and card[0] in _RANKS and card[1] in _SUITS)
 
 
-def _action_text(verb: str, action: str, player: Any, amount: str | None, cards: tuple[str, ...] = ()) -> str:
+def _action_text(
+    verb: str, action: str, player: Any, amount: str | None, cards: tuple[str, ...] = (), *, show_discards: bool = True
+) -> str:
     if cards and amount is not None and verb not in _POSTS:
         # A known hand is shown as its cards in the history, not as the bet's amount (#872);
         # posts keep their amount: the blind or ante is the point of the line.
@@ -226,7 +228,7 @@ def _action_text(verb: str, action: str, player: Any, amount: str | None, cards:
     if amount is not None:
         post = _POSTS.get(verb)
         return named_line(player.name, f"{_(post) if post else action_label(verb)} {amount}")
-    discard_cards = list(getattr(player, "discardCards", None) or []) if verb == "discards" else []
+    discard_cards = list(getattr(player, "discardCards", None) or []) if verb == "discards" and show_discards else []
     shown = f" [{' '.join(discard_cards)}]" if discard_cards else ""
     return named_line(player.name, f"{action_label(action)}{shown}")
 
@@ -243,8 +245,9 @@ def _action_entry(
     became_allin = bool(getattr(player, "allin", False)) and verb not in {"folds", "checks", "discards", "stands pat"}
     amount = _action_amount(verb, previous, player)
     # Cards the table hides ("Hide Cards") stay hidden here too: no villain hand ahead of its showdown.
-    cards = _known_hole_cards(player) if shows_cards is None or shows_cards(player.name) else ()
-    text = _action_text(verb, action, player, None if amount is None else money(amount), cards)
+    visible = shows_cards is None or shows_cards(player.name)
+    cards = _known_hole_cards(player) if visible else ()
+    text = _action_text(verb, action, player, None if amount is None else money(amount), cards, show_discards=visible)
     return ReplayHistoryEntry(
         index=index,
         kind=ACTION,
