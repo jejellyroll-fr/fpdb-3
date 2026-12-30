@@ -168,7 +168,8 @@ def assert_omaha_evidence(hand):
     ],
     ids=["omaha", "stud", "fees"],
 )
-def test_settlement_survives_import_and_reload(tmp_path, source, gross, rake, profits, qt_application):
+@pytest.mark.usefixtures("qt_application")
+def test_settlement_survives_import_and_reload(tmp_path, source, gross, rake, profits):
     config = build_config(tmp_path, config_file="HUD_config.xml.example")
     path = tmp_path / "synthetic.txt"
     path.write_text(source, encoding="utf-8")
