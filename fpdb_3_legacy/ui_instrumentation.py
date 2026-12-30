@@ -98,13 +98,15 @@ class TabTiming:
     first_paint_ms: float | None = None
     total_ms: float = 0.0
     max_stall_ms: float | None = None
+    heartbeat_ticks: int | None = None
 
     def format(self) -> str:
         """Render the timing as one greppable line."""
         phases = " ".join(f"{phase}={duration:.0f}ms" for phase, duration in self.phases.items())
         paint = "not-painted" if self.first_paint_ms is None else f"first_paint={self.first_paint_ms:.0f}ms"
         stall = "" if self.max_stall_ms is None else f" max_stall={self.max_stall_ms:.0f}ms"
-        return f"tab={self.name!r} {phases} {paint} total={self.total_ms:.0f}ms{stall}"
+        ticks = "" if self.heartbeat_ticks is None else f" ticks={self.heartbeat_ticks}"
+        return f"tab={self.name!r} {phases} {paint} total={self.total_ms:.0f}ms{stall}{ticks}"
 
 
 class _FirstPaintWatcher(QObject):
@@ -160,6 +162,7 @@ class TabOpenProfiler:
         self._timing = TabTiming(name=name)
         self._paint_watcher: _FirstPaintWatcher | None = None
         self._pending_log: logging.Logger | None = None
+        self._deferred_reported = False
         self._stall_monitor: UiStallMonitor | None = None
         self._timeout_timer: QTimer | None = None
 
@@ -204,8 +207,11 @@ class TabOpenProfiler:
     def _emit_pending(self) -> None:
         """Log the deferred line exactly once."""
         log = self._pending_log
-        if log is None:
+        if log is None or self._deferred_reported:
             return
+        self._deferred_reported = True
+        if self._timeout_timer is not None:
+            self._timeout_timer.stop()
         self._pending_log = None
         self.report(log)
 
@@ -220,6 +226,8 @@ class TabOpenProfiler:
         paint instead, with ``timeout_ms`` as a backstop so a widget that never
         paints still produces one line (and ``not-painted`` then means it).
         """
+        if self._deferred_reported:
+            return
         self._pending_log = log
         if self._paint_watcher is not None and self._paint_watcher.first_paint_ms is not None:
             self._emit_pending()
@@ -251,6 +259,7 @@ class TabOpenProfiler:
         if self._stall_monitor is not None:
             self._stall_monitor.stop()
             self._timing.max_stall_ms = self._stall_monitor.max_stall_ms
+            self._timing.heartbeat_ticks = self._stall_monitor.ticks
         return self._timing
 
     def report(self, log: logging.Logger) -> TabTiming:
@@ -303,15 +312,25 @@ class UiStallMonitor(QObject):
         self._timer.start()
 
     def stop(self) -> None:
-        """Stop measuring. The recorded stalls are kept."""
+        """Stop once, including lateness of the outstanding deadline.
+
+        A paint can arrive before Qt delivers an overdue timeout. This tail
+        is a lower bound on lateness, not a delivered heartbeat.
+        """
         self._timer.stop()
+        if self._expected is not None:
+            lateness_ms = (time.perf_counter() - self._expected) * 1000
+            if lateness_ms > 0:
+                self._stalls.append(lateness_ms)
+            self._expected = None
 
     def _on_tick(self) -> None:
+        if self._expected is None:
+            return
         now = time.perf_counter()
         self.ticks += 1
-        if self._expected is not None:
-            lateness_ms = (now - self._expected) * 1000
-            self._stalls.append(max(0.0, lateness_ms))
+        lateness_ms = (now - self._expected) * 1000
+        self._stalls.append(max(0.0, lateness_ms))
         self._expected = now + self._interval_ms / 1000
 
     @property
