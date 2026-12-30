@@ -290,6 +290,18 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
 
     def assembleHandsPots(self, hand: Any) -> None:  # noqa: C901, PLR0912, PLR0915
         """Assemble hands pots data and calculate winnings."""
+        if hand.sitename == "Betfair":
+            from fpdb_3_legacy.native_betfair_pots import betfair_pot_rows
+
+            rows = betfair_pot_rows(hand)
+            if rows:
+                for player in hand.players:
+                    self.handsplayers[player[1]]["rake"] = 0
+                for row in rows:
+                    name = next(name for name, player_id in hand.playerIds.items() if player_id == row[4])
+                    self.handsplayers[name]["rake"] += row[7]
+                self.handspots.extend(rows)
+                return
         # Explicit tournament awards retain pot identity even when the parser's
         # reconstructed pot layers are unavailable. No rake is allocated here.
         if (getattr(hand, "sitename", "") or "").split(".", 1)[0] == "PokerStars" and hand.gametype.get("type") == "tour":

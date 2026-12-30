@@ -120,7 +120,21 @@ class DerivedStats(
             self.assembleHandsStove(hand)
 
         stored_pots = getattr(hand, "_stored_stars_pots", ())
-        if stored_pots:
+        betfair_pots = getattr(hand, "_stored_betfair_pots", ())
+        if betfair_pots:
+            from fpdb_3_legacy.native_betfair_pots import restore_betfair_pot_rows
+
+            restoration = restore_betfair_pot_rows(hand, betfair_pots)
+            if restoration.status == "balanced":
+                self.handspots = restoration.rows
+                for player in hand.players:
+                    self.handsplayers[player[1]]["rake"] = 0
+                names = {row[3]: row[7] for row in betfair_pots}
+                for row in restoration.rows:
+                    self.handsplayers[names[row[4]]]["rake"] += row[7]
+            elif can_evaluate:
+                self.assembleHandsPots(hand)
+        elif stored_pots:
             from fpdb_3_legacy.native_stars_tournament import restore_stars_tournament_pot_rows
 
             restoration = restore_stars_tournament_pot_rows(hand, stored_pots)
