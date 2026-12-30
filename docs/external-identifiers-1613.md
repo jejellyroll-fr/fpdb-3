@@ -85,3 +85,23 @@ The legacy numeric columns still constrain root inserts. No opaque tournament
 or hand import is enabled until those constraints, duplicate lookup, export,
 bookmarks and migration checkpoints are integrated and verified together.
 The SQLite store requires foreign keys to be enabled on its connection.
+
+## Explicit Phenom backfill batches
+
+`external_identity_migration.backfill_phenom_cash_batch` selects only the
+verified Phenom 2-7 fixed-limit cash format. It checks the exact site name,
+uses increasing internal hand IDs, and requires a valid hero seat for public
+databases. The caller must establish the provenance of the legacy rows before
+running it. The function never commits or modifies root hand records.
+
+Start with `after_id=0` and a limit of at most 1,000. Persist the returned
+`last_hand_id` in the same transaction as the mappings, then commit. Roll back
+the entire batch on failure and retry from the last committed checkpoint.
+Stop when `done` is true. Repeating a committed batch is safe. Invalid legacy
+IDs and conflicting mappings fail explicitly. Keep mappings on rollback of
+the application version. No tournament UUID import is enabled.
+
+Tests cover interrupted batches, retry, scope and seat separation, and a real
+synthetic FPDB import followed by replay, duplicate import and cache rebuild.
+The disposable SQL tests use the same environment variables described above.
+Checkpoint orchestration and automatic rollout remain future work.
