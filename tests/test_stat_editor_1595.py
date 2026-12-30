@@ -148,6 +148,7 @@ def test_legal_comparison_keeps_all_states_separate(monkeypatch):
         closed = False
 
         def __init__(self, _db, filters, metric, min_sample, cancelled=None):
+            assert cancelled is None or callable(cancelled)
             assert filters == {"street": "preflop"}
             assert metric == explanations.OPENER_FOUR_BET
             assert min_sample == 10
@@ -190,3 +191,27 @@ def test_legal_comparison_uses_source_bound_rules(importer, fresh_db, tmp_path):
     assert four["eligible"] == 0
     assert four["excluded"] == 1
     assert four["rate"] is None
+
+
+def test_preview_values_are_readable():
+    from fpdb_3_legacy.stat_editor_dialog import format_preview_values
+
+    assert format_preview_values([({}, "25%"), ({"position": "BB"}, "50%")]) == "25%\nposition=BB: 50%"
+    assert format_preview_values([]) == "-"
+
+
+@pytest.mark.qt
+def test_editor_uses_section_selector_when_tabs_do_not_fit(qtbot, tmp_path):
+    from fpdb_3_legacy.stat_editor_dialog import StatEditorDialog
+
+    dialog = StatEditorDialog(packs_dir=tmp_path)
+    qtbot.addWidget(dialog)
+    dialog.resize(540, 440)
+    dialog.show()
+    assert dialog.section_selector.isVisible()
+    dialog.section_selector.setCurrentIndex(2)
+    assert dialog.tabs.currentIndex() == 2
+    dialog.section_selector.setCurrentIndex(dialog.tabs.count() - 1)
+    assert not dialog.formula.isVisible()
+    dialog.section_selector.setCurrentIndex(0)
+    assert dialog.formula.isVisible()

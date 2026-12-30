@@ -73,7 +73,7 @@ class FilterEditor(QWidget):
         self.table.itemChanged.connect(lambda _item: self.changed.emit())
         add = QPushButton(_("Add filter"))
         remove = QPushButton(_("Remove selected filter"))
-        add.clicked.connect(lambda: self.add_row())
+        add.clicked.connect(lambda: self.add_row())  # pylint: disable=unnecessary-lambda - clicked supplies a bool
         remove.clicked.connect(self.remove_row)
         buttons = QHBoxLayout()
         buttons.addWidget(add)
@@ -152,7 +152,16 @@ class PreviewWorker(QRunnable):
             self.signals.finished.emit(result)
 
 
-class StatEditorDialog(QDialog):
+def format_preview_values(values: list[tuple[dict[str, Any], str]]) -> str:
+    """Format metric values without exposing Python container representations."""
+    lines = []
+    for group, value in values:
+        label = ", ".join(f"{key}={item}" for key, item in group.items())
+        lines.append(f"{label}: {value}" if label else value)
+    return "\n".join(lines) or "-"
+
+
+class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     def __init__(self, parent: QWidget | None = None, db: Any = None, packs_dir: str | Path | None = None) -> None:
         super().__init__(parent)
         self.db = db
@@ -166,7 +175,7 @@ class StatEditorDialog(QDialog):
         self.preview_rows: list[Any] = []
         self.page_index = 0
         self.setWindowTitle(_("Stat editor"))
-        self.resize(800, 620)
+        self.resize(1000, 620)
         self.source = QComboBox()
         readable_combo(self.source)
         self.source.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -319,11 +328,16 @@ class StatEditorDialog(QDialog):
         layout.addWidget(self.tabs, 1)
         layout.addWidget(self.formula)
         layout.addLayout(self.button_grid)
+        self.tabs.currentChanged.connect(self._section_changed)
         self.metric_selector.currentTextChanged.connect(self.update_formula)
         for editor in (self.population, self.numerator):
             editor.changed.connect(self.update_formula)
         self.groups.itemChanged.connect(self.update_formula)
         self.update_formula()
+
+    def _section_changed(self, index: int) -> None:
+        # Give the results table more space in short windows.
+        self.formula.setVisible(index != self.tabs.count() - 1)
 
     def _arrange_buttons(self, columns: int) -> None:
         if self.button_columns == columns:
@@ -334,11 +348,13 @@ class StatEditorDialog(QDialog):
         for index, button in enumerate(self.action_buttons):
             self.button_grid.addWidget(button, index // columns, index % columns)
 
-    def resizeEvent(self, event: Any) -> None:
+    def resizeEvent(self, event: Any) -> None:  # pylint: disable=invalid-name
         super().resizeEvent(event)
         if not hasattr(self, "action_buttons"):
             return
-        compact = event.size().width() < 740
+        tab_bar = self.tabs.tabBar()
+        tab_width = sum(tab_bar.tabSizeHint(index).width() for index in range(tab_bar.count()))
+        compact = event.size().width() < max(740, tab_width + 24)
         self.section_selector.setVisible(compact)
         self.tabs.tabBar().setVisible(not compact)
         self._arrange_buttons(2 if event.size().width() < 500 else 3)
@@ -474,7 +490,7 @@ class StatEditorDialog(QDialog):
             except (ValueError, OSError) as exc:
                 QMessageBox.warning(self, _("Export stat pack"), str(exc))
 
-    def run_preview(self, checked: bool = False, *, legal: bool = False) -> None:
+    def run_preview(self, _checked: bool = False, *, legal: bool = False) -> None:
         if self.db is None or self.worker is not None:
             return
         try:
@@ -529,7 +545,7 @@ class StatEditorDialog(QDialog):
             _("Reference decisions: %(candidates)s · Eligible: %(eligible)s · Numerator: %(numerator)s · "
               "Outside population: %(excluded)s · Distinct hands: %(hands)s") % result
             + "\n" + _("Metric results use the full statistic population. Reference counts use the preview filters.")
-            + "\n" + str(result["display"])
+            + "\n" + format_preview_values(result["display"])
         )
         self.preview_rows = result["decisions"]
         self.show_page(0)
