@@ -1,3 +1,5 @@
+# Legacy Qt browser preserves its established module name and widget size.
+# pylint: disable=invalid-name,too-many-lines
 """GuiResearchBrowser.py
 
 The multidimensional research browser (issue #303), made usable by someone who
@@ -140,7 +142,7 @@ def _draw_source_hand_id(table: QTableWidget, item: QTableWidgetItem, hand_colum
     return hand_id
 
 
-def _comparison_measure_text(value: float | None, unit: str, frequency: bool) -> str:
+def _comparison_measure_text(value: float | None, unit: str, frequency: bool) -> str:  # pylint: disable=too-many-return-statements
     """Format one side of a comparison without hiding its unit."""
     if value is None:
         return ""
@@ -309,7 +311,7 @@ class _DrawDecisionLedgerDialog(QDialog):
                 self.navigation_status.setText(_("Double-click a row to open its source hand in the replayer."))
 
 
-def _result_header_label(column: Any) -> str:
+def _result_header_label(column: Any) -> str:  # pylint: disable=too-many-return-statements
     if column.source == "dimension":
         return rlabels.dimension_label(column.key)
     if column.source == "denominator":
@@ -501,7 +503,7 @@ class _ChoiceCombo(QComboBox):
         self.sync()
 
 
-class _FilterRow(QWidget):
+class _FilterRow(QWidget):  # pylint: disable=too-many-instance-attributes
     """One filter's input row: the labelled picker, the value widget, the remove.
 
     Which value widget is built depends on the filter's ``value_kind`` *and* on
@@ -812,7 +814,7 @@ class _BreakdownPicker(QWidget):
         self._render(colors)
 
 
-class GuiResearchBrowser(QWidget):
+class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attributes
     """The three-pane research browser tab (issues #303 and #329)."""
 
     def __init__(self, config, querylist, mainwin, db=None) -> None:
@@ -844,6 +846,7 @@ class GuiResearchBrowser(QWidget):
         self._draw_handle: DrawResearchHandle | None = None
         self._explanation_handle: ExplanationHandle | None = None
         self._explanation_dialog: ResearchExplanationDialog | None = None
+        self._shared_history_dialog = None
         self._explained_running_serial: int | None = None
         self._draw_pair_cursor: Any = None
         self._filter_rows: list[_FilterRow] = []
@@ -937,13 +940,13 @@ class GuiResearchBrowser(QWidget):
     def _panes(self) -> list[QWidget]:
         return [self.filters_pane, self.results_pane, self.hands_pane]
 
-    def showEvent(self, event) -> None:  # noqa: ANN001 - Qt signature
+    def showEvent(self, event) -> None:  # noqa: ANN001 - Qt signature  # pylint: disable=invalid-name
         super().showEvent(event)
         # A window that opens narrow is stacked from the first layout pass and
         # so never emits a change; syncing here is what puts the bar on screen.
         self._on_stacked_changed(self.splitter.is_stacked())
 
-    def resizeEvent(self, event) -> None:  # noqa: ANN001 - Qt signature
+    def resizeEvent(self, event) -> None:  # noqa: ANN001 - Qt signature  # pylint: disable=invalid-name
         super().resizeEvent(event)
         # The splitter decides on its own width, which the layout updates before
         # this handler runs. Re-syncing covers the arrangement that was already
@@ -965,7 +968,7 @@ class GuiResearchBrowser(QWidget):
         """
         refresh_theme_inks(self._ink_sites, colors)
 
-    def _build_view_row(self, filters_layout: QVBoxLayout, muted: str) -> None:
+    def _build_view_row(self, filters_layout: QVBoxLayout, muted: str) -> None:  # pylint: disable=unused-argument
         """Which question the workbench is answering (#331).
 
         Above everything else on purpose: the view is the question, and the
@@ -1021,6 +1024,9 @@ class GuiResearchBrowser(QWidget):
         buttons_layout = QHBoxLayout()
         self._build_run_buttons(buttons_layout, muted)
         filters_layout.addLayout(buttons_layout)
+        self.shared_history_button = QPushButton(_("Shared history · Reverse HUD"))
+        self.shared_history_button.clicked.connect(self._open_shared_history)
+        filters_layout.addWidget(self.shared_history_button)
 
         self.summary_label = QLabel("")
         self.summary_label.setWordWrap(True)
@@ -1048,6 +1054,25 @@ class GuiResearchBrowser(QWidget):
         filters_layout.addWidget(self.preset_note)
         filters_layout.addStretch(1)
         return filters_pane
+
+    def _open_shared_history(self):
+        from .research_shared_dialog import SharedHistoryDialog
+
+        if self._shared_history_dialog is not None:
+            self._shared_history_dialog.raise_()
+            self._shared_history_dialog.activateWindow()
+            return
+        try:
+            dialog = SharedHistoryDialog(
+                self, self.db, self.current_preset()["filters"], _QueryWorker, self._retire_worker,
+                lambda hand, actor, action, kind: self._open_in_replayer([hand], shared_decision=(actor, action, kind)),
+            )
+        except ValueError as exc:
+            QMessageBox.information(self, _("Shared history"), str(exc))
+            return
+        self._shared_history_dialog = dialog
+        dialog.destroyed.connect(lambda: setattr(self, "_shared_history_dialog", None))
+        dialog.show()
 
     def _build_vocabulary_row(self, filters_layout: QVBoxLayout) -> None:
         """Choose readable poker labels or the engine's technical names."""
@@ -1105,7 +1130,7 @@ class GuiResearchBrowser(QWidget):
         self.group_edit.setVisible(False)  # Technical vocabulary only.
         filters_layout.addWidget(self.group_edit)
 
-    def _build_run_buttons(self, buttons_layout: QHBoxLayout, muted: str) -> None:
+    def _build_run_buttons(self, buttons_layout: QHBoxLayout, muted: str) -> None:  # pylint: disable=unused-argument
         """Run and Cancel: the two controls over the query's lifetime."""
         self.run_button = QLabel(_("▶ Run"))
         set_theme_ink(self._ink_sites, self.run_button, "text", "font-weight: bold; font-size: 14px;")
@@ -1141,7 +1166,7 @@ class GuiResearchBrowser(QWidget):
         if not opened:
             log.info("Help for %s is documented in docs/%s", topic, topic)
 
-    def _build_preset_buttons(self, preset_layout: QHBoxLayout, muted: str) -> None:
+    def _build_preset_buttons(self, preset_layout: QHBoxLayout, muted: str) -> None:  # pylint: disable=unused-argument
         """Save/Delete beside the preset picker."""
         self.help_button = QLabel(_("?"))
         self.help_button.setToolTip(_("Open the Research Browser quick start"))
@@ -1285,7 +1310,7 @@ class GuiResearchBrowser(QWidget):
         pair_nav.addStretch()
         return pair_nav
 
-    def _build_empty_state(self, muted: str) -> QWidget:
+    def _build_empty_state(self, muted: str) -> QWidget:  # pylint: disable=unused-argument
         """The first-open screen: what this is, and what to do next (#329)."""
         panel = QWidget()
         layout = QVBoxLayout(panel)
@@ -1327,7 +1352,7 @@ class GuiResearchBrowser(QWidget):
         layout.addStretch()
         return panel
 
-    def _build_hands_pane(self, muted: str) -> QWidget:
+    def _build_hands_pane(self, muted: str) -> QWidget:  # pylint: disable=unused-argument
         """Pane 3: the hands behind the selected result row.
 
         Two pages, because a row from a comparison is not the same object as a
@@ -1666,7 +1691,7 @@ texture*. The label already existed; nothing called it. Technical names
         self._explained_running_serial = self._query_serial + 1 if is_explained else None
         self._start_task(self._task_for(preset))
 
-    def _task_for(self, preset: dict[str, Any]) -> Any:
+    def _task_for(self, preset: dict[str, Any]) -> Any:  # pylint: disable=too-many-return-statements
         """The work the active view needs, as one callable for the worker."""
         spec = self._active_view
         filters = dict(preset["filters"])
@@ -2715,13 +2740,15 @@ texture*. The label already existed; nothing called it. Technical names
         self._open_in_replayer([hand_id])
 
     def _open_in_replayer(self, hand_ids: list[int], *, decision: DrawDecisionReference | None = None,
-                          research_decision: DecisionReference | None = None) -> bool:
+                          research_decision: DecisionReference | None = None,
+                          shared_decision: tuple[str, int, str | None] | None = None) -> bool:
         replayer = None
         try:
             from fpdb_3_legacy import GuiReplayer
 
             replayer = GuiReplayer.GuiReplayer(
-                self.conf, self.sql, self.main_window, hand_ids, db=self.db, show_window=decision is None and research_decision is None,
+                self.conf, self.sql, self.main_window, hand_ids, db=self.db,
+                show_window=decision is None and research_decision is None and shared_decision is None,
             )
             replayer.play_hand(0)
             available = decision is None or (
@@ -2733,11 +2760,20 @@ texture*. The label already existed; nothing called it. Technical names
                 available = (hand_ids == [research_decision.database_hand_id]
                              and verify_reference(replayer.shared_hand, research_decision)
                              and replayer.seek_before_action(research_decision.action_no, research_decision.player))
+            if available and shared_decision is not None:
+                from .draw_decision_reference import persisted_identities
+                from .Hand import Hand
+
+                actor, action, kind = shared_decision
+                row = persisted_identities(replayer.shared_hand).get(action)
+                available = bool(row and row[2] == 0 and row[3] == actor and kind in Hand.ACTION
+                                 and row[5] == Hand.ACTION[kind]
+                                 and replayer.seek_before_action(action, actor))
             if not available:
                 replayer.close()
                 replayer.deleteLater()
                 return False
-            if decision is not None or research_decision is not None:
+            if decision is not None or research_decision is not None or shared_decision is not None:
                 replayer.show()
             replayer.raise_()
             replayer.activateWindow()
@@ -2984,6 +3020,10 @@ texture*. The label already existed; nothing called it. Technical names
         # have queued a result for the GUI thread when its tab is closed.
         self._query_serial += 1
         self._drill_serial += 1
+        if self._shared_history_dialog is not None:
+            # done() retires the dialog worker into the browser shutdown list.
+            self._shared_history_dialog.done(0)
+            self._shared_history_dialog = None
         workers = live_workers(
             [*self._retired_workers, *([self._worker] if self._worker is not None else []),
              *([self._drill_worker] if self._drill_worker is not None else [])],
@@ -3012,7 +3052,7 @@ texture*. The label already existed; nothing called it. Technical names
                 self.db.disconnect()
             self._owns_db = False
 
-    def closeEvent(self, event) -> None:  # noqa: N802 - Qt naming.
+    def closeEvent(self, event) -> None:  # noqa: N802 - Qt naming.  # pylint: disable=invalid-name
         """Delegate native closes to the same hooks used by tab removal."""
         self.shutdown_workers()
         self.close_owned_database()

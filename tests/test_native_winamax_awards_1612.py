@@ -23,10 +23,10 @@ def test_native_equal_awards_remain_separate_and_expose_parser_difference():
     (hand,) = Winamax(config=Config(), in_path=str(SOURCE), autostart=True).getProcessedHands()
     parsed_hand: Any = hand
     result = compare_winamax_stud_awards(parsed_hand, evidence)
-    # The existing parser treats 50 EUR as an uncalled return. Its second
-    # collected line is reduced, while the history explicitly reports 114 twice.
+    # The economic ledger is aggregated without assigning the return to a
+    # native side. The two original source lines remain distinct in evidence.
     assert (result.status, result.reason) == ("conflicting", "native_award_mismatch")
-    assert result.differences == ((2, 22800, 17800, 2, 2),)
+    assert result.differences == ((2, 22800, 17800, 2, 1),)
     assert parsed_hand.pot.returned["Player0"] == Decimal("50.00")
     parsed_hand.collected = [("Player0", "114"), ("Player0", "114")]
     assert compare_winamax_stud_awards(hand, evidence).status == "balanced"

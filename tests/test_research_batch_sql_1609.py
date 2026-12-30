@@ -163,11 +163,13 @@ def test_explicit_reads_on_disposable_server(tmp_path, monkeypatch, backend):
             assert batch.fallback_counts
             cursor.execute("SELECT 1")
             assert cursor.fetchone()[0] == 1
+        from tests.test_nlhe_bounded_research_1610 import check_nlhe_server
         from tests.test_plo4_bounded_research_1610 import check_plo4_server
         from tests.test_stud_bounded_research_1610 import check_stud_server
 
         check_stud_server(database, importer, tmp_path)
         check_plo4_server(database, importer, tmp_path)
+        check_nlhe_server(database, importer, tmp_path)
     finally:
         importer.close()
         database.disconnect()

@@ -1266,8 +1266,20 @@ class Winamax(HandHistoryConverter):
         if unmatched is not None:
             player, amount = unmatched
             if sum((pot for name, pot in collects if name == player), Decimal(0)) >= amount:
-                hand.addUncalled(hand.actionStreets[-1], player, str(amount))
-                collects = self._without_returned_bet(collects, player, amount)
+                from fpdb_3_legacy.native_winamax_awards import reconcile_winamax_stud_fold
+
+                proof = reconcile_winamax_stud_fold(hand.handText)
+                seats = {name: seat for seat, name, *_ in hand.players}
+                if (proof.status == "reconciled_unknown_components" and proof.returned is not None
+                        and proof.winner_seat == seats.get(player) and Decimal(proof.returned) / 100 == amount
+                        and proof.net is not None):
+                    hand.addUncalled(hand.actionStreets[-1], player, str(amount))
+                    # The economic award is known for the seat. The source
+                    # HI/LO lines remain separate in the native evidence.
+                    collects = [(player, Decimal(proof.net) / 100)]
+                else:
+                    hand.addUncalled(hand.actionStreets[-1], player, str(amount))
+                    collects = self._without_returned_bet(collects, player, amount)
         for player, pot in collects:
             hand.addCollectPot(player=player, pot=str(pot))
 
