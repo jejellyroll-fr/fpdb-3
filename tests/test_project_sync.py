@@ -212,6 +212,62 @@ def test_add_requires_open_event_or_explicit_review():
     assert not sync.plan_changes([archived], {42: issue}, {}, config, {}, opened_issue=42)[0]
 
 
+def test_protected_content_is_added_without_phase_and_remains_manual():
+    config = {
+        "excluded_issues": [], "work": {}, "deliveries": {},
+        "protected_content_ids": ["epic-id"],
+        "new_issues_since": "2026-12-29T14:00:00Z",
+        "reconcile_closed_since": "2026-12-28T23:00:00Z",
+    }
+    issue = {"state": "open", "created_at": "2020", "updated_at": "now", "node_id": "epic-id"}
+    changes, _ = sync.plan_changes([], {42: issue}, {42: [active()]}, config, {}, {42}, True, True)
+    assert changes[0]["kind"] == "add" and changes[0]["initial"] is None
+    existing = item(Phase="Backlog")
+    existing["content"]["id"] = "epic-id"
+    assert not sync.plan_changes([existing], {42: issue}, {42: [active()]}, config, {})[0]
+
+
+def test_approved_plan_rejects_drift():
+    changes = [{"issue": 42, "kind": "add", "initial": None}]
+    approved = {"project": sync.PROJECT, "changes": changes}
+    sync.validate_approved_plan(approved, changes)
+    with pytest.raises(sync.Failure):
+        sync.validate_approved_plan(approved, [{**changes[0], "initial": "Backlog"}])
+    with pytest.raises(sync.Failure):
+        sync.validate_approved_plan(approved, [*changes, {"issue": 43}])
+
+
+def test_resolved_delivery_rechecks_head_ancestry_and_application(monkeypatch):
+    head = "a" * 40
+    selector = {"name": "business", "app_id": 1}
+    config = {
+        "deliveries": {"42": {"approved_by": "reviewer", "scope": "scope", "prs": [7],
+                               "resolve_head": True, "certification_check": selector}},
+        "target_branch": "development", "certification_checks": [selector],
+    }
+    runs = [
+        {"id": 1, "name": "business", "app": {"id": 1}, "head_sha": head, "status": "completed", "conclusion": "success"},
+        {"id": 2, "name": "business", "app": {"id": 2}, "head_sha": head, "status": "completed", "conclusion": "success"},
+    ]
+    def command(path):
+        if "/commits/development" in path:
+            return {"sha": head}
+        if "/pulls/" in path:
+            return {"merged_at": "date", "merge_commit_sha": "b" * 40}
+        if "/check-runs/" in path:
+            return next(r for r in runs if r["id"] == int(path.rsplit("/", 1)[1]))
+        return {"status": "identical" if path.endswith("development") else "ahead"}
+    monkeypatch.setattr(sync, "command", command)
+    monkeypatch.setattr(sync, "check_runs", lambda _: runs)
+    scoped = item(**{"Périmètre suivi": "scope"})
+    assert sync.verified_delivery(42, scoped, config)["certified"]
+    runs.append({**runs[0], "id": 3, "conclusion": "failure"})
+    assert not sync.verified_delivery(42, scoped, config)["certified"]
+    monkeypatch.setattr(sync, "command", lambda path: {"sha": head} if "/commits/" in path else
+                        {"merged_at": "date", "merge_commit_sha": "b" * 40} if "/pulls/" in path else {"status": "diverged"})
+    assert sync.verified_delivery(42, scoped, config) is None
+
+
 def test_revalidation_rejects_changed_pr(monkeypatch):
     change = {"kind": "field", "issue": 42, "field": "Phase", "before": item(), "evidence": {"active": [active()]}}
     monkeypatch.setattr(sync, "linked_prs", lambda: {42: [active(draft=True)]})
