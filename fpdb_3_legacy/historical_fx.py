@@ -210,7 +210,8 @@ def project_totals(book: RateBook, amounts: Iterable[NativeAmount], target: str)
                 total.unconverted[key] = total.unconverted.get(key, Decimal(0)) + native.amount
             else:
                 total.covered += 1
-                assert result.exact_amount is not None
+                if result.exact_amount is None:
+                    raise ValueError("A converted amount must have an exact value")
                 exact_total += result.exact_amount
                 total.sources.setdefault(result.day, set()).update(result.sources)
     total.exact_amount = exact_total
