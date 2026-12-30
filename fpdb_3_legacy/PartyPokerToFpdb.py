@@ -1650,10 +1650,17 @@ class PartyPoker(HandHistoryConverter):
 
         cashed_out = self._read_cash_outs(hand)
         remaining = self._announced_pot_total(hand)
+        matches = list(self.re_CollectPot.finditer(hand.handText))
+        uncalled = self._short_blind_return(hand, matches) if remaining is None and not cashed_out else None
+        if uncalled is not None:
+            player, amount = uncalled
+            hand.addUncalled("BLINDSANTES", player, str(amount))
 
-        for m in self.re_CollectPot.finditer(hand.handText):
+        for m in matches:
             player = m.group("PNAME")
             pot = Decimal(self.clearMoneyString(m.group("POT")))
+            if uncalled is not None and player == uncalled[0]:
+                continue
 
             if player in cashed_out:
                 # Insurance money that never sat in the pot. DerivedStats keeps
@@ -1690,6 +1697,47 @@ class PartyPoker(HandHistoryConverter):
             )
 
         log.info("Exiting readCollectPot method")
+
+    def _short_blind_return(self, hand: Any, matches: list[Any]) -> tuple[str, Decimal] | None:
+        """Recognize a labelled side award that is solely a short blind's unmatched excess."""
+        if len(matches) != 2 or any(hand.pot.common.values()) or hand.pot.stp or hand.pot.returned:
+            return None
+        actions = [action for street in hand.actionStreets for action in hand.actions.get(street, ())]
+        if any(action[1] not in ("small blind", "big blind", "folds") for action in actions):
+            return None
+        blinds = [action for action in actions if action[1] in ("small blind", "big blind")]
+        if len(blinds) != 2 or {action[1] for action in blinds} != {"small blind", "big blind"}:
+            return None
+        committed = {player: amount for player, amount in hand.pot.committed.items() if amount > 0}
+        if len(committed) != 2:
+            return None
+        short, big = sorted(committed, key=lambda player: committed[player])
+        if committed[short] >= committed[big] or hand.stacks.get(short) != 0:
+            return None
+        if not any(action[0] == short and action[1] == "small blind" and action[-1] is True for action in blinds):
+            return None
+        if not any(action[0] == big and action[1] == "big blind" for action in blinds):
+            return None
+        excess = committed[big] - committed[short]
+        awards = {}
+        for match in matches:
+            player = match.group("PNAME")
+            if player in awards:
+                return None
+            suffix = hand.handText[match.end() :].split("\n", 1)[0]
+            awards[player] = (Decimal(self.clearMoneyString(match.group("POT"))), suffix)
+        if set(awards) != {short, big}:
+            return None
+        big_award, big_label = awards[big]
+        short_award, short_label = awards[short]
+        if (
+            big_award != excess
+            or short_award != 2 * committed[short]
+            or not re.search(r"\bfrom (?:the )?side pot(?: \d+)?\b", big_label, re.I)
+            or not re.search(r"\bfrom (?:the )?main pot\b", short_label, re.I)
+        ):
+            return None
+        return big, excess
 
     def _read_cash_outs(self, hand) -> set[str]:
         """Record each player's cash-out and return who took one.
