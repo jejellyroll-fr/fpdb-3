@@ -515,3 +515,8 @@ warn_return_any = true
 module = ["fpdb_3_legacy.research_shared_history", "fpdb_3_legacy.research_shared_dialog"]
 disallow_untyped_defs = true
 warn_return_any = true
+
+[[tool.mypy.overrides]]
+module = ["fpdb_3_legacy.research_batch_sql", "fpdb_3_legacy.research_hand_batch", "fpdb_3_legacy.research_matched_frequency"]
+disallow_untyped_defs = true
+warn_return_any = true
