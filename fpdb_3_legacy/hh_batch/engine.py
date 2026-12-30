@@ -667,8 +667,7 @@ def _collect(run: _Run, anonymizer: Any, file: _File, prepared: Any) -> Any:
     file.kind = "transcript" if parsed.hands else "summary"
     file.games = tuple(sorted({_game(hand) for hand in parsed.hands}))
     file.converted = [_converted(hand) for hand in parsed.hands]
-    # No seats and no ids: those say a room policy read the raw text, and none did.
-    # ``seated`` also holds the players the converter drops for sitting a hand out.
+    # The CLI's scoped parser and mapping retain inactive names as well.
     file.facts = SourceFacts(names=tuple(parsed.seated), hands=len(file.converted), kind=file.kind)
     return parsed
 
@@ -758,6 +757,19 @@ def _fixture_stages(run: _Run) -> tuple[Any, Any] | None:
     return None if blocks(run.findings) else (identity, integrity)
 
 
+def _fixture_hero(run: _Run, anonymizer: Any, readable: list[_File], hero_alias: str) -> None:
+    """Check the CLI mapping and converted hands agree on a single hero."""
+    if run.options.hero and run.options.hero not in anonymizer.mapping.names:
+        run.block("identity.unknown_hero")
+        return
+    heroes = [real for real, alias in anonymizer.mapping.names.items() if alias == hero_alias]
+    heroes.extend(hand.hero for file in readable for hand in file.converted if hand.hero)
+    people = {name.casefold() for name in heroes}
+    if len(people) > 1:
+        run.block("identity.multiple_heroes", players=len(people))
+    run.hero = heroes[0] if heroes else None
+
+
 def _developer_fixture(run: _Run) -> None:
     files = _fixture_inputs(run)
     _skip_others(run)
@@ -765,7 +777,7 @@ def _developer_fixture(run: _Run) -> None:
     stages = _fixture_stages(run)
     if stages is None:
         return
-    identity, integrity = stages
+    _, integrity = stages
     from fpdb_3_legacy import anonymize_hh
 
     try:
@@ -791,19 +803,14 @@ def _developer_fixture(run: _Run) -> None:
         run.block("identity.conflicting_hand_id")
         return
     run.tell("identity", 0, 1)
-    _resolve(run, identity, readable)
-    # The CLI maps every hero it meets to the same alias, and keeps the alias a
-    # later hero already had as an opponent: neither is one person called Hero.
-    heroes = [real for real, alias in anonymizer.mapping.names.items() if alias == anonymize_hh.HERO]
-    heroes = [*heroes, *(hand.hero for file in readable for hand in file.converted if hand.hero)]
-    people = {name.casefold() for name in heroes}
-    if len(people) > 1:
-        run.block("identity.multiple_heroes", players=len(people))
+    # Fixture mode uses the CLI's reserved mapping and scoped seat evidence.
+    # Contributor identity rules require an independent room policy, which
+    # this profile deliberately does not claim to have.
+    _fixture_hero(run, anonymizer, readable, anonymize_hh.HERO)
     run.tell("identity", 1, 1)
     if blocks(run.findings):
         return
 
-    run.hero = heroes[0] if heroes else None
     context = _fixture_context(run, anonymizer, readable)
     _fixture_names(anonymizer, readable)
     for file in run.each("transform", run.open_files()):
@@ -831,7 +838,9 @@ def _process(run: _Run) -> None:
             shift = run.options.time_shift
             if shift is not None and (not shift or shift.microseconds):
                 raise PolicyError("invalid shift")
-            contributor_policy("pokerstars_tournament_en", time_shift_seconds=None if shift is None else int(shift.total_seconds()))
+            contributor_policy(
+                "pokerstars_tournament_en", time_shift_seconds=None if shift is None else int(shift.total_seconds())
+            )
         except PolicyError:
             run.block("privacy.unsupported_options")
             return

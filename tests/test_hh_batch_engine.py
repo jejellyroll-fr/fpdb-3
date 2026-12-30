@@ -633,7 +633,7 @@ def test_two_heroes_block_the_fixture_profile(tmp_path: Path, other: str) -> Non
     assert outputs(result) == []
 
 
-def test_identity_blockers_also_stop_the_fixture_profile(tmp_path: Path, stages) -> None:
+def test_fixture_profile_does_not_apply_contributor_identity_rules(tmp_path: Path, stages) -> None:
     write(tmp_path / "in" / "a.txt")
     seen = {}
 
@@ -646,11 +646,9 @@ def test_identity_blockers_also_stop_the_fixture_profile(tmp_path: Path, stages)
 
     result = preview(tmp_path, options=FIXTURE)
 
-    # No policy read the raw text, and identity must not believe one did.
-    assert (seen["facts"].seats, dict(seen["facts"].ids), seen["hands"]) == ((), {}, 3)
-    assert set(seen["facts"].names) == set(PLAYERS)
-    assert not result.report.ready
-    assert outputs(result) == []
+    # The fixture parser uses the CLI mapping, without claiming raw room policy evidence.
+    assert not seen
+    assert result.report.ready
 
 
 @pytest.mark.usefixtures("stages")
