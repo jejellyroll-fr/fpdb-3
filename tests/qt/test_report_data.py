@@ -22,7 +22,7 @@ from PySide6.QtCore import QDate, Qt
 
 from fpdb_3_legacy import date_presets as dp
 from tools import report_screens as screens
-from tools.report_corpus import build_corpus
+from tools.report_corpus import FIXTURES, build_corpus
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -195,7 +195,7 @@ def test_the_tournament_hand_viewer_shows_the_knockout_hand(open_screen, corpus)
     assert corpus.tourney_prizes["12345678"] is None  # no summary: the report shows "–" for it
 
 
-def test_ring_player_stats_totals_match_the_dollar_hands(open_screen) -> None:
+def test_ring_player_stats_totals_match_the_dollar_hands(open_screen, corpus) -> None:
     """One row per game and stake, and a dashboard whose net is the sum of the hands."""
     assembly = open_screen("ring player stats")
     screens.select_currency(assembly.page.filters, "USD")
@@ -207,10 +207,14 @@ def test_ring_player_stats_totals_match_the_dollar_hands(open_screen) -> None:
         (table.index(row, 0).data(), table.index(row, 1).data(), _money(table.index(row, 24).data()))
         for row in range(table.rowCount())
     ]
+    # The PokerStars cash-out source posts a 0.10 big blind.
+    source = (FIXTURES / "pokerstars/holdem/cashed_out.txt").read_text(encoding="utf-8")
+    assert "($0.05/$0.10 USD)" in source
+    assert next(hand for hand in corpus.cash_hands if hand.site_hand_no == "1000000000").limit == "0.05/0.10"
     assert rows == [
         ("NL Holdem PokerStars.COM USD 1", "2", Decimal("-97.00")),
         ("PL Omahahilo PokerStars.COM USD 1", "1", Decimal("37.00")),
-        ("NL Holdem PokerStars.EU USD 0.00", "1", Decimal("8.80")),
+        ("NL Holdem PokerStars.EU USD 0.10", "1", Decimal("8.80")),
     ]
     dashboard = assembly.page.dashboard_tab
     # -47.00 + 8.80 + 37.00 - 50.00, in dollars only.
@@ -268,7 +272,9 @@ def test_the_tournament_reports_show_the_fixture_tournaments(open_screen, corpus
 
     graph = open_screen("tournament graph viewer")
     series = [float(value) for value in graph.page.plot_widget.listDataItems()[0].getData()[1]]
-    assert series == [34.0, 21.5]
+    # The second tournament has no summary, so its profit cannot be plotted.
+    assert corpus.tourney_prizes["12345678"] is None
+    assert series == [34.0]
 
 
 def test_a_refresh_repeats_the_same_rows(open_screen) -> None:

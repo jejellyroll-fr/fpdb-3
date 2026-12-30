@@ -102,7 +102,7 @@ def test_a_population_of_one_currency_still_shows_its_figure(graph) -> None:
 
 
 def test_the_tournament_graph_labels_its_profit_with_its_own_currency(tourney_graph) -> None:
-    """The corpus pays both of the hero's tournaments in dollars.
+    """The known tournament profit is in dollars.
 
     The axis and the legend used to take the first currency the filter offered -- euros,
     for the room the hero's cash hands are also played in -- and labelled dollars with it.
@@ -110,7 +110,8 @@ def test_the_tournament_graph_labels_its_profit_with_its_own_currency(tourney_gr
     entry = next(
         item.name() for item in tourney_graph.page.plot_widget.listDataItems() if item.name().startswith("Tournaments:")
     )
-    assert entry == "Tournaments: 2 | Profit: +$21.50"
+    # Only the tournament with a known prize contributes to the curve.
+    assert entry == "Tournaments: 1 | Profit: +$34.00"
     assert _left_label(tourney_graph) == "$"
 
 
