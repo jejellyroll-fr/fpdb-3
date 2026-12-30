@@ -56,7 +56,7 @@ def _cash_totals(rows: Iterable[tuple], stakes: set, games: set, currencies: set
     return totals
 
 
-def native_cash_totals(db, player_ids, dates, stakes, games, currencies, seats=None) -> dict:
+def native_cash_totals(db, player_ids, dates, stakes, games, currencies, seats=None, detail_sql="") -> dict:
     """Aggregate only selected players and filters, using bound SQL parameters."""
     ids = sorted(set(player_ids))
     if not ids:
@@ -72,8 +72,95 @@ def native_cash_totals(db, player_ids, dates, stakes, games, currencies, seats=N
         JOIN Sites s ON s.id = gt.siteId
         WHERE hp.playerId IN ({marks}) AND gt.type = 'ring'
           AND h.startTime >= {ph} AND h.startTime <= {ph}
+          {detail_sql}
         GROUP BY s.name, gt.currency, gt.category, gt.limitType, gt.bigBlind, h.seats
     """
     cursor = db.get_cursor()
     cursor.execute(query, (*ids, *dates))
     return _cash_totals(cursor.fetchall(), set(parse_stake_keys(stakes)), set(games), set(currencies), seats or {})
+
+
+def native_tourney_totals(
+    db,
+    player_ids,
+    dates,
+    categories=None,
+    limits=None,
+    buyins=None,
+    tourney_format="all",
+    seats=None,
+    names=None,
+    currencies=None,
+) -> dict:
+    """Sum materialized entries once per tournament and player, keeping units separate."""
+    ids = sorted(set(player_ids))
+    if not ids:
+        return {}
+    ph = db.sql.query["placeholder"]
+    marks = ",".join([ph] * len(ids))
+    query = f"""
+        SELECT t.id, tp.playerId, s.name, tt.currency, MIN(tp.winningsCurrency),
+               tt.category, tt.limitType, tt.buyIn, tt.fee, tt.knockout,
+               tt.maxSeats, t.tourneyName, COUNT(*), COUNT(tp.winnings), COUNT(tp.winningsCurrency),
+               COUNT(DISTINCT tp.winningsCurrency),
+               SUM(tp.winnings + COALESCE(tp.koWinnings, tp.koCount * tt.koBounty, 0))
+        FROM TourneysPlayers tp
+        JOIN Tourneys t ON t.id = tp.tourneyId
+        JOIN TourneyTypes tt ON tt.id = t.tourneyTypeId
+        JOIN Sites s ON s.id = tt.siteId
+        WHERE tp.playerId IN ({marks}) AND
+              ((t.startTime >= {ph} AND t.startTime <= {ph}) OR t.startTime IS NULL)
+        GROUP BY t.id, tp.playerId, s.name, tt.currency, tt.category, tt.limitType,
+                 tt.buyIn, tt.fee, tt.knockout, tt.maxSeats, t.tourneyName
+    """
+    cursor = db.get_cursor()
+    cursor.execute(query, (*ids, *dates))
+    totals: dict[NativeUnit, NativeTotal] = {}
+    for row in cursor.fetchall():
+        (
+            _,
+            _,
+            site,
+            currency,
+            prize_currency,
+            category,
+            limit,
+            buyin,
+            fee,
+            knockout,
+            size,
+            name,
+            entries,
+            known,
+            currency_count,
+            distinct_currencies,
+            won,
+        ) = row
+        if categories is not None and category not in categories or limits is not None and limit not in limits:
+            continue
+        if buyins is not None and (buyin, fee, currency) not in buyins:
+            continue
+        if currencies is not None and currency not in currencies or names is not None and name not in names:
+            continue
+        if seats and size and not seats["from"] <= size <= seats["to"]:
+            continue
+        if tourney_format == "knockout" and not knockout or tourney_format == "freezeout" and knockout:
+            continue
+        free = currency == "FREE" and buyin == 0 and fee == 0
+        unit = _unit("tournament", prize_currency if free else currency, site)
+        total = totals.setdefault(unit, NativeTotal())
+        total.count += 1
+        if (
+            known != entries
+            or currency_count != entries
+            or distinct_currencies != 1
+            or buyin is None
+            or fee is None
+            or not prize_currency
+            or not (free or prize_currency == currency)
+        ):
+            total.unknown += 1
+            continue
+        cost = buyin * 100 if currency == "play" else buyin + fee
+        total.amount += int(won or 0) - cost * entries
+    return totals

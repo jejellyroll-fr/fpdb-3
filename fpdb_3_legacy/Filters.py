@@ -2141,7 +2141,7 @@ class Filters(QWidget):
 
         vbox.addWidget(self.heroList)
         self.heroList.currentTextChanged.connect(self.update_filters_for_hero)
-        if self.display.get("UseType") == "ring":
+        if self.display.get("UseType") in {"ring", "tour"}:
             native_totals = QPushButton(_("Native totals"))
             native_totals.setEnabled(self.heroList.currentData() == ALL_ROOMS)
             self.heroList.currentIndexChanged.connect(

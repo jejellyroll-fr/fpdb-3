@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QDialog, QLabel, QMessageBox, QTableWidget, QTable
 
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.native_room_totals import native_cash_totals
+from fpdb_3_legacy.native_room_totals import native_cash_totals, native_tourney_totals
 
 log = get_logger("native_room_totals")
 
@@ -14,8 +14,35 @@ log = get_logger("native_room_totals")
 def _selected_totals(filters):
     ids = [pid for _site, pid in filters.get_selected_players()]
     dates = filters.getDates()
-    return native_cash_totals(
-        filters.db, ids, dates, filters.getLimits(), filters.getGames(), filters.getCurrencies(), filters.getSeats()
+    if filters.display.get("UseType") == "ring":
+        from fpdb_3_legacy.ring_stats.controller import detail_filter_sql
+
+        provider = getattr(filters, "native_detail_filters", None)
+        details, cards = provider() if provider else ((), ())
+        return native_cash_totals(
+            filters.db, ids, dates, filters.getLimits(), filters.getGames(), filters.getCurrencies(), filters.getSeats(),
+            detail_filter_sql(details, cards),
+        )
+    categories = filters.getTourneyCat() if filters.cbTourneyCat else None
+    limits = filters.getTourneyLim() if filters.cbTourneyLim else None
+    buyins = None
+    if filters.cbTourneyBuyin:
+        from fpdb_3_legacy.Filters import parse_tourney_buyin_key
+
+        buyins = {parse_tourney_buyin_key(key) for key in filters.getTourneyBuyin()}
+    names = filters.getTourneyTypes() if filters.cbTourney else None
+    currencies = filters.getCurrencies() if filters.display.get("Currencies") else None
+    return native_tourney_totals(
+        filters.db,
+        ids,
+        dates,
+        categories,
+        limits,
+        buyins,
+        filters.getTourneyFormat(),
+        filters.getSeats(),
+        names,
+        currencies,
     )
 
 
@@ -31,7 +58,7 @@ def show_native_totals(filters):
     dialog.setWindowTitle(_("Native totals"))
     dialog.resize(720, 340)
     layout = QVBoxLayout(dialog)
-    note = QLabel(_("Totals use the sidebar filters. SwC units are shown as stored and are not converted."))
+    note = QLabel(_("SwC units are shown as stored and are not converted."))
     note.setWordWrap(True)
     layout.addWidget(note)
     headers = [_("Game type"), _("Stored currency"), _("Room unit"), _("Count"), _("Unknown"), _("Net"), _("BB/100")]

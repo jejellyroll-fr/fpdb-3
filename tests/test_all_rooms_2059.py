@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 from fpdb_3_legacy.all_rooms import ALL_ROOMS, all_rooms_profile
 from fpdb_3_legacy.Filters import Filters
-from fpdb_3_legacy.native_room_totals import NativeUnit, _cash_totals, native_cash_totals
+from fpdb_3_legacy.native_room_totals import NativeUnit, _cash_totals, native_cash_totals, native_tourney_totals
 from tests.helpers import stake_hands
 
 
@@ -104,6 +104,32 @@ def test_native_cash_reads_only_selected_players_and_stakes(importer, fresh_db, 
     assert (total.count, total.amount) == (len(expected), sum(expected))
     assert total.bb_per_100 == Decimal(100 * sum(expected)) / (2 * len(expected))
     assert native_cash_totals(fresh_db, [], ("2000-01-01", "2100-01-01"), ["2nl"], ["holdem"], ["USD"]) == {}
+
+
+def test_native_tourney_counts_reentries_once_and_separates_unknown(importer, fresh_db, tmp_path):
+    summary = tmp_path / "summary.txt"
+    summary.write_text(
+        "Tournament #900000034, Daily, Hold'em No Limit\n"
+        "Buy-in: $10+$1\n10 Players\nTournament started 2026/01/15 21:00:00\n"
+        "2nd : Hero, $30.00\nYou finished in 2nd place.\n"
+        "You made 2 re-entries and received a total of $30.00.\n",
+        encoding="utf-8",
+    )
+    assert importer.addImportFile(str(summary), "auto")
+    assert importer.runImport()[4] == 0
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id FROM Players WHERE name = 'Hero'")
+    player = cursor.fetchone()[0]
+    cursor.execute("SELECT entryId, winnings FROM TourneysPlayers WHERE playerId = ?", (player,))
+    assert sorted(tuple(row) for row in cursor.fetchall()) == [(1, 3000), (2, 0), (3, 0)]
+    dates = ("2000-01-01", "2100-01-01")
+    total = native_tourney_totals(fresh_db, [player, player], dates)[NativeUnit("tournament", "USD")]
+    assert (total.count, total.amount, total.unknown) == (1, -300, 0)
+    assert native_tourney_totals(fresh_db, [player], dates, categories=set()) == {}
+    cursor.execute("UPDATE TourneysPlayers SET winningsCurrency = 'EUR' WHERE winnings > 0")
+    fresh_db.commit()
+    total = native_tourney_totals(fresh_db, [player], dates)[NativeUnit("tournament", "USD")]
+    assert (total.count, total.amount, total.unknown) == (1, 0, 1)
 
 
 def test_no_profile_uses_configured_room_aliases():
