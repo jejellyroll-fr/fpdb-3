@@ -3018,6 +3018,10 @@ texture*. The label already existed; nothing called it. Technical names
         # have queued a result for the GUI thread when its tab is closed.
         self._query_serial += 1
         self._drill_serial += 1
+        if self._shared_history_dialog is not None:
+            # done() retires the dialog worker into the browser shutdown list.
+            self._shared_history_dialog.done(0)
+            self._shared_history_dialog = None
         workers = live_workers(
             [*self._retired_workers, *([self._worker] if self._worker is not None else []),
              *([self._drill_worker] if self._drill_worker is not None else [])],
