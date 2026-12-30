@@ -25,7 +25,7 @@ from pathlib import Path
 from time import time
 from typing import Any
 
-from PySide6.QtCore import Qt, QThread, Signal
+from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -67,6 +67,35 @@ STOP_WAIT_MS = 5000
 
 # Shared with auto-import, which watches the same folders.
 _cannot_list = Importer.cannot_list_directory
+
+
+class _BulkResultRelay(QObject):
+    """Deliver a worker result only to the operation that started it."""
+
+    def __init__(self, tab, lease):
+        super().__init__(tab)
+        self.tab = tab
+        self.lease = lease
+        self.enabled = True
+
+    def _deliver(self, callback, value):
+        try:
+            if self.enabled and self.lease.active and self.tab._bulk_lease is self.lease:
+                try:
+                    callback(value)
+                finally:
+                    # Even a failing UI update must give back this acquisition.
+                    self.lease.release()
+        finally:
+            self.deleteLater()
+
+    @Slot(tuple)
+    def finished(self, payload):
+        self._deliver(self.tab.import_finished, payload)
+
+    @Slot(str)
+    def error(self, message):
+        self._deliver(self.tab.import_error, message)
 
 
 class BulkImportThread(QThread):
@@ -136,70 +165,82 @@ class GuiBulkImport(QWidget):
             wait=False,
             source="GuiBulkImport",
         ):  # returns false immediately if lock not acquired
-            import_sources = []
-            root = self.import_tree.invisibleRootItem()
-            for i in range(root.childCount()):
-                item = root.child(i)
-                if item.checkState(0) == Qt.CheckState.Checked:
-                    site_name = item.text(0).removesuffix(" (Tourney)")
-                    path = item.text(1)  # Path is in the second column
-                    import_sources.append((path, site_name))
-
-            custom_dir = self.importDir.text().strip()
-            if custom_dir and custom_dir != Configuration.MISSING_DEFAULT_PATH:
-                import_sources.append((custom_dir, "auto"))
-
-            if not import_sources:
-                log.warning("No import directories selected.")
-                self.settings["global_lock"].release()
+            self._bulk_lease = interlocks.ImportLockLease(self.settings["global_lock"])
+            try:
+                started = self._start_bulk_import()
+            except Exception:
+                # No worker owns the lock if setup or start failed.
+                self._bulk_lease.release()
+                raise
+            if not started:
+                self._bulk_lease.release()
                 QMessageBox.information(
                     self,
                     _("Bulk Import"),
                     _("Select at least one configured directory, or choose a folder to import."),
                 )
-                return
-
-            self.review_batch = ImportReviewBatch()
-            self.importer.review_batch = self.review_batch
-            self.review_button.setVisible(False)
-            debugger = getattr(self.main_window, "parser_debugger", None)
-            if debugger is not None:
-                try:
-                    debugger.clear_review_batch()
-                except RuntimeError:  # deleted Qt window
-                    pass
-
-            self.load_button.setEnabled(False)
-            self.load_button.setText(_("Importing..."))
-            self.progress_bar.setVisible(True)
-            self.progress_bar.setRange(0, 0)
-
-            self.importer.setHandsInDB(self.n_hands_in_db)
-            self.importer.setMode("bulk")
-            # Equity workers ahead of the import (#443), as the command line does.
-            self.importer.setThreads(-1)
-            self.importer.setCallHud(False)
-            self._apply_move_settings()
-
-            self.starttime = time()
-
-            # Create progress dialog on Main Thread (safe for UI)
-            self.progress_dialog = Importer.ImportProgressDialog(0, self)
-            self.progress_dialog.resize(500, 200)
-
-            # Create and start worker thread to do import off UI thread
-            self.import_thread = BulkImportThread(self.importer, import_sources)
-            self.import_thread.finished.connect(self.import_finished)
-            self.import_thread.error.connect(self.import_error)
-
-            # Connect thread-safe progress signals to Main Thread slots
-            self.import_thread.progress_started.connect(self.on_progress_started)
-            self.import_thread.progress_updated.connect(self.on_progress_updated)
-            self.import_thread.progress_completed.connect(self.on_progress_completed)
-
-            self.import_thread.start()
         else:
             log.warning("bulk import aborted - global lock not available")
+
+    def _start_bulk_import(self) -> bool:
+        import_sources = []
+        root = self.import_tree.invisibleRootItem()
+        for i in range(root.childCount()):
+            item = root.child(i)
+            if item.checkState(0) == Qt.CheckState.Checked:
+                site_name = item.text(0).removesuffix(" (Tourney)")
+                path = item.text(1)  # Path is in the second column
+                import_sources.append((path, site_name))
+
+        custom_dir = self.importDir.text().strip()
+        if custom_dir and custom_dir != Configuration.MISSING_DEFAULT_PATH:
+            import_sources.append((custom_dir, "auto"))
+
+        if not import_sources:
+            log.warning("No import directories selected.")
+            return False
+
+        self.review_batch = ImportReviewBatch()
+        self.importer.review_batch = self.review_batch
+        self.review_button.setVisible(False)
+        debugger = getattr(self.main_window, "parser_debugger", None)
+        if debugger is not None:
+            try:
+                debugger.clear_review_batch()
+            except RuntimeError:  # deleted Qt window
+                pass
+
+        self.load_button.setEnabled(False)
+        self.load_button.setText(_("Importing..."))
+        self.progress_bar.setVisible(True)
+        self.progress_bar.setRange(0, 0)
+
+        self.importer.setHandsInDB(self.n_hands_in_db)
+        self.importer.setMode("bulk")
+        # Equity workers ahead of the import (#443), as the command line does.
+        self.importer.setThreads(-1)
+        self.importer.setCallHud(False)
+        self._apply_move_settings()
+
+        self.starttime = time()
+
+        # Create progress dialog on Main Thread (safe for UI)
+        self.progress_dialog = Importer.ImportProgressDialog(0, self)
+        self.progress_dialog.resize(500, 200)
+
+        # Create and start worker thread to do import off UI thread
+        self.import_thread = BulkImportThread(self.importer, import_sources)
+        self._bulk_relay = _BulkResultRelay(self, self._bulk_lease)
+        self.import_thread.finished.connect(self._bulk_relay.finished, Qt.ConnectionType.QueuedConnection)
+        self.import_thread.error.connect(self._bulk_relay.error, Qt.ConnectionType.QueuedConnection)
+
+        # Connect thread-safe progress signals to Main Thread slots
+        self.import_thread.progress_started.connect(self.on_progress_started)
+        self.import_thread.progress_updated.connect(self.on_progress_updated)
+        self.import_thread.progress_completed.connect(self.on_progress_completed)
+
+        self.import_thread.start()
+        return True
 
     def on_progress_started(self, total: int) -> None:
         """Initialize and show progress dialog on the main thread."""
@@ -239,7 +280,7 @@ class GuiBulkImport(QWidget):
         self.review_button.setVisible(count > 0)
 
         self.importer.clearFileList()
-        self.settings["global_lock"].release()
+        self._bulk_lease.release()
 
         self.load_button.setEnabled(True)
         self.load_button.setText(_("Bulk Import"))
@@ -345,7 +386,7 @@ class GuiBulkImport(QWidget):
         if hasattr(self, "progress_dialog"):
             self.progress_dialog.reject()
         self.importer.clearFileList()
-        self.settings["global_lock"].release()
+        self._bulk_lease.release()
 
         self.load_button.setEnabled(True)
         self.load_button.setText(_("Bulk Import"))
@@ -405,6 +446,7 @@ class GuiBulkImport(QWidget):
         # Keep an explicit handle on the main window: once this widget is added to
         # the tab notebook, Qt reparents it, so self.parent() no longer returns it.
         self.main_window = parent
+        self._bulk_lease = None
         self.review_batch = None
         self.settings = settings
         self.config = config
@@ -574,9 +616,13 @@ class GuiBulkImport(QWidget):
         self.review_batch = None
         if thread is None or not thread.isRunning():
             self.importer.review_batch = None
+            if (lease := getattr(self, "_bulk_lease", None)) is not None:
+                lease.release()
             return
         if thread.wait(STOP_WAIT_MS):
             self.importer.review_batch = None
+            if (lease := getattr(self, "_bulk_lease", None)) is not None:
+                lease.release()
             return
         # It outlives the tab, so the cleanup has to as well. import_finished
         # and import_error are the only paths that release the global lock, and
@@ -584,7 +630,9 @@ class GuiBulkImport(QWidget):
         # tab blocks every later import until the application is restarted
         # (#347). They are disconnected first, so exactly one path releases it.
         log.warning("Bulk Import tab closed while an import was still running; adopting it to clean up after.")
-        for signal, slot in ((thread.finished, self.import_finished), (thread.error, self.import_error)):
+        relay = self._bulk_relay
+        relay.enabled = False  # Disconnection does not cancel already queued Qt deliveries.
+        for signal, slot in ((thread.finished, relay.finished), (thread.error, relay.error)):
             with suppress(RuntimeError, TypeError):
                 signal.disconnect(slot)
         Importer.adopt_orphaned_import(thread, self._detached_cleanup())
@@ -592,15 +640,17 @@ class GuiBulkImport(QWidget):
     def _detached_cleanup(self):
         """What an overrunning import still owes, with no widget left in it."""
         importer = self.importer
-        lock = self.settings["global_lock"]
+        lease = self._bulk_lease
 
         def _cleanup() -> None:
             with suppress(Exception):
                 importer.review_batch = None
                 importer.clearFileList()
-            importer.close()
-            with suppress(Exception):
-                lock.release()
+            try:
+                importer.close()
+            finally:
+                with suppress(Exception):
+                    lease.release()
 
         return _cleanup
 
@@ -774,47 +824,62 @@ def main(argv=None) -> int:
     settings["global_lock"] = interlocks.InterProcessLock(name="fpdb_global_lock")
     settings["cl_options"] = ".".join(sys.argv[1:])
 
-    if args.recreate_tables:
-        Database.Database(config).recreate_tables()
-        if not args.quiet:
-            print("Database tables recreated.")
+    lock = settings["global_lock"]
+    try:
+        acquired = lock.acquire(wait=False, source="Bulk import CLI")
+    except interlocks.LockUndeterminedError:
+        log.exception("Could not check the global import lock")
+        return 1
+    if not acquired:
+        log.error("Bulk import aborted: global lock not available")
+        return 1
 
-    importer = Importer.Importer(caller=None, settings=settings, config=config)
-    importer.setThreads(-1)
-    importer.setCallHud(False)
-    if args.compare_regression or args.write_regression_sidecars:
-        # The comparison reads the parsed hands back off the converter, which the
-        # importer only keeps when this is on; without it the flag crashed.
-        importer.setFakeCacheHHC(True)
-    importer.addBulkImportImportFileOrDir(args.filename, site=args.site)
+    importer = None
+    try:
+        if args.recreate_tables:
+            Database.Database(config).recreate_tables()
+            if not args.quiet:
+                print("Database tables recreated.")
 
-    starttime = time()
-    (stored, dups, partial, skipped, errs, _ttime) = importer.runImport()
-    elapsed = (time() - starttime) or 1
+        importer = Importer.Importer(caller=None, settings=settings, config=config)
+        importer.setThreads(-1)
+        importer.setCallHud(False)
+        if args.compare_regression or args.write_regression_sidecars:
+            # The comparison reads the parsed hands back off the converter, which the
+            # importer only keeps when this is on; without it the flag crashed.
+            importer.setFakeCacheHHC(True)
+        importer.addBulkImportImportFileOrDir(args.filename, site=args.site)
 
-    phh = importer.phh_summary()
-    comparison_errors = 0
-    sidecar_write_errors = 0
-    sidecar_write_errors = _write_sidecars_after_import(args, importer, errs=errs, partial=partial, skipped=skipped)
-    if args.compare_regression:
-        comparison_errors = _compare_regression_sidecars(args.filename, importer, quiet=args.quiet)
+        starttime = time()
+        (stored, dups, partial, skipped, errs, _ttime) = importer.runImport()
+        elapsed = (time() - starttime) or 1
 
-    importer.clearFileList()
-    # The connections go with the importer: this is a one-shot command, and a
-    # caller that deletes or replaces the database next must not find it held
-    # open (#282).
-    importer.close()
+        phh = importer.phh_summary()
+        comparison_errors = 0
+        sidecar_write_errors = 0
+        sidecar_write_errors = _write_sidecars_after_import(args, importer, errs=errs, partial=partial, skipped=skipped)
+        if args.compare_regression:
+            comparison_errors = _compare_regression_sidecars(args.filename, importer, quiet=args.quiet)
 
-    print(
-        f"Bulk import done: Stored: {format_number(stored, 0)}, "
-        f"Duplicates: {format_number(dups, 0)}, Partial: {format_number(partial, 0)}, "
-        f"Skipped: {format_number(skipped, 0)}, Errors: {format_number(errs, 0)}, "
-        f"Regression mismatches: {format_number(comparison_errors, 0)}, "
-        f"Sidecar write errors: {format_number(sidecar_write_errors, 0)}, "
-        f"Time: {format_number(elapsed, 3)}s, Stored/second: {format_number(stored / elapsed, 0)}",
-    )
-    _print_phh_summary(phh, quiet=args.quiet)
-    return 0 if errs == 0 and comparison_errors == 0 and sidecar_write_errors == 0 else 1
+        importer.clearFileList()
+
+        print(
+            f"Bulk import done: Stored: {format_number(stored, 0)}, "
+            f"Duplicates: {format_number(dups, 0)}, Partial: {format_number(partial, 0)}, "
+            f"Skipped: {format_number(skipped, 0)}, Errors: {format_number(errs, 0)}, "
+            f"Regression mismatches: {format_number(comparison_errors, 0)}, "
+            f"Sidecar write errors: {format_number(sidecar_write_errors, 0)}, "
+            f"Time: {format_number(elapsed, 3)}s, Stored/second: {format_number(stored / elapsed, 0)}",
+        )
+        _print_phh_summary(phh, quiet=args.quiet)
+        return 0 if errs == 0 and comparison_errors == 0 and sidecar_write_errors == 0 else 1
+
+    finally:
+        try:
+            if importer is not None:
+                importer.close()
+        finally:
+            lock.release()
 
 
 def _print_phh_summary(phh, *, quiet: bool) -> None:

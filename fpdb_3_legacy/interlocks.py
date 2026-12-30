@@ -144,6 +144,19 @@ def acquire_hud_instance_lock(source: str, name: str = HUD_INSTANCE_LOCK_NAME) -
     return lock
 
 
+class ImportLockLease:
+    """Release one successful import acquisition at most once on the UI thread."""
+
+    def __init__(self, lock):
+        self.lock = lock
+        self.active = True
+
+    def release(self):
+        if self.active:
+            self.active = False
+            self.lock.release()
+
+
 class InterProcessLockBase:
     def __init__(self, name=None) -> None:
         self._has_lock = False

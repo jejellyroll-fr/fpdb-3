@@ -21,6 +21,7 @@ from unittest.mock import MagicMock
 from fpdb_3_legacy import Importer
 from fpdb_3_legacy.GuiAutoImport import GuiAutoImport
 from fpdb_3_legacy.GuiBulkImport import GuiBulkImport
+from fpdb_3_legacy.interlocks import ImportLockLease
 
 ROOT = Path(__file__).parents[1]
 
@@ -57,6 +58,7 @@ def _running_auto_import():
     tab._stop_import_worker = MagicMock(name="_stop_import_worker", return_value=False)
     tab._finalize_auto_import_stop = MagicMock(name="_finalize_auto_import_stop")
     tab.settings = {"global_lock": MagicMock(name="global_lock")}
+    tab._auto_lease = ImportLockLease(tab.settings["global_lock"])
     tab.pipe_to_hud = None
     return tab
 
@@ -66,6 +68,8 @@ def _bulk_import(*, importing: bool = False):
     tab.importer = MagicMock(name="importer")
     tab.settings = {"global_lock": MagicMock(name="global_lock")}
     if importing:
+        tab._bulk_lease = ImportLockLease(tab.settings["global_lock"])
+        tab._bulk_relay = type("Relay", (), {"finished": tab.import_finished, "error": tab.import_error, "enabled": True})()
         tab.import_thread = MagicMock(name="import_thread")
         tab.import_thread.isRunning.return_value = True
         tab.import_thread.wait.return_value = False
@@ -289,7 +293,7 @@ def test_the_adopted_thread_is_kept_referenced_while_it_runs() -> None:
 
 def test_an_overrunning_auto_import_is_adopted_rather_than_abandoned() -> None:
     tab = _running_auto_import()
-    tab.settings = {"global_lock": MagicMock(name="global_lock")}
+    tab._auto_lease = ImportLockLease(tab.settings["global_lock"])
     tab.pipe_to_hud = None
     Importer._orphaned_imports.clear()
 
@@ -304,10 +308,23 @@ def test_an_overrunning_bulk_import_disconnects_the_slots_it_leaves_behind() -> 
     # still ran, the release would happen twice -- and release() is not
     # idempotent, so the second raises.
     tab = _bulk_import(importing=True)
-    tab.settings = {"global_lock": MagicMock(name="global_lock")}
     Importer._orphaned_imports.clear()
 
     tab.shutdown_workers()
 
     tab.import_thread.finished.disconnect.assert_called_once_with(tab.import_finished)
     tab.import_thread.error.disconnect.assert_called_once_with(tab.import_error)
+
+
+def test_closing_auto_tab_during_deferred_stop_adopts_the_worker():
+    tab = _running_auto_import()
+    tab.doAutoImportBool = False
+    tab.importtimer = None
+    tab._stop_cleanup_pending = True
+    Importer._orphaned_imports.clear()
+    tab.shutdown_workers()
+    assert not tab._stop_cleanup_pending
+    assert tab.import_thread in Importer._orphaned_imports
+    tab.import_thread.isRunning.return_value = False
+    Importer.reap_orphaned_imports()
+    tab.settings["global_lock"].release.assert_called_once_with()
