@@ -105,6 +105,10 @@ _GAME_NAMES = {
     "badacey": "Badacey",
     "badeucey": "Badeucey",
     "drawmaha": "2-7 Drawmaha",
+    "ari": "Ari",
+    "drawmadugi": "Dramadugi",
+    "drawmaha_high": "Drawmaha",
+    "drawmaha_captain": "Captain",
     "a5_1draw": "A-5 Single Draw",
     "27_razz": "2-7 Razz",
     "fivedraw": "5 Card Draw",
@@ -114,6 +118,7 @@ _GAME_NAMES = {
     "razz": "Razz",
     "studhi": "7 Card Stud",
     "studhilo": "7 Card Stud Hi/Lo",
+    "sstudhilo": "Super Stud Hi-Lo",
     "5_omahahi": "5 Card Omaha",
     "5_omaha8": "5 Card Omaha Hi/Lo",
     "cour_hi": "Courchevel",
@@ -308,7 +313,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
             board_runs.append(rc)
     if not board_runs:
         single = []
-        for street in ("FLOP", "TURN", "RIVER"):
+        for street in ("FLOPET", "FLOP", "TURN", "RIVER"):
             single.extend(normalized_cards(board.get(street) or []))
         board_runs = [single] if single else [[]]
     players = []
@@ -375,7 +380,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
         for player in players
         if player.action != "folds"
     )
-    if is_showdown and category.lower() in ("studhilo", "sstudhilo") and complete_phenom_stud:
+    if is_showdown and category.lower() == "studhilo" and complete_phenom_stud:
         hi_winners, lo_winners, used_cards = stud_hilo_winners(
             players,
             getattr(hand.pot, "pots", None) if hasattr(hand, "pot") else None,

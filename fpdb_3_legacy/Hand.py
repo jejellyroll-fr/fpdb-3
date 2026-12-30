@@ -93,6 +93,7 @@ GAME_CATEGORY_NAMES = {
     "27_razz": "2-7 Razz",
     "studhi": "7 Card Stud",
     "studhilo": "7 Card Stud Hi/Lo",
+    "sstudhilo": "Super Stud Hi-Lo",
     "5_studhi": "5 Card Stud",
     "fivedraw": "5 Card Draw",
     "27_1draw": "Single Draw 2-7 Lowball",
@@ -103,6 +104,10 @@ GAME_CATEGORY_NAMES = {
     "badacey": "Badacey",
     "badeucey": "Badeucey",
     "drawmaha": "2-7 Drawmaha",
+    "ari": "Ari",
+    "drawmadugi": "Dramadugi",
+    "drawmaha_high": "Drawmaha",
+    "drawmaha_captain": "Captain",
     "aof_holdem": "All-in or Fold Hold'em",
     "aof_omaha": "All-in or Fold Omaha",
 }
@@ -885,7 +890,12 @@ class Hand:
                 self._missing_stored_bounty_ends.add(row["name"])
             if self.gametype["base"] == "draw":
                 self.drawShowdownStreet[row["name"]] = row.get("drawshowdownstreet")
-            cardlist = [Card.valueSuitFromCard(row[f"card{i}"]) for i in range(1, 21)]
+            cardlist = [
+                Card.valueSuitFromCard(
+                    max(0, row[f"card{i}"] or 0) if self.gametype["category"] == "sstudhilo" else row[f"card{i}"]
+                )
+                for i in range(1, 21)
+            ]
             # mucked/shown/dealt is not in the database, use mucked for villain and dealt for hero
             if row["seatno"] == heroSeat:
                 dealt = True
@@ -950,6 +960,9 @@ class Hand:
                         mucked=mucked,
                         dealt=dealt,
                     )
+                if row.get("showed"):
+                    self.shown.add(row["name"])
+                    self.mucked.discard(row["name"])
             if row["winnings"] > 0:
                 # Use addCashOutPot for cash outs to avoid adding to totalcollected
                 if row.get("iscashout", False):  # Handle case where column might not exist yet
@@ -1066,7 +1079,10 @@ class Hand:
             ),
         )
         if cards[0]:
-            self.setCommunityCards("FLOP", cards[0:3])
+            if self.gametype["category"] == "ari":
+                self.setCommunityCards("FLOPET", cards[0:1])
+            else:
+                self.setCommunityCards("FLOP", cards[0:3])
         if cards[3]:
             self.setCommunityCards("TURN", [cards[3]])
         if cards[4]:
@@ -2962,6 +2978,10 @@ class DrawHand(Hand):
             "badacey",
             "badeucey",
             "drawmaha",
+            "ari",
+            "drawmadugi",
+            "drawmaha_high",
+            "drawmaha_captain",
         ]:
             self.streetList += ["DRAWTWO", "DRAWTHREE"]
             self.allStreets += ["DRAWTWO", "DRAWTHREE"]
@@ -2969,6 +2989,8 @@ class DrawHand(Hand):
             self.actionStreets += ["DRAWTWO", "DRAWTHREE"]
         self.discardStreets = self.holeStreets
         self.communityStreets = []
+        if gametype["category"] == "ari":
+            self.communityStreets = ["FLOPET"]
         self.drawBoardStreets = DRAW_BOARD_STREETS if gametype["category"] in Card.BOARD_DRAW_CATEGORIES else {}
         if self.drawBoardStreets:
             self.communityStreets = list(self.drawBoardStreets.values())
@@ -3228,6 +3250,8 @@ class DrawHand(Hand):
                 if "DEAL" in self.holecards and player in self.holecards["DEAL"]:
                     opened, closed = self.holecards["DEAL"][player]
                     fh.write(f"Dealt to {player} [{' '.join(closed + opened)}]\n")
+            if self.gametype["category"] == "ari":
+                fh.write(self._board_street_header("FLOPET") or "")
             for act in self.actions["DEAL"]:
                 fh.write(f"{self.actionString(act, 'DEAL')}\n")
 
@@ -3567,6 +3591,22 @@ class StudHand(Hand):
 
         def write_street(street, label) -> None:
             if street in self.actions:
+                if self.gametype["category"] == "sstudhilo":
+                    if not self.holecards[street] and not self.actions[street]:
+                        return
+                    fh.write(f"*** {label} ***\n")
+                    if street == "THIRD":
+                        for name, cards in self.superStudDeals.items():
+                            fh.write(f"Dealt to {name}: [{' '.join('X' if c == '0x' else c for c in cards)}]\n")
+                        for name, cards in self.superStudSelections.items():
+                            fh.write(f"{name} discards cards. Updated hand [{' '.join('X' if c == '0x' else c for c in cards)}]\n")
+                    else:
+                        for name, (opened, closed) in self.holecards[street].items():
+                            cards = opened + closed
+                            fh.write(f"Dealt to {name}: [{' '.join('X' if c == '0x' else c for c in cards)}]\n")
+                    for act in self.actions[street]:
+                        fh.write(f"{self.actionString(act)}\n")
+                    return
                 dealt = 0
                 for player in [x[1] for x in self.players if x[1] in players_who_post_antes]:
                     if player in self.holecards[street]:
