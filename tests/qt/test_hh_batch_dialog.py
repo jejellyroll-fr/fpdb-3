@@ -4,9 +4,29 @@ import pytest
 
 from fpdb_3_legacy.hh_batch_dialog import HandHistoryBatchDialog
 from fpdb_3_legacy.menu_layout import menu_layout
-from tests.helpers.hh_synthetic import HORSE_TRANSCRIPT
+from tests.helpers.hh_synthetic import HOLDEM_HAND, HORSE_TRANSCRIPT
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
+
+
+def test_developer_fixture_previews_real_history(qtbot, tmp_path):
+    source = tmp_path / "synthetic.txt"
+    source.write_text(HOLDEM_HAND, encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog.profile.setCurrentIndex(1)
+    dialog._add([str(source)])
+    dialog.destination.setText(str(tmp_path / "published"))
+    dialog.review.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert dialog._preview and dialog._preview.report.ready, dialog.report.toPlainText()
+    dialog.approve.setChecked(True)
+    assert dialog.save.isEnabled()
+    dialog.save.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert list((tmp_path / "published").glob("*.txt"))
+    assert source.read_text(encoding="utf-8") == HOLDEM_HAND
 
 
 def test_tools_menu_contains_dialog():
