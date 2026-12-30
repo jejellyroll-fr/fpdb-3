@@ -110,6 +110,17 @@ def test_draw_chip_returns_survive_sql_and_cache_rebuild(tmp_path, file, index, 
             assert result.status == "totals_balanced", result
             assert result.ledger is not None
             assert result.ledger.amounts.paid == paid
+        # Reopening and rebuilding must not rewrite persisted player profits.
+        assert (
+            dict(
+                db.connection.execute(
+                    "SELECT p.name, hp.totalProfit FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId "
+                    "WHERE hp.handId=?",
+                    (hand_id,),
+                ).fetchall()
+            )
+            == expected_profit
+        )
         if paid == 2:
             # A second inconsistent stored debit makes the return ambiguous.
             returned_to = evidence.returns[0][0]
