@@ -143,6 +143,16 @@ def test_pagination_and_incomplete(monkeypatch):
         sync.normalize_item({"fieldValues": {"pageInfo": {"hasNextPage": True}}})
 
 
+def test_project_collection_includes_archived_and_active(monkeypatch):
+    def connection(query, path):
+        assert "archivedStates:[ARCHIVED,NOT_ARCHIVED]" in query
+        assert path == ["node", "items"]
+        return []
+
+    monkeypatch.setattr(sync, "connection", connection)
+    assert sync.project_items() == []
+
+
 def test_graphql_errors_even_on_success(monkeypatch):
     monkeypatch.setattr(
         sync.subprocess,

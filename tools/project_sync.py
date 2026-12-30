@@ -113,7 +113,9 @@ def normalize_item(item):
 
 def project_items():
     query = f"""query($cursor:String) {{ node(id:"{PROJECT}") {{ ... on ProjectV2 {{
-      items(first:100,after:$cursor) {{ pageInfo {{ hasNextPage endCursor }} nodes {{ {ITEM} }} }}
+      items(first:100,after:$cursor,archivedStates:[ARCHIVED,NOT_ARCHIVED]) {{
+        pageInfo {{ hasNextPage endCursor }} nodes {{ {ITEM} }}
+      }}
     }} }} }}"""
     return [normalize_item(i) for i in connection(query, ["node", "items"])]
 
