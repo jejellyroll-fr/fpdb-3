@@ -19,6 +19,8 @@
 ########################################################################
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from fpdb_3_legacy import config_xml as cx
 from fpdb_3_legacy.config_common import (
     ConfigBase,
@@ -131,6 +133,10 @@ class RawTourneys:
 
 
 class ConfigImportMixin(ConfigBase):
+    if TYPE_CHECKING:
+
+        def reload(self) -> bool | None: ...
+
     """Read and edit the import settings."""
 
     # end def editStats
