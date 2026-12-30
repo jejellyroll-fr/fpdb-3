@@ -114,14 +114,18 @@ class DerivedStats(
         # state -- there is nothing to guess from.
         self.hand_states = list(enumerate_hand_states(self.situations, self.handsplayers))
 
+        can_evaluate = pokereval and hand.gametype["category"] in Card.games and getattr(hand, "playerIds", None)
+        if can_evaluate:
+            self.handsstove.clear()
+            self.assembleHandsStove(hand)
+
         stored_pots = getattr(hand, "_stored_stars_pots", ())
         if stored_pots:
             from fpdb_3_legacy.native_stars_tournament import restore_stars_tournament_pot_rows
 
             restoration = restore_stars_tournament_pot_rows(hand, stored_pots)
             self.handspots = restoration.rows if restoration.status == "balanced" else []
-        elif pokereval and hand.gametype["category"] in Card.games and getattr(hand, "playerIds", None):
-            self.assembleHandsStove(hand)
+        elif can_evaluate:
             self.assembleHandsPots(hand)
 
     def getHands(self) -> dict:
