@@ -3281,9 +3281,9 @@ class StudHand(Hand):
     ) -> None:
         self.config = config
         if gametype["category"] == "sstudhilo":
-            self.superStudDeals = {}
-            self.superStudSelections = {}
-            self.superStudShows = {}
+            self.superStudDeals: dict[str, list[str]] = {}
+            self.superStudSelections: dict[str, list[str]] = {}
+            self.superStudShows: dict[str, list[str]] = {}
         if gametype["base"] != "stud":
             pass  # or indeed don't pass and complain instead
 

@@ -166,3 +166,20 @@ def test_super_stud_import_reload_and_replay(tmp_path, importer, fresh_db, legac
     state.startPhase("THIRD")
     assert "5c" not in stored.holecards["THIRD"]["Alpha"][0] + stored.holecards["THIRD"]["Alpha"][1]
     assert not stored.actions["SIXTH"] and not stored.actions["SEVENTH"]
+
+
+def test_super_stud_uncalled_bet_is_excluded_from_settlement(legacy_config):
+    start = SUPER.index("*** 5TH STREET ***")
+    source = SUPER[:start] + """*** 5TH STREET ***
+Dealt to Alpha: [Kh]
+Dealt to Bravo: [Ah]
+Alpha bets 100
+Bravo folds
+Uncalled bet (100) returned to Alpha
+*** SUMMARY ***
+Alpha wins pot (770)
+Rake 5
+"""
+    hand = parser(legacy_config).processHand(source)
+    assert hand.pot.returned == {"Alpha": Decimal("100")}
+    assert hand.totalpot == Decimal("775")

@@ -645,12 +645,12 @@ class KingsClub(HandHistoryConverter):
     def _mark_super_stud_streets(self, hand) -> None:
         """Split explicit streets or the room's blocks of single-card deals."""
         lines = hand.handText.splitlines(keepends=True)
-        chunks = {"THIRD": []}
+        chunks: dict[str, list[str]] = {"THIRD": []}
         street = "THIRD"
         count = 0
-        actors = set()
-        live = set()
-        expected = set()
+        actors: set[str] = set()
+        live: set[str] = set()
+        expected: set[str] = set()
         betting = False
         explicit = bool(re.search(r"\*\*\* [4567]TH STREET \*\*\*", hand.handText))
         labels = ("FOURTH", "FIFTH", "SIXTH", "SEVENTH")
@@ -1115,6 +1115,8 @@ class KingsClub(HandHistoryConverter):
                     all_in.add(name)
         if "rake" not in hand.rakes or not hand.collectees:
             raise FpdbHandPartial("Super Stud requires explicit rake and award evidence")
+        # Normalize uncalled bets before checking the observed settlement.
+        hand.totalPot()
         gross = sum(hand.pot.committed.values()) + sum(hand.pot.common.values()) + hand.pot.stp
         if gross != sum(hand.collectees.values()) + hand.rakes["rake"]:
             raise FpdbHandPartial("Super Stud settlement does not reconcile with the seat ledger")
