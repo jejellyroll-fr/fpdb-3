@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import shutil
-import subprocess
-import sys
+import multiprocessing
 import threading
 from pathlib import Path
 from types import SimpleNamespace
@@ -106,41 +105,39 @@ def test_hud_layout_and_interval_writes_preserve_each_other(config):
     assert result.doc.getElementsByTagName("import")[0].getAttribute("test_layout") == "saved"
 
 
+def _hold_config_lock(path, acquired, release):
+    with config_write_lock(path):
+        acquired.set()
+        release.wait(10)
+
+
 def test_config_lock_serializes_another_process(config):
-    script = (
-        "import sys\n"
-        "from fpdb_3_legacy.config_write_lock import config_write_lock\n"
-        "with config_write_lock(sys.argv[1]):\n"
-        "    print('locked', flush=True)\n"
-        "    sys.stdin.readline()\n"
-    )
-    with subprocess.Popen(
-        [sys.executable, "-c", script, config.file],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.PIPE,
-        text=True,
-    ) as child:  # nosec B603 - trusted Python executable and fixed script
-        acquired = threading.Event()
+    context = multiprocessing.get_context("spawn")
+    acquired, release = context.Event(), context.Event()
+    child = context.Process(target=_hold_config_lock, args=(config.file, acquired, release))
+    child.start()
+    obtained = threading.Event()
 
-        def acquire():
-            with config_write_lock(config.file):
-                acquired.set()
+    def acquire():
+        with config_write_lock(config.file):
+            obtained.set()
 
-        worker = threading.Thread(target=acquire)
-        try:
-            assert child.stdout.readline().strip() == "locked"
-            worker.start()
-            assert not acquired.wait(0.15)
-            child.communicate("release\n", timeout=10)
-            worker.join(timeout=10)
-            assert acquired.is_set()
-            assert child.returncode == 0
-        finally:
-            if child.poll() is None:
-                child.kill()
-                child.wait()
-            if worker.is_alive():
-                worker.join(timeout=20)
+    worker = threading.Thread(target=acquire)
+    try:
+        assert acquired.wait(10)
+        worker.start()
+        assert not obtained.wait(0.15)
+    finally:
+        release.set()
+        child.join(timeout=10)
+        if child.is_alive():
+            child.terminate()
+            child.join(timeout=5)
+        if worker.ident is not None:
+            worker.join(timeout=20)
+    assert child.exitcode == 0
+    assert obtained.is_set()
+
 
 
 def test_clock_handles_state_changes_and_slow_cycles():
