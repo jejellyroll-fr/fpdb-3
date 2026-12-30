@@ -548,7 +548,19 @@ def main():
         return
     capacity = preflight(args)
     if not args.check_capacity:
-        run_benchmark(args, capacity)
+        try:
+            run_benchmark(args, capacity)
+        except sqlite3.OperationalError as exc:
+            if getattr(exc, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
+                raise
+            # Free space can change after preflight. Keep an aborted run out of
+            # the successful sample stream and return a nonzero exit status.
+            print(json.dumps({
+                "status": "aborted", "reason": "sqlite_disk_full", "hands": args.hands,
+                "seed": args.seed, "revision": checkout_revision(), "disk_capacity": capacity,
+                "free_bytes_at_failure": shutil.disk_usage(gettempdir()).free,
+            }, sort_keys=True), file=sys.stderr, flush=True)
+            raise SystemExit(2) from None
 
 
 def run_benchmark(args, capacity):
