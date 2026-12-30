@@ -28,12 +28,12 @@ class BlockerEffects:
 
 
 def blocker_effects(
-    entries: Sequence[WeightedPocket], hero: Sequence[str], board: Sequence[str], dead: Sequence[str] = (),
+    entries: Sequence[WeightedPocket], hero: Sequence[str], board: Sequence[str], dead: Sequence[str] = (), *, game: str = "holdem",
 ) -> BlockerEffects:
     """Remove public conflicts once, then measure the additional effect of Hero."""
     hero_cards = _normalize_cards(hero)
     public = frozenset((*_normalize_cards(board), *_normalize_cards(dead)))
-    legal, _, blocked, _ = _describe_range(entries, hero_cards, _normalize_cards(board), _normalize_cards(dead))
+    legal, _, blocked, _ = _describe_range(entries, hero_cards, _normalize_cards(board), _normalize_cards(dead), game)
     # The shared range validator canonicalizes duplicate pockets and excludes
     # zero weights. Its blocked list includes both public and Hero conflicts.
     baseline = tuple(sorted(

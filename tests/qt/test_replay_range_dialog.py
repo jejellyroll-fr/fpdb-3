@@ -115,3 +115,24 @@ def test_real_replayer_opens_range_only_on_valid_frame(qtbot, request, monkeypat
     monkeypatch.setattr(QMessageBox, "information", lambda *args: explanations.append(args[-1]))
     replayer.weighted_range_clicked()
     assert len(explanations) == 1 and "eligible pot" in explanations[0]
+
+def test_real_plo4_replayer_opens_four_card_editor(qtbot, request):
+    replayer = request.getfixturevalue("make_replayer")("review/plo4_closing_1282.txt")
+    candidates = [
+        index for index, state in enumerate(replayer.states)
+        if replayer._weighted_range_request(index, replayer._frame_from_state(state)) is not None
+    ]
+    assert candidates, "the imported PLO4 hand needs a heads-up Hero call"
+    replayer.show()
+    replayer.select_frame(candidates[-1])
+    replayer.weighted_range_clicked()
+    dialog = replayer._range_dialog
+    assert dialog is not None and dialog.request.game == "omahahi"
+    known = set(dialog.request.hero_cards) | {c for _, cards in dialog.request.context.board for c in cards}
+    deck = [rank + suit for rank in "23456789TJQKA" for suit in "cdhs" if rank + suit not in known]
+    dialog.range_input.setPlainText(f"{' '.join(deck[:4])} 1")
+    dialog.rake_input.setText("0")
+    dialog.calculate_button.click()
+    qtbot.waitUntil(lambda: dialog.combinations.rowCount() == 1, timeout=30000)
+    assert "Equity:" in dialog.summary.text()
+    dialog.reject()
