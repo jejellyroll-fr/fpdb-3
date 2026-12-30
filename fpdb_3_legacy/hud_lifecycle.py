@@ -6,7 +6,7 @@ import hmac
 import re
 from typing import Any
 
-HUD_TOKEN_ENV = "FPDB_HUD_NOTIFICATION_TOKEN"
+HUD_TOKEN_ENV = "FPDB_HUD_NOTIFICATION_TOKEN"  # nosec B105 - environment variable name
 
 
 def owns_hud(process: Any, owner: str | None, session: str) -> bool:
