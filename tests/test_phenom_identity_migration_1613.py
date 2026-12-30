@@ -1,8 +1,8 @@
 """Exercise the explicit Phenom backfill on disposable databases."""
 
 import os
-from dataclasses import replace
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
