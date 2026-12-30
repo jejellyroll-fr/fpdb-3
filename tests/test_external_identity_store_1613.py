@@ -22,6 +22,7 @@ ENGINES = ["sqlite", *filter(None, os.environ.get("FPDB_EXTERNAL_ID_ENGINES", ""
 
 @contextmanager
 def connection_for(backend, directory):
+    # Both connections and the server are closed by finally/with blocks.
     if backend == "sqlite":
         connection = sqlite3.connect(directory / "identities.sqlite3")
         connection.execute("PRAGMA foreign_keys=ON")
@@ -32,7 +33,7 @@ def connection_for(backend, directory):
         return
     from tools.wave9_database_parity import _server
 
-    with _server(backend, directory, os.environ.get("FPDB_EXTERNAL_ID_MYSQL_BINARY")) as config:
+    with _server(backend, directory, os.environ.get("FPDB_EXTERNAL_ID_MYSQL_BINARY")) as config:  # pylint: disable=contextmanager-generator-missing-cleanup
         kwargs = dict(
             host=config["db-host"], port=config["db-port"], user=config["db-user"], password=config["db-password"]
         )

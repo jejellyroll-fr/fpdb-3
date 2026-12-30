@@ -23,7 +23,8 @@ class ExternalIdentityConflict(ValueError):
 
 
 @dataclass(frozen=True)
-class ExternalIdentity:
+class ExternalIdentity:  # pylint: disable=too-many-instance-attributes
+    """Immutable source identity, scope and provenance."""
     kind: IdentityKind
     site_id: int
     format_name: str
