@@ -286,11 +286,12 @@ class GuiChipFlows(QWidget):
             ))
         kinds = {"net": {"net"}, "change": {"change"}, "pot": {"contribution", "collection"}}
         self.edges = tuple(e for e in group.edges if e.edge.kind in kinds[mode]) if group else ()
+        unit_kind = group.unit.kind if group else "cash"
         self.table.blockSignals(True)
         self.table.setRowCount(len(self.edges))
         for row, item in enumerate(self.edges):
             edge = item.edge
-            amount = _amount(edge.amount, group.unit.kind)
+            amount = _amount(edge.amount, unit_kind)
             for col, value in enumerate((self._name(edge.source), self._name(edge.target), amount, str(len(item.hand_ids)))):
                 self.table.setItem(row, col, QTableWidgetItem(value))
         self.table.resizeColumnsToContents()
@@ -332,9 +333,17 @@ class GuiChipFlows(QWidget):
         except Exception as exc:  # noqa: BLE001 - keep the report open if replay fails.
             self.status.setText(_("Replay unavailable: {message}").format(message=exc))
 
-    def closeEvent(self, event: Any) -> None:  # noqa: N802
+    def shutdown_workers(self) -> None:
+        """Join the query before the owning tab or its database is removed."""
         if self.worker is not None and self.worker.isRunning():
             self.worker.wait()
+
+    def close_owned_database(self) -> None:
         if self.owns_db:
-            self.db.close()
+            self.db.disconnect()
+            self.owns_db = False
+
+    def closeEvent(self, event: Any) -> None:  # noqa: N802
+        self.shutdown_workers()
+        self.close_owned_database()
         super().closeEvent(event)

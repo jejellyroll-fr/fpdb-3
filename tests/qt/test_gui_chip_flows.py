@@ -43,3 +43,27 @@ def test_flow_report_loads_and_selects_exact_hands(qtbot, monkeypatch):
     window.start.setText("invalid")
     window.load()
     assert window.status.text() != "Loading flows…"
+
+
+def test_tab_shutdown_joins_worker_and_disconnects_owned_database(qtbot):
+    calls = []
+
+    class Database:
+        def disconnect(self):
+            calls.append("disconnect")
+
+    class Worker:
+        def isRunning(self):
+            return True
+
+        def wait(self):
+            calls.append("wait")
+
+    window = GuiChipFlows(None, None, None, db=Database())
+    qtbot.addWidget(window)
+    window.owns_db = True
+    window.worker = Worker()
+    window.shutdown_workers()
+    window.close_owned_database()
+    window.close_owned_database()
+    assert calls == ["wait", "disconnect"]

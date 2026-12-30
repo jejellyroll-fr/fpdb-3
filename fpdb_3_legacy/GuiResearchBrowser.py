@@ -49,7 +49,10 @@ import os
 import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
+
+if TYPE_CHECKING:
+    from fpdb_3_legacy.research_shared_dialog import SharedHistoryDialog
 
 from PySide6.QtCore import Qt, QThread, Signal
 from PySide6.QtWidgets import (
@@ -846,7 +849,7 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         self._draw_handle: DrawResearchHandle | None = None
         self._explanation_handle: ExplanationHandle | None = None
         self._explanation_dialog: ResearchExplanationDialog | None = None
-        self._shared_history_dialog = None
+        self._shared_history_dialog: SharedHistoryDialog | None = None
         self._explained_running_serial: int | None = None
         self._draw_pair_cursor: Any = None
         self._filter_rows: list[_FilterRow] = []

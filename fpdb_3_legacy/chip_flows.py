@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
+from itertools import combinations
 from typing import Any
 
 
@@ -88,7 +89,7 @@ def _seat_error(ledger: HandLedger) -> str | None:
         if (seat.gross_contribution is None) != (seat.returned is None):
             return "incomplete_return"
         if seat.gross_contribution is not None and (
-            not _units(seat.gross_contribution) or not _units(seat.returned)
+            seat.returned is None or not _units(seat.gross_contribution) or not _units(seat.returned)
             or seat.gross_contribution - seat.returned != seat.net_contribution
         ):
             return "return_mismatch"
@@ -102,7 +103,7 @@ def _ledger_error(ledger: HandLedger) -> str | None:
         return "unknown_unit"
     if reason := _seat_error(ledger):
         return reason
-    if not _units(ledger.pot_total) or not _units(ledger.charges):
+    if ledger.pot_total is None or ledger.charges is None or not _units(ledger.pot_total) or not _units(ledger.charges):
         return "missing_totals"
     contributed = sum(s.net_contribution for s in ledger.seats)
     collected = sum(s.collection for s in ledger.seats)
@@ -182,7 +183,8 @@ def aggregate_flows(ledgers: Iterable[HandLedger]) -> FlowReport:
         by_hand[ledger.hand_id].append(ledger)
     for hand_id, slices in by_hand.items():
         keys = [(s.pot_id, s.board_id) for s in slices]
-        if len(set(keys)) != len(keys) or (len(slices) > 1 and (None, None) in keys):
+        if any((a[0] is None or b[0] is None or a[0] == b[0])
+               and (a[1] is None or b[1] is None or a[1] == b[1]) for a, b in combinations(keys, 2)):
             raise ValueError("Duplicate or overlapping pot identity")
         if len({s.unit for s in slices}) != 1:
             raise ValueError("Conflicting hand units")
@@ -249,7 +251,7 @@ def _stored_ledger(hand_id: int, rows: list, names: dict[int, str]) -> HandLedge
         if row[7] is None:
             continue
         names[row[7]] = row[8]
-        if any(type(value) is not int for value in row[10:14]):
+        if any(not isinstance(value, int) or isinstance(value, bool) for value in row[10:14]):
             unsupported = "invalid_amount"
             continue
         seats.append(SeatLedger(row[7], row[9], row[10] + row[11], row[12]))
@@ -280,7 +282,8 @@ def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]
         + f" ORDER BY h.startTime DESC, h.id DESC LIMIT {placeholder}", (*params, filters.limit),
     )
     ids = [row[0] for row in cursor.fetchall()]
-    ledgers, names = [], {}
+    ledgers: list[HandLedger] = []
+    names: dict[int, str] = {}
     for offset in range(0, len(ids), 200):
         batch = ids[offset:offset + 200]
         slots = ",".join([placeholder] * len(batch))

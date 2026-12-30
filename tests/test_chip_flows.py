@@ -59,6 +59,8 @@ def test_multiway_split_and_side_pots_keep_pot_nodes_and_exact_sources():
     assert {(s.pot_id, s.board_id) for s in change.sources} == {(0, 1), (1, 2)}
     with pytest.raises(ValueError, match="Duplicate"):
         aggregate_flows([main, main])
+    with pytest.raises(ValueError, match="overlapping"):
+        aggregate_flows([replace(main, pot_id=None), replace(side, board_id=None)])
     excluded = aggregate_flows([main, replace(side, charges=1)])
     assert excluded.exclusions == (("not_conserved", 1),) and not excluded.groups
 
