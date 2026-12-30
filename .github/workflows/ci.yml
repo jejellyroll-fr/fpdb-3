@@ -226,6 +226,19 @@ jobs:
           # trailing "\" makes it read the next line as a unary operator.
           python -m pytest -p no:pytest-qt -m "not qt and not perf" --tb=short -n logical --dist loadfile --durations=25 --cov=fpdb_3_legacy.fast_fold_engine --cov=fpdb_3_legacy.winamax_ax_seats --cov=fpdb_3_legacy.winamax_live_log_reader --cov=fpdb_3_legacy.winamax_pool_games --cov=fpdb_3_legacy.hud_window_registry --cov=fpdb_3_legacy.hud_diagnostics --cov=fpdb_3_legacy.OSXTables --cov=fpdb_3_legacy.interlocks --cov=tools.find_hud_windows --cov-branch --cov-report=term-missing --cov-fail-under=100
 
+      - name: Verify Windows batch lifecycle and Qt transport
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        timeout-minutes: 20
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: >-
+          python -m pytest -q -o addopts= --timeout=120 --timeout-method=thread
+          tests/test_hh_batch_windows_lifecycle.py
+          tests/test_hh_batch_qt.py
+          tests/test_hh_batch_qt_privacy.py
+          tests/qt/test_hh_batch_roundtrip_1626.py
+          tests/qt/test_hh_batch_dialog.py
+
       # On Linux the same suite also measures the whole application, for the
       # coverage ratchet and the README badge: a separate coverage job used to
       # run all of it a second time, about 45 minutes of runner per run. The
