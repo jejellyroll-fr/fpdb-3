@@ -99,7 +99,7 @@ def test_actual_reader_accepts_generated_export_and_rejects_tampering(importer, 
     paths = export.write(tmp_path / "export")
     command = [sys.executable, str(ROOT / "tools/check_preflop_reader_contract.py"), "--reader-root",
                os.environ["FPDB_PREFLOP_READER_ROOT"], "--export", str(paths["document"])]
-    report = json.loads(subprocess.check_output(command, text=True))  # nosec B603 - local integration reader
+    report = json.loads(subprocess.check_output(command, text=True))  # nosec B603  # nosemgrep - local integration reader
     assert report == {"candidate_hands": 5, "eligible_hands": 4, "eligible_decisions": 4,
                       "exported_decisions": 3, "unavailable": 0,
                       "exclusions": {"out_of_scope_game": 1, "spot_not_matched": 1},
@@ -108,13 +108,13 @@ def test_actual_reader_accepts_generated_export_and_rejects_tampering(importer, 
     document = json.loads(paths["document"].read_text())
     document["decisions"][0]["action_index"] += 1
     paths["document"].write_text(json.dumps(document), encoding="utf-8")
-    rejected = subprocess.run(command, capture_output=True, text=True, check=False)  # nosec B603 - local reader
+    rejected = subprocess.run(command, capture_output=True, text=True, check=False)  # nosec B603  # nosemgrep - local reader
     assert rejected.returncode and "content_hash" in rejected.stderr
 
     empty = build_opportunities_export(fresh_db, {"player": ["absent-synthetic-player"]})
     empty_paths = empty.write(tmp_path / "empty")
     command[-1] = str(empty_paths["document"])
-    empty_report = json.loads(subprocess.check_output(command, text=True))  # nosec B603 - local reader
+    empty_report = json.loads(subprocess.check_output(command, text=True))  # nosec B603  # nosemgrep - local reader
     assert empty_report["exported_decisions"] == 0 and not any(empty_report["spots"].values())
 
 
