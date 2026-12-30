@@ -714,10 +714,10 @@ class HandHistoryBatchDialog(QDialog):
         self._show_file()
     def _sync_review_scroll(self, target: QPlainTextEdit, value: int) -> None:
         if self.reveal.isChecked():
-            bar = target.verticalScrollBar()
-            bar.blockSignals(True)
-            bar.setValue(value)
-            bar.blockSignals(False)
+            scroll_bar = target.verticalScrollBar()
+            scroll_bar.blockSignals(True)
+            scroll_bar.setValue(value)
+            scroll_bar.blockSignals(False)
 
     def _highlight_page(self, ordinal: int, content: str, insertions: list[int] | None = None) -> None:
         selections = []
