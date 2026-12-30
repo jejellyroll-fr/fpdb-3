@@ -97,13 +97,13 @@ class PlayerTable(QAbstractTableModel):  # pylint: disable=invalid-name
         self.names = {p.key: f"{p.player} [{p.player_id}]" if counts[p.site_id, p.player] > 1 else p.player for p in points}
         self.endResetModel()
 
-    def rowCount(self, parent=QModelIndex()) -> int:
+    def rowCount(self, parent=QModelIndex()) -> int:  # pylint: disable=invalid-name  # noqa: N802 - Qt override
         return 0 if parent.isValid() else len(self.points)
 
-    def columnCount(self, parent=QModelIndex()) -> int:
+    def columnCount(self, parent=QModelIndex()) -> int:  # pylint: disable=invalid-name  # noqa: N802 - Qt override
         return 0 if parent.isValid() else 7
 
-    def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):
+    def headerData(self, section, orientation, role=Qt.ItemDataRole.DisplayRole):  # pylint: disable=invalid-name  # noqa: N802 - Qt override
         if role != Qt.ItemDataRole.DisplayRole:
             return None
         if orientation == Qt.Orientation.Vertical:
@@ -144,7 +144,7 @@ def make_plot(on_points: Callable, on_rectangle: Callable) -> Any:
             super().__init__()
             self.band = None
 
-        def mouseDragEvent(self, event, axis=None):
+        def mouseDragEvent(self, event, axis=None):  # pylint: disable=invalid-name  # noqa: N802 - Qt override
             if event.button() != Qt.MouseButton.LeftButton:
                 super().mouseDragEvent(event, axis=axis)
                 return
@@ -255,7 +255,7 @@ class PlayerScatterDialog(QDialog):  # pylint: disable=invalid-name,too-many-ins
         for index, button in enumerate(self.action_buttons):
             self.actions.addWidget(button, index // columns, index % columns)
 
-    def resizeEvent(self, event) -> None:
+    def resizeEvent(self, event) -> None:  # pylint: disable=invalid-name  # noqa: N802 - Qt override
         super().resizeEvent(event)
         if hasattr(self, "action_buttons"):
             self._arrange_actions(4 if event.size().width() >= 850 else 2)
@@ -554,7 +554,7 @@ class PlayerScatterDialog(QDialog):  # pylint: disable=invalid-name,too-many-ins
         self.jobs.clear()
         super().reject()
 
-    def closeEvent(self, event) -> None:
+    def closeEvent(self, event) -> None:  # pylint: disable=invalid-name  # noqa: N802 - Qt override
         if self.jobs:
             event.ignore()
             self.reject()
