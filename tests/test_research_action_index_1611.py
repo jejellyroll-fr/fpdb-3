@@ -72,3 +72,43 @@ def test_unordered_partial_identity_cannot_prove_any_cutoff():
     source[0], source[1] = source[1], source[0]
     index = ResearchActionIndex(42, source)
     assert index.cutoff((42, "B", 1, 0, 5)) is None
+
+
+def test_verified_draw_prefix_checks_order_once_and_rejects_future_actions():
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.draw_response_advantage import (
+        DrawActionIndex,
+        DrawBettingAction,
+        DrawResponseResult,
+        _strict_action_prefix,
+    )
+
+    actions = tuple(DrawBettingAction(n, "A", "checks") for n in (1, 3, 5))
+    index = DrawActionIndex(actions)
+    prefix = index.prefix(2)
+    assert _strict_action_prefix(SimpleNamespace(prior_actions=prefix, action_no=5)) is prefix
+    assert isinstance(_strict_action_prefix(SimpleNamespace(prior_actions=prefix, action_no=3)), DrawResponseResult)
+    bad = DrawActionIndex((actions[0], actions[2], actions[1])).prefix(3)
+    assert bad is None
+    duplicate = DrawActionIndex((actions[0], actions[0])).prefix(2)
+    assert isinstance(_strict_action_prefix(SimpleNamespace(prior_actions=duplicate, action_no=6)), DrawResponseResult)
+    assert isinstance(_strict_action_prefix(SimpleNamespace(prior_actions=None, action_no=6)), DrawResponseResult)
+
+
+@pytest.mark.parametrize("game", ["stud", "draw", "nlhe", "plo4"])
+def test_cutoffs_preserve_prior_street_exposure_and_local_numbers(game):
+    source = [
+        {"street": 0, "player": "A", "actionNo": 1, "streetActionNo": 1, "actionType": "folds", "game": game},
+        {"street": 0, "player": "B", "actionNo": 2, "streetActionNo": 2, "actionType": "checks", "exposed": "As"},
+        {"street": 1, "player": "B", "actionNo": 3, "streetActionNo": 1, "actionType": "checks"},
+        {"street": 1, "player": "C", "actionNo": 4, "streetActionNo": 2, "actionType": "bets"},
+        {"street": 1, "player": "B", "actionNo": 5, "streetActionNo": 3, "actionType": "calls"},
+        {"street": 1, "player": "C", "actionNo": 6, "streetActionNo": 4, "actionType": "raises"},
+    ]
+    index = ResearchActionIndex(42, source[::2] + source[1::2])
+    key = (42, "C", 1, 3, 6)
+    assert [event.source for event in index.before_hand(key)] == source[:5]
+    assert [event.source for event in index.before_street(key)] == source[2:5]
+    assert index.before_hand(key)[0].source["actionType"] == "folds"
+    assert index.before_hand(key)[1].source["exposed"] == "As"

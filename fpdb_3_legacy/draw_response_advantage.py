@@ -11,7 +11,6 @@ from __future__ import annotations
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
-from itertools import pairwise
 from typing import cast
 
 from .draw_evidence import MAX_DRAW_BY_VARIANT, EvidenceState, resolve_hero_draw, resolve_opponent_draw
@@ -27,6 +26,32 @@ class DrawBettingAction:
     action_no: int
     player_id: str
     action_type: str
+
+
+class _VerifiedDrawPrefix(PrefixView[DrawBettingAction]):
+    """A prefix whose action types and increasing numbers were checked once."""
+
+
+class DrawActionIndex:
+    """Validate a street once and share its ordered actions between decisions."""
+
+    def __init__(self, actions: tuple[DrawBettingAction, ...]):
+        self.actions = actions
+        self.valid_end = 0
+        previous = 0
+        for action in actions:
+            if (not isinstance(action, DrawBettingAction) or not isinstance(action.action_no, int)
+                    or isinstance(action.action_no, bool) or action.action_no <= previous):
+                break
+            previous = action.action_no
+            self.valid_end += 1
+
+    def prefix(self, end: int) -> PrefixView[DrawBettingAction] | None:
+        if not 0 <= end <= len(self.actions):
+            raise ValueError("Invalid draw prefix boundary")
+        if end > self.valid_end:
+            return None
+        return _VerifiedDrawPrefix(self.actions, range(end))
 
 
 @dataclass(frozen=True)
@@ -151,6 +176,10 @@ def _strict_action_prefix(context) -> Sequence[DrawBettingAction] | DrawResponse
     target_no = getattr(context, "action_no", None)
     if not isinstance(actions, (tuple, list, PrefixView)) or not isinstance(target_no, int) or isinstance(target_no, bool):
         return _unknown("action_prefix")
+    if isinstance(actions, _VerifiedDrawPrefix):
+        if actions and actions[-1].action_no >= target_no:
+            return _unknown("action_prefix")
+        return actions
     if any(not isinstance(action, DrawBettingAction) for action in actions):
         return _unknown("action_prefix")
     action_nos = [action.action_no for action in actions]
@@ -158,8 +187,6 @@ def _strict_action_prefix(context) -> Sequence[DrawBettingAction] | DrawResponse
         return _unknown("action_prefix")
     if len(action_nos) != len(set(action_nos)):
         return _unknown("action_prefix")
-    if isinstance(actions, PrefixView) and all(a < b for a, b in pairwise(action_nos)):
-        return actions
     return tuple(sorted(actions, key=lambda action: action.action_no))
 
 

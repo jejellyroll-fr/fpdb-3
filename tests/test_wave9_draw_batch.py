@@ -269,3 +269,35 @@ def test_missing_splash_column_preserves_caller_transaction(fresh_db, monkeypatc
     assert batch.disabled == {key}
     cursor.execute("SELECT value FROM pending_entry")
     assert cursor.fetchone()[0] == 73
+
+
+def test_unprovable_prefix_keeps_selected_decisions_in_ledger(importer, fresh_db, legacy_config, tmp_path, monkeypatch):
+    from fpdb_3_legacy.research_action_index import ResearchActionIndex
+    from fpdb_3_legacy.research_draw_advantage import _hand_decisions
+
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    hand = hand_factory(ids[0], legacy_config, fresh_db)
+    original, _, _ = _hand_decisions(hand, _profile(hand), database_hand_id=ids[0])
+    monkeypatch.setattr(ResearchActionIndex, "cutoff", lambda self, key: None)
+    unknown, _, _ = _hand_decisions(hand, _profile(hand), database_hand_id=ids[0])
+    assert original
+    assert [decision.context.decision_key for decision, _ in unknown] == [
+        decision.context.decision_key for decision, _ in original
+    ]
+    assert all(decision.prior_actions is None for decision, _ in unknown)
+
+
+def test_indexed_prefix_matches_validated_linear_prefix(importer, fresh_db, legacy_config, tmp_path):
+    from dataclasses import replace
+
+    from fpdb_3_legacy.draw_response_advantage import _strict_action_prefix
+    from fpdb_3_legacy.research_draw_advantage import _hand_decisions
+
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    hand = hand_factory(ids[0], legacy_config, fresh_db)
+    decisions, _, _ = _hand_decisions(hand, _profile(hand), database_hand_id=ids[0])
+    assert decisions
+    for decision, _ in decisions:
+        indexed = _strict_action_prefix(decision)
+        linear = _strict_action_prefix(replace(decision, prior_actions=tuple(decision.prior_actions)))
+        assert tuple(indexed) == tuple(linear)
