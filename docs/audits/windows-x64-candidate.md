@@ -58,6 +58,24 @@ Check #1380 at 100%, 125% and 150% and the separate offline single-board
 control in #1339. Record pass, fail or unverified for each step. Keep #1695
 usability timings separate and share only sanitized evidence.
 
+### Acceptance status for the December 30 candidate
+
+| Step | Status | Evidence |
+| --- | --- | --- |
+| Clean launch and restore | Unverified | No sanitized evidence yet |
+| SQLite recovery and integrity | Unverified | No sanitized evidence yet |
+| Import | Unverified | No sanitized evidence yet |
+| Duplicate import | Unverified | No sanitized evidence yet |
+| Report | Unverified | No sanitized evidence yet |
+| Hand review | Unverified | No sanitized evidence yet |
+| Replay | Unverified | No sanitized evidence yet |
+| Restart | Unverified | No sanitized evidence yet |
+| Display scaling at 100%, 125% and 150% | Unverified | No sanitized evidence yet |
+| Offline single-board control | Unverified | No sanitized evidence yet |
+
+Update each row from the sanitized evidence for the pinned archive when
+available. Headless checks do not establish interactive launch or scaling.
+
 ## Candidate built on 2026-12-29
 
 The [Windows x64 build](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52478959003)
