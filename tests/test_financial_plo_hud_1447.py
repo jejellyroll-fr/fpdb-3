@@ -208,3 +208,70 @@ def test_plo_source_labels_survive_storage_and_rebuild(tmp_path, fixture):
         check_mutations(db, hand_id, names, CASES[fixture])
     finally:
         db.close_connection()
+
+
+@pytest.mark.parametrize("cards", [5, 6])
+def test_native_omaha_preflop_labels(tmp_path, cards):
+    native_dir = Path(__file__).resolve().parents[1] / "regression-test-files/cash/Stars/Flop"
+    # Player4 limps first, Player0 folds and Player1 raises. Hero folds,
+    # then both blinds and Player4 call. The limped pot has no steal or RFI
+    # opportunity for the raiser.
+    five_card = {
+        "voluntary": {"Player4", "Player1", "Player2", "Player3"},
+        "raises": {"Player1"},
+        "rfi": ({"Player4"}, set()),
+        "steal": (set(), set()),
+        "three_bet": ({"Hero", "Player2", "Player3", "Player4"}, set()),
+        "four_bet": (set(), set()),
+        "squeeze": ({"Player3", "Player4"}, set()),
+        "open_limp": ({"Player4"}, {"Player4"}),
+        "gp_limp": ({"Player4"}, {"Player4"}),
+    }
+    # Player0 limps, Player1 folds, Player2 raises and Player3 makes a
+    # full all-in 3-bet. Hero raises after that. No cold call precedes
+    # the 3-bet, and the original opener does not face a 3-bet decision
+    # before Hero's raise.
+    six_card = {
+        "voluntary": {"Player0", "Player2", "Player3", "Hero"},
+        "raises": {"Player2", "Player3", "Hero"},
+        "rfi": ({"Player0"}, set()),
+        "steal": (set(), set()),
+        "three_bet": ({"Player3"}, {"Player3"}),
+        "four_bet": (set(), set()),
+        "squeeze": (set(), set()),
+        "open_limp": ({"Player0"}, {"Player0"}),
+        "gp_limp": ({"Player0"}, {"Player0"}),
+    }
+    source = (
+        native_dir
+        / {
+            5: "5-Card-PLO-6max-USD-0.50-1.00-201305.shows.one.txt",
+            6: "6-Card-PLO-6max-USD-0.05-0.10-202111.cash.out.txt",
+        }[cards]
+    )
+    expected = five_card if cards == 5 else six_card
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    db = Database(config)
+    db.recreate_tables()
+    db.close_connection()
+    importer = Importer(None, {"testData": False, "threads": 1}, config)
+    try:
+        importer.addImportFile(str(source), "PokerStars")
+        assert importer.runImport()[0] == 1
+    finally:
+        importer.close()
+    db = Database(config)
+    try:
+        [(hand_id,)] = db.connection.execute("SELECT id FROM Hands").fetchall()
+        names = dict(db.connection.execute("SELECT id, name FROM Players"))
+        expected_names = {"Player0", "Player1", "Player2", "Player3", "Hero"}
+        if cards == 5:
+            expected_names.add("Player4")
+        assert set(names.values()) == expected_names
+        for rebuilt in (False, True):
+            if rebuilt:
+                db.rebuild_cache(None, None, "HudCache")
+            check(db.get_stats_from_hand(hand_id), names, expected)
+            check(db.get_stats_from_hands([hand_id])[hand_id], names, expected)
+    finally:
+        db.close_connection()
