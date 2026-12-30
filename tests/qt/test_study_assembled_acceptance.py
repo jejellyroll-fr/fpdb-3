@@ -126,7 +126,9 @@ def _assert_primary_action(explorer, host):
     option = QStyleOptionButton()
     button.initStyleOption(option)
     contents = button.style().subElementRect(QStyle.SubElement.SE_PushButtonContents, option, button)
-    assert contents.width() >= button.fontMetrics().horizontalAdvance(button.text()), "primary action text is clipped"
+    text_size = button.fontMetrics().size(Qt.TextFlag.TextShowMnemonic, button.text())
+    text_rect = QStyle.alignedRect(button.layoutDirection(), Qt.AlignmentFlag.AlignCenter, text_size, contents)
+    assert contents.contains(text_rect) and button.visibleRegion().contains(text_rect), "primary action text is clipped"
     assert button.accessibleName() or button.text(), "primary action has no accessible label"
 
 
@@ -136,20 +138,16 @@ def _assert_selected_study(explorer, study_id):
     assert explorer._selected is not None and explorer._selected.id == study_id, "study selection was lost"
 
 
-@contextlib.contextmanager
-def _preserve_application_theme(app):
-    style, palette = app.styleSheet(), app.palette()
-    properties = {bytes(name).decode(): app.property(bytes(name).decode()) for name in app.dynamicPropertyNames()
-                  if bytes(name).startswith(b"fpdb_")}
-    try:
-        yield
-    finally:
-        app.setStyleSheet(style)
-        app.setPalette(palette)
-        for name in app.dynamicPropertyNames():
-            key = bytes(name).decode()
-            if key.startswith("fpdb_"):
-                app.setProperty(key, properties.get(key))
+def _preserve_application_theme(_app):
+    from tests.helpers.qt_application_state import application_state
+
+    return application_state()
+
+
+def _open_selected_study(explorer, host, study_id):
+    _assert_primary_action(explorer, host)
+    _assert_selected_study(explorer, study_id)
+    explorer.open_button.click()
 
 
 def _assert_theme_sheet(app, expected):
@@ -268,7 +266,7 @@ def test_study_variants_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_confi
     assert len(rows) == 1
     explorer.study_list.setCurrentRow(rows[0])
     explorer.pane_switcher.set_active(1)
-    explorer.open_button.click()
+    _open_selected_study(explorer, host, study_id)
     dashboard = host.nb.currentWidget()
     assert isinstance(dashboard, GuiStudyDashboard)
     assert dashboard.model.study.id == study_id
@@ -344,28 +342,30 @@ def test_study_acceptance_detects_clipping_and_lost_selection(qtbot, tmp_path, m
     _assert_primary_action(explorer, host)
     _assert_selected_study(explorer, selected_id)
 
+    original_width = explorer.open_button.width()
     explorer.open_button.setFixedWidth(8)
     qtbot.wait(30)
     with pytest.raises(AssertionError, match="clipped"):
-        _assert_primary_action(explorer, host)
+        _open_selected_study(explorer, host, selected_id)
     explorer.study_list.clearSelection()
+    explorer.open_button.setFixedWidth(original_width)
+    qtbot.wait(30)
     with pytest.raises(AssertionError, match="selection was lost"):
-        _assert_selected_study(explorer, selected_id)
+        _open_selected_study(explorer, host, selected_id)
 
 
 def test_study_acceptance_detects_stale_theme(qapp, qtbot, tmp_path, monkeypatch, study_config):
-    from fpdb_3_legacy.ThemeManager import ThemeManager
-
     app = qapp
     with _preserve_application_theme(app):
-        manager = ThemeManager()
-        assert manager._apply_theme_to_application("light_blue.xml")
+        from tests.helpers.qt_application_state import switch_theme_like_the_app
+
+        switch_theme_like_the_app("light_blue.xml")
         light = app.styleSheet()
         host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
         explorer = host.nb.currentWidget()
         qapp.processEvents()
         light_base = _view_background(explorer.study_list)
-        assert manager._apply_theme_to_application("dark_teal.xml")
+        switch_theme_like_the_app("dark_teal.xml")
         dark = app.styleSheet()
         assert light != dark
         qapp.processEvents()
@@ -390,7 +390,7 @@ def test_guided_route_returns_to_same_study_in_host(qtbot, tmp_path, monkeypatch
     explorer.pane_switcher.set_active(1)
     qtbot.wait(30)
     _assert_primary_action(explorer, host)
-    explorer.open_button.click()
+    _open_selected_study(explorer, host, "srp_pfr_ip_flop")
     dashboard = host.nb.currentWidget()
     assert isinstance(dashboard, GuiStudyDashboard)
     assert dashboard.model.study.id == "srp_pfr_ip_flop"
