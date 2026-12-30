@@ -237,6 +237,7 @@ class BatchHandLoader:  # pylint: disable=too-many-instance-attributes
         return counts
 
     def _family_reason(self, hand_id: int) -> str | None:
+        assert self.batch is not None and self.allowed_variants is not None
         info = self.batch.get_gameinfo_from_hid(hand_id) or {}
         if str(info.get("category") or "").lower() not in self.allowed_variants:
             return "unsupported_variant"
