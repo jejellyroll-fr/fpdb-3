@@ -3278,7 +3278,7 @@ class StudHand(Hand):
         handid=None,
     ) -> None:
         self.config = config
-        self.phenomStudShows = {}
+        self.phenomStudShows: dict[str, list[str]] = {}
         if gametype["category"] == "sstudhilo":
             self.superStudDeals: dict[str, list[str]] = {}
             self.superStudSelections: dict[str, list[str]] = {}
