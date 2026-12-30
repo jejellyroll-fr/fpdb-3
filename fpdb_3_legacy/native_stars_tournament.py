@@ -233,7 +233,7 @@ def restore_stars_tournament_pot_rows(hand: Any, rows: tuple) -> PotRestore:
         return PotRestore("insufficient", "missing_collectee" if not hand.collectees else "missing_rows", [])
     expected = {name: Decimal(str(amount)) * 100 for name, amount in hand.collectees.items()}
     observed: Counter[str] = Counter()
-    keys = set()
+    keys: set[tuple[int, int]] = set()
     restored = []
     for pot_id, board_id, hi_lo, player_id, pot, collected, rake, name in rows:
         error = _stored_layer_error((pot_id, board_id, hi_lo, player_id, pot, collected, rake, name), expected, keys)
