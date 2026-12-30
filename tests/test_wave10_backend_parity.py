@@ -315,7 +315,13 @@ def _check_batch_fallback(database, rebuilt):
 
     fallback = BatchHandLoader(database, ids)
     with patch.object(_BatchDatabase, "_query", failing_query):
-        assert run_draw_advantage_research(database, {}, load_hand=fallback) == rebuilt
+        recovered = run_draw_advantage_research(database, {}, load_hand=fallback)
+    assert recovered.coverage["batch_read_fallbacks"] == [
+        {"operation": "handActions", "reason": "OperationalError", "count": len(ids)}
+    ]
+    assert replace(recovered, coverage={
+        key: value for key, value in recovered.coverage.items() if key != "batch_read_fallbacks"
+    }) == rebuilt
     assert fallback.batch is not None and fallback.batch.disabled == {"handActions"}
 
 

@@ -20,6 +20,7 @@ import tempfile
 import time
 from collections import Counter
 from contextlib import contextmanager
+from dataclasses import replace
 from decimal import Decimal
 from importlib.metadata import version
 from pathlib import Path
@@ -676,7 +677,9 @@ def _check_stream_fallback(db: Any) -> None:
     with patch.object(_BatchDatabase, "_query", broken):
         actual = run_draw_advantage_research(db, {}, load_hand=loader)
     _require(failures and loader.batch and "get_gameinfo_from_hid" in loader.batch.disabled, "Fallback not exercised")
-    _require(actual == expected, "Individual fallback differs from reference")
+    coverage = dict(actual.coverage)
+    _require(bool(coverage.pop("batch_read_fallbacks", [])), "Fallback diagnostics missing")
+    _require(replace(actual, coverage=coverage) == expected, "Individual fallback differs from reference")
     cursor = db.get_cursor()
     try:
         cursor.execute("SELECT 1")
