@@ -251,6 +251,12 @@ def test_known_discards_show_the_cards():
     ]
 
     assert texts(replay_history_entries(states, "USD"))[-1] == "Hero: discards 2 [Kh Qd]"
+    hidden = replay_history_entries(states, "USD", shows_cards=lambda _name: False)
+    assert texts(hidden)[-1] == "Hero: discards 2"
+    assert hidden[-1].action == "discards" and hidden[-1].amount is None
+    assert texts(replay_history_entries(states, "USD", shows_cards=lambda name: name == "Hero"))[-1] == (
+        "Hero: discards 2 [Kh Qd]"
+    )
 
 
 def test_an_unfinished_list_of_states_has_no_end():
