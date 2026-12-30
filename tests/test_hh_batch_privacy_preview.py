@@ -64,6 +64,16 @@ def test_worker_rejects_restored_unknown_mask_choices():
         worker.options_from_json(options)
 
 
+def test_ambiguous_shift_blocks_batch_export(tmp_path):
+    source = tmp_path / "source.txt"
+    source.write_text(
+        archived(STUD_HI_HAND).replace("2024/01/15 12:00:00", "2024/11/03 02:30:00"), encoding="utf-8"
+    )
+    preview = build_preview([source], BatchOptions(time_shift=timedelta(hours=-1)), tmp_path / "stage")
+    assert not preview.report.ready
+    assert any(f.code == "privacy.ambiguous_time" for file in preview.report.files for f in file.findings)
+
+
 @pytest.mark.parametrize("options", [
     BatchOptions(time_shift=timedelta(0)),
     BatchOptions(time_shift=timedelta(microseconds=1)),

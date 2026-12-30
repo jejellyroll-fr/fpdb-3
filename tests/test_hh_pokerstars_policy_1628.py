@@ -70,3 +70,26 @@ def test_encoding_and_untrusted_mappings():
     ctx = context()
     ctx.ids.tables["hand"] = {"100": "SECRET"}
     assert policy.transform(HORSE_TRANSCRIPT, ctx, 1).text is None
+
+
+def test_shift_rejects_ambiguous_eastern_wall_times():
+    policy = policy_for("PokerStars")
+    source = HORSE_TRANSCRIPT.replace("2024/01/15 12:00:00", "2024/11/03 02:30:00", 1)
+    ctx = context()
+    shifted = TransformContext(ctx.identities, ctx.ids, timedelta(hours=-1))
+    result = policy.transform(source, shifted, 1)
+    assert result.text is None
+    assert any(f.code == "privacy.ambiguous_time" for f in result.findings)
+    ambiguous = source.replace("2024/11/03 02:30:00", "2024/11/03 01:30:00", 1)
+    result = policy.transform(ambiguous, ctx, 1)
+    assert result.text is None
+    assert any(f.code == "privacy.ambiguous_time" for f in result.findings)
+
+
+def test_shift_preserves_elapsed_time_across_spring_transition():
+    policy = policy_for("PokerStars")
+    source = HORSE_TRANSCRIPT.replace("2024/01/15 12:00:00", "2024/03/10 03:30:00", 1)
+    ctx = context()
+    shifted = TransformContext(ctx.identities, ctx.ids, timedelta(hours=-1))
+    result = policy.transform(source, shifted, 1)
+    assert result.text and "2024/03/10 01:30:00 ET" in result.text

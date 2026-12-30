@@ -193,8 +193,11 @@ class PokerStarsPolicy:
                         try:
                             parsed = (eastern.localize(parsed, is_dst=None).astimezone(pytz.UTC)
                                       + context.time_shift).astimezone(eastern)
+                            # The transcript has only an ET wall time. During the
+                            # autumn fold it cannot identify which instant was meant.
+                            eastern.localize(parsed.replace(tzinfo=None), is_dst=None)
                         except (pytz.AmbiguousTimeError, pytz.NonExistentTimeError):
-                            reject()
+                            findings.append(Finding("privacy.ambiguous_time", Severity.BLOCKER, ordinal, hand_index))
                         date = parsed.strftime("%Y/%m/%d %H:%M:%S")
                         counts["time"] += 1
                 except (ValueError, OverflowError):
