@@ -908,6 +908,10 @@ class Hand:
                     mucked=mucked,
                     dealt=dealt,
                 )
+            elif self.sitename == "Phenom" and game[0] == "stud":
+                from fpdb_3_legacy.phenom_stud import restore_shows
+
+                restore_shows(self, row["name"], row)
             elif game[0] == "stud" and cardlist[2] != "":
                 streets = {v: k for (k, v) in list(game[3].items())}
                 for streetidx, hrange in enumerate(game[5]):
@@ -3270,6 +3274,7 @@ class StudHand(Hand):
         handid=None,
     ) -> None:
         self.config = config
+        self.phenomStudShows = {}
         if gametype["base"] != "stud":
             pass  # or indeed don't pass and complain instead
 
@@ -3569,6 +3574,11 @@ class StudHand(Hand):
         write_street("FIFTH", "5TH STREET")
         write_street("SIXTH", "6TH STREET")
 
+        def shown_cards(player):
+            if self.sitename == "Phenom" and player in self.phenomStudShows:
+                return " ".join(self.phenomStudShows[player])
+            return self.join_holecards(player)
+
         if "SEVENTH" in self.actions:
             fh.write("*** RIVER ***\n")
             for player in [x[1] for x in self.players if x[1] in players_who_post_antes]:
@@ -3583,7 +3593,7 @@ class StudHand(Hand):
             fh.write("*** SHOW DOWN ***\n")
             for player in [x[1] for x in self.players]:
                 if player in self.shown:
-                    cards = self.join_holecards(player)
+                    cards = shown_cards(player)
                     desc = self.showdownStrings.get(player, "")
                     if desc:
                         desc = f" ({desc})"
@@ -3619,7 +3629,7 @@ class StudHand(Hand):
             name = player[1]
             if name in self.collectees and name in self.shown:
                 fh.write(
-                    f"Seat {seatnum}: {name} showed [{self.join_holecards(name)}] and won ({self.sym}{self.collectees[name]})\n",
+                    f"Seat {seatnum}: {name} showed [{shown_cards(name)}] and won ({self.sym}{self.collectees[name]})\n",
                 )
             elif name in self.collectees:
                 fh.write(
@@ -3627,7 +3637,7 @@ class StudHand(Hand):
                 )
             elif name in self.shown:
                 fh.write(
-                    f"Seat {seatnum}: {name} showed [{self.join_holecards(name)}]\n",
+                    f"Seat {seatnum}: {name} showed [{shown_cards(name)}]\n",
                 )
             elif name in self.mucked:
                 fh.write(

@@ -47,6 +47,7 @@ from fpdb_3_legacy.GuiReplayer import (
     ReplayModel,
     ReplayPlayer,
     TableState,
+    _is_real_card,
     best_hand,
     best_hand_cards,
     build_replay_layout,
@@ -312,6 +313,11 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
         board_runs = [single] if single else [[]]
     players = []
     for player in state.players.values():
+        visible_hole = list(player.holecards or [])
+        if is_showdown and getattr(hand, "phenomStudShows", None):
+            shown = hand.phenomStudShows.get(player.name, [])
+            visible_hole = [c if c != "0x" else (visible_hole[i] if i < len(visible_hole) else c)
+                            for i, c in enumerate(shown)] + visible_hole[len(shown):]
         combination = None
         winning_cards: frozenset[str] = frozenset()
         is_winner = False
@@ -319,14 +325,18 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
             combination = showdown_strings.get(player.name)
             is_winner = player.name in collectees
             explicit = winning_hands.get(player.name)
-            hole = normalized_cards(list(player.holecards or []))
+            hole = normalized_cards(visible_hole)
             # PokerStars Stud Hi/Lo showdown rows may persist all seven
             # exposed cards as the winning hand. Recompute the exact
             # five-card high/low result below instead of highlighting all
             # seven cards from that ambiguous payload.
             if explicit and category.lower() != "studhilo":
                 winning_cards = frozenset(normalized_cards(explicit))
-            elif is_winner and category.lower() != "studhilo":
+            elif (
+                is_winner and category.lower() not in ("studhilo", "razz", "27_razz")
+                and (getattr(hand, "sitename", "") != "Phenom" or base != "stud"
+                     or sum(_is_real_card(card) for card in visible_hole) == 7)
+            ):
                 # Best hand per run (Omaha = 2 hole + 3 board), unioned so
                 # the highlight reflects every run the winner contests.
                 for run in board_runs:
@@ -342,7 +352,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
                 action=player.action,
                 justacted=player.justacted,
                 allin=player.allin,
-                holecards=list(player.holecards or []),
+                holecards=visible_hole,
                 combination=combination,
                 winning_cards=winning_cards,
                 is_winner=is_winner,
@@ -360,7 +370,12 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
                 ),
             )
         )
-    if is_showdown and category.lower() == "studhilo":
+    complete_phenom_stud = getattr(hand, "sitename", "") != "Phenom" or all(
+        len([card for card in player.holecards if card != "0x" and _is_real_card(card)]) == 7
+        for player in players
+        if player.action != "folds"
+    )
+    if is_showdown and category.lower() == "studhilo" and complete_phenom_stud:
         hi_winners, lo_winners, used_cards = stud_hilo_winners(
             players,
             getattr(hand.pot, "pots", None) if hasattr(hand, "pot") else None,
