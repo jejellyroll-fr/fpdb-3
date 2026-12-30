@@ -640,23 +640,23 @@ class GuiAutoImport(QWidget):
         self.intervalEntry.setRange(1, MAX_INTERVAL)
         self.intervalEntry.setValue(intervals.live)
         settingsLayout.addRow(QLabel(_("Import interval with HUD (seconds):")), self.intervalEntry)
-        self.backgroundIntervalEntry = QSpinBox()
-        self.backgroundIntervalEntry.setRange(1, MAX_INTERVAL)
-        self.backgroundIntervalEntry.setValue(intervals.background)
-        settingsLayout.addRow(QLabel(_("Import interval without HUD (seconds):")), self.backgroundIntervalEntry)
-        self.linkIntervals = QCheckBox(_("Use the HUD interval when the HUD is stopped"))
-        self.linkIntervals.setChecked(self.config.get_import_parameters().get("backgroundInterval") in (None, ""))
-        self.backgroundIntervalEntry.setEnabled(not self.linkIntervals.isChecked())
-        self.linkIntervals.toggled.connect(self.backgroundIntervalEntry.setDisabled)
+        self.background_interval_entry = QSpinBox()
+        self.background_interval_entry.setRange(1, MAX_INTERVAL)
+        self.background_interval_entry.setValue(intervals.background)
+        settingsLayout.addRow(QLabel(_("Import interval without HUD (seconds):")), self.background_interval_entry)
+        self.link_intervals = QCheckBox(_("Use the HUD interval when the HUD is stopped"))
+        self.link_intervals.setChecked(self.config.get_import_parameters().get("backgroundInterval") in (None, ""))
+        self.background_interval_entry.setEnabled(not self.link_intervals.isChecked())
+        self.link_intervals.toggled.connect(self.background_interval_entry.setDisabled)
         self.intervalEntry.valueChanged.connect(self._sync_linked_interval)
-        self.backgroundIntervalEntry.valueChanged.connect(self._mark_intervals_dirty)
-        self.linkIntervals.toggled.connect(self._mark_intervals_dirty)
-        settingsLayout.addRow(self.linkIntervals)
-        self.saveIntervalsButton = QPushButton(_("Save import intervals"))
-        self.saveIntervalsButton.clicked.connect(self._save_intervals)
-        settingsLayout.addRow(self.saveIntervalsButton)
-        self.intervalStatus = QLabel()
-        settingsLayout.addRow(self.intervalStatus)
+        self.background_interval_entry.valueChanged.connect(self._mark_intervals_dirty)
+        self.link_intervals.toggled.connect(self._mark_intervals_dirty)
+        settingsLayout.addRow(self.link_intervals)
+        self.save_intervals_button = QPushButton(_("Save import intervals"))
+        self.save_intervals_button.clicked.connect(self._save_intervals)
+        settingsLayout.addRow(self.save_intervals_button)
+        self.interval_status = QLabel()
+        settingsLayout.addRow(self.interval_status)
         self._update_interval_status()
         # Import-only mode follows vroomster's review in fork PR #1.
         self.import_only_check = QCheckBox(_("Do not start HUD with Auto Import"))
@@ -845,12 +845,12 @@ class GuiAutoImport(QWidget):
         self._intervals_dirty = True
 
     def _sync_linked_interval(self, value: int) -> None:
-        if self.linkIntervals.isChecked():
-            self.backgroundIntervalEntry.setValue(value)
+        if self.link_intervals.isChecked():
+            self.background_interval_entry.setValue(value)
         self._intervals_dirty = True
 
     def _save_intervals(self) -> None:
-        background = None if self.linkIntervals.isChecked() else self.backgroundIntervalEntry.value()
+        background = None if self.link_intervals.isChecked() else self.background_interval_entry.value()
         try:
             self.config.set_import_intervals(self.intervalEntry.value(), background)
         except (OSError, ValueError, TimeoutError):
@@ -862,7 +862,7 @@ class GuiAutoImport(QWidget):
 
     def _update_interval_status(self) -> None:
         intervals = ImportIntervals.from_settings(self.config.get_import_parameters())
-        self.intervalStatus.setText(
+        self.interval_status.setText(
             _("Current import interval: {seconds} seconds").format(seconds=intervals.effective(self._owns_hud()))
         )
 
@@ -877,13 +877,13 @@ class GuiAutoImport(QWidget):
             intervals = ImportIntervals.from_settings(settings)
             with (
                 QSignalBlocker(self.intervalEntry),
-                QSignalBlocker(self.backgroundIntervalEntry),
-                QSignalBlocker(self.linkIntervals),
+                QSignalBlocker(self.background_interval_entry),
+                QSignalBlocker(self.link_intervals),
             ):
                 self.intervalEntry.setValue(intervals.live)
-                self.backgroundIntervalEntry.setValue(intervals.background)
-                self.linkIntervals.setChecked(settings.get("backgroundInterval") in (None, ""))
-                self.backgroundIntervalEntry.setEnabled(not self.linkIntervals.isChecked())
+                self.background_interval_entry.setValue(intervals.background)
+                self.link_intervals.setChecked(settings.get("backgroundInterval") in (None, ""))
+                self.background_interval_entry.setEnabled(not self.link_intervals.isChecked())
 
     def _poll_import(self) -> None:
         if not self.doAutoImportBool or self._poll_clock is None:

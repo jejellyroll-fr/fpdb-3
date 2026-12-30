@@ -114,33 +114,33 @@ def test_config_lock_serializes_another_process(config):
         "    print('locked', flush=True)\n"
         "    sys.stdin.readline()\n"
     )
-    child = subprocess.Popen(
+    with subprocess.Popen(
         [sys.executable, "-c", script, config.file],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
-    )
-    acquired = threading.Event()
+    ) as child:  # nosec B603 - trusted Python executable and fixed script
+        acquired = threading.Event()
 
-    def acquire():
-        with config_write_lock(config.file):
-            acquired.set()
+        def acquire():
+            with config_write_lock(config.file):
+                acquired.set()
 
-    worker = threading.Thread(target=acquire)
-    try:
-        assert child.stdout.readline().strip() == "locked"
-        worker.start()
-        assert not acquired.wait(0.15)
-        child.communicate("release\n", timeout=10)
-        worker.join(timeout=10)
-        assert acquired.is_set()
-        assert child.returncode == 0
-    finally:
-        if child.poll() is None:
-            child.kill()
-            child.wait()
-        if worker.is_alive():
-            worker.join(timeout=20)
+        worker = threading.Thread(target=acquire)
+        try:
+            assert child.stdout.readline().strip() == "locked"
+            worker.start()
+            assert not acquired.wait(0.15)
+            child.communicate("release\n", timeout=10)
+            worker.join(timeout=10)
+            assert acquired.is_set()
+            assert child.returncode == 0
+        finally:
+            if child.poll() is None:
+                child.kill()
+                child.wait()
+            if worker.is_alive():
+                worker.join(timeout=20)
 
 
 def test_clock_handles_state_changes_and_slow_cycles():
@@ -159,7 +159,7 @@ def test_headless_switches_on_actual_hud_state_and_reloads(config):
     settings = {"db-host": "", "db-user": "", "db-password": "", "db-databaseName": ""}
     with patch.object(GuiAutoImport.Importer, "Importer", return_value=MagicMock()):
         gui = GuiAutoImport.GuiAutoImport(settings, config, cli=True)
-    gui.updatePaths = MagicMock()
+    setattr(gui, "updatePaths", MagicMock())
     now = [0.0]
     starts = []
 
@@ -178,7 +178,8 @@ def test_headless_switches_on_actual_hud_state_and_reloads(config):
     assert starts == [0, 4, 6, 9]
 
 
-def test_gui_poll_does_not_overlap_and_uses_saved_intervals(qapp, config):
+@pytest.mark.usefixtures("qapp")
+def test_gui_poll_does_not_overlap_and_uses_saved_intervals(config):
     config.set_import_intervals(2, 8)
     settings = {"db-host": "", "db-user": "", "db-password": "", "db-databaseName": ""}
     with (
@@ -200,7 +201,8 @@ def test_gui_poll_does_not_overlap_and_uses_saved_intervals(qapp, config):
     gui.close()
 
 
-def test_gui_slow_worker_and_pending_timeout_do_not_start_another(qapp, config):
+@pytest.mark.usefixtures("qapp")
+def test_gui_slow_worker_and_pending_timeout_do_not_start_another(config):
     config.set_import_intervals(1, 4)
     settings = {"db-host": "", "db-user": "", "db-password": "", "db-databaseName": ""}
     with (
@@ -237,7 +239,7 @@ def test_headless_override_survives_hud_exit_and_slow_cycles(config):
     settings = {"db-host": "", "db-user": "", "db-password": "", "db-databaseName": ""}
     with patch.object(GuiAutoImport.Importer, "Importer", return_value=MagicMock()):
         gui = GuiAutoImport.GuiAutoImport(settings, config, cli=True)
-    gui.updatePaths = MagicMock()
+    setattr(gui, "updatePaths", MagicMock())
     now = [0.0]
     starts = []
 
@@ -265,7 +267,8 @@ def test_cli_rejects_invalid_or_gui_override(args):
     assert exc.value.code == 2
 
 
-def test_gui_and_headless_polling_have_equal_hand_totals_and_latency(qapp, config):
+@pytest.mark.usefixtures("qapp")
+def test_gui_and_headless_polling_have_equal_hand_totals_and_latency(config):
     config.set_import_intervals(2, 5)
     settings = {"db-host": "", "db-user": "", "db-password": "", "db-databaseName": ""}
     arrivals = {1, 3, 7, 8, 11, 14}
@@ -307,7 +310,7 @@ def test_gui_and_headless_polling_have_equal_hand_totals_and_latency(qapp, confi
                 tab.doAutoImportBool = False
                 tab.close()
             else:
-                tab.updatePaths = MagicMock()
+                setattr(tab, "updatePaths", MagicMock())
                 assert tab.run_headless(launch_hud=False) == 0
         return starts, consumed, idle
 
@@ -319,7 +322,8 @@ def test_gui_and_headless_polling_have_equal_hand_totals_and_latency(qapp, confi
     assert all(any(hand <= start <= hand + 5 for start in gui[0]) for hand in arrivals)
 
 
-def test_controls_follow_an_already_reloaded_config_without_losing_edits(qapp, config):
+@pytest.mark.usefixtures("qapp")
+def test_controls_follow_an_already_reloaded_config_without_losing_edits(config):
     settings = {"db-host": "", "db-user": "", "db-password": "", "db-databaseName": ""}
     with (
         patch.object(GuiAutoImport.Importer, "Importer", return_value=MagicMock()),
@@ -331,7 +335,7 @@ def test_controls_follow_an_already_reloaded_config_without_losing_edits(qapp, c
     config.reload()
     assert not config.changed_on_disk()
     gui._reload_intervals()
-    assert (gui.intervalEntry.value(), gui.backgroundIntervalEntry.value()) == (7, 45)
+    assert (gui.intervalEntry.value(), gui.background_interval_entry.value()) == (7, 45)
     gui.intervalEntry.setValue(9)
     other.set_import_intervals(8, 50)
     config.reload()
