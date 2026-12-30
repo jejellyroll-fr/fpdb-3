@@ -1368,7 +1368,7 @@ msgstr ""
 msgid "All games"
 msgstr "Minden fájl"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/historical_fx_dialog.py
 #, fuzzy
 msgid "Amount"
 msgstr "Összegek"
@@ -8894,6 +8894,38 @@ msgstr ""
 msgid "HORSE — Razz, Stud and Hold’em"
 msgstr ""
 
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Historical currency projection"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+#, fuzzy
+msgid "Load rates"
+msgstr "Jegyzetek betöltése"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+#, fuzzy
+msgid "Load unit rules"
+msgstr "Jegyzetek betöltése"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Native"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+#, fuzzy
+msgid "Source or reason"
+msgstr "Az Ön lépései"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+#, fuzzy
+msgid "UTC date"
+msgstr "Szabály frissítése"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Unit"
+msgstr ""
+
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
 msgstr ""
@@ -12952,7 +12984,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 17:41+0100\n"
+"POT-Creation-Date: 2026-12-30 18:07+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
