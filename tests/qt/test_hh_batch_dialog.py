@@ -82,6 +82,43 @@ def test_source_changed_after_approval_cannot_publish(qtbot, tmp_path):
     dialog.close()
 
 
+def test_original_review_aligns_removed_chat_and_uses_validated_snapshot(qtbot, tmp_path, monkeypatch):
+    source = tmp_path / "synthetic.txt"
+    text = HORSE_TRANSCRIPT.replace("*** SUMMARY ***", 'Alice said, "private chat"\n*** SUMMARY ***', 1)
+    source.write_text(text, encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog._add([str(source)])
+    dialog.review.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert dialog._preview and dialog._preview.report.ready, dialog.report.toPlainText()
+    source.write_text("changed after validation", encoding="utf-8")
+    dialog.reveal.setChecked(True)
+    original = dialog.original.toPlainText().splitlines()
+    masked = dialog.masked.toPlainText().splitlines()
+    assert len(original) == len(masked)
+    chat = next(i for i, line in enumerate(original) if "private chat" in line)
+    assert masked[chat] == ""
+    assert "changed after validation" not in dialog.original.toPlainText()
+    assert "private chat" not in dialog.masked.toPlainText()
+    assert dialog.masked.extraSelections()
+    dialog.hand.setValue(1)
+    assert not dialog.reveal.isChecked()
+    dialog.reveal.setChecked(True)
+    assert "*** SUMMARY ***" in dialog.original.toPlainText()
+    assert "private chat" not in dialog.masked.toPlainText()
+    dialog.reveal.setChecked(False)
+    assert not dialog.original.isVisible()
+    assert "private chat" not in dialog.masked.toPlainText()
+    unaligned_units = len(dialog.masked.toPlainText().encode("utf-16-le")) // 2
+    dialog.reveal.setChecked(True)
+    dialog._next_offset = 100
+    monkeypatch.setattr(dialog, "_show_file", lambda *_args: None)
+    dialog._next_page()
+    assert dialog._page_units[-1] == unaligned_units
+
+
 def test_preview_pages_do_not_drop_unicode(tmp_path):
     path = tmp_path / "large.txt"
     content = "é🙂\n" * 100000

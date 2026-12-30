@@ -9,6 +9,7 @@ thread.
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 from pathlib import Path
 from threading import Thread
 from time import monotonic
@@ -68,7 +69,7 @@ class QtBatchJob(QObject):
         cls, paths: Iterable[Path], options: BatchOptions, *, parent: QObject | None = None,
         reuse: provisional.Reuse | None = None,
     ) -> QtBatchJob:
-        return cls(client.Session.preview(paths, options, reuse=reuse), parent)
+        return cls(client.Session.preview(paths, replace(options, review_alignment=True), reuse=reuse), parent)
 
     @classmethod
     def start_package(

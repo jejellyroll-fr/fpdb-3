@@ -13632,3 +13632,7 @@ msgstr ""
 #: fpdb_3_legacy/update_notice.py
 msgid "GitHub could not be reached. Check your connection and try again later."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Aligned local review is unavailable for this page."
+msgstr ""

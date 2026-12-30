@@ -72,11 +72,14 @@ def options_to_json(options: BatchOptions) -> dict[str, Any]:
         "mapping_path": None if options.mapping_path is None else str(Path(options.mapping_path).absolute()),
         "time_shift": None if options.time_shift is None else options.time_shift.total_seconds(),
         "room": options.room,
+        "review_alignment": options.review_alignment,
     }
 
 
 def options_from_json(data: Mapping[str, Any]) -> BatchOptions:
-    if set(data) != {"profile", "hero", "mapping_path", "time_shift", "room"}:
+    if set(data) != {"profile", "hero", "mapping_path", "time_shift", "room", "review_alignment"}:
+        raise BatchError("privacy.unsupported_options")
+    if not isinstance(data["review_alignment"], bool):
         raise BatchError("privacy.unsupported_options")
     shift, mapping = data["time_shift"], data["mapping_path"]
     return BatchOptions(
@@ -85,6 +88,7 @@ def options_from_json(data: Mapping[str, Any]) -> BatchOptions:
         mapping_path=None if mapping is None else Path(mapping),
         time_shift=None if shift is None else timedelta(seconds=shift),
         room=data["room"],
+        review_alignment=data["review_alignment"],
     )
 
 

@@ -133,6 +133,7 @@ class TransformOutput:
     retained: tuple[str, ...] = ()  # categories kept on purpose
     spans: tuple[PreviewSpan, ...] = field(default=(), repr=False)
     removed_lines: tuple[tuple[Category, int], ...] = field(default=(), repr=False)
+    removed_positions: tuple[int, ...] = field(default=(), repr=False)
 
 
 class RoomPolicy(Protocol):
@@ -159,6 +160,7 @@ class BatchOptions:
     mapping_path: Path | None = field(default=None, repr=False)
     time_shift: timedelta | None = None  # None: the service picks one per batch
     room: str | None = None  # required by the developer fixture profile
+    review_alignment: bool = False  # private desktop source snapshot and line index
 
 
 class FileState(StrEnum):

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from datetime import timedelta
 from pathlib import Path
 
@@ -29,7 +29,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.hh_batch import provisional
+from fpdb_3_legacy.hh_batch import provisional, review_alignment
 from fpdb_3_legacy.hh_batch.contracts import (
     BatchError,
     BatchOptions,
@@ -76,6 +76,7 @@ class HandHistoryBatchDialog(QDialog):
         self._closing = False
         self._page_offsets = [0]
         self._page_units = [0]
+        self._page_text_units = 0
         self._next_offset: int | None = None
 
         self.inputs = QListWidget()
@@ -214,6 +215,12 @@ class HandHistoryBatchDialog(QDialog):
         self.files.currentIndexChanged.connect(self._file_changed)
         self.hand.valueChanged.connect(self._hand_changed)
         self.reveal.toggled.connect(self._show_file)
+        self.masked.verticalScrollBar().valueChanged.connect(
+            lambda value: self._sync_review_scroll(self.original, value)
+        )
+        self.original.verticalScrollBar().valueChanged.connect(
+            lambda value: self._sync_review_scroll(self.masked, value)
+        )
         self.previous_page.clicked.connect(self._previous_page)
         self.next_page.clicked.connect(self._next_page)
         self.names.clicked.connect(self._review_names)
@@ -351,8 +358,11 @@ class HandHistoryBatchDialog(QDialog):
         self.next_page.setEnabled(not busy and self._next_offset is not None)
         self.hand.setEnabled(((not busy and self._preview is not None) or browsing_provisional)
                              and self.hand.maximum() > 0)
-        self.reveal.setEnabled(not busy and self._preview is not None and self.files.currentIndex() >= 0
-                               and self.hand.value() == 0)
+        ordinal = self.files.currentData()
+        can_reveal = (self._preview is not None and self._preview.staging_dir is not None
+                      and ordinal is not None
+                      and (self._preview.staging_dir / "review" / f"{ordinal}.idx").is_file())
+        self.reveal.setEnabled(not busy and can_reveal)
         self.names.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
         self.approve.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
         self.package.setEnabled(
@@ -588,7 +598,7 @@ class HandHistoryBatchDialog(QDialog):
     def _next_page(self) -> None:
         if self._next_offset is not None:
             self._page_offsets.append(self._next_offset)
-            self._page_units.append(self._page_units[-1] + len(self.masked.toPlainText().encode("utf-16-le")) // 2)
+            self._page_units.append(self._page_units[-1] + self._page_text_units)
             self.reveal.setChecked(False)
             self._show_file()
 
@@ -608,6 +618,7 @@ class HandHistoryBatchDialog(QDialog):
                     self._provisional_dir / f"{ordinal}.txt", self._page_offsets[-1],
                     stop=entry.end if entry is not None else None,
                 )
+                self._page_text_units = len(content.encode("utf-16-le")) // 2
                 self.masked.setPlainText(content)
                 self.page_label.setText(_("Page %d · provisional") % len(self._page_offsets))
                 self._update_controls()
@@ -615,7 +626,6 @@ class HandHistoryBatchDialog(QDialog):
                 self.status.setText(_("The provisional preview is unavailable. Wait for full validation."))
             return
         file = self._file_index.get(ordinal)
-        item = self._item_index.get(ordinal)
         entry = self._entry(ordinal, self.hand.value())
         if file is None or self._preview.staging_dir is None:
             return
@@ -624,13 +634,32 @@ class HandHistoryBatchDialog(QDialog):
                 self._preview.staging_dir / "out" / file.output_name, self._page_offsets[-1],
                 stop=entry.end if entry is not None else None,
             )
+            self._page_text_units = len(content.encode("utf-16-le")) // 2
+            self.masked.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
+            self.original.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
             self.masked.setPlainText(content)
             self._highlight_page(ordinal, content)
             self.page_label.setText(_("Page %d") % len(self._page_offsets))
-            if self.reveal.isChecked() and item is not None and entry is None:
-                original, _next = self._read_page(item.path, self._page_offsets[-1])
-                self.original.setPlainText(original)
-                self.original.show()
+            if self.reveal.isChecked():
+                start = self._page_offsets[-1]
+                try:
+                    aligned, original, insertions = review_alignment.page(
+                        self._preview.staging_dir / "review", ordinal, start,
+                        start + len(content.encode("utf-8")), content,
+                        hand_start=entry is not None and start == entry.start,
+                    )
+                except (OSError, ValueError):
+                    self.reveal.blockSignals(True)
+                    self.reveal.setChecked(False)
+                    self.reveal.blockSignals(False)
+                    self.status.setText(_("Aligned local review is unavailable for this page."))
+                else:
+                    self.masked.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+                    self.original.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+                    self.masked.setPlainText(aligned)
+                    self._highlight_page(ordinal, content, insertions)
+                    self.original.setPlainText(original)
+                    self.original.show()
             self._update_controls()
         except OSError:
             self.status.setText(_("The local preview could not be read. Build a new preview."))
@@ -683,7 +712,14 @@ class HandHistoryBatchDialog(QDialog):
         self._next_offset = None
         self.reveal.setChecked(False)
         self._show_file()
-    def _highlight_page(self, ordinal: int, content: str) -> None:
+    def _sync_review_scroll(self, target: QPlainTextEdit, value: int) -> None:
+        if self.reveal.isChecked():
+            scroll_bar = target.verticalScrollBar()
+            scroll_bar.blockSignals(True)
+            scroll_bar.setValue(value)
+            scroll_bar.blockSignals(False)
+
+    def _highlight_page(self, ordinal: int, content: str, insertions: list[int] | None = None) -> None:
         selections = []
         if self.highlight.isChecked() and self._preview is not None:
             start = self._page_units[-1]
@@ -694,8 +730,12 @@ class HandHistoryBatchDialog(QDialog):
                     continue
                 selection = QTextEdit.ExtraSelection()
                 selection.cursor = self.masked.textCursor()
-                selection.cursor.setPosition(left - start)
-                selection.cursor.setPosition(right - start, QTextCursor.MoveMode.KeepAnchor)
+                relative_left, relative_right = left - start, right - start
+                if insertions:
+                    relative_left += bisect_right(insertions, relative_left)
+                    relative_right += bisect_left(insertions, relative_right)
+                selection.cursor.setPosition(relative_left)
+                selection.cursor.setPosition(relative_right, QTextCursor.MoveMode.KeepAnchor)
                 selection.format = QTextCharFormat()
                 selection.format.setBackground(QColor("#ffe39a"))
                 selection.format.setForeground(QColor("#292219"))

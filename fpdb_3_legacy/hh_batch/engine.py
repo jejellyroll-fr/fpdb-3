@@ -27,7 +27,7 @@ from typing import Any
 
 from fpdb_3_legacy.parse_logging import private_parse_logging
 
-from . import inventory, provisional, staging
+from . import inventory, provisional, review_alignment, staging
 from .contracts import (
     BatchError,
     BatchOptions,
@@ -96,6 +96,7 @@ class _File:  # pylint: disable=too-many-instance-attributes
     entries: list[HandEntry] = field(default_factory=list)
     spans: tuple[PreviewSpan, ...] = field(default=(), repr=False)
     removed_lines: tuple = field(default=(), repr=False)
+    removed_positions: tuple[int, ...] = field(default=(), repr=False)
 
     @property
     def ordinal(self) -> int:
@@ -404,6 +405,7 @@ def _rewrite(run: _Run, policies: Any, policy: Any, context: TransformContext, f
     file.output = output.text
     file.spans = output.spans
     file.removed_lines = output.removed_lines
+    file.removed_positions = output.removed_positions
     target = run.work / "output" / file.output_name
     target.parent.mkdir(exist_ok=True)
     target.write_bytes(policies.encode_output(output.text))
@@ -876,6 +878,15 @@ def _result(run: _Run, staging_dir: Path) -> PreviewResult:
                 if not blocks(file.findings):
                     file.note("inventory.not_validated", Severity.BLOCKER)
     validated = [file for file in run.files if file.state is FileState.VALIDATED]
+    if not run.cancelled and run.options.review_alignment:
+        for file in validated:
+            # The desktop pager reads UTF-8 bytes. Legacy fixture exports may
+            # retain another encoding or a BOM, so leave those unaligned.
+            if run.options.profile is Profile.DEVELOPER_FIXTURE and (
+                (run.out / file.output_name).read_bytes() != file.output.encode("utf-8")
+            ):
+                continue
+            review_alignment.publish(staging_dir / "review", file.ordinal, file.text, file.output, file.removed_positions)
     report = BatchReport(
         profile=run.options.profile,
         files=tuple(file.result() for file in run.files),
@@ -915,7 +926,8 @@ def build_preview(
     """
     staging_dir = Path(staging_dir)
     work, out = staging_dir / "work", staging_dir / "out"
-    if work.exists() or (staging_dir / "provisional").exists() or (out.exists() and any(out.iterdir())):
+    if (work.exists() or (staging_dir / "provisional").exists() or (staging_dir / "review").exists()
+            or (out.exists() and any(out.iterdir()))):
         raise BatchError("worker.staging_not_empty")
     out.mkdir(mode=0o700, parents=True, exist_ok=True)
     work.mkdir(mode=0o700)
