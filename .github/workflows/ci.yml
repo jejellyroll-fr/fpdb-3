@@ -192,6 +192,18 @@ jobs:
           tests/test_hh_batch_qt_privacy.py
           tests/test_hh_batch_protocol_privacy.py
           tests/test_hh_batch_wave3_contracts.py
+      - name: Verify Windows batch lifecycle and Qt transport
+        if: runner.os == 'Windows'
+        timeout-minutes: 20
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: >-
+          python -m pytest -q -o addopts= --timeout=120 --timeout-method=thread
+          tests/test_hh_batch_windows_lifecycle.py
+          tests/test_hh_batch_qt.py
+          tests/test_hh_batch_qt_privacy.py
+          tests/qt/test_hh_batch_roundtrip_1626.py
+          tests/qt/test_hh_batch_dialog.py
       - name: Run FastHUD platform contracts
         env:
           QT_QPA_PLATFORM: offscreen

@@ -125,3 +125,16 @@ La suite `python -m pytest -q tests/test_hh_batch*.py tests/test_subprocess_laun
 a donné 310 réussites et 3 tests ignorés. Ces derniers exigent les règles
 Windows de partage ou de verrouillage des fichiers et du répertoire courant.
 Cette exécution locale ne certifie pas Windows ou Linux.
+
+## Vérification Windows en CI
+
+La matrice Windows exécute les tests de verrouillage natif, de fermeture des
+processus et de transport Qt, y compris les parcours du dialogue. Le build
+PyInstaller exécute aussi `hh_wave3_frozen_smoke.py` sur le paquet produit.
+Le lancement hors écran couvre la validation, l’enregistrement, l’annulation,
+le nettoyage et la préservation des sources synthétiques.
+
+Les tests `test_w01_windows_orphan_reaper_waits_for_open_worker_handle`,
+`test_w04_open_file_blocks_purge_until_handle_is_closed` et
+`test_w03_windows_current_directory_lock_is_real` exigent Windows. Leur résultat
+doit être lu dans la CI du SHA concerné avant de conclure sur cette plateforme.
