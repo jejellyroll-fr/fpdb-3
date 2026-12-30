@@ -23,6 +23,8 @@ def _hand(stacks: dict[str, str]) -> Any:
         maxseats=len(stacks),
         gametype={"category": "holdem", "base": "hold", "type": "ring"},
         actionStreets=["BLINDSANTES", "PREFLOP", "FLOP", "TURN", "RIVER"],
+        holeStreets=["PREFLOP"],
+        actions={},
         players=[[seat, name, stack] for seat, (name, stack) in enumerate(stacks.items(), start=1)],
         join_holecards=lambda *_args, **_kwargs: [],
     )
@@ -30,6 +32,7 @@ def _hand(stacks: dict[str, str]) -> Any:
 
 def _states(hand: Any, streets: list[tuple[str, list[tuple]]]) -> list[Any]:
     """The replay steps the replayer builds: a phase start, then one per action."""
+    hand.actions = dict(streets)
     state = TableState(hand)
     states = []
     for street, actions in streets:

@@ -194,6 +194,8 @@ def _plo5_states() -> list[Any]:
         maxseats=6,
         gametype={"category": "5_omahahi", "base": "hold", "type": "ring"},
         actionStreets=["BLINDSANTES", "PREFLOP", "FLOP", "TURN", "RIVER"],
+        holeStreets=["PREFLOP"],
+        actions={},
         players=[[1, "Player1", "84.27"], [2, "Player2", "115.99"], [5, "Hero", "66.65"]],
         join_holecards=lambda *_args, **_kwargs: [],
     )
@@ -221,6 +223,7 @@ def _plo5_states() -> list[Any]:
             ],
         ),
     ]
+    hand.actions = dict(streets)
     state = TableState(hand)
     states = []
     for street, actions in streets:
