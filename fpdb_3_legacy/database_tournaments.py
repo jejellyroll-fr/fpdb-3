@@ -735,6 +735,27 @@ class DatabaseTournamentsMixin:
                 updateDb = True
         if updateDb:
             self.commit()
+    def validateSummaryEntryCounts(self, summary) -> None:
+        """Reject conflicting explicit counts before any summary writes."""
+        cursor = self.get_cursor()
+        placeholder = self.sql.query["placeholder"]
+        query = self.sql.query["getTourneyByTourneyNo"].replace("%s", placeholder)
+        cursor.execute(query, (summary.siteId, summary.tourNo))
+        tournament = cursor.fetchone()
+        if tournament is None:
+            return
+        cursor.execute(
+            "SELECT p.name, tp.entryId FROM TourneysPlayers tp "
+            f"JOIN Players p ON p.id = tp.playerId WHERE tp.tourneyId = {placeholder}",
+            (tournament[0],),
+        )
+        for player, entry in cursor.fetchall():
+            count = summary.authoritative_entry_counts.get(player)
+            if count is not None and entry is not None and entry > count:
+                from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
+
+                raise FpdbParseError("Tournament re-entry count conflicts with stored entries; review required")
+
     def createOrUpdateTourneysPlayers(self, summary) -> None:
         tourneys_players_ids, inserts, updates = {}, [], []
         cursor = self.get_cursor()

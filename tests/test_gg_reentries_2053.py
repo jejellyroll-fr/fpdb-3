@@ -355,3 +355,21 @@ def test_paid_reentries_on_disposable_server(tmp_path, backend):
     assert reimport_summary(config, path, summary_text(1)) == 1
     (row,) = results(config)
     assert (row.paid_entries, row.cost, row.won) == (3, 33, 40)
+
+
+def test_rejected_reentry_summary_does_not_update_tournament_metadata(tmp_path):
+    config, path = import_summary(tmp_path, summary_text(2))
+
+    def metadata():
+        db = Database(config)
+        try:
+            cursor = db.get_cursor()
+            cursor.execute("SELECT entries, prizepool FROM Tourneys")
+            return cursor.fetchall()
+        finally:
+            db.close_connection()
+
+    before = metadata()
+    conflicting = summary_text(1).replace("10 Players", "11 Players\nTotal Prize Pool: $99.00")
+    assert reimport_summary(config, path, conflicting) == 1
+    assert metadata() == before

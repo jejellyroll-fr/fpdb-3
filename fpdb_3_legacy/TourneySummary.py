@@ -105,6 +105,7 @@ class TourneySummary:
         header="",
     ) -> None:
         self.db = db
+        self.authoritative_entry_counts: dict[str, int] = {}
         self.config = config
         self.import_parameters = self.config.get_import_parameters()
         self.siteName = siteName
@@ -330,6 +331,8 @@ class TourneySummary:
         # Starttime may not match the one in the Summary file : HH = time of the first Hand / could be slighltly different from the one in the summary file
         # Note: If the TourneyNo could be a unique id .... this would really be a relief to deal with matrix matches ==> Ask on the IRC / Ask Fulltilt ??
         self.db.set_printdata(printtest)
+        if self.authoritative_entry_counts:
+            self.db.validateSummaryEntryCounts(self)
 
         self.playerIds = self.db.getSqlPlayerIDs(
             self.players.keys(),
