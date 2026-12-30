@@ -757,6 +757,8 @@ class _Builder:
         if base == "hold":
             return list(hand.join_holecards(player, asList=True))
         if base == "stud":
+            if hand.gametype.get("category") == "sstudhilo" and player in hand.superStudShows:
+                return list(hand.superStudShows[player])
             return [card for card in hand.join_holecards(player, asList=True) if card]
         streets = list(getattr(hand, "holeStreets", []) or [])
         if not streets:

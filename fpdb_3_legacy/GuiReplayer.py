@@ -4827,6 +4827,8 @@ class Player:
             # Keep those cards for the end frame, and expose only the up cards
             # while stepping through the hand.
             self.showdown_holecards = list(self.holecards)
+            if hand.gametype["category"] == "sstudhilo":
+                self.showdown_holecards = list(hand.superStudShows.get(name, self.showdown_holecards))
             private_slots = down_card_slots("stud", hand.gametype["category"])
             opening_count = 2 if hand.gametype["category"] == "5_studhi" else 3
             for i, street in enumerate(hand.actionStreets[1:]):

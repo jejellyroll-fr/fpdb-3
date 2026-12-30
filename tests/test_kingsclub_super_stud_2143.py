@@ -162,6 +162,14 @@ def test_super_stud_import_reload_and_replay(tmp_path, importer, fresh_db, legac
     assert stored.superStudDeals["Alpha"] == ["2c", "3c", "4c", "5c", "6c"]
     assert stored.superStudSelections["Bravo"] == ["0x", "0x", "7d"]
     assert stored.superStudShows["Bravo"] == ["0x", "0x", "7d", "Qh", "Ah"]
+    from fpdb_3_legacy.GuiReplayer import Player
+    from fpdb_3_legacy.hand_share import _Builder
+
+    player = Player(stored, "Bravo", "375", 2)
+    assert player.showdown_holecards == stored.superStudShows["Bravo"]
+    builder = _Builder.__new__(_Builder)
+    builder.hand = stored
+    assert builder._final_cards("Bravo") == stored.superStudShows["Bravo"]
     state = TableState(stored)
     state.startPhase("THIRD")
     assert "5c" not in stored.holecards["THIRD"]["Alpha"][0] + stored.holecards["THIRD"]["Alpha"][1]
