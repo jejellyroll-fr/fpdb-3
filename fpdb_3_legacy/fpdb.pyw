@@ -792,6 +792,7 @@ class fpdb(QMainWindow):
             "badacey": "Badacey",
             "badeucey": "Badeucey",
             "drawmaha": "Drawmaha",
+            "drawmadugi": "Dramadugi",
             "drawmaha_high": "Drawmaha",
             "drawmaha_captain": "Captain",
         }
@@ -822,6 +823,7 @@ class fpdb(QMainWindow):
                 "badacey",
                 "badeucey",
                 "drawmaha",
+                "drawmadugi",
                 "drawmaha_high",
                 "drawmaha_captain",
             ],

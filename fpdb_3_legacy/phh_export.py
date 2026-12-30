@@ -39,6 +39,7 @@ UNSUPPORTED_GAME_CATEGORIES = {
     "badacey": "PHH has no Badacey mapping",
     "badeucey": "PHH has no Badeucey mapping",
     "drawmaha": "PHH has no Drawmaha mapping",
+    "drawmadugi": "PHH has no Dramadugi mapping",
     "drawmaha_high": "PHH has no Drawmaha mapping",
     "drawmaha_captain": "PHH has no Captain mapping",
 }

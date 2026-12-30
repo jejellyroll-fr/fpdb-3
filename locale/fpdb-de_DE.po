@@ -463,6 +463,10 @@ msgid "Double hold'em"
 msgstr "Double Hold'em"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Dramadugi"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "Drawmaha"
 msgstr ""
 

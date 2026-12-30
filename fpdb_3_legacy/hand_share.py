@@ -43,6 +43,7 @@ _GAME_NAMES: Final = {
     "badacey": "Badacey",
     "badeucey": "Badeucey",
     "drawmaha": "2-7 Drawmaha",
+    "drawmadugi": "Dramadugi",
     "drawmaha_high": "Drawmaha",
     "drawmaha_captain": "Captain",
     "omahahi": "Omaha",

@@ -104,6 +104,7 @@ _GAME_NAMES = {
     "badacey": "Badacey",
     "badeucey": "Badeucey",
     "drawmaha": "2-7 Drawmaha",
+    "drawmadugi": "Dramadugi",
     "drawmaha_high": "Drawmaha",
     "drawmaha_captain": "Captain",
     "a5_1draw": "A-5 Single Draw",

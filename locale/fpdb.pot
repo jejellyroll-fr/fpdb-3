@@ -318,6 +318,10 @@ msgid "2-7 Drawmaha"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
+msgid "Dramadugi"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "Drawmaha"
 msgstr ""
 

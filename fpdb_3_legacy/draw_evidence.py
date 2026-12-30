@@ -28,6 +28,7 @@ MAX_DRAW_BY_VARIANT = {
     "badacey": 5,
     "badeucey": 5,
     "drawmaha": 5,
+    "drawmadugi": 5,
     "drawmaha_high": 5,
     "drawmaha_captain": 5,
 }
