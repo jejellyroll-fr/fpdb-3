@@ -242,7 +242,7 @@ class GuiVersionInfo(QWidget):
         version_heading = _escape(_("Version and environment"))
         links_heading = _escape(_("Links"))
         return (
-            '<div style="font-family: -apple-system, BlinkMacSystemFont, \'Segoe UI\', Roboto, Helvetica, Arial, sans-serif;">'
+            "<div>"
             f"<h3>{version_heading}</h3>"
             f'<table style="border-collapse: collapse;">{rows}</table>'
             f"<h3>{links_heading}</h3>"

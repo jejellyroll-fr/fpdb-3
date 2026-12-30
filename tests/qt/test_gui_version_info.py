@@ -176,6 +176,7 @@ def test_a_source_checkout_shows_no_embedded_provenance_rows() -> None:
 @pytest.mark.qt
 def test_blocked_probe_does_not_block_paint_or_interaction(qtbot, monkeypatch):
     import threading
+
     from PySide6.QtCore import QTimer
 
     entered, release = threading.Event(), threading.Event()
@@ -209,6 +210,23 @@ def test_blocked_probe_does_not_block_paint_or_interaction(qtbot, monkeypatch):
         release.set()
     qtbot.waitUntil(widget.copy_button.isEnabled, timeout=25000)
     assert "SQLite" in widget.browser.toPlainText()
+
+
+@pytest.mark.qt
+def test_report_inherits_the_application_font_and_keeps_links(version_tab):
+    html = version_tab._build_html()
+    assert "-apple-system" not in html
+    assert "BlinkMacSystemFont" not in html
+    assert "font-family" not in html
+    assert "3.6.4" in version_tab.browser.toPlainText()
+    assert version_info.REPOSITORY_URL in version_tab.browser.toHtml()
+    assert version_tab.browser.openExternalLinks()
+
+
+def test_unknown_git_status_is_not_rendered_clean():
+    report = version_info.VersionReport("test", "Source", version_info.GitCheckout(True, "abc", "dev", None))
+    assert dict(GuiVersionInfo.report_rows(report))["Working tree"] == "unknown"
+    assert "unknown" in GuiVersionInfo.report_as_text(report)
 
 
 @pytest.mark.qt
