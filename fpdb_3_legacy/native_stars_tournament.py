@@ -1,4 +1,4 @@
-"""Read-only chip reconciliation for evidenced PokerStars NLHE tournaments.
+"""Read-only chip reconciliation for evidenced PokerStars tournaments.
 
 Tournament entry fees, prizes and rebuys are outside the hand ledger.
 Source award lines are retained even when a parser aggregates them.
@@ -14,7 +14,10 @@ from typing import Any
 
 from fpdb_3_legacy.pot_settlement_evidence import Reconciliation, reconcile_hand
 
-_HEADER = re.compile(r"^PokerStars (?:Hand|Game) #\d+: Tournament #\d+, .*\bHold'em No Limit\b")
+_HEADER = re.compile(
+    r"^PokerStars (?:Hand|Game) #\d+: Tournament #\d+, "
+    r".*\b(?:Hold'em No Limit|Badugi Limit|Single Draw 2-7 Lowball No Limit)\b"
+)
 _SEAT = re.compile(r"^Seat (\d+): (.+?) \((\d+) in chips(?:, [$€£][\d,.]+ bounty)?\)(?: is sitting out)?\r?$", re.M)
 _AWARD = re.compile(r"^(.+?) collected (\d+) from (pot|main pot|side pot(?:-\d+)?)\r?$", re.M)
 _RETURN = re.compile(r"^Uncalled bet \((\d+)\) returned to (.+?)\r?$", re.M)

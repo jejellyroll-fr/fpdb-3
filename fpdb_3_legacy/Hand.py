@@ -1228,6 +1228,7 @@ class Hand:
 
         if self.layeredAntes:
             self._apply_layered_ante_uncalled()
+        self._restore_stars_short_ante_return(player_rows)
         self.totalPot()
         if self.totalpot is None:
             raise FpdbParseError("Pot calculation did not produce a total")
@@ -1789,6 +1790,40 @@ class Hand:
         self.checkPlayerExists(player, "addUncalled")
         self.stacks[player] += amount
         self.pot.removeMoney(player, amount)
+
+    def _restore_stars_short_ante_return(self, player_rows) -> None:
+        """Restore a return spanning a blind and a larger ante from stored debits.
+
+        A heads-up 2-7 tournament can record the entire excess as an uncalled
+        bet. The stored committed column then becomes negative while common
+        money retains the original ante. Actions alone cannot reproduce that
+        return. Require an exact per-player match to the stored committed
+        values for every other player before restoring the recorded delta.
+        """
+        if (
+            self.sitename.split(".", 1)[0] != "PokerStars"
+            or self.gametype.get("type") != "tour"
+            or self.gametype.get("category") != "27_1draw"
+            or len(player_rows) != 2
+            or self.pot.returned
+            or len(set(self.pot.antes.values())) != 2
+        ):
+            return
+        differences = []
+        for row in player_rows:
+            name, cents = row["name"], row.get("committed_cents")
+            if not isinstance(cents, int):
+                return
+            stored = Decimal(cents) / 100
+            current = self.pot.committed.get(name, Decimal(0))
+            if current != stored:
+                differences.append((name, current, stored))
+        if len(differences) != 1:
+            return
+        name, current, stored = differences[0]
+        if current < 0 or stored >= 0 or stored + self.pot.common.get(name, Decimal(0)) < 0:
+            return
+        self.addUncalled("BLINDSANTES", name, str(current - stored))
 
     def addUncalledAnte(self, player, amount) -> None:
         """Give back the part of an ante that no other ante covered.
