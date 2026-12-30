@@ -14,7 +14,15 @@ from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.research_draw_advantage import analyze_draw_advantage_hands
 from tests.helpers.analytics_golden import build_config
 from tools.wave9_database_parity import _server
-from tools.wave10_statistical_diff import NORMALIZED_IDS, SOURCES, decision_diff
+from tools.wave10_statistical_diff import (
+    METRICS,
+    NORMALIZED_IDS,
+    SOURCES,
+    decision_diff,
+    expected,
+    rate_matches,
+    verify_source,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,6 +32,24 @@ def _hands(db):
     try:
         cursor.execute("SELECT id, siteHandNo FROM Hands ORDER BY siteHandNo")
         return {int(site_id): int(hand_id) for hand_id, site_id in cursor.fetchall()}
+    finally:
+        cursor.close()
+
+
+def _normalized(rows):
+    return [{key: "" if value is None else str(value) for key, value in row.items()
+             if key != "analysis_key"} for row in rows]
+
+
+def _cardinalities(db):
+    cursor = db.get_cursor()
+    try:
+        counts = []
+        for query in ("SELECT COUNT(*) FROM Hands", "SELECT COUNT(*) FROM HandsPlayers",
+                      "SELECT COUNT(*) FROM HandsActions"):
+            cursor.execute(query)
+            counts.append(cursor.fetchone()[0])
+        return tuple(counts)
     finally:
         cursor.close()
 
@@ -43,10 +69,9 @@ def _snapshot(db, config):
         assert all(row["analysis_key"] == ids[NORMALIZED_IDS[site]] for row in rows)
         for row in rows:
             row["analysis_key"] = NORMALIZED_IDS[site]
-        def normalized(records):
-            return [{key: "" if value is None else str(value) for key, value in row.items()
-                     if key != "analysis_key"} for row in records]
-        assert normalized(rows) == normalized([row for row in oracle if row["site"] == site])
+        assert _normalized(rows) == _normalized([row for row in oracle if row["site"] == site])
+        assert all(rate_matches(rate, expected(site, rate.draw_number, rate.metric))
+                   for rate in report.rates if rate.metric in METRICS)
         result[site] = (rows, report.rates, report.draw_matrix)
     assert sum(len(value[0]) for value in result.values()) == 140
     return result
@@ -63,11 +88,13 @@ def _exercise(directory, backend):
             importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
             importer.database.disconnect()
             importer.database = db
-            for site, _, source in SOURCES:
+            for site, _, source in reversed(SOURCES):
+                verify_source(site, ROOT / source)
                 importer.addImportFile(str(ROOT / source), site)
                 assert importer.runImport()[0] == 1
             initial = _snapshot(db, config)
             original_ids = _hands(db)
+            original_counts = _cardinalities(db)
             importer.database = None
             importer.close()
             importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
@@ -79,12 +106,14 @@ def _exercise(directory, backend):
                 assert importer.addImportFile(str(duplicate), site)
                 assert importer.runImport()[:5] == (0, 1, 0, 0, 0)
             assert _hands(db) == original_ids
+            assert _cardinalities(db) == original_counts
             assert _snapshot(db, config) == initial
             db.rebuild_cache(None, None, "HudCache")
             db.commit()
             db.disconnect()
             db = Database(config)
             assert _hands(db) == original_ids
+            assert _cardinalities(db) == original_counts
             assert _snapshot(db, config) == initial
             return initial
         finally:
