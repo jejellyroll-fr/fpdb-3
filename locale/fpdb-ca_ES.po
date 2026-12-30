@@ -922,8 +922,18 @@ msgstr "Importació automàtica en curs..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr "No es pot trobar el fitxer %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Could not start HUD. See the log for details."
 msgstr "No es pot trobar el fitxer %s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, python-brace-format
+msgid "Current import interval: {seconds} seconds"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
@@ -971,6 +981,14 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "El cicle d'importació tarda més del normal..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr ""
 
@@ -984,6 +1002,11 @@ msgstr "Registre"
 #, fuzzy
 msgid "Ready"
 msgstr "A punt"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Save import intervals"
+msgstr "Filtres d'importació"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1029,9 +1052,8 @@ msgid "The previous HUD is still stopping. Try again shortly."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "Temps entre importacions (segons):"
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -6940,7 +6962,7 @@ msgstr "Nom de jugador:"
 msgid "Screen name on {room}"
 msgstr "Nom de jugador:"
 
-#: fpdb_3_legacy/first_run_setup.py
+#: fpdb_3_legacy/first_run_setup.py fpdb_3_legacy/menu_layout.py
 msgid "Set up FPDB"
 msgstr ""
 
@@ -12786,7 +12808,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:39+0100\n"
+"POT-Creation-Date: 2026-12-30 15:57+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -16971,6 +16993,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "This spot"
 #~ msgstr "Acció anterior"
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Temps entre importacions (segons):"
 
 #~ msgid "bad number in xalignment was ignored"
 #~ msgstr "nombre erroni en xaligment ha estat ignorat"

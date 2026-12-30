@@ -931,8 +931,18 @@ msgstr "自动导入运行中..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr "文件%s无法找到"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Could not start HUD. See the log for details."
 msgstr "文件%s无法找到"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, python-brace-format
+msgid "Current import interval: {seconds} seconds"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
@@ -980,6 +990,14 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "导入周期耗时比平常长..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr ""
 
@@ -993,6 +1011,11 @@ msgstr "日志"
 #, fuzzy
 msgid "Ready"
 msgstr "就绪"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Save import intervals"
+msgstr "导入筛选"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1036,9 +1059,8 @@ msgid "The previous HUD is still stopping. Try again shortly."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "导入间隔（秒）:"
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -6904,7 +6926,7 @@ msgstr "昵称:"
 msgid "Screen name on {room}"
 msgstr "昵称:"
 
-#: fpdb_3_legacy/first_run_setup.py
+#: fpdb_3_legacy/first_run_setup.py fpdb_3_legacy/menu_layout.py
 msgid "Set up FPDB"
 msgstr ""
 
@@ -12690,7 +12712,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:39+0100\n"
+"POT-Creation-Date: 2026-12-30 15:57+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -16870,6 +16892,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "This spot"
 #~ msgstr "上一个行动"
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "导入间隔（秒）:"
 
 #, fuzzy
 #~ msgid "Tournament not found."

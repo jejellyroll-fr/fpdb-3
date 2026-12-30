@@ -893,10 +893,23 @@ msgstr "自動インポート実行中..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
+msgid "Could not save import intervals. See the log for details."
+msgstr ""
+"ハンドレビューを保存できませんでした:\n"
+"%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
 msgid "Could not start HUD. See the log for details."
 msgstr ""
 "ハンドレビューを保存できませんでした:\n"
 "%s"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Current import interval: {seconds} seconds"
+msgstr "インポート準備に %s 秒かかりました"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
@@ -947,6 +960,14 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "インポート処理に通常より時間がかかっています..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval with HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr ""
 
@@ -960,6 +981,11 @@ msgstr "ログ"
 #, fuzzy
 msgid "Ready"
 msgstr "準備完了"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy
+msgid "Save import intervals"
+msgstr "インポートフィルター"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1003,9 +1029,8 @@ msgid "The previous HUD is still stopping. Try again shortly."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
-#, fuzzy
-msgid "Time between imports (seconds):"
-msgstr "インポート間隔 (秒):"
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -6900,7 +6925,7 @@ msgstr "スクリーンネーム:"
 msgid "Screen name on {room}"
 msgstr "スクリーンネーム:"
 
-#: fpdb_3_legacy/first_run_setup.py
+#: fpdb_3_legacy/first_run_setup.py fpdb_3_legacy/menu_layout.py
 msgid "Set up FPDB"
 msgstr ""
 
@@ -12801,7 +12826,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:39+0100\n"
+"POT-Creation-Date: 2026-12-30 15:57+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -18269,6 +18294,10 @@ msgstr ""
 
 #~ msgid "Threads: "
 #~ msgstr "スレッド: "
+
+#, fuzzy
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "インポート間隔 (秒):"
 
 #~ msgid "To cancel just close this tab."
 #~ msgstr "キャンセルするにはこのタブを閉じてください。"

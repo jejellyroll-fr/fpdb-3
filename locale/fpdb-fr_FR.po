@@ -871,8 +871,18 @@ msgid "Auto Import Running..."
 msgstr "Import automatique en cours…"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Could not save import intervals. See the log for details."
+msgstr ""
+"Impossible d’enregistrer les intervalles d’import. Consultez le journal."
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Could not start HUD. See the log for details."
 msgstr "Impossible de démarrer le HUD. Consultez le journal."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, python-brace-format
+msgid "Current import interval: {seconds} seconds"
+msgstr "Intervalle d’import actuel : {seconds} secondes"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database damaged - imports stopped"
@@ -917,6 +927,14 @@ msgid "Import cycle is taking longer than usual..."
 msgstr "Le cycle d'import prend plus de temps que d'habitude..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval with HUD (seconds):"
+msgstr "Intervalle d’import avec HUD (secondes) :"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Import interval without HUD (seconds):"
+msgstr "Intervalle d’import sans HUD (secondes) :"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Importing SwC files still works."
 msgstr "L'import des fichiers SwC fonctionne toujours."
 
@@ -928,6 +946,10 @@ msgstr "Journal"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Ready"
 msgstr "Prêt"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Save import intervals"
+msgstr "Enregistrer les intervalles d’import"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Settings"
@@ -967,8 +989,8 @@ msgid "The previous HUD is still stopping. Try again shortly."
 msgstr "Le HUD précédent est en cours d’arrêt. Réessayez dans un instant."
 
 #: fpdb_3_legacy/GuiAutoImport.py
-msgid "Time between imports (seconds):"
-msgstr "Délai entre imports (secondes) :"
+msgid "Use the HUD interval when the HUD is stopped"
+msgstr "Utiliser l’intervalle du HUD lorsque le HUD est arrêté"
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -6367,7 +6389,7 @@ msgstr "Pseudo"
 msgid "Screen name on {room}"
 msgstr "Pseudo sur {room}"
 
-#: fpdb_3_legacy/first_run_setup.py
+#: fpdb_3_legacy/first_run_setup.py fpdb_3_legacy/menu_layout.py
 msgid "Set up FPDB"
 msgstr "Configurer FPDB"
 
@@ -8125,32 +8147,26 @@ msgid "Historical currency projection"
 msgstr "Projection monétaire historique"
 
 #: fpdb_3_legacy/historical_fx_dialog.py
-#| msgid "Load Notes"
 msgid "Load rates"
 msgstr "Charger les taux"
 
 #: fpdb_3_legacy/historical_fx_dialog.py
-#| msgid "Load Notes"
 msgid "Load unit rules"
 msgstr "Charger les règles d’unité"
 
 #: fpdb_3_legacy/historical_fx_dialog.py
-#| msgid "Exhaustive"
 msgid "Native"
 msgstr "Natif"
 
 #: fpdb_3_legacy/historical_fx_dialog.py
-#| msgid "Source action"
 msgid "Source or reason"
 msgstr "Source ou motif"
 
 #: fpdb_3_legacy/historical_fx_dialog.py
-#| msgid "Update"
 msgid "UTC date"
 msgstr "Date UTC"
 
 #: fpdb_3_legacy/historical_fx_dialog.py
-#| msgid "Unit:"
 msgid "Unit"
 msgstr "Unité"
 
@@ -11800,7 +11816,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 15:39+0100\n"
+"POT-Creation-Date: 2026-12-30 15:57+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -17448,6 +17464,9 @@ msgstr ""
 
 #~ msgid "Threads: "
 #~ msgstr "Threads: "
+
+#~ msgid "Time between imports (seconds):"
+#~ msgstr "Délai entre imports (secondes) :"
 
 #~ msgid "Time between imports in seconds:"
 #~ msgstr "Temps entre les importations en secondes"

@@ -2987,9 +2987,17 @@ class fpdb(QMainWindow):
 
         sys.stderr.write("fpdb starting ...")
 
-        from fpdb_3_legacy.first_run_setup import needs_setup
+        from fpdb_3_legacy.ConfigInitializer import ConfigInitializer
+        from fpdb_3_legacy.first_run_setup import needs_setup, save_pending
 
-        show_setup = not options.hidden and not options.minimized and (options.initialRun or needs_setup(self.config))
+        bootstrap = ConfigInitializer.get_config()
+        new_setup = needs_setup(self.config, bootstrap)
+        show_setup = not options.hidden and not options.minimized and not options.autoimport and (options.initialRun or new_setup)
+        if new_setup and self.config.general.get("first_run_setup") is None:
+            try:
+                save_pending(self.config)
+            except OSError:
+                log.exception("Could not save pending first-run setup")
         if show_setup:
             QTimer.singleShot(0, self.show_first_run_setup)
         elif options.autoimport:
