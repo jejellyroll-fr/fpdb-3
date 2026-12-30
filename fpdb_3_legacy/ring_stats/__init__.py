@@ -143,6 +143,7 @@ class GuiRingPlayerStats(QSplitter):
             "Button2": True,
         }
         self.filters = Filters.Filters(self.db, display=filters_display)
+        self.filters.native_detail_filters = lambda: (self.detailFilters, self.cardsFilters)
         self.filters.registerButton1Name("Filters")
         self.filters.registerButton1Callback(self.showDetailFilter)
         self.filters.registerButton2Name("Refresh Stats")

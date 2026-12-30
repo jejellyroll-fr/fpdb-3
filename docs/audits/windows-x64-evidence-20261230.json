@@ -1,0 +1,56 @@
+{
+  "source_sha": "9caa63adeec81e09c1f9732d485df4dfa80678a0",
+  "run_id": "52554766611",
+  "artifact_id": "18162433463",
+  "archive_sha256": "3d6d3efd21d175373e0cc844191902c4b85f451a7962ba8e790274a842e9a3f2",
+  "windows_build": "10.0.26100.0",
+  "fpdb_file_version": null,
+  "hud_file_version": null,
+  "smoke": "passed",
+  "recovery_and_replay": "passed",
+  "recovery_checks": {
+    "status": "passed",
+    "import": "passed",
+    "duplicate": "passed",
+    "annotations": "passed",
+    "report_cache": "passed",
+    "replay": "passed",
+    "interrupted_write": "passed",
+    "double_restore": "passed",
+    "integrity": "passed",
+    "restart": "passed",
+    "replay_actions": "passed",
+    "restore_seconds": 0.074
+  },
+  "multi_table_endurance": "passed",
+  "endurance_checks": {
+    "status": "passed",
+    "tables": 24,
+    "prefill_hands": 100000,
+    "submitted_hands": 1670,
+    "backup_count": 3,
+    "error_count": 0,
+    "checks": {
+      "no_hand_lost": true,
+      "no_hand_duplicated": true,
+      "players_consistent": true,
+      "cache_consistent": true,
+      "integrity_check": "ok"
+    },
+    "sqlite_version": "3.45.1",
+    "import_p95_s": 0.030515000000008285,
+    "hud_p95_s": 0.0625778000000139,
+    "elapsed_s": 16.958
+  },
+  "tournament_restore": "passed",
+  "tournament_checks": {
+    "status": "passed",
+    "tournaments": 2,
+    "tournament_players": 5,
+    "hands": 2,
+    "duplicate_import": "passed",
+    "double_restore": "passed",
+    "integrity": "passed"
+  },
+  "display_scaling": "unverified"
+}

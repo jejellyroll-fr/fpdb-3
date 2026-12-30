@@ -369,6 +369,11 @@ msgstr "Tutti"
 msgid "All Players"
 msgstr "Tutti i Giocatori:"
 
+#: fpdb_3_legacy/Filters.py
+#, fuzzy
+msgid "All rooms"
+msgstr "Aggiungi al blocco"
+
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiTourneyPlayerStats.py
 #: fpdb_3_legacy/filter_presentation.py
 #, fuzzy
@@ -558,6 +563,10 @@ msgstr "Min # Mani:"
 #, fuzzy
 msgid "Named sets of filters"
 msgstr "Ripristina avvisi"
+
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Native totals"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -1377,7 +1386,8 @@ msgid "Board"
 msgstr "Board"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Cash"
 msgstr "Cash"
@@ -1417,7 +1427,7 @@ msgstr ""
 msgid "Flows unavailable: {message}"
 msgstr "Appunti non disponibili"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 #| msgid "Gametype"
 msgid "Game type"
@@ -1491,8 +1501,8 @@ msgid "Through"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "Tournament"
 msgstr "Tornei"
@@ -2329,6 +2339,7 @@ msgid "Nb Players"
 msgstr "Giocatori"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 msgid "Net"
 msgstr "Successivo"
@@ -3234,6 +3245,7 @@ msgid "Compare with the field"
 msgstr "Confronta con il field"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 #, fuzzy
 msgid "Count"
 msgstr "Conteggio"
@@ -3797,7 +3809,9 @@ msgstr "Prova una di queste:"
 msgid "Unavailable"
 msgstr "Aggiorna anteprima"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
@@ -11439,6 +11453,30 @@ msgstr ""
 msgid "{popup} (missing)"
 msgstr ""
 
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/results_calendar.py
+msgid "BB/100"
+msgstr ""
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#, fuzzy
+msgid "Could not read native totals."
+msgstr ""
+"Impossibile leggere il pacchetto:\n"
+"%s"
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "Room unit"
+msgstr ""
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#, fuzzy
+msgid "Stored currency"
+msgstr "Valuta"
+
+#: fpdb_3_legacy/native_room_totals_dialog.py
+msgid "SwC units are shown as stored and are not converted."
+msgstr ""
+
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Auto import and HUD"
@@ -12848,7 +12886,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 16:38+0100\n"
+"POT-Creation-Date: 2026-12-30 17:41+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -15272,10 +15310,6 @@ msgstr "Vincita (BB)"
 #: fpdb_3_legacy/results_calendar.py
 #, python-brace-format
 msgid "All-in EV: {ev}"
-msgstr ""
-
-#: fpdb_3_legacy/results_calendar.py
-msgid "BB/100"
 msgstr ""
 
 #: fpdb_3_legacy/results_calendar.py
@@ -18778,6 +18812,12 @@ msgstr ""
 
 #~ msgid "Thank you"
 #~ msgstr "Grazie"
+
+#, fuzzy
+#~ msgid "The cash No Limit Hold’em decision could not be verified"
+#~ msgstr ""
+#~ "Impossibile visualizzare questa mano:\n"
+#~ "%s"
 
 #~ msgid "There is an error in your config file %s"
 #~ msgstr "C'è un errore nel tuo config file %s"

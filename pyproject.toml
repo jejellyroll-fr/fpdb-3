@@ -428,6 +428,7 @@ fpdb_3_legacy = [
     "pt4_mapping.d/*.json",
     "research_presets.d/*.json",
     "research_studies.d/*.json",
+    "ranking_profiles.d/*.json",
     "stats.d/*.toml",
     # The themes fpdb ships beside qt_material's own (#950).
     "themes/*.xml",
@@ -507,7 +508,7 @@ requires = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["fpdb_3_legacy.research_draw_stream", "fpdb_3_legacy.research_razz_public", "fpdb_3_legacy.research_razz_report", "fpdb_3_legacy.research_stud_first_in", "fpdb_3_legacy.research_study_availability", "fpdb_3_legacy.research_study_context", "fpdb_3_legacy.research_study_preferences"]
+module = ["fpdb_3_legacy.research_draw_stream", "fpdb_3_legacy.research_razz_public", "fpdb_3_legacy.research_razz_report", "fpdb_3_legacy.research_stud_first_in", "fpdb_3_legacy.research_study_availability", "fpdb_3_legacy.research_study_context", "fpdb_3_legacy.research_study_preferences", "fpdb_3_legacy.research_study_layouts"]
 disallow_untyped_defs = true
 warn_return_any = true
 
