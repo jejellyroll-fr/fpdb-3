@@ -23,7 +23,7 @@ import sys
 from contextlib import suppress
 from pathlib import Path
 from time import time
-from typing import Any
+from typing import Any, cast
 
 from PySide6.QtCore import QObject, Qt, QThread, Signal, Slot
 from PySide6.QtGui import QIcon
@@ -156,6 +156,7 @@ class GuiBulkImport(QWidget):
     """Widget for bulk importing hand history files."""
 
     review_batch: ImportReviewBatch | None
+    _bulk_lease: interlocks.ImportLockLease | None
 
     def load_clicked(self) -> None:
         """Handle load button click event by spawning a background thread."""
@@ -280,7 +281,7 @@ class GuiBulkImport(QWidget):
         self.review_button.setVisible(count > 0)
 
         self.importer.clearFileList()
-        self._bulk_lease.release()
+        cast(interlocks.ImportLockLease, self._bulk_lease).release()
 
         self.load_button.setEnabled(True)
         self.load_button.setText(_("Bulk Import"))
@@ -386,7 +387,7 @@ class GuiBulkImport(QWidget):
         if hasattr(self, "progress_dialog"):
             self.progress_dialog.reject()
         self.importer.clearFileList()
-        self._bulk_lease.release()
+        cast(interlocks.ImportLockLease, self._bulk_lease).release()
 
         self.load_button.setEnabled(True)
         self.load_button.setText(_("Bulk Import"))
@@ -640,7 +641,7 @@ class GuiBulkImport(QWidget):
     def _detached_cleanup(self):
         """What an overrunning import still owes, with no widget left in it."""
         importer = self.importer
-        lease = self._bulk_lease
+        lease = cast(interlocks.ImportLockLease, self._bulk_lease)
 
         def _cleanup() -> None:
             with suppress(Exception):
@@ -821,10 +822,10 @@ def main(argv=None) -> int:
     settings.update(config.get_db_parameters())
     settings.update(config.get_import_parameters())
     settings.update(config.get_default_paths())
-    settings["global_lock"] = interlocks.InterProcessLock(name="fpdb_global_lock")
+    lock = interlocks.InterProcessLock(name="fpdb_global_lock")
+    settings["global_lock"] = lock
     settings["cl_options"] = ".".join(sys.argv[1:])
 
-    lock = settings["global_lock"]
     try:
         acquired = lock.acquire(wait=False, source="Bulk import CLI")
     except interlocks.LockUndeterminedError:
