@@ -192,6 +192,7 @@ class PlayerScatterDialog(QDialog):
         self.latest: dict[str, int] = {}
         self.points: list[scatter.PlayerPoint] = []
         self.scope: scatter.ScatterScope | None = None
+        self.axis_x, self.axis_y = "vpip", "bb100"
         self.selected_keys: set[tuple[int, int]] = set()
         self.hand_key: tuple[int, int] | None = None
         self.hand_ids: list[int] = []

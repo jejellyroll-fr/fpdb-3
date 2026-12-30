@@ -139,6 +139,8 @@ def test_dialog_selection_paging_and_settings(store, qtbot, tmp_path):
     dialog = PlayerScatterDialog(store, opened.append, settings=settings)
     qtbot.addWidget(dialog)
     dialog.show()
+    dialog.clear_button.click()
+    assert dialog.model.rowCount() == 0
     qtbot.waitUntil(lambda: dialog.game.count() > 0)
     dialog.through.setDate(QDate(2020, 1, 3))
     dialog.min_hands.setValue(0)
