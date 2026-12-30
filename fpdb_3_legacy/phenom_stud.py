@@ -132,3 +132,14 @@ def restore_shows(hand, name, row):
             Card.valueSuitFromCard(c) if c > 0 else "0x" for c in cards[: max(i for i, c in enumerate(cards, 1) if c)]
         ]
         hand.shown.add(name)
+
+
+def showdown_cards(hand, name):
+    """Return a complete holding for evaluation without changing live cards."""
+    shown = hand.phenomStudShows.get(name, [])
+    if len(shown) == 7 and all(card not in ("0x", "X") for card in shown):
+        return list(shown)
+    live = hand.join_holecards(name, asList=True)
+    if len(live) == 7 and all(card not in ("0x", "X") for card in live):
+        return live
+    return None

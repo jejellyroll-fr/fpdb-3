@@ -380,7 +380,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
         for player in players
         if player.action != "folds"
     )
-    if is_showdown and category.lower() == "studhilo" and complete_phenom_stud:
+    if is_showdown and category.lower() in ("studhilo", "sstudhilo") and complete_phenom_stud:
         hi_winners, lo_winners, used_cards = stud_hilo_winners(
             players,
             getattr(hand.pot, "pots", None) if hasattr(hand, "pot") else None,

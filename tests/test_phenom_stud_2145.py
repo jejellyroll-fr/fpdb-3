@@ -113,3 +113,37 @@ def test_stud_sql_reload_and_duplicate(tmp_path, importer, fresh_db, legacy_conf
     assert "Ks" not in state.players["Bravo"].holecards
     state.startPhase("FOURTH")
     assert "Ks" not in state.players["Bravo"].holecards
+
+
+def test_stud_split_uses_showdown_evidence_for_pots(tmp_path, importer, fresh_db, monkeypatch):
+    from fpdb_3_legacy import derived_stats_allin
+
+    class SplitEvaluator:
+        def winners(self, game, pockets, board):
+            assert game == "7stud8"
+            assert all(len(pocket) == 7 and "0x" not in pocket for pocket in pockets)
+            high = next(i for i, pocket in enumerate(pockets) if "Ah" in pocket)
+            low = next(i for i, pocket in enumerate(pockets) if "Ks" in pocket)
+            return {"hi": [high], "low": [low]}
+
+    monkeypatch.setattr(derived_stats_allin, "pokereval", SplitEvaluator())
+    monkeypatch.setattr(derived_stats_allin.DerivedStatsAllInMixin, "assembleHandsStove", lambda self, hand: None)
+    path = tmp_path / "split.txt"
+    path.write_text(STUD.replace("Alpha collected $8.00 from pot", "Alpha collected $4.00 from pot\nBravo collected $4.00 from pot"))
+    importer.addImportFile(str(path), "Phenom")
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT SUM(pot), SUM(collected), SUM(rake), COUNT(*) FROM HandsPots")
+    assert cursor.fetchone() == (850, 800, 50, 2)
+
+
+def test_incomplete_showdown_does_not_invent_cards():
+    from fpdb_3_legacy.phenom_stud import showdown_cards
+
+    class Incomplete:
+        phenomStudShows = {"Bravo": ["Ks", "0x", "3d"]}
+
+        def join_holecards(self, name, asList):
+            return ["0x", "0x", "3d", "4d", "5d", "6d", "8h"]
+
+    assert showdown_cards(Incomplete(), "Bravo") is None
