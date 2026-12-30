@@ -21,7 +21,7 @@ from fpdb_3_legacy.tourney_results import (
     summarize,
 )
 from tests.helpers.analytics_golden import build_config
-from tests.helpers.native_wave2_sql import _config, _server_settings
+from tests.helpers.native_wave2_sql import _server_settings
 from tests.helpers.summary_regression import make_summary
 
 HANDS = Path(__file__).parent / "fixtures" / "hands" / "ggpoker" / "spin_gold_2025.txt"
@@ -227,12 +227,19 @@ def test_independent_ledger_detects_corruption(tmp_path, mutation):
     assert (round(row.cost * 100), round(row.won * 100)) != (3300, 3000)
 
 
-@pytest.mark.integration
-@pytest.mark.parametrize("backend", ["postgresql", "mysql"])
-def test_paid_reentries_on_disposable_server(tmp_path, backend):
-    if os.environ.get("FPDB_2053_SQL_CERT") != "1":
-        pytest.skip("requires a fresh disposable SQL certification database")
-    host, name, user, password, port = _server_settings(backend)
+def _cert_settings(backend):
+    if os.environ.get("GITHUB_JOB") == "database-integration":
+        # These databases are created exclusively for this test by the CI job.
+        assert os.environ.get("GITHUB_ACTIONS") == "true"
+        assert os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+        assert backend in os.environ.get("FPDB_TEST_DATABASES", "").split(",")
+        name, port = ("fpdb_gg_2053", 3306) if backend == "mysql" else ("fpdb_gg_2053", 5432)
+        return "127.0.0.1", name, "fpdb", "fpdb", port
+    return _server_settings(backend)
+
+
+def _assert_empty_server(backend, settings):
+    host, name, user, password, port = settings
     if backend == "postgresql":
         import psycopg
 
@@ -247,28 +254,59 @@ def test_paid_reentries_on_disposable_server(tmp_path, backend):
         with connection.cursor() as cursor:
             cursor.execute(catalogue)
             assert cursor.fetchone()[0] == 0, "refusing to replace an existing database"
+            if backend == "mysql" and os.environ.get("GITHUB_JOB") == "database-integration":
+                cursor.execute("SELECT VERSION()")
+                version = cursor.fetchone()[0]
+                assert version.startswith("8.4.") and "mariadb" not in version.lower(), version
     finally:
         connection.close()
-    config = _config(tmp_path, backend, False)
-    db = Database(config)
-    try:
-        db.recreate_tables()
-    finally:
-        db.close_connection()
-    path = tmp_path / "summary.txt"
-    path.write_text(summary_text(2), encoding="utf-8")
-    for _ in range(2):
-        importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
-        importer.database = Database(config)
+
+
+def _cert_config(tmp_path, backend, settings):
+    host, name, user, password, port = settings
+    config = build_config(tmp_path, config_file=EXAMPLE_CONFIG)
+    params = config.get_db_parameters()
+    params.update({"db-server": backend, "db-backend": Database.PGSQL if backend == "postgresql"
+                   else Database.MYSQL_INNODB, "db-host": host, "db-port": port,
+                   "db-databaseName": name, "db-name": name, "db-path": "",
+                   "db-user": user, "db-password": password})
+    config.get_db_parameters = lambda: params
+    settings = config.get_import_parameters()
+    settings.update({"cacheSessions": False, "callFpdbHud": False})
+    config.get_import_parameters = lambda: settings
+    return config
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("backend", ["postgresql", "mysql"])
+def test_paid_reentries_on_disposable_server(tmp_path, backend):
+    if os.environ.get("FPDB_2053_SQL_CERT") != "1":
+        pytest.skip("requires a fresh disposable SQL certification database")
+    settings = _cert_settings(backend)
+    _assert_empty_server(backend, settings)
+    config = _cert_config(tmp_path, backend, settings)
+    for reentries, net in ((0, 19), (1, 8), (2, -3)):
+        # Recreate only the dedicated database whose emptiness was checked above.
+        db = Database(config)
         try:
-            assert importer.addImportFile(str(path), "auto")
-            assert importer.runImport()[4] == 0
+            db.recreate_tables()
         finally:
-            importer.close()
-    (row,) = results(config)
-    assert (row.paid_entries, round(row.cost * 100), round(row.won * 100)) == (3, 3300, 3000)
-    assert [r[1] for r in graph(config)] == [-300]
-    assert running_curves([row]).roi == pytest.approx([-300 / 33])
-    (stats,) = detailed(config)
-    assert stats["net"] == pytest.approx(-3)
-    assert float(stats["roi"]) == pytest.approx(-300 / 33)
+            db.close_connection()
+        path = tmp_path / "summary.txt"
+        path.write_text(summary_text(reentries), encoding="utf-8")
+        for _ in range(2):
+            importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+            importer.database = Database(config)
+            try:
+                assert importer.addImportFile(str(path), "auto")
+                assert importer.runImport()[4] == 0
+            finally:
+                importer.close()
+        (row,) = results(config)
+        cost = 11 * (1 + reentries)
+        assert (row.paid_entries, round(row.cost * 100), round(row.won * 100)) == (1 + reentries, cost * 100, 3000)
+        assert [r[1] for r in graph(config)] == [net * 100]
+        assert running_curves([row]).roi == pytest.approx([100 * net / cost])
+        (stats,) = detailed(config)
+        assert stats["net"] == pytest.approx(net)
+        assert float(stats["roi"]) == pytest.approx(100 * net / cost)

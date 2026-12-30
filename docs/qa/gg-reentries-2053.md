@@ -28,3 +28,5 @@ Server checks require explicitly configured, empty, disposable
 Create a fresh database for each run. Historical impact is unknown without
 authorized read-only copies and corresponding source summaries. No
 background correction is performed.
+
+CI creates separate empty fpdb_gg_2053 databases for PostgreSQL and MySQL. The MySQL test verifies version 8.4. Both backends exercise zero, one and two re-entries and repeated imports.
