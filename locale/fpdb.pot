@@ -318,6 +318,22 @@ msgid "2-7 Drawmaha"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
+msgid "Ari"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Dramadugi"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Drawmaha"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Captain"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "A-5 Single Draw"
 msgstr ""
 
@@ -363,6 +379,10 @@ msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 msgid "7 Card Stud Hi/Lo"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
+msgid "Super Stud Hi-Lo"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py
@@ -11385,7 +11405,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-30 23:13+0100\n"
+"POT-Creation-Date: 2026-12-31 00:40+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

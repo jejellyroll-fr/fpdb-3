@@ -908,6 +908,10 @@ class Hand:
                     mucked=mucked,
                     dealt=dealt,
                 )
+            elif self.gametype["category"] == "sstudhilo":
+                from fpdb_3_legacy.super_stud_evidence import restore_super_stud
+
+                restore_super_stud(self, row["name"], [row[f"card{i}"] or 0 for i in range(1, 21)])
             elif self.sitename == "Phenom" and game[0] == "stud":
                 from fpdb_3_legacy.phenom_stud import restore_shows
 
@@ -3275,6 +3279,10 @@ class StudHand(Hand):
     ) -> None:
         self.config = config
         self.phenomStudShows = {}
+        if gametype["category"] == "sstudhilo":
+            self.superStudDeals: dict[str, list[str]] = {}
+            self.superStudSelections: dict[str, list[str]] = {}
+            self.superStudShows: dict[str, list[str]] = {}
         if gametype["base"] != "stud":
             pass  # or indeed don't pass and complain instead
 
@@ -3575,11 +3583,15 @@ class StudHand(Hand):
         write_street("SIXTH", "6TH STREET")
 
         def shown_cards(player):
+            if self.gametype["category"] == "sstudhilo":
+                return " ".join("X" if c == "0x" else c for c in self.superStudShows.get(player, []))
             if self.sitename == "Phenom" and player in self.phenomStudShows:
                 return " ".join(self.phenomStudShows[player])
             return self.join_holecards(player)
 
-        if "SEVENTH" in self.actions:
+        if self.gametype["category"] == "sstudhilo":
+            write_street("SEVENTH", "7TH STREET")
+        elif "SEVENTH" in self.actions:
             fh.write("*** RIVER ***\n")
             for player in [x[1] for x in self.players if x[1] in players_who_post_antes]:
                 if player in self.holecards["SEVENTH"]:

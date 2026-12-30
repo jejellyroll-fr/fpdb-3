@@ -330,10 +330,10 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
             # exposed cards as the winning hand. Recompute the exact
             # five-card high/low result below instead of highlighting all
             # seven cards from that ambiguous payload.
-            if explicit and category.lower() != "studhilo":
+            if explicit and category.lower() not in ("studhilo", "sstudhilo"):
                 winning_cards = frozenset(normalized_cards(explicit))
             elif (
-                is_winner and category.lower() not in ("studhilo", "razz", "27_razz")
+                is_winner and category.lower() not in ("studhilo", "sstudhilo", "razz", "27_razz")
                 and (getattr(hand, "sitename", "") != "Phenom" or base != "stud"
                      or sum(_is_real_card(card) for card in visible_hole) == 7)
             ):
@@ -375,7 +375,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
         for player in players
         if player.action != "folds"
     )
-    if is_showdown and category.lower() == "studhilo" and complete_phenom_stud:
+    if is_showdown and category.lower() in ("studhilo", "sstudhilo") and complete_phenom_stud:
         hi_winners, lo_winners, used_cards = stud_hilo_winners(
             players,
             getattr(hand.pot, "pots", None) if hasattr(hand, "pot") else None,

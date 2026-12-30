@@ -423,6 +423,14 @@ games = {  # base, category
         "SEVENTH",
         [(0, 3), (0, 4), (0, 5), (0, 6), (0, 7)],
     ),
+    "sstudhilo": (
+        "stud",
+        None,  # Selection rules and split eligibility remain unverified.
+        "s",
+        {"THIRD": 0, "FOURTH": 1, "FIFTH": 2, "SIXTH": 3, "SEVENTH": 4},
+        "SEVENTH",
+        [(0, 3), (0, 4), (0, 5), (0, 6), (0, 7)],
+    ),
     "studhilo": (
         "stud",
         "7stud8",
@@ -503,6 +511,14 @@ games = {  # base, category
         "DRAWTHREE",
         [(0, 5), (5, 10), (10, 15), (15, 20)],
     ),
+    "ari": (
+        "draw",
+        None,  # KingsClub ranking and betting rights remain unverified.
+        "s",
+        {"DEAL": 0, "DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3},
+        "DRAWTHREE",
+        [(0, 5), (5, 10), (10, 15), (15, 20)],
+    ),
     "drawmaha": (
         "draw",
         None,
@@ -512,6 +528,12 @@ games = {  # base, category
         [(0, 5), (5, 10), (10, 15), (15, 20)],
     ),
 }
+
+# Dramadugi has five private cards and a board, distinct from four-card Badugi.
+games["drawmadugi"] = games["drawmaha"]
+# The variants share a board and draw structure, but have distinct IDs.
+games["drawmaha_high"] = games["drawmaha"]
+games["drawmaha_captain"] = games["drawmaha"]
 
 hands = {
     "Nothing": (1, None),
@@ -3609,7 +3631,11 @@ def encodeRazzStartHand(cards: list[tuple[str, str]]) -> int:
 # hands carry a board like a flop game (#1157). SwC's Drawmadugi and Sviten
 # Special are the same shape; they are capture-only today, and named here so
 # their board is read the day one is stored.
-BOARD_DRAW_CATEGORIES = frozenset({"drawmaha", "drawmaha_high", "drawmadugi", "sviten"})
+BOARD_DRAW_CATEGORIES = frozenset({"drawmaha", "drawmaha_high", "drawmaha_captain", "drawmadugi", "sviten"})
+
+# Draw-side rules only. Captain's KingsClub label alone does not establish
+# its ranking rule. A missing rule must never be treated as a loss.
+DRAWMAHA_DRAW_RULES = {"drawmaha": "27", "drawmaha_high": "high", "drawmaha_captain": None}
 
 # Parser categories dealt with a flop, turn and river: every flop game of the
 # "hold" base, All-in or Fold included (its board is dealt after the preflop

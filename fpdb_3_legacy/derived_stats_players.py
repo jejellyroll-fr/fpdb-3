@@ -220,6 +220,10 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
                 player_stats["nonShowdownWinnings"] = player_stats["totalProfit"]
             for i, card in enumerate(hcs[:20]):
                 player_stats["card%d" % (i + 1)] = encode_card(card)
+            if hand.gametype["category"] == "sstudhilo":
+                from fpdb_3_legacy.super_stud_evidence import store_super_stud
+
+                store_super_stud(hand, player_name, player_stats)
             if getattr(hand, "sitename", "") == "Phenom" and hand.gametype["base"] == "stud":
                 from fpdb_3_legacy.phenom_stud import store_shows
 

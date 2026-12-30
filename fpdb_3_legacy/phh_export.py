@@ -32,6 +32,7 @@ UNSUPPORTED_GAME_CATEGORIES = {
     "5_omaha8": "PHH's Omaha Hi/Lo mapping has exactly four hole cards",
     "6_omaha8": "PHH's Omaha Hi/Lo mapping has exactly four hole cards",
     "5_studhi": "PHH maps seven-card stud, not five-card stud",
+    "sstudhilo": "PHH has no Super Stud selection mapping",
     "fivedraw": "PHH has no five-card draw mapping",
     "a5_3draw": "PHH has no ace-to-five triple-draw mapping",
     "a5_1draw": "PHH has no ace-to-five single-draw mapping",
@@ -39,6 +40,10 @@ UNSUPPORTED_GAME_CATEGORIES = {
     "badacey": "PHH has no Badacey mapping",
     "badeucey": "PHH has no Badeucey mapping",
     "drawmaha": "PHH has no Drawmaha mapping",
+    "ari": "PHH has no Ari mapping",
+    "drawmadugi": "PHH has no Dramadugi mapping",
+    "drawmaha_high": "PHH has no Drawmaha mapping",
+    "drawmaha_captain": "PHH has no Captain mapping",
 }
 _HOLE_CARD_COUNTS = {
     "FT": 2, "NT": 2, "NS": 2, "PO": 4, "FO/8": 4, "F7S": 7,

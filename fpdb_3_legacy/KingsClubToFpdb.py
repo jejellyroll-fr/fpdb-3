@@ -33,6 +33,14 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 log = get_logger("kings_club_parser")
 
 
+class AriSettlementPartial(FpdbHandPartial):
+    """Keep the observed ledger available to callers when settlement is incomplete."""
+
+    def __init__(self, evidence):
+        self.evidence = evidence
+        super().__init__(f"Unresolved KingsClub Ari settlement: {evidence}")
+
+
 class KingsClub(HandHistoryConverter):
     # Class Variables
 
@@ -133,6 +141,7 @@ class KingsClub(HandHistoryConverter):
         "Razz": ("stud", "razz"),
         "Seven Card Stud": ("stud", "studhi"),
         "Seven Card Stud Hi-Lo": ("stud", "studhilo"),
+        "Super Stud Hi-Lo": ("stud", "sstudhilo"),
         "Badugi": ("draw", "badugi"),
         "2-7 Triple Draw": ("draw", "27_3draw"),
         "2-7 Single Draw": ("draw", "27_1draw"),
@@ -143,7 +152,10 @@ class KingsClub(HandHistoryConverter):
         "Badacey": ("draw", "badacey"),
         "Badeucey": ("draw", "badeucey"),
         "2-7 Drawmaha": ("draw", "drawmaha"),
-        "Captain": ("draw", "drawmaha"),
+        "Drawmaha": ("draw", "drawmaha_high"),
+        "Captain": ("draw", "drawmaha_captain"),
+        "Dramadugi": ("draw", "drawmadugi"),
+        "Ari": ("draw", "ari"),
     }
     mixes = {
         "HORSE": "horse",
@@ -164,7 +176,7 @@ class KingsClub(HandHistoryConverter):
         r"""
           \#(?P<HID>[0-9]+):\s+
           (?P<LIMIT>No\sLimit|Limit|Pot\sLimit)\s
-          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Captain)\s
+          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Drawmaha|Captain|Dramadugi|Ari|Super\sStud\sHi\-Lo)\s
           \-\s(?P<SB>[,.0-9]+)/(?P<BB>[,.0-9]+)
         """.format(),
         re.MULTILINE | re.VERBOSE,
@@ -263,7 +275,7 @@ class KingsClub(HandHistoryConverter):
     )
     re_Cancelled = re.compile(r"Hand\scancelled", re.MULTILINE)
     re_Uncalled = re.compile(
-        r"Uncalled bet \({CUR}(?P<BET>[,.\d]+)\) returned to".format(**substitutions),
+        r"^Uncalled bet \({CUR}(?P<BET>[,.\d]+)\) returned to {PLYR}$".format(**substitutions),
         re.MULTILINE,
     )
     # APTEM-89 wins the $0.27 bounty for eliminating Hero
@@ -324,6 +336,7 @@ class KingsClub(HandHistoryConverter):
             ["ring", "hold", "fl"],
             ["ring", "hold", "pn"],
             ["ring", "stud", "fl"],
+            ["ring", "stud", "pl"],
             ["ring", "draw", "fl"],
             ["ring", "draw", "pl"],
             ["ring", "draw", "nl"],
@@ -487,7 +500,13 @@ class KingsClub(HandHistoryConverter):
                 ),
             )
 
-    def markStreets(self, hand) -> None:
+    def markStreets(self, hand) -> None:  # noqa: PLR0915
+        if hand.gametype["category"] == "sstudhilo":
+            self._mark_super_stud_streets(hand)
+            return
+        if hand.gametype["category"] == "ari":
+            self._mark_ari_streets(hand)
+            return
         # There is no marker between deal and draw in KingsClubPkr A5 single draw
         #  this upsets the accounting, incorrectly sets handsPlayers.cardxx and
         #  in consequence the mucked-display is incorrect.
@@ -637,6 +656,159 @@ class KingsClub(HandHistoryConverter):
                         hand.streets.update({"TURN": m2.group("TURN")})
                     hand.streets.update({"RIVER": m2.group("RIVER")})
 
+    def _mark_super_stud_streets(self, hand) -> None:
+        """Split explicit streets or the room's blocks of single-card deals."""
+        lines = hand.handText.splitlines(keepends=True)
+        chunks: dict[str, list[str]] = {"THIRD": []}
+        street = "THIRD"
+        count = 0
+        actors: set[str] = set()
+        live: set[str] = set()
+        expected: set[str] = set()
+        betting = False
+        explicit = bool(re.search(r"\*\*\* [4567]TH STREET \*\*\*", hand.handText))
+        labels = ("FOURTH", "FIFTH", "SIXTH", "SEVENTH")
+        for line in lines:
+            marker = re.fullmatch(r"\*\*\* ([4567])(?:TH) STREET \*\*\*\s*", line)
+            if marker:
+                index = int(marker.group(1)) - 4
+                if index != count:
+                    raise FpdbHandPartial("Ambiguous Super Stud street order")
+                street = labels[index]
+                chunks[street] = []
+                count += 1
+                actors = set()
+                betting = False
+                continue
+            deal = self.re_HeroCards.fullmatch(line.rstrip("\r\n"))
+            action = self.re_Action.fullmatch(line.rstrip("\r\n"))
+            if deal and len(deal.group("NEWCARDS").split()) == 5:
+                live.add(deal.group("PNAME"))
+            if deal and len(deal.group("NEWCARDS").split()) == 1:
+                name = deal.group("PNAME")
+                if street == "THIRD" or name in actors or betting:
+                    if explicit:
+                        raise FpdbHandPartial("Mixed marked and unmarked Super Stud streets")
+                    if not explicit and actors and actors != expected:
+                        raise FpdbHandPartial("Incomplete Super Stud street")
+                    if count >= 4:
+                        raise FpdbHandPartial("Too many Super Stud streets")
+                    street = labels[count]
+                    chunks[street] = []
+                    count += 1
+                    actors = set()
+                    expected = set(live)
+                    betting = False
+                actors.add(name)
+            elif actors and action:
+                betting = True
+            if action and action.group("ATYPE").strip() == "folds":
+                live.discard(action.group("PNAME"))
+            chunks[street].append(line)
+        if not explicit and actors and actors != expected:
+            raise FpdbHandPartial("Incomplete Super Stud street")
+        hand.streets.update({s: "".join(chunks[s]) if s in chunks else None for s in ("THIRD", *labels)})
+
+    def _ari_board(self, hand):
+        lines = hand.handText.splitlines(keepends=True)
+        boards = [
+            (i, re.fullmatch(r"\*\*\* 1ST FLOP CARD \*\*\* \[([2-9TJQKA][cdhs])\]\s*", line))
+            for i, line in enumerate(lines)
+            if "1ST FLOP CARD" in line
+        ]
+        if len(boards) != 1:
+            raise FpdbHandPartial("Ari requires exactly one exposed community card")
+        board_index, board = boards[0]
+        if board is None:
+            raise FpdbHandPartial("Ari requires exactly one exposed community card")
+        for line in lines:
+            if line.startswith("Dealt to ") or re.search(r"\b(?:draws|discards|shows|showed|mucked)\b", line):
+                cards = re.findall(r"\b[2-9TJQKA][cdhs]\b", line)
+                if board.group(1) in cards:
+                    raise FpdbHandPartial("Ari exposed card also appears in private cards")
+        return lines, board_index, board.group(1)
+
+    def _mark_ari_streets(self, hand) -> None:
+        """Recover unmarked draws only when every live seat has explicit evidence."""
+        lines, board_index, board_card = self._ari_board(hand)
+        first_draw = None
+        starts = []
+        seen = []
+        live = {
+            match.group("PNAME")
+            for pattern in (self.re_PostSB, self.re_PostBB, self.re_HeroCards)
+            for match in pattern.finditer(hand.handText)
+        }
+        folded = set()
+        round_expected = set()
+        betting_after_draw = False
+        for i, line in enumerate(lines):
+            if line.startswith("*** SUMMARY"):
+                break
+            action = self.re_Action.fullmatch(line.rstrip("\r\n"))
+            if not action:
+                if re.search(r"\b(?:draws|stands pat|discards)\b", line) and not line.startswith("***"):
+                    raise FpdbHandPartial("Unrecognized Ari exchange")
+                continue
+            name, kind = action.group("PNAME"), action.group("ATYPE").strip()
+            if kind not in ("draws", "stands pat", "discards"):
+                if first_draw is None:
+                    if i < board_index:
+                        raise FpdbHandPartial("Ari betting precedes exposed card")
+                    live.add(name)
+                elif seen:
+                    betting_after_draw = True
+                if kind == "folds":
+                    folded.add(name)
+                continue
+            if i <= board_index:
+                raise FpdbHandPartial("Ari draw precedes exposed card")
+            if kind == "draws" and not re.fullmatch(r"[1-5]", action.group("BET") or ""):
+                raise FpdbHandPartial("Ari requires explicit pat or a draw of one to five")
+            if kind == "discards" and not action.group("CARDS"):
+                raise FpdbHandPartial("Unresolved Ari discard")
+            if first_draw is None:
+                first_draw = i
+                starts.append(i)
+                round_expected = live - folded
+            elif betting_after_draw or name in seen:
+                if set(seen) != round_expected:
+                    raise FpdbHandPartial("Incomplete or ambiguous Ari draw")
+                starts.append(i)
+                seen = []
+                betting_after_draw = False
+                round_expected = live - folded
+            if name in folded or name in seen:
+                raise FpdbHandPartial("Invalid Ari draw actor")
+            seen.append(name)
+        if first_draw is None or len(starts) != 3 or set(seen) != round_expected:
+            raise FpdbHandPartial("Ari requires three complete explicit draws")
+        self._assign_ari_streets(hand, lines, starts, board_card)
+
+    def _assign_ari_streets(self, hand, lines, starts, board_card) -> None:
+        self._validate_ari_draw_order(lines, starts)
+        chunks = ["".join(lines[: starts[0]])]
+        chunks.extend("".join(lines[start:end]) for start, end in zip(starts, starts[1:] + [len(lines)]))
+        match = re.fullmatch(
+            r"(?P<DEAL>[^\0]*)\0(?P<DRAWONE>[^\0]*)\0(?P<DRAWTWO>[^\0]*)\0(?P<DRAWTHREE>[^\0]*)", "\0".join(chunks)
+        )
+        hand.addStreets(match)
+        hand.streets["FLOPET"] = f"[{board_card}]"
+
+    def _validate_ari_draw_order(self, lines, starts) -> None:
+        # A draw order must remain a subsequence of the first round's order.
+        order: list[str] = []
+        for start, end in zip(starts, starts[1:] + [len(lines)]):
+            actors = []
+            for line in lines[start:end]:
+                action = self.re_Action.fullmatch(line.rstrip("\r\n"))
+                if action and action.group("ATYPE").strip() in ("draws", "stands pat", "discards"):
+                    actors.append(action.group("PNAME"))
+            if not order:
+                order = actors
+            elif actors != [name for name in order if name in actors]:
+                raise FpdbHandPartial("Ambiguous Ari actor order")
+
     def readCommunityCards(
         self,
         hand,
@@ -745,6 +917,9 @@ class KingsClub(HandHistoryConverter):
             )
 
     def readHoleCards(self, hand) -> None:
+        if hand.gametype["category"] == "sstudhilo":
+            self._read_super_stud_cards(hand)
+            return
         #    streets PREFLOP, PREDRAW, and THIRD are special cases beacause
         #    we need to grab hero's cards
         for street in ("PREFLOP", "DEAL"):
@@ -755,6 +930,14 @@ class KingsClub(HandHistoryConverter):
                     #                        hand.involved = False
                     #                    else:
                     newcards = [x for x in found.group("NEWCARDS").split(" ") if x != "X"]
+                    if hand.gametype["category"] == "drawmadugi":
+                        slots = ["0x" if card == "X" else card for card in found.group("NEWCARDS").split(" ")]
+                        if len(slots) != 5:
+                            raise FpdbParseError("Dramadugi requires five initial card slots")
+                        if not newcards:
+                            hand.addHoleCards(street, found.group("PNAME"), closed=slots, shown=False, mucked=False)
+                            continue
+                        newcards = slots
                     if len(newcards) > 0:
                         hand.hero = found.group("PNAME")
                         _street = "FLOP" if hand.gametype["category"] == "aof_omaha" else street
@@ -804,6 +987,54 @@ class KingsClub(HandHistoryConverter):
                         mucked=False,
                         dealt=False,
                     )
+
+    def _read_super_stud_cards(self, hand) -> None:
+        third = hand.streets["THIRD"] or ""
+        deal_positions = {}
+        for deal in self.re_HeroCards.finditer(third):
+            name = deal.group("PNAME")
+            cards = deal.group("NEWCARDS").split()
+            known = [c for c in cards if c != "X"]
+            if (
+                len(cards) != 5
+                or name in hand.superStudDeals
+                or len(set(known)) != len(known)
+                or any(not re.fullmatch(r"[2-9TJQKA][cdhs]", c) for c in known)
+            ):
+                raise FpdbHandPartial("Invalid Super Stud initial deal")
+            hand.superStudDeals[name] = ["0x" if c == "X" else c for c in cards]
+            deal_positions[name] = deal.start()
+            if any(c != "X" for c in cards) and cards.count("X") == 0:
+                hand.hero = name
+                hand.dealt.add(name)
+        first_actions = [m.start() for pattern in (self.re_Action, self.re_BringIn) if (m := pattern.search(third))]
+        for selection in re.finditer(r"^(.+?) discards cards\. Updated hand \[([^\]]+)\]\s*$", third, re.MULTILINE):
+            name, cards = selection.group(1), selection.group(2).split()
+            if name not in hand.superStudDeals or name in hand.superStudSelections or len(cards) != 3:
+                raise FpdbHandPartial("Invalid Super Stud selection")
+            if selection.start() < deal_positions[name] or any(pos < selection.start() for pos in first_actions):
+                raise FpdbHandPartial("Super Stud selection timing is unresolved")
+            known = [c for c in cards if c != "X"]
+            original = hand.superStudDeals[name]
+            if (
+                len(set(known)) != len(known)
+                or any(not re.fullmatch(r"[2-9TJQKA][cdhs]", c) for c in known)
+                or any(c not in original and "0x" not in original for c in known)
+            ):
+                raise FpdbHandPartial("Super Stud selection conflicts with initial deal")
+            hand.superStudSelections[name] = ["0x" if c == "X" else c for c in cards]
+        for name in hand.superStudDeals:
+            cards = hand.superStudSelections.get(name, ["0x"] * 3)
+            hand.addHoleCards("THIRD", name, closed=cards[:2], open=cards[2:])
+        for street in ("FOURTH", "FIFTH", "SIXTH", "SEVENTH"):
+            for deal in self.re_HeroCards.finditer(hand.streets.get(street) or ""):
+                cards = deal.group("NEWCARDS").split()
+                if len(cards) != 1:
+                    raise FpdbHandPartial("Invalid Super Stud street card")
+                card = ["0x" if cards[0] == "X" else cards[0]]
+                hand.addHoleCards(
+                    street, deal.group("PNAME"), **({"closed": card} if street == "SEVENTH" else {"open": card})
+                )
 
     def readAction(self, hand, street) -> None:
         # A split hand deals two boards and bets them together. KingsClub writes
@@ -902,7 +1133,11 @@ class KingsClub(HandHistoryConverter):
                     newcards = [x for x in action.group("DRAWS1").split(" ") if x != "X"]
                     discards = action.group("CARDS").split(" ")
                     laststreet = hand.allStreets[hand.allStreets.index(street) - 1]
-                    oldcards = [x for x in hand.join_holecards(player, True, laststreet) if x not in discards]
+                    oldcards = hand.join_holecards(player, True, laststreet)
+                    for discarded in discards:
+                        slot = "0x" if discarded == "X" else discarded
+                        if slot in oldcards:
+                            oldcards.remove(slot)
                     hand.addHoleCards(
                         street,
                         player,
@@ -924,6 +1159,11 @@ class KingsClub(HandHistoryConverter):
                 log.debug(
                     f"DEBUG: Unimplemented {'readAction'}: '{action.group('PNAME')}' '{action.group('ATYPE')}'",
                 )
+        if returned := self.re_Uncalled.search(hand.streets[s]):
+            amount = Decimal(self.clearMoneyString(returned["BET"]))
+            if hand.tourNo is not None:
+                amount *= 100
+            hand.addUncalled(s, returned["PNAME"], str(amount))
 
     def readShowdownActions(self, hand) -> None:
         pass
@@ -954,6 +1194,15 @@ class KingsClub(HandHistoryConverter):
                 hand.rakes["rake"] = Decimal(self.clearMoneyString(m.group("RAKE")))
 
     def readShownCards(self, hand) -> None:
+        if hand.gametype["category"] == "sstudhilo":
+            for show in self.re_ShowdownAction.finditer(hand.handText):
+                cards = show.group("CARDS").split()
+                if len(cards) != 5:
+                    raise FpdbHandPartial("Super Stud requires an explicit five-card show")
+                name = show.group("PNAME")
+                hand.superStudShows[name] = ["0x" if c == "X" else c for c in cards]
+                hand.shown.add(name)
+            return
         runIt = False
         for shows in self.re_ShowdownAction.finditer(hand.handText):
             player = shows.group("PNAME").replace("Run 1: ", "")
@@ -985,5 +1234,70 @@ class KingsClub(HandHistoryConverter):
         pass
 
     def readOther(self, hand) -> None:
-        """Read other info - not implemented for KingsClub."""
-        pass
+        if hand.gametype["category"] == "sstudhilo":
+            all_in = set()
+            for street in ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH"):
+                for action in hand.actions.get(street, []):
+                    name, kind = action[:2]
+                    if name in all_in:
+                        raise FpdbHandPartial("Super Stud all-in player has a later betting action")
+                    if kind in ("bringin", "calls", "bets", "raises", "completes") and action[-1] is True:
+                        all_in.add(name)
+            if "rake" not in hand.rakes or not hand.collectees:
+                raise FpdbHandPartial("Super Stud requires explicit rake and award evidence")
+            # Normalize uncalled bets before checking the observed settlement.
+            hand.totalPot()
+            gross = sum(hand.pot.committed.values()) + sum(hand.pot.common.values()) + hand.pot.stp
+            if gross != sum(hand.collectees.values()) + hand.rakes["rake"]:
+                raise FpdbHandPartial("Super Stud settlement does not reconcile with the seat ledger")
+            return
+        if hand.gametype["category"] != "ari":
+            return
+        all_in = {
+            action[0]
+            for action in hand.actions.get("BLINDSANTES", [])
+            if len(action) > 3 and action[-1] is True
+        }
+        for street in hand.actionStreets:
+            if street == "BLINDSANTES":
+                continue
+            for action in hand.actions.get(street, []):
+                name, kind = action[:2]
+                if kind in ("discards", "stands pat"):
+                    continue
+                if name in all_in:
+                    raise FpdbHandPartial("Ari all-in player has a later betting action")
+                if kind in ("raises", "bets", "calls") and action[-1] is True:
+                    all_in.add(name)
+        if "rake" not in hand.rakes or not hand.collectees:
+            raise FpdbHandPartial("Ari requires explicit rake and award evidence")
+        # Finalize unmatched bets before comparing the native settlement.
+        # The normal Hand lifecycle calls totalPot after readOther.
+        hand.totalPot()
+        contributions = {
+            seat: hand.pot.committed.get(name, Decimal(0)) + hand.pot.common.get(name, Decimal(0))
+            for seat, name, *_ in hand.players
+        }
+        awards = {seat: hand.collectees.get(name, Decimal(0)) for seat, name, *_ in hand.players}
+        rake = hand.rakes["rake"]
+        gross = sum(contributions.values(), Decimal(0)) + hand.pot.stp
+        residual = gross - sum(awards.values(), Decimal(0)) - rake
+        net = {seat: awards[seat] - amount for seat, amount in contributions.items()}
+        summary = hand.handText.partition("*** SUMMARY ***")[2]
+        reported = {}
+        for match in re.finditer(r"^Seat (\d+): .+? \([,.0-9]+\) ([+-][,.0-9]+)\s*$", summary, re.MULTILINE):
+            seat = int(match.group(1))
+            if seat in reported:
+                raise FpdbHandPartial("Duplicate Ari seat summary")
+            reported[seat] = Decimal(self.clearMoneyString(match.group(2)))
+        if residual or any(net.get(seat) != delta for seat, delta in reported.items()):
+            raise AriSettlementPartial(
+                {
+                    "contributions_by_seat": contributions,
+                    "awards_by_seat": awards,
+                    "net_by_seat": net,
+                    "reported_net_by_seat": reported,
+                    "rake": rake,
+                    "residual": residual,
+                }
+            )
