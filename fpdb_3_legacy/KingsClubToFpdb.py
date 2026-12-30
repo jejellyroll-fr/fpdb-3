@@ -143,7 +143,8 @@ class KingsClub(HandHistoryConverter):
         "Badacey": ("draw", "badacey"),
         "Badeucey": ("draw", "badeucey"),
         "2-7 Drawmaha": ("draw", "drawmaha"),
-        "Captain": ("draw", "drawmaha"),
+        "Drawmaha": ("draw", "drawmaha_high"),
+        "Captain": ("draw", "drawmaha_captain"),
         "Dramadugi": ("draw", "drawmadugi"),
     }
     mixes = {
@@ -165,7 +166,7 @@ class KingsClub(HandHistoryConverter):
         r"""
           \#(?P<HID>[0-9]+):\s+
           (?P<LIMIT>No\sLimit|Limit|Pot\sLimit)\s
-          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Captain|Dramadugi)\s
+          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Drawmaha|Captain|Dramadugi)\s
           \-\s(?P<SB>[,.0-9]+)/(?P<BB>[,.0-9]+)
         """.format(),
         re.MULTILINE | re.VERBOSE,
@@ -264,7 +265,7 @@ class KingsClub(HandHistoryConverter):
     )
     re_Cancelled = re.compile(r"Hand\scancelled", re.MULTILINE)
     re_Uncalled = re.compile(
-        r"Uncalled bet \({CUR}(?P<BET>[,.\d]+)\) returned to".format(**substitutions),
+        r"^Uncalled bet \({CUR}(?P<BET>[,.\d]+)\) returned to {PLYR}$".format(**substitutions),
         re.MULTILINE,
     )
     # APTEM-89 wins the $0.27 bounty for eliminating Hero
@@ -937,6 +938,11 @@ class KingsClub(HandHistoryConverter):
                 log.debug(
                     f"DEBUG: Unimplemented {'readAction'}: '{action.group('PNAME')}' '{action.group('ATYPE')}'",
                 )
+        if returned := self.re_Uncalled.search(hand.streets[s]):
+            amount = Decimal(self.clearMoneyString(returned["BET"]))
+            if hand.tourNo is not None:
+                amount *= 100
+            hand.addUncalled(s, returned["PNAME"], str(amount))
 
     def readShowdownActions(self, hand) -> None:
         pass
