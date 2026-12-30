@@ -79,6 +79,7 @@ class _FakeHand:
 
     def __init__(self, players, stacks):
         self.board = {}
+        # Match the legacy Hand attribute names consumed by the replayer.
         setattr(self, "actionStreets", [])
         setattr(self, "holeStreets", [])
         self.actions = {}

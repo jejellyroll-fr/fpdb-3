@@ -1,5 +1,32 @@
 # Preflop opportunities export (#1280)
 
+## Cross-reader fixture
+
+`tests/fixtures/preflop_reader_1280/` contains a synthetic export and its
+manifest. `local-row-map.json` is a separate local test record and is never
+part of the export. It pins the digest and the three `(hand_id, action_index,
+spot)` rows. The five candidate hands include four in-scope hands, four Hero
+decisions and three exported decisions. One in-scope decision misses the
+requested spots and one hand is outside the game scope. A second Hero turn
+keeps its own index and is excluded when it no longer meets a spot predicate.
+The two tags on one hand do not duplicate that hand.
+
+The actual PreflopAdvisor reader is tested at revision
+`e18feb48c06d5a76772d7b75106d38d737d17f0e`, which includes support for the flat
+v1 review entry used here. The contract test checks the generated export,
+empty selection and a tampered manifest pair. To repeat it with a local
+checkout of that revision, run
+
+```sh
+FPDB_PREFLOP_READER_ROOT=/path/to/PreflopAdvisor python -m pytest -q -o addopts= \
+  tests/test_preflop_reader_contract_1280.py
+```
+
+The `Preflop reader contract` workflow also runs the producer against fresh
+PostgreSQL 16 and MySQL 8.4 services. The opt-in server tests require empty
+databases named `fpdb_wave10_1280_*` and refuse nonempty databases. The
+observed rows and local map do not establish strategy matches or EV coverage.
+
 #1279 pinned the v1 hand-review contract so that offline consumers could rely on
 byte-stable review payloads. #1280 asks for the next step: take the **exact
 observed preflop decisions** of a defined population out of the application for

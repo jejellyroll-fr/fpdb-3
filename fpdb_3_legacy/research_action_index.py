@@ -1,10 +1,10 @@
 """Per-hand, read-only indexes over the canonical normalized action rows."""
 
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
-from typing import Any, Generic, TypeVar, overload
+from typing import Any, Generic, TypeVar, cast, overload
 
 T = TypeVar("T")
 
@@ -25,7 +25,7 @@ class PrefixView(Sequence[T], Generic[T]):
     @overload
     def __getitem__(self, index: slice) -> "PrefixView[T]": ...
 
-    def __getitem__(self, index):
+    def __getitem__(self, index: int | slice) -> T | "PrefixView[T]":
         position = self._positions[index]
         if isinstance(position, range):
             return PrefixView(self._rows, position)
@@ -64,9 +64,12 @@ class ResearchActionIndex:
         numbers = [row.get("_sourceActionNo", row.get("actionNo")) for row in rows]
         counts = Counter(n for n in numbers if isinstance(n, int) and not isinstance(n, bool) and n > 0)
         # Reliable global numbers establish order even when storage is shuffled.
+        ordered: Iterable[tuple[Any, dict[str, Any]]]
         if len(counts) == len(rows) and all(count == 1 for count in counts.values()):
-            pairs = zip(numbers, rows, strict=True)
-            ordered = pairs if all(a < b for a, b in pairwise(numbers)) else sorted(pairs, key=lambda item: item[0])
+            # Every source number is a unique positive integer in this branch.
+            valid_numbers = cast(list[int], numbers)
+            pairs = zip(valid_numbers, rows, strict=True)
+            ordered = pairs if all(a < b for a, b in pairwise(valid_numbers)) else sorted(pairs, key=lambda item: item[0])
             ordered_identity = True
         else:
             ordered = zip(numbers, rows, strict=True)
@@ -74,7 +77,7 @@ class ResearchActionIndex:
                      and number > 0 and counts[number] == 1]
             ordered_identity = all(a < b for a, b in pairwise(known))
         street_rows: dict[int, list[IndexedAction]] = defaultdict(list)
-        events = []
+        events: list[IndexedAction] = []
         self._cutoffs = {}
         proven = ordered_identity
         for number, row in ordered:
