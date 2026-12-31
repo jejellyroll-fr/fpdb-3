@@ -218,23 +218,27 @@ def test_compatibility_never_feeds_statistics_even_with_legacy_null_flag(tmp_pat
     path.write_text(history("PokerStars", 1001))
     assert importer.addImportFile(str(path))
     assert importer.runImport()[0] == 1
-    assert sent == []
+    assert not sent
     cursor = fresh_db.get_cursor()
     try:
         cursor.execute("SELECT id, sourceResolved FROM Hands")
         hand_id, resolved = cursor.fetchone()
         assert resolved == 0
         predicate = statistics_eligibility_sql(fresh_db)
-        cursor.execute(f"SELECT h.id FROM Hands h WHERE {predicate}")  # nosec B608
+        assert predicate == "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
+        cursor.execute("SELECT h.id FROM Hands h WHERE "
+                       "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
         assert cursor.fetchall() == []
         cursor.execute("UPDATE Hands SET sourceResolved=NULL WHERE id=?", (hand_id,))
-        cursor.execute(f"SELECT h.id FROM Hands h WHERE {predicate}")  # nosec B608
+        cursor.execute("SELECT h.id FROM Hands h WHERE "
+                       "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
         assert cursor.fetchall() == []
         fresh_db.rebuild_hand_caches()
         cursor.execute("SELECT COUNT(*) FROM HudCache")
         assert cursor.fetchone() == (0,)
         cursor.execute("UPDATE Hands SET sourceProvenance=NULL WHERE id=?", (hand_id,))
-        cursor.execute(f"SELECT h.id FROM Hands h WHERE {predicate}")  # nosec B608
+        cursor.execute("SELECT h.id FROM Hands h WHERE "
+                       "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
         assert cursor.fetchall() == [(hand_id,)]
     finally:
         cursor.close()
