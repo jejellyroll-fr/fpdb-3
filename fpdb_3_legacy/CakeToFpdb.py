@@ -122,7 +122,7 @@ class Cake(HandHistoryConverter):
     # Static regexes - Tournament format (with explicit buyin structure)
     re_game_info_tournament = re.compile(
         r"(?:ï»¿)?Hand\#(?P<HID>[A-Z0-9]+)\s+\-\s+(?P<TOURNAMENT_INFO>.+?)\s+T(?P<TOURNO>\d+)\s+\-\-\s+"
-        r"(?P<BUYIN_TYPE>CASH|TICKET|TICKETCASH)\s+\-\-\s+"
+        r"(?P<BUYIN_TYPE>CASH|TICKET|TICKETCASH|FREEROLL)\s+\-\-\s+"
         r"(?P<BUYIN>[\$€£]?[0-9,\.]+)\s*\+\s*(?P<FEE>[\$€£]?[0-9,\.]+)\s+\-\-\s+"
         r"(?P<MAXSEATS>\d+)\s+Max\s+\-\-\s+Table\s+(?P<TABLENO>\d+)\s+\-\-\s+"
         r"(?P<ANTE>[\-0-9,\.]+)[/,](?P<SB>-?[0-9,\.]+)[/,](?P<BB>-?[0-9,\.]+)\s+"
@@ -490,6 +490,10 @@ class Cake(HandHistoryConverter):
         hand.buyinCurrency = "play" if currency == "play" else currency
         hand.buyin = self._money_to_cents(info.get("BUYIN") or hand.gametype.get("buyin"), hand)
         hand.fee = self._money_to_cents(info.get("FEE") or hand.gametype.get("fee"), hand)
+        # "-- FREEROLL -- $0 + $0 --": nothing was paid to enter, whatever the
+        # prize pool's currency. Filed like every other parser's freeroll.
+        if info.get("BUYIN_TYPE") == "FREEROLL" and not hand.buyin and not hand.fee:
+            hand.buyinCurrency = "FREE"
 
     @staticmethod
     def _parse_amount(amount: Any, *, chips: bool) -> Decimal:

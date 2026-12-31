@@ -24,9 +24,10 @@ from fpdb_3_legacy.i18n import gettext as _
 class HistoricalFxDialog(QDialog):
     """Preview native amounts without modifying reports or fetching rates."""
 
-    def __init__(self, amounts, parent=None):
+    def __init__(self, amounts, parent=None, *, excluded=0):
         super().__init__(parent)
         self.amounts = tuple(amounts)
+        self.excluded = excluded
         self.rates: list[Rate] = []
         self.rules: list[UnitRule] = []
         self.setWindowTitle(_("Historical currency projection"))
@@ -83,7 +84,9 @@ class HistoricalFxDialog(QDialog):
         result = project_totals(RateBook(self.rates, self.rules), self.amounts, target)
         amount = result.rounded()
         value = str(amount) if amount is not None else "—"
-        self.summary.setText(f"{value} {target} · {result.covered}/{result.count}")
+        self.summary.setText(
+            f"{value} {target} · {result.covered}/{result.count} · " + _("Unknown or undated") + f": {self.excluded}"
+        )
         rows = [
             (day.isoformat(), target, "", ", ".join(sorted(sources)) or _("Native"))
             for day, sources in sorted(result.sources.items())

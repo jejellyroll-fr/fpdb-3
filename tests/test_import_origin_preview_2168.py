@@ -67,7 +67,7 @@ def test_cancellation_and_changed_selection_leave_no_state(legacy_config, fresh_
 
 
 def test_unsupported_and_invalid_inputs(legacy_config):
-    preview = preview_stars_origins(history("MPLPoker", 1001), legacy_config, NATIVE)
+    preview = preview_stars_origins(history("888Poker", 1001), legacy_config, NATIVE)
     assert preview.counts["unsupported"] == 1
     with pytest.raises(TypeError):
         preview_stars_origins("", legacy_config, "PokerStars.FR")

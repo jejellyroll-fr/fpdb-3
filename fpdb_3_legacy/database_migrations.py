@@ -20,7 +20,7 @@ from fpdb_3_legacy.action_events import ACTION_EVENT_COLUMNS
 from fpdb_3_legacy.database_caches import CACHE_KEYS, HUDCACHE_EXTRA_KEYS
 from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.offline_club_rooms import OFFLINE_CLUB_SITES
+from fpdb_3_legacy.offline_stars_rooms import OFFLINE_STARS_SITES
 from fpdb_3_legacy.postgresql_check_raise_migration import (
     CHECK_RAISE_V2_COLUMNS,
     repair_pg_check_raise_v2_types,
@@ -83,9 +83,9 @@ SITES_ADDED_LATER: tuple[tuple[int, str, str], ...] = (
     (153, "PokerStars.RO", "PS"),  # #990: the Romanian PokerStars client
     (141, "ChipZen", "CZ"),  # #284: normalized offline hand-history import
     (154, "Phenom", "PH"),  # Phenom Poker fixed-limit Triple Draw histories
-    (166, "PokerNow", "PN"),  # Offline PokerNow CSV import
+    (168, "PokerNow", "PN"),  # Offline PokerNow CSV import
     (155, "PokerMavens", "PM"),  # Offline Poker Mavens histories
-) + tuple((site_id, name, code) for name, (site_id, code) in OFFLINE_CLUB_SITES.items() if site_id != 29) + tuple((site_id, name, "EB") for name, site_id in EVENBET_ROOMS.items())
+) + tuple((site_id, name, code) for name, (site_id, code) in OFFLINE_STARS_SITES.items() if site_id != 29) + tuple((site_id, name, "EB") for name, site_id in EVENBET_ROOMS.items())
 INSERT_SITE_QMARK = "INSERT INTO Sites (id,name,code) VALUES (?,?,?)"
 INSERT_SITE_FORMAT = "INSERT INTO Sites (id,name,code) VALUES (%s,%s,%s)"
 
@@ -759,7 +759,7 @@ class DatabaseMigrationsMixin:
             c.execute("SELECT id, name FROM Sites")
             present = {int(row[0]): row[1] for row in c.fetchall()}
             for site_id, name, _code in SITES_ADDED_LATER:
-                if (name in ("PokerMavens", "PokerNow") or name in EVENBET_ROOMS or name in OFFLINE_CLUB_SITES) and present:
+                if (name in ("PokerMavens", "PokerNow") or name in EVENBET_ROOMS or name in OFFLINE_STARS_SITES) and present:
                     if site_id in present and present[site_id] != name:
                         raise ValueError(f"Site ID {site_id} is already assigned to {present[site_id]!r}; cannot register {name}")
                     if any(existing == name and existing_id != site_id for existing_id, existing in present.items()):

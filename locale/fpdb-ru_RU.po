@@ -1507,8 +1507,8 @@ msgid "Board {id}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Cash"
 msgstr "Кэш"
@@ -1729,7 +1729,8 @@ msgid "Today"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
@@ -2701,7 +2702,7 @@ msgid "Raised"
 msgstr "Рейз"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/longitudinal_summary.py
 #, fuzzy
 msgid "Rake"
 msgstr "Рейк"
@@ -4003,7 +4004,7 @@ msgstr ""
 msgid "Pick one of the answers this workbench knows how to show."
 msgstr "Выберите один из ответов, которые умеет показывать этот инструмент."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Player ID"
@@ -5873,7 +5874,8 @@ msgstr ""
 msgid "Reading the folder…"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Room"
 msgstr ""
 
@@ -6862,10 +6864,12 @@ msgid "{name} (missing, {fallback} is shown)"
 msgstr ""
 
 #: fpdb_3_legacy/chip_flow_comparison.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py
 msgid "Absent"
 msgstr ""
 
 #: fpdb_3_legacy/chip_flow_comparison.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py
 msgid "All stakes"
 msgstr ""
 
@@ -9791,6 +9795,7 @@ msgid "HORSE — Razz, Stud and Hold’em"
 msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Historical currency projection"
 msgstr ""
 
@@ -9820,6 +9825,10 @@ msgstr "Обновить правило"
 
 #: fpdb_3_legacy/historical_fx_dialog.py
 msgid "Unit"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Unknown or undated"
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -10146,6 +10155,63 @@ msgstr ""
 msgid "resamples"
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A hands / share"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B hands / share"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid ""
+"Composition across all stakes. Only identities present in both periods can "
+"be compared. Room, game, limit, currency, format and table size must match."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Not comparable"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Stake and room"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Stake scope for both periods"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Unknown identity"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#, fuzzy
+msgid "seats"
+msgstr "места"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "All-in adjusted EV"
+msgstr ""
+
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Hands with a big blind"
 msgstr ""
@@ -10159,11 +10225,23 @@ msgid "Maximum drop (money)"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
+msgid "Not recorded"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Period comparison"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
+msgid "Priced hands with a usable blind"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Realized bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Rewards / rakeback"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
@@ -10177,6 +10255,15 @@ msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Withheld"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Withheld (multiple currencies)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "—"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -12243,10 +12330,6 @@ msgstr ""
 "умолчанию"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "—"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "● Unsaved changes"
 msgstr "Несохранённые изменения"
@@ -14013,7 +14096,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:52+0100\n"
+"POT-Creation-Date: 2026-12-31 17:12+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -14329,12 +14412,6 @@ msgstr "Бэкенд:"
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "felt"
 msgstr ""
-
-#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-#, fuzzy
-msgid "seats"
-msgstr "места"
 
 #: fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
@@ -15647,6 +15724,10 @@ msgstr "Ограничить выборку группой игроков."
 #, fuzzy
 msgid "Restrict the population to one player."
 msgstr "Ограничить выборку одним игроком."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Restrict the population to players with these database IDs."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

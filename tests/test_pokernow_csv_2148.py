@@ -112,3 +112,16 @@ def test_duplicate_seats_do_not_establish_a_hand():
     result = read_pokernow_csv(csv_stream(entries))
     assert not result.hands
     assert result.incomplete == 1
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_partial_edge_hand_does_not_reverse_complete_hands(reverse):
+    entries = ["-- ending hand #1 --", start(2, "source2"), STACKS, "-- ending hand #2 --", start(3, "source3"), STACKS]
+    result = read_pokernow_csv(csv_stream(entries, reverse=reverse))
+    assert [hand.number for hand in result.hands] == [2]
+    assert result.incomplete == 1
+
+
+def test_ambiguous_boundary_direction_is_rejected():
+    with pytest.raises(ValueError, match="Ambiguous"):
+        read_pokernow_csv(csv_stream([start(), STACKS, "-- ending hand #1 --", start()]))

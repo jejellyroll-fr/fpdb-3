@@ -68,6 +68,7 @@ def required_cases():
     required.update((assembled, name) for name in (
         "test_study_layout_breakpoints_preserve_selection",
         "test_study_acceptance_detects_clipping_and_lost_selection",
+        "test_study_keyboard_reaches_primary_action_in_host",
         "test_study_acceptance_detects_stale_theme",
         "test_guided_route_returns_to_same_study_in_host",
         "test_study_variants_in_tabbed_host[holdem-True-mtt_shove_spots-None]",
