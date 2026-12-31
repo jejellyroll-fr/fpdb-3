@@ -22,7 +22,7 @@ def hero_seat(hand):
 
 def _seat_number(value, name):
     # BetOnline uses -1 for an explicitly unknown player or dead money.
-    if name in ("Unknown player", "Dead") and (value == "-1" or type(value) is int and value == -1):
+    if name in ("Unknown player", "Dead") and (value == "-1" or isinstance(value, int) and value == -1):
         return -1
     return legacy_hand_number(value)
 
