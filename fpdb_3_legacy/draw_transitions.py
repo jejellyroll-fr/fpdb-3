@@ -392,6 +392,7 @@ class _DrawHistory:
             _count(bettor_draws[0], self.maximum)
             if len(bettor_draws) == 1
             and bettor_draws[0].action_no > event.action_no
+            and not self.folded_before(pressure.aggressor, bettor_draws[0].action_no)
             and self.draw_precedes_betting(bettor_draws[0])
             else None
         )
