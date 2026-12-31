@@ -36,6 +36,7 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QFont, QFontMetrics, QImage, QPainter
 
 from fpdb_3_legacy import Card, Deck
+from fpdb_3_legacy.action_events import WPN_SITENAME
 from fpdb_3_legacy.GuiReplayer import (
     CARD_HEIGHT,
     CARD_WIDTH,
@@ -187,6 +188,17 @@ def build_replay_model(
     last_shown_idx = -1
     street_groups = replay_street_groups(hand)
     models_exchanges = exchange_support(hand) is None
+    # Hand.select retains the SQL identities even when its reconstructed action
+    # tuple cannot recover the source's all-in flag from the remaining stack.
+    wpn_markers = (
+        {
+            row[0]: (row[2], row[3])
+            for row in getattr(hand, "_persisted_action_identities", ())
+            if row[5] == 6 and row[6] == 0 and row[9] is True
+        }
+        if getattr(hand, "sitename", None) == WPN_SITENAME
+        else {}
+    )
     for idx, group in enumerate(street_groups):
         if any(hand.actions.get(street) or board.get(street) for street in group) or any(
             street in open_streets for street in group
@@ -236,7 +248,7 @@ def build_replay_model(
         for action_street, action in street_actions:
             previous = state
             state = copy.deepcopy(state)
-            state.updateForAction(action)
+            _apply_replay_action(state, hand, action, action_street, applied + 1, wpn_markers)
             states.append(state)
             applied += 1
             if exchange_round:
@@ -267,6 +279,30 @@ def build_replay_model(
         seen_streets=set(seen_streets),
         steps=steps,
     )
+
+
+def _apply_replay_action(
+    state: Any, hand: Any, action: Any, street: str, action_no: int, persisted: Mapping[int, tuple[int, str]]
+) -> None:
+    state.updateForAction(action)
+    if _wpn_disconnected_marker(hand, action, street, action_no, persisted):
+        # Keep the source's timeline step without displaying another call.
+        player = state.players[action[0]]
+        player.action = "all-in"
+        player.allin = True
+        state.allinThisStreet = True
+
+
+def _wpn_disconnected_marker(
+    hand: Any, action: Any, street: str, action_no: int, persisted: Mapping[int, tuple[int, str]]
+) -> bool:
+    """Recognize only the WPN zero-debit, explicitly flagged all-in marker."""
+    if getattr(hand, "sitename", None) != WPN_SITENAME or len(action) < 3 or action[1] != "calls" or action[2] != 0:
+        return False
+    if action[0] in getattr(hand, "wpnDisconnectedPlayers", ()) and len(action) > 3 and action[-1] is True:
+        return True
+    streets = getattr(hand, "actionStreets", ())
+    return street in streets and persisted.get(action_no) == (streets.index(street) - 1, action[0])
 
 
 def _open_exchange_round(state: Any) -> set[str]:
