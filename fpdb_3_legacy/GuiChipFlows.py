@@ -88,7 +88,7 @@ class FlowChord(QWidget):
                                 math.sin(2 * math.pi * i / len(nodes) - math.pi / 2) * radius)
             for i, n in enumerate(nodes)
         }
-        largest = max(item.edge.amount for item in self.edges)
+        largest = max(item.edge.amount for item in self.edges) or 1
         for i, item in enumerate(self.edges):
             start, end = points[item.edge.source], points[item.edge.target]
             path = QPainterPath(start)
