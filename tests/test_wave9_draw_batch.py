@@ -47,8 +47,8 @@ def test_batch_matches_original_per_decision_and_reduces_selects(importer, fresh
         fresh_db.connection.set_trace_callback(None)
     assert batched.as_dict() == original.as_dict()
     selects = [sql for sql in statements if sql.lstrip().upper().startswith("SELECT")]
-    # One selection and eight reads per batch, including the final partial batch.
-    assert len(selects) == 1 + 8 * 3
+    # One selection and nine reads per batch, including provenance and the final partial batch.
+    assert len(selects) == 1 + 9 * 3
     assert any(" IN (" in sql for sql in selects)
     assert _run(fresh_db, legacy_config).as_dict() == original.as_dict()
 
@@ -222,7 +222,7 @@ def _check_committed_edit(db, config, before):
     [(row_id, original)] = cursor.fetchall()
     cursor.execute("UPDATE HandsActions SET streetActionNo = ? WHERE id = ?", (original + 10, row_id))
     db.connection.commit()
-    changed = _automatic_report(db, config, 9)
+    changed = _automatic_report(db, config, 10)
     rejected = changed.coverage["unreconciled_decisions"]
     assert [(row["database_hand_id"], row["player_id"], row["action_no"]) for row in rejected] == [
         (hid, target["player_id"], action)
@@ -234,13 +234,13 @@ def _check_committed_edit(db, config, before):
     ]
     cursor.execute("UPDATE HandsActions SET streetActionNo = ? WHERE id = ?", (original, row_id))
     db.connection.commit()
-    assert _automatic_report(db, config, 9) == before
+    assert _automatic_report(db, config, 10) == before
 
 
 def test_automatic_batch_thresholds_and_committed_edit(importer, fresh_db, legacy_config, tmp_path):
     source = FIXTURE.read_text(encoding="utf-8")
     previous = 0
-    for size, selects in ((1, 9), (39, 313), (40, 9), (127, 9), (128, 9), (129, 17), (257, 25)):
+    for size, selects in ((1, 10), (39, 352), (40, 10), (127, 10), (128, 10), (129, 19), (257, 28)):
         path = tmp_path / f"increment-{size}.txt"
         hands = [source.replace("35839001292", str(98_000_000_000 + i), 1) for i in range(previous, size)]
         path.write_text("\n\n".join(hands), encoding="utf-8")
