@@ -6,9 +6,10 @@ import math
 from decimal import Decimal
 from typing import Any
 
-from PySide6.QtCore import QPointF, Qt, QThread, Signal
+from PySide6.QtCore import QDate, QPointF, Qt, QThread, Signal
 from PySide6.QtGui import QPainter, QPainterPath, QPainterPathStroker, QPen, QPolygonF
 from PySide6.QtWidgets import (
+    QCalendarWidget,
     QComboBox,
     QGridLayout,
     QHBoxLayout,
@@ -16,14 +17,17 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMenu,
     QPushButton,
     QSpinBox,
     QSplitter,
     QTableWidget,
     QTableWidgetItem,
     QTabWidget,
+    QToolButton,
     QVBoxLayout,
     QWidget,
+    QWidgetAction,
 )
 
 from .chip_flows import AggregateEdge, FlowFilter, FlowReport, load_flows
@@ -137,39 +141,68 @@ class GuiChipFlows(QWidget):
         self.db = db if db is not None else Database(config, sql=sql)
         self.owns_db = db is None
         self.worker: _FlowWorker | None = None
+        self._workers: set[_FlowWorker] = set()
+        self._generation = 0
         self.report: FlowReport | None = None
         self.names: dict[int, str] = {}
         self.edges: tuple[AggregateEdge, ...] = ()
         self._replayers: list[Any] = []
         root = QVBoxLayout(self)
         root.addWidget(QLabel(_("Post-session chip flows")))
-        form = QGridLayout()
+        self.form = QGridLayout()
+        form = self.form
+        self.controls: list[QWidget] = []
         self.start, self.end = QLineEdit(), QLineEdit()
-        for field in (self.start, self.end):
+        for field, label in ((self.start, _("From")), (self.end, _("Through"))):
             field.setPlaceholderText("YYYY-MM-DD")
-        form.addWidget(QLabel(_("From")), 0, 0)
-        form.addWidget(self.start, 0, 1)
-        form.addWidget(QLabel(_("Through")), 0, 2)
-        form.addWidget(self.end, 0, 3)
+            field.setAccessibleName(label)
+            control = QWidget()
+            layout = QHBoxLayout(control)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.addWidget(QLabel(label))
+            layout.addWidget(field)
+            calendar_button = QToolButton()
+            calendar_button.setText("▦")
+            calendar_button.setAccessibleName(_("{date} calendar").format(date=label))
+            menu = QMenu(calendar_button)
+            action = QWidgetAction(menu)
+            calendar = QCalendarWidget(menu)
+            action.setDefaultWidget(calendar)
+            menu.addAction(action)
+            calendar.clicked.connect(lambda day, target=field, popup=menu: self._pick_date(day, target, popup))
+            calendar_button.setMenu(menu)
+            calendar_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+            layout.addWidget(calendar_button)
+            self.controls.append(control)
+        self.period = QComboBox()
+        for label, value in ((_("Custom dates"), "custom"), (_("All dates"), "all"),
+                             (_("Today"), "today"), (_("Yesterday"), "yesterday"),
+                             (_("Last 7 days"), "week"), (_("Last 30 days"), "month")):
+            self.period.addItem(label, value)
+        self.period.setAccessibleName(_("Sample period"))
+        self.period.currentIndexChanged.connect(lambda: self.apply_period(self.period.currentData()))
+        self.controls.insert(0, self.period)
         self.kind = QComboBox()
         for label, value in ((_("All games"), "all"), (_("Cash"), "cash"), (_("Tournaments"), "tournament")):
             self.kind.addItem(label, value)
-        form.addWidget(QLabel(_("Game type")), 1, 0)
-        form.addWidget(self.kind, 1, 1)
+        self.kind.setAccessibleName(_("Game type"))
+        self.controls.append(self.kind)
         self.limit = QSpinBox()
         self.limit.setRange(1, 10000)
         self.limit.setValue(1000)
-        form.addWidget(QLabel(_("Hand limit")), 1, 2)
-        form.addWidget(self.limit, 1, 3)
-        form.setColumnStretch(1, 1)
-        form.setColumnStretch(3, 1)
+        self.limit.setAccessibleName(_("Hand limit"))
+        self.controls.append(self.limit)
         root.addLayout(form)
         self.run_button = QPushButton(_("Load flows"))
         self.run_button.clicked.connect(self.load)
-        root.addWidget(self.run_button)
+        self.controls.append(self.run_button)
+        self._layout_controls(False)
         self.status = QLabel(_("Choose a sample and load flows."))
         self.status.setWordWrap(True)
         root.addWidget(self.status)
+        self.group_status = QLabel()
+        self.group_status.setWordWrap(True)
+        root.addWidget(self.group_status)
         row = QHBoxLayout()
         self.unit = QComboBox()
         self.unit.setAccessibleName(_("Currency or tournament"))
@@ -203,6 +236,46 @@ class GuiChipFlows(QWidget):
         self.hands.setMaximumHeight(120)
         self.hands.itemDoubleClicked.connect(lambda item: self.open_hand(item.data(Qt.ItemDataRole.UserRole)))
         root.addWidget(self.hands)
+        for signal in (self.start.textChanged, self.end.textChanged, self.kind.currentIndexChanged,
+                       self.limit.valueChanged):
+            signal.connect(self._filters_changed)
+
+    def _pick_date(self, day: QDate, field: QLineEdit, menu: QMenu) -> None:
+        field.setText(day.toString("yyyy-MM-dd"))
+        menu.close()
+
+    def _layout_controls(self, compact: bool) -> None:
+        for control in self.controls:
+            self.form.removeWidget(control)
+        columns = 2 if compact else 3
+        for index, control in enumerate(self.controls):
+            self.form.addWidget(control, index // columns, index % columns)
+
+    def apply_period(self, period: str) -> None:
+        if period == "custom":
+            return
+        today = QDate.currentDate()
+        bounds = {"all": ("", ""), "today": (today, today), "yesterday": (today.addDays(-1), today.addDays(-1)),
+                  "week": (today.addDays(-6), today), "month": (today.addDays(-29), today)}
+        if period not in bounds:
+            return
+        start, end = bounds[period]
+        self.start.setText(start.toString("yyyy-MM-dd") if isinstance(start, QDate) else start)
+        self.end.setText(end.toString("yyyy-MM-dd") if isinstance(end, QDate) else end)
+
+    def _filters_changed(self, *_args: Any) -> None:
+        self._generation += 1
+        if self.report is None and not self._workers:
+            return
+        self.report = None
+        self.edges = ()
+        self.table.setRowCount(0)
+        self.hands.clear()
+        self.chord.set_edges((), {})
+        self.unit.clear()
+        self.group_status.clear()
+        self.run_button.setEnabled(True)
+        self.status.setText(_("Filters changed. Analyze the selection to update the report."))
 
     def resizeEvent(self, event: Any) -> None:  # noqa: N802
         super().resizeEvent(event)
@@ -212,6 +285,7 @@ class GuiChipFlows(QWidget):
         if compact == self._compact:
             return
         self._compact = compact
+        self._layout_controls(compact)
         if compact:
             self.tabs.addTab(self.chord, _("Chord"))
             self.tabs.addTab(self.table, _("Table"))
@@ -232,20 +306,32 @@ class GuiChipFlows(QWidget):
         except ValueError as exc:
             self.status.setText(str(exc))
             return
-        if self.worker is not None and self.worker.isRunning():
+        if self.worker is not None and self.worker.isRunning() and not self.run_button.isEnabled():
             return
+        self._generation += 1
+        generation = self._generation
         self.report = None
         self.edges = ()
         self.table.setRowCount(0)
         self.hands.clear()
+        self.group_status.clear()
         self.chord.set_edges((), {})
         self.run_button.setEnabled(False)
         self.status.setText(_("Loading flows…"))
         self.worker = _FlowWorker(self.db, filters, self)
-        self.worker.ready.connect(self.loaded)
-        self.worker.failed.connect(self.failed)
-        self.worker.finished.connect(lambda: self.run_button.setEnabled(True))
+        worker = self.worker
+        self._workers.add(worker)
+        worker.ready.connect(lambda report, names: self.loaded(report, names) if generation == self._generation else None)
+        worker.failed.connect(lambda message: self.failed(message) if generation == self._generation else None)
+        worker.finished.connect(lambda: self._worker_finished(worker, generation))
         self.worker.start()
+
+    def _worker_finished(self, worker: _FlowWorker, generation: int) -> None:
+        self._workers.discard(worker)
+        if generation == self._generation:
+            self.run_button.setEnabled(True)
+        if worker is not self.worker:
+            worker.deleteLater()
 
     def loaded(self, report: FlowReport, names: dict[int, str]) -> None:
         self.report, self.names = report, names
@@ -264,9 +350,15 @@ class GuiChipFlows(QWidget):
                 excluded=reasons or "0",
             ),
         )
+        if not report.examined:
+            self.status.setText(_("No hands match the selected sample."))
+        elif not report.groups:
+            self.status.setText(_("All examined hands were excluded · {reasons}").format(reasons=reasons))
         self.render()
 
     def failed(self, message: str) -> None:
+        self.report = None
+        self.group_status.clear()
         self.status.setText(_("Flows unavailable: {message}").format(message=message))
 
     def _name(self, player: int | None) -> str:
@@ -279,12 +371,13 @@ class GuiChipFlows(QWidget):
         mode = self.mode.currentData()
         if group:
             charge = _amount(group.charges)
-            reasons = ", ".join(f"{reason}: {count}" for reason, count in self.report.exclusions) or "0"
-            self.status.setText(_("Examined {total} hands · {resolved} reconciled · {heads} heads-up net transfers · "
-                                  "Charges {charge} · Excluded {excluded}").format(
-                total=self.report.examined, resolved=group.resolved, heads=group.heads_up,
-                charge=charge, excluded=reasons,
-            ))
+            self.group_status.setText(_("{unit} · {resolved} reconciled hands · {heads} heads-up net transfers · "
+                                        "Charges {charge}").format(
+                unit=group.unit.currency if group.unit.kind == "cash" else
+                _("{tournament} {id} · {chips}").format(tournament=_("Tournament"), id=group.unit.event_id, chips=_("chips")),
+                resolved=group.resolved, heads=group.heads_up, charge=charge))
+            if mode == "net" and not group.heads_up:
+                self.group_status.setText(self.group_status.text() + " · " + _("No heads-up net transfers"))
         kinds = {"net": {"net"}, "change": {"change"}, "pot": {"contribution", "collection"}}
         self.edges = tuple(e for e in group.edges if e.edge.kind in kinds[mode]) if group else ()
         self.table.blockSignals(True)
@@ -335,6 +428,10 @@ class GuiChipFlows(QWidget):
 
     def shutdown_workers(self) -> None:
         """Join the query before the owning tab or its database is removed."""
+        self._generation += 1
+        for worker in tuple(self._workers):
+            if worker.isRunning():
+                worker.wait()
         if self.worker is not None and self.worker.isRunning():
             self.worker.wait()
 
