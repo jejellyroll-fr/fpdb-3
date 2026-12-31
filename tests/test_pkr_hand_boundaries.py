@@ -20,7 +20,7 @@ def test_rebuy_between_and_within_hands_does_not_split():
 
 
 def test_bulk_history_with_rebuys_only_reports_the_truncated_prefix(tmp_path):
-    source = ROOT / "regression-test-files/cash/Pkr/Flop/NLHE-10max-USD-0.02-0.04-201206.txt"
+    source = ROOT / "regression-test-files/cash/PKR/Flop/NLHE-10max-USD-0.02-0.04-201206.txt"
     converter = Pkr(config=make_legacy_config(tmp_path), in_path=str(source), autostart=True)
     assert len(converter.getProcessedHands()) == 47
     # The fixture begins with the end of a hand whose header is absent.
