@@ -202,7 +202,10 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         if len(posts) == 3:
             # The evidenced extra big blind checks before the first raise.
             # Without that action its live/dead status is ambiguous.
-            deal = hand_text.partition("*** DEALING HANDS ***")[2].partition("*** FIRST DRAW ***")[0]
+            if "*** HOLE CARDS ***" in hand_text:
+                deal = hand_text.partition("*** HOLE CARDS ***")[2].partition("*** FLOP ***")[0]
+            else:
+                deal = hand_text.partition("*** DEALING HANDS ***")[2].partition("*** FIRST DRAW ***")[0]
             extra_check = re.search(r"^" + re.escape(posts[2]["name"]) + r": checks\s*$", deal, re.MULTILINE)
             aggression = re.search(r"^.+?: (?:raises|bets)\b", deal, re.MULTILINE)
             if not extra_check or (aggression and extra_check.start() > aggression.start()):
@@ -259,18 +262,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             phenom_stud.mark_streets(hand)
             return
         if hand.gametype["base"] == "hold":
-            markers = list(_HOLD_MARKER.finditer(hand.handText))
-            names = [m[1] for m in markers]
-            expected = ["HOLE CARDS", "FLOP", "TURN", "RIVER"]
-            streets = [name for name in names if name in expected]
-            if (not streets or streets != expected[:len(streets)]
-                    or names.count("SUMMARY") != 1 or names.count("SHOW DOWN") > 1
-                    or names != streets + (["SHOW DOWN"] if "SHOW DOWN" in names else []) + ["SUMMARY"]):
-                raise FpdbHandPartial("Invalid Phenom community street markers")
-            for index, marker in enumerate(markers):
-                if marker[1] in expected:
-                    street = "PREFLOP" if marker[1] == "HOLE CARDS" else marker[1]
-                    hand.streets[street] = hand.handText[marker.end():markers[index + 1].start()]
+            self._mark_hold_streets(hand)
             return
         if "*** DEALING HANDS ***" not in hand.handText:
             raise FpdbHandPartial("Phenom hand lacks a dealing marker")
@@ -287,6 +279,20 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             if not expected or marker != expected.pop(0):
                 raise FpdbHandPartial("Phenom draw markers out of order")
             hand.streets[street_names[marker]] = text
+
+    def _mark_hold_streets(self, hand):
+        markers = list(_HOLD_MARKER.finditer(hand.handText))
+        names = [m[1] for m in markers]
+        expected = ["HOLE CARDS", "FLOP", "TURN", "RIVER"]
+        streets = [name for name in names if name in expected]
+        if (not streets or streets != expected[:len(streets)]
+                or names.count("SUMMARY") != 1 or names.count("SHOW DOWN") > 1
+                or names != streets + (["SHOW DOWN"] if "SHOW DOWN" in names else []) + ["SUMMARY"]):
+            raise FpdbHandPartial("Invalid Phenom community street markers")
+        for index, marker in enumerate(markers):
+            if marker[1] in expected:
+                street_name = "PREFLOP" if marker[1] == "HOLE CARDS" else marker[1]
+                hand.streets[street_name] = hand.handText[marker.end():markers[index + 1].start()]
 
     def readBlinds(self, hand):
         if hand.gametype["base"] == "stud":
@@ -553,7 +559,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             return
         if hand.gametype["base"] == "hold":
             size = 5 if hand.gametype["category"].startswith("5_") else 4
-            seen = set()
+            seen: set[str] = set()
             board = {card for cards in hand.board.values() for card in cards}
             private = hand.holecards.get("PREFLOP", {})
             for match in re.finditer(r"^(.+?): shows \[([^\]]+)\]", hand.handText, re.MULTILINE):
