@@ -134,6 +134,16 @@ def test_rake_is_withheld_unless_permitted(export_db: Database) -> None:
     # Day 1 is 8 hands at 5 cents of rake each.
     assert permitted.document["report"]["rake_minor"] == 40.0
     assert permitted.document["disclosure_review"]["rake_included"] is True
+    for permitted_rake in (False, True):
+        config = ExportConfig(include_rake=permitted_rake, small_cell_threshold=0)
+        report = export_longitudinal_study(export_db, HERO, DAY1, config=config).document["report"]
+        assert report["rake_minor"] == (40 if permitted_rake else None)
+        assert report["ev"]["calculated_hands"] == 2
+        assert report["ev"]["bb_calculated_hands"] == 2
+        assert report["rewards_status"] == "not_recorded"
+    small = export_longitudinal_study(export_db, HERO, DAY1, config=ExportConfig(small_cell_threshold=10))
+    assert small.document["report"]["ev"]["ev_bb_per_100"] is None
+    assert small.document["report"]["rake_minor"] is None
 
 
 def test_stake_sections_follow_the_stake_permission(export_db: Database) -> None:
