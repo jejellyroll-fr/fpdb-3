@@ -76,3 +76,21 @@ def test_invalid_ledgers_are_rejected_without_private_text(events, reason):
     with pytest.raises(LedgerError, match=reason) as error:
         validate_pokernow_ledger(block(events))
     assert "Alpha" not in str(error.value)
+
+
+def test_missing_call_cannot_be_hidden_by_later_bets():
+    events = [
+        TWO, *POSTS, "Flop: [J♥, 6♣, 7♣]", '"Alpha @ a" bets 1',
+        '"Beta @ b" folds', '"Alpha @ a" collected 4 from pot',
+    ]
+    with pytest.raises(LedgerError, match="unresolved_street"):
+        validate_pokernow_ledger(block(events))
+
+
+def test_matched_chips_cannot_be_returned():
+    events = [
+        TWO, *POSTS, '"Alpha @ a" calls 2',
+        'Uncalled bet of 1 returned to "Alpha @ a"',
+    ]
+    with pytest.raises(LedgerError, match="invalid_return"):
+        validate_pokernow_ledger(block(events))

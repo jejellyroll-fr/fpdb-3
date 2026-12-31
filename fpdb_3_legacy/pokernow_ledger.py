@@ -162,10 +162,20 @@ class _Accounting:
         self.live[player] = target
         return kind, amount
 
+    def check_street_commitments(self):
+        highest = max(self.live.values())
+        active = set(self.stacks) - self.folded
+        if len(active) > 1 and any(self.live[p] < highest for p in active - self.all_in):
+            raise LedgerError("unresolved_street")
+        if highest and sum(value == highest for value in self.live.values()) < 2:
+            raise LedgerError("unreturned_excess")
+
     def advance(self, entry):
         if self.awarding:
             raise LedgerError("late_board")
-        self.board = _board(entry, self.board)
+        board = _board(entry, self.board)
+        self.check_street_commitments()
+        self.board = board
         self.street = {3: "flop", 4: "turn", 5: "river"}[len(self.board)]
         self.live = dict.fromkeys(self.stacks, Decimal(0))
         self.betting_started = True
@@ -174,6 +184,9 @@ class _Accounting:
         amount, player = Decimal(match[1]), match[2]
         player = self.player(player)
         if self.awarding or amount <= 0 or amount > self.live[player]:
+            raise LedgerError("invalid_return")
+        matched = max((value for other, value in self.live.items() if other != player), default=Decimal(0))
+        if amount > self.live[player] - matched:
             raise LedgerError("invalid_return")
         self.live[player] -= amount
         self.paid[player] -= amount
@@ -216,6 +229,7 @@ class _Accounting:
         if len(self.stacks) - len(self.folded) > 1 and len(self.board) != 5:
             raise LedgerError("incomplete_showdown")
         self.check_award_eligibility()
+        self.check_street_commitments()
         net = {player: self.won[player] - self.paid[player] for player in self.stacks}
         return HandLedger(seats, tuple(self.actions), self.board, net)
 
