@@ -105,7 +105,7 @@ REDACTED: Final = "[redacted]"
 #: "the regulars Alice and Bob" must not write their names into a file meant
 #: for sharing.
 IDENTITY_FILTERS: Final[frozenset[str]] = frozenset(
-    {"player", "players", "identity", "hand_id", "hand_id_from", "hand_id_to", "session", "tournament_id"},
+    {"player", "players", "player_id", "identity", "hand_id", "hand_id_from", "hand_id_to", "session", "tournament_id"},
 )
 
 #: Groupings whose rows would be keyed by an identity. Refused, not redacted:
