@@ -114,7 +114,7 @@ Total pot $5 | Rake $0.20
     path.write_text(history, encoding="utf-8")
     (hand,) = Phenom(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()
     assert sum(a[1] == "discards" for a in hand.actions["DRAWONE"]) == 1
-    assert set(hand.join_holecards("Aster", True, "DRAWONE")) == {"2c", "4d", "8h", "5s"}
+    assert set(hand.join_holecards("Aster", asList=True, street="DRAWONE")) == {"2c", "4d", "8h", "5s"}
 
 
 def test_single_draw_rejects_a_second_draw_marker(legacy_config):
@@ -143,7 +143,7 @@ def test_full_deal_fills_unknown_kept_cards(legacy_config):
     )
     hand = Phenom(config=legacy_config, in_path="synthetic.txt", autostart=False).processHand(history)
     assert sum(a[1] == "discards" for a in hand.actions["DRAWONE"] if a[0] == "Aster") == 1
-    assert set(hand.join_holecards("Aster", True, "DRAWONE")) == {"2c", "4d", "8h", "5s"}
+    assert set(hand.join_holecards("Aster", asList=True, street="DRAWONE")) == {"2c", "4d", "8h", "5s"}
 
 
 def test_full_deal_cannot_keep_an_explicitly_discarded_card_instead_of_a_kept_card(legacy_config):
