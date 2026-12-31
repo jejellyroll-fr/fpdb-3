@@ -1514,6 +1514,10 @@ msgstr ""
 msgid "Chord"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_comparison.py
+msgid "Compare periods"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Currency or tournament"
@@ -1664,11 +1668,28 @@ msgid "Replay unavailable: {message}"
 msgstr "Actualitza la previsualització"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Return to Study Explorer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Sample period"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Second period unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Source"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Study periods require the same unit and player identity."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
@@ -6427,6 +6448,52 @@ msgstr "SwC Poker - Consola de captura i reproductor"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Absent"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "All stakes"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "B − A · {delta}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Overlapping hands {count}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period A"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period B"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Stake scope {scope}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Truncated"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Unequal coverage"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid ""
+"{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
+"{cap}"
+msgstr ""
 
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
@@ -13170,7 +13237,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:46+0100\n"
+"POT-Creation-Date: 2026-12-31 10:55+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"

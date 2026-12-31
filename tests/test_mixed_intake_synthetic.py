@@ -13,6 +13,7 @@ from fpdb_3_legacy import anonymize_hh
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Exceptions import FpdbHandPartial
 from fpdb_3_legacy.Hand import Hand
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.test_cache_rebuild import _assert_same_rows, _config, _rows
@@ -139,7 +140,10 @@ def test_synthetic_rotation_import_duplicate_and_rebuild(tmp_path: Path) -> None
     for _ in range(2):
         importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
         importer.database = Database(config)
-        importer.addImportFile(str(source), "auto")
+        # The rotation is a controlled synthetic native-format input.
+        importer.addImportFile(
+            str(source), "auto", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+        )
         importer.runImport()
     db = Database(config)
     cursor = db.get_cursor()
