@@ -156,12 +156,20 @@ class AggregateEdge:
 
 
 @dataclass(frozen=True)
+class PlayerHandBalance:
+    player_id: int
+    hand_id: int
+    amount: int
+
+
+@dataclass(frozen=True)
 class FlowGroup:
     unit: FlowUnit
     edges: tuple[AggregateEdge, ...]
     resolved: int
     heads_up: int
     charges: int
+    balances: tuple[PlayerHandBalance, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -171,12 +179,21 @@ class FlowReport:
     examined: int
 
 
+def _player_balances(hand_id: int, slices: list[HandLedger]) -> list[PlayerHandBalance]:
+    nets: Counter[int] = Counter()
+    for ledger in slices:
+        for seat in ledger.seats:
+            nets[seat.player_id] += seat.net
+    return [PlayerHandBalance(player, hand_id, net) for player, net in sorted(nets.items())]
+
+
 def aggregate_flows(ledgers: Iterable[HandLedger]) -> FlowReport:
     """Aggregate only within a currency or tournament event, retaining hand IDs."""
     groups: dict[FlowUnit, dict[tuple[int | None, int | None, str], list[FlowSource]]] = {}
     counts: Counter[FlowUnit] = Counter()
     heads_up: Counter[FlowUnit] = Counter()
     charges: Counter[FlowUnit] = Counter()
+    balances: dict[FlowUnit, list[PlayerHandBalance]] = defaultdict(list)
     exclusions: Counter[str] = Counter()
     by_hand: dict[int, list[HandLedger]] = defaultdict(list)
     for ledger in ledgers:
@@ -194,6 +211,7 @@ def aggregate_flows(ledgers: Iterable[HandLedger]) -> FlowReport:
             exclusions[reason] += 1
             continue
         unit = slices[0].unit
+        balances[unit].extend(_player_balances(hand_id, slices))
         counts[unit] += 1
         charges[unit] += sum(s.charges or 0 for s in slices)
         heads_up[unit] += int(any(r.heads_up_net is not None for r in results))
@@ -211,7 +229,8 @@ def aggregate_flows(ledgers: Iterable[HandLedger]) -> FlowReport:
                           tuple(sorted({item.hand_id for item in items})), tuple(items))
             for (source, target, kind), items in sorted(edges.items(), key=lambda item: str(item[0]))
         )
-        result_groups.append(FlowGroup(unit, aggregated, counts[unit], heads_up[unit], charges[unit]))
+        result_groups.append(FlowGroup(unit, aggregated, counts[unit], heads_up[unit], charges[unit],
+                                       tuple(balances[unit])))
     return FlowReport(tuple(result_groups), tuple(sorted(exclusions.items())), len(by_hand))
 
 
@@ -226,6 +245,7 @@ class FlowFilter:
     big_blind: int | None = None
     player_id: int | None = None
     position: str | None = None
+    hand_ids: tuple[int, ...] | None = None
 
     def __post_init__(self) -> None:
         from datetime import date
@@ -245,6 +265,9 @@ class FlowFilter:
             raise ValueError("Invalid reference player")
         if self.big_blind is not None and (not _units(self.big_blind) or not self.big_blind):
             raise ValueError("Invalid big blind")
+        if self.hand_ids is not None and (len(self.hand_ids) > 10000 or
+                                           any(not _units(hand) or not hand for hand in self.hand_ids)):
+            raise ValueError("Invalid hand selection")
 
 
 def _stored_ledger(hand_id: int, rows: list, names: dict[int, str]) -> HandLedger:
@@ -292,6 +315,10 @@ def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]
         params.append("ring" if filters.kind == "cash" else "tour")
     conditions.extend(extra)
     params.extend(values)
+    if filters.hand_ids is not None:
+        ids = tuple(dict.fromkeys(filters.hand_ids))
+        conditions.append(f"h.id IN ({','.join([placeholder] * len(ids))})" if ids else "1=0")
+        params.extend(ids)
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
     cursor = db.get_cursor()
     cursor.execute(
