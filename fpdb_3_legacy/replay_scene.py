@@ -629,6 +629,37 @@ class ReplayScenePainter:
         top = max(HEADER_HEIGHT + 2, min(top, usable_bottom - pill_h))
         return QRectF(seat.panel_rect.center().x() - pill_w / 2, top, pill_w, pill_h), combo_text, combo_font
 
+    @staticmethod
+    def exchange_badge_rect(seat: SeatLayout, text: str, font: QFont) -> QRectF:
+        """Where a seat's Draw exchange marker goes: on the panel's top-right corner."""
+        metrics = QFontMetrics(font)
+        pill_w = metrics.horizontalAdvance(text) + 12
+        pill_h = metrics.height() + 4
+        panel = seat.panel_rect
+        return QRectF(panel.right() - pill_w + 4, panel.top() - pill_h / 2, pill_w, pill_h)
+
+    def _draw_exchange_badge(self, painter: QPainter, player: ReplayPlayer, seat: SeatLayout, card_scale: float) -> None:
+        """The seat's exchange this round (#1617): PAT, D<n>, or a dashed marker when uncertain.
+
+        A recorded zero, an unreadable count and an unrecorded exchange are drawn
+        dashed: the source does not state that the player stood pat.
+        """
+        text = player.draw_badge or ""
+        font = QFont("Helvetica", max(7, int(8 * card_scale)), QFont.Weight.Bold)
+        rect = self.exchange_badge_rect(seat, text, font)
+        certain = player.draw_status in {"pat", "draw"}
+        pen = QPen(QColor("#8fd3ff") if certain else QColor("#c4cdd4"), 1.2)
+        if not certain:
+            pen.setStyle(Qt.PenStyle.DashLine)
+        painter.save()
+        painter.setPen(pen)
+        painter.setBrush(QColor(12, 30, 44, 235) if certain else QColor(24, 28, 32, 235))
+        painter.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
+        painter.setPen(QColor("#e6f5ff") if certain else QColor("#c4cdd4"))
+        painter.setFont(font)
+        painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
+        painter.restore()
+
     def seat_line(self, player: ReplayPlayer, width: float, font: QFont) -> str:
         """The name and the stack of a seat in ``width``: a long name is shortened, the stack never is.
 
@@ -760,6 +791,9 @@ class ReplayScenePainter:
             seat.panel_rect.height() * 0.48,
         )
         painter.drawText(action_rect, Qt.AlignmentFlag.AlignCenter, action_text)
+
+        if player.draw_badge:
+            self._draw_exchange_badge(painter, player, seat, card_scale)
 
         badge = self._combo_badge(player, seat, card_scale) if is_final_frame else None
         if badge is not None:

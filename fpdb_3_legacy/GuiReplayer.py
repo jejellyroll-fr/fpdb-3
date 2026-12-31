@@ -524,6 +524,10 @@ class ReplayPlayer:
     # cards for the hero, otherwise an empty list with discard_count set).
     discard_count: int = 0
     discard_cards: list[str] = field(default_factory=list)
+    # Draw games: the seat marker of the player's exchange in the current round
+    # ("PAT", "D2", "D0", "D?") and its status, while that round lasts (#1617).
+    draw_badge: str | None = None
+    draw_status: str | None = None
     # Run-it-twice/three: hole card -> list of run outline colours (one per run
     # whose winning combination this card is part of).
     hole_run_colors: dict[str, list[str]] = field(default_factory=dict)
@@ -4613,7 +4617,9 @@ class TableState:
                 if player.is_hero and known_at_draw and cards and "0x" not in cards:
                     player.holecards = cards
         elif action[1] == "stands pat":
-            pass
+            # A pat replaces nothing: no count or cards left from an earlier draw.
+            player.discardCount = 0
+            player.discardCards = []
         elif action[1] == "bringin":
             self.bet = action[2]
             player.chips += action[2]
@@ -4720,8 +4726,12 @@ class TableState:
             player.chips = Decimal(0)
             if self.gamebase == "draw":
                 # Fall back to the player's current holecards if the final street
-                # has no per-street draw cards (e.g. the hand ended before a draw).
-                player.holecards = player.streetcards.get(self.street, player.holecards)
+                # has no per-street draw cards (e.g. the hand ended before a draw),
+                # or stores none it knows: a hero who stood pat on the last draw
+                # keeps the hand already shown instead of five unknown cards (#1617).
+                final_cards = player.streetcards.get(self.street) or []
+                if any(_is_real_card(card) for card in final_cards):
+                    player.holecards = final_cards
             elif self.gamebase == "stud":
                 player.holecards = player.showdown_holecards
         for name, amount in list(collectees.items()):
@@ -4757,6 +4767,8 @@ class Player:
         self.folded = False
         self.discardCount = 0
         self.discardCards: list[str] = []
+        # The exchange of the current Draw round, once shown (#1617).
+        self.drawExchange = None
         self.holecards = hand.join_holecards(name, asList=True)
         if (
             hand.gametype["base"] == "stud"

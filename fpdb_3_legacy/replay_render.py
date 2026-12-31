@@ -59,7 +59,13 @@ from fpdb_3_legacy.GuiReplayer import (
 )
 from fpdb_3_legacy.hand_share import game_name
 from fpdb_3_legacy.localized_formats import get_format_locale, set_format_locale
-from fpdb_3_legacy.replay_context import STEP_ACTION, STEP_END, STEP_PHASE, ReplayStep
+from fpdb_3_legacy.replay_context import DRAW_ACTIONS, STEP_ACTION, STEP_END, STEP_PHASE, ReplayStep
+from fpdb_3_legacy.replay_draw_exchanges import (
+    DRAW_ROUNDS,
+    exchange_for_action,
+    exchange_support,
+    unrecorded_exchange,
+)
 from fpdb_3_legacy.replay_labels import step_heading
 from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
@@ -180,6 +186,7 @@ def build_replay_model(
     board = getattr(hand, "board", {}) or {}
     last_shown_idx = -1
     street_groups = replay_street_groups(hand)
+    models_exchanges = exchange_support(hand) is None
     for idx, group in enumerate(street_groups):
         if any(hand.actions.get(street) or board.get(street) for street in group) or any(
             street in open_streets for street in group
@@ -220,13 +227,38 @@ def build_replay_model(
         if getattr(hand, "bombPot", 0) and is_run_it:
             state.street = street.rstrip("123")
             seen_streets.append(state.street)
+        # The exchange of a modelled Draw round (#1617): shown from its own step
+        # through the betting that follows, and cleared when the next round opens.
+        exchange_round = models_exchanges and street in DRAW_ROUNDS
+        if exchange_round:
+            for player in state.players.values():
+                player.drawExchange = None
+        exchanged: set[str] = set()
         states.append(state)
         steps.append(ReplayStep(STEP_PHASE, idx, state.street, applied))
         for action_street, action in street_actions:
+            previous = state
             state = copy.deepcopy(state)
             state.updateForAction(action)
             states.append(state)
             applied += 1
+            if exchange_round and action[1] in DRAW_ACTIONS:
+                actor = state.players[action[0]]
+                actor.drawExchange = exchange_for_action(
+                    hand,
+                    action_street,
+                    action,
+                    applied,
+                    actor.seat,
+                    previous.players[action[0]].holecards,
+                    actor.holecards,
+                    getattr(actor, "discardCards", ()),
+                )
+                exchanged.add(actor.name)
+            elif exchange_round:
+                # Betting has resumed: the exchange is over for this round.
+                _close_exchange(hand, street, previous, state, exchanged)
+                exchange_round = False
             steps.append(
                 ReplayStep(
                     STEP_ACTION,
@@ -238,6 +270,9 @@ def build_replay_model(
                     action=str(action[1]),
                 ),
             )
+        if exchange_round:
+            # A round of exchanges only (everyone all-in): it closes on its last step.
+            _close_exchange(hand, street, state, state, exchanged)
 
     state = copy.deepcopy(state)
     state.endHand(hand.collectees, hand.pot.returned)
@@ -250,6 +285,19 @@ def build_replay_model(
         seen_streets=set(seen_streets),
         steps=steps,
     )
+
+
+def _close_exchange(hand: Any, street: str, live_state: Any, state: Any, exchanged: set[str]) -> None:
+    """Mark the live players of ``live_state`` with no exchange in this round as unrecorded.
+
+    An absent exchange is never read as a pat: the frame says that nothing was
+    recorded. ``state`` is the frame the round's exchange ends on.
+    """
+    for name, player in live_state.players.items():
+        if name in exchanged or getattr(player, "folded", False):
+            continue
+        target = state.players[name]
+        target.drawExchange = unrecorded_exchange(hand, street, name, target.seat)
 
 
 def compute_run_winners(players: list[ReplayPlayer], board_runs: list[list[str]], base: str, category: str) -> list:
@@ -318,6 +366,10 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
         board_runs = [single] if single else [[]]
     players = []
     for player in state.players.values():
+        # The exchange marker lasts the round; a folded seat or the result frame drops it.
+        exchange = getattr(player, "drawExchange", None)
+        if getattr(player, "folded", False) or getattr(state, "ended", False):
+            exchange = None
         visible_hole = list(player.holecards or [])
         if is_showdown and getattr(hand, "phenomStudShows", None):
             shown = hand.phenomStudShows.get(player.name, [])
@@ -373,6 +425,8 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
                     if player.justacted and (player.action or "").startswith("discards")
                     else []
                 ),
+                draw_badge=exchange.badge if exchange is not None else None,
+                draw_status=exchange.status if exchange is not None else None,
             )
         )
     complete_phenom_stud = getattr(hand, "sitename", "") != "Phenom" or all(

@@ -1,0 +1,232 @@
+"""What each player did at a Draw exchange, as the replayer shows it (#1617).
+
+A Draw round opens with an exchange: each live player stands pat or replaces
+cards, then a betting round follows. The replayer already gives every recorded
+exchange its own replay step (and its own ``HandsActions`` number); this module
+states what that step *means*, without Qt and without a second poker engine:
+
+* every exchange is anchored by hand, round, actor, seat and source action;
+* an explicit ``stands pat`` is a PAT, a recorded count of zero is only a
+  recorded zero (some rooms log ``DRAW 0`` without saying the player stood
+  pat), an unreadable count stays unknown, and a live player with no exchange
+  in a round that was played is reported as *unrecorded* -- never as a PAT;
+* the cards discarded, kept and drawn are read from the replay states, which
+  already apply the replayer's visibility rules: only what the frame of the
+  exchange shows can appear, so a later showdown cannot leak into an exchange.
+
+An exchange is a replay step, never a wagering opportunity: nothing here
+creates a decision, and the betting sequence is left as the hand records it.
+
+Only the formats listed in :data:`SUPPORTED_DRAW_FORMATS` are modelled. Other
+Draw formats keep the plain replay and report why through
+:func:`exchange_support`, so no global capability switch can claim more than
+was implemented.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from typing import Any
+
+from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
+
+#: The exchange rounds of a Draw hand, numbered as the room numbers them.
+DRAW_ROUNDS: Mapping[str, int] = {"DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3}
+
+#: Draw formats whose exchanges are modelled: category -> (hand size, rounds).
+#: Extending this table is the second slice of #1617 (2-7 Triple Draw, Single
+#: Draw, Badugi); until then those formats are reported as unsupported.
+SUPPORTED_DRAW_FORMATS: Mapping[str, tuple[int, int]] = {"a5_3draw": (5, 3)}
+
+#: The player replaced ``count`` cards (``count`` > 0).
+STATUS_DRAW = "draw"
+#: The source says the player stood pat.
+STATUS_PAT = "pat"
+#: The source records a draw of zero cards without saying "stands pat".
+STATUS_RECORDED_ZERO = "recorded_zero"
+#: The source records a draw whose count cannot be read.
+STATUS_UNKNOWN = "unknown"
+#: The player was live for a round that was played, and no exchange is recorded.
+STATUS_UNRECORDED = "unrecorded"
+
+#: Why a hand gets no exchange model.
+UNSUPPORTED_NOT_DRAW = "not_draw"
+
+
+def _real(card: Any) -> bool:
+    return isinstance(card, str) and len(card) == 2 and card not in {"0x", "00"}
+
+
+def _known_hand(cards: Iterable[Any] | None, size: int) -> tuple[str, ...] | None:
+    hand = tuple(cards or ())
+    if len(hand) == size and all(_real(card) for card in hand):
+        return hand
+    return None
+
+
+@dataclass(frozen=True)
+class ReplayExchange:  # pylint: disable=too-many-instance-attributes  # one record per exchange
+    """One player's exchange in one round, as far as the source establishes it.
+
+    ``action_no`` is the hand-wide ``HandsActions`` number of the source action
+    (``None`` for an unrecorded exchange). ``count`` is the number of cards
+    replaced, ``None`` when unknown. ``discarded``, ``kept`` and
+    ``replacements`` hold only cards the exchange frame shows; they are empty
+    when the cards are hidden.
+    """
+
+    hand: str
+    round: int
+    street: str
+    actor: str
+    seat: int | None
+    action_no: int | None
+    status: str
+    count: int | None
+    discarded: tuple[str, ...] = ()
+    kept: tuple[str, ...] = ()
+    replacements: tuple[str, ...] = ()
+
+    @property
+    def badge(self) -> str:
+        """The short seat marker: ``PAT``, ``D2``, ``D0`` or ``D?``."""
+        if self.status == STATUS_PAT:
+            return "PAT"
+        if self.count is not None:
+            return f"D{self.count}"
+        return "D?"
+
+    @property
+    def certain(self) -> bool:
+        """Whether the source states how many cards were replaced."""
+        return self.status in {STATUS_PAT, STATUS_DRAW}
+
+
+def exchange_support(hand: Any) -> str | None:
+    """``None`` when the hand's exchanges are modelled, else why not.
+
+    A non-Draw hand gives :data:`UNSUPPORTED_NOT_DRAW`; a Draw format outside
+    :data:`SUPPORTED_DRAW_FORMATS` gives ``unsupported_variant:<category>``.
+    A Draw game with a board (Drawmaha) is a different format: unsupported.
+    """
+    gametype = getattr(hand, "gametype", None) or {}
+    if gametype.get("base") != "draw":
+        return UNSUPPORTED_NOT_DRAW
+    category = str(gametype.get("category") or "")
+    if category not in SUPPORTED_DRAW_FORMATS or getattr(hand, "drawBoardStreets", None):
+        return f"unsupported_variant:{category}"
+    return None
+
+
+def hand_size(hand: Any) -> int:
+    """The number of cards a player holds in a supported format."""
+    category = str((getattr(hand, "gametype", None) or {}).get("category") or "")
+    return SUPPORTED_DRAW_FORMATS[category][0]
+
+
+def _hand_label(hand: Any) -> str:
+    return str(getattr(hand, "handid", None) or getattr(hand, "dbid_hands", None) or "")
+
+
+def read_count(action: tuple[Any, ...]) -> tuple[str, int | None]:
+    """The status and count a source draw action records."""
+    if action[1] == "stands pat":
+        return STATUS_PAT, 0
+    try:
+        count = int(action[2]) if len(action) > 2 and action[2] is not None else None
+    except (TypeError, ValueError):
+        count = None
+    if count is None or count < 0:
+        return STATUS_UNKNOWN, None
+    if count == 0:
+        return STATUS_RECORDED_ZERO, 0
+    return STATUS_DRAW, count
+
+
+def exchange_for_action(  # pylint: disable=too-many-arguments
+    hand: Any,
+    street: str,
+    action: tuple[Any, ...],
+    action_no: int,
+    seat: int | None,
+    before: Iterable[Any] | None,
+    after: Iterable[Any] | None,
+    discard_cards: Iterable[str] = (),
+) -> ReplayExchange:
+    """The exchange one source draw action records, with the cards its frame shows.
+
+    ``before`` and ``after`` are the actor's cards on the frames just before and
+    at the exchange, as the replayer shows them. Cards are reported only when
+    both holdings are fully known; a count that conflicts with them keeps the
+    count and drops the cards (the source wins, nothing is guessed).
+    """
+    status, count = read_count(action)
+    actor = str(action[0])
+    size = hand_size(hand)
+    exchange = ReplayExchange(_hand_label(hand), DRAW_ROUNDS[street], street, actor, seat, action_no, status, count)
+    previous = _known_hand(before, size)
+    current = _known_hand(after, size)
+    if count is None or previous is None or current is None:
+        return exchange
+    if status == STATUS_PAT and set(previous) != set(current):
+        return exchange
+    discarded = tuple(card for card in previous if card not in current)
+    explicit = tuple(discard_cards)
+    if explicit and set(explicit) != set(discarded):
+        return exchange
+    replacements = tuple(card for card in current if card not in previous)
+    if count and len(discarded) != count:
+        # A card thrown and drawn again cannot be told apart from a kept one.
+        return exchange
+    try:
+        reconstructed = reconstruct_exchange(
+            DrawExchangeKey(exchange.hand, str((getattr(hand, "gametype", None) or {}).get("category")), actor, street),
+            count=count,
+            hand_size=size,
+            previous=previous,
+            discarded=discarded,
+            replacements=replacements,
+            explicit_pat=status == STATUS_PAT,
+            source_actions=(action_no,),
+        )
+    except ValueError:
+        return exchange
+    return ReplayExchange(
+        exchange.hand,
+        exchange.round,
+        street,
+        actor,
+        seat,
+        action_no,
+        status,
+        count,
+        discarded=reconstructed.discarded,
+        kept=reconstructed.kept,
+        replacements=reconstructed.replacements,
+    )
+
+
+def unrecorded_exchange(hand: Any, street: str, actor: str, seat: int | None) -> ReplayExchange:
+    """A live player with no exchange recorded in a round that was played."""
+    return ReplayExchange(_hand_label(hand), DRAW_ROUNDS[street], street, actor, seat, None, STATUS_UNRECORDED, None)
+
+
+def frame_exchanges(state: Any) -> dict[str, ReplayExchange]:
+    """The exchanges a replay state shows: the current round's, by player."""
+    exchanges: dict[str, ReplayExchange] = {}
+    for player in getattr(state, "players", {}).values():
+        exchange = getattr(player, "drawExchange", None)
+        if exchange is not None:
+            exchanges[player.name] = exchange
+    return exchanges
+
+
+def hand_exchanges(states: Iterable[Any]) -> tuple[ReplayExchange, ...]:
+    """Every exchange of the hand, in the order the replay shows them."""
+    seen: list[ReplayExchange] = []
+    for state in states:
+        for exchange in frame_exchanges(state).values():
+            if exchange not in seen:
+                seen.append(exchange)
+    return tuple(seen)
