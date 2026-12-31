@@ -1197,6 +1197,14 @@ msgid "Choose a destination directory"
 msgstr "Choisir un répertoire de destination"
 
 #: fpdb_3_legacy/GuiBulkImport.py
+msgid "Choose a hand-history file"
+msgstr "Choisir un fichier d’historique de mains"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "Choose file..."
+msgstr "Choisir un fichier..."
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid "Configured Import Directories:"
 msgstr "Répertoires d'import configurés :"
 
@@ -1220,6 +1228,10 @@ msgstr ""
 "tables ou PokerCraft. Fermer le client ne donne pas cette autorisation. "
 "CoinPoker autorise l’étude personnelle sous réserve de ses règles. Le HUD et "
 "l’importation automatique de fpdb sont désactivés pour ces deux salles."
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "I confirm this file is native to"
+msgstr "Je confirme que ce fichier provient de"
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, python-brace-format
@@ -1307,10 +1319,22 @@ msgid "Review errors ({count} entries)"
 msgstr "Examiner les erreurs ({count} entrées)"
 
 #: fpdb_3_legacy/GuiBulkImport.py
+msgid "Select a room"
+msgstr "Sélectionner une salle"
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
 "Sélectionnez au moins un répertoire configuré, ou choisissez un dossier à "
 "importer."
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid ""
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
+msgstr ""
+"Sélectionnez un seul fichier d’historique et une salle PokerStars native. "
+"Décochez d’abord les répertoires configurés."
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "All games"
@@ -5382,13 +5406,16 @@ msgstr "Parcourir"
 
 #: fpdb_3_legacy/ModernSitePreferences.py
 msgid "Check the privacy settings for the app that launches FPDB."
-msgstr "Vérifiez les réglages de confidentialité de l’application qui lance FPDB."
+msgstr ""
+"Vérifiez les réglages de confidentialité de l’application qui lance FPDB."
 
 #: fpdb_3_legacy/ModernSitePreferences.py
 msgid ""
 "Choose a readable history folder, retry detection, or leave this room "
 "disabled."
-msgstr "Choisissez un dossier d’historiques accessible en lecture, relancez la détection ou laissez cette salle désactivée."
+msgstr ""
+"Choisissez un dossier d’historiques accessible en lecture, relancez la "
+"détection ou laissez cette salle désactivée."
 
 #: fpdb_3_legacy/ModernSitePreferences.py
 msgid "Configure your poker sites and usernames"
@@ -11958,7 +11985,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 07:41+0100\n"
+"POT-Creation-Date: 2026-12-31 08:03+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"

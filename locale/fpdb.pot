@@ -1114,6 +1114,12 @@ msgid "Bulk Import"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
+msgid ""
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
 
@@ -1198,6 +1204,18 @@ msgid "Browse..."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
+msgid "Choose file..."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "I confirm this file is native to"
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "Select a room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid "Move imported files to:"
 msgstr ""
 
@@ -1207,6 +1225,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Please choose the path that you want to Auto Import"
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "Choose a hand-history file"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -11420,7 +11442,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 07:41+0100\n"
+"POT-Creation-Date: 2026-12-31 08:03+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

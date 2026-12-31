@@ -1263,6 +1263,16 @@ msgstr "移動先フォルダーを選択"
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, fuzzy
+msgid "Choose a hand-history file"
+msgstr "ハンド履歴ファイルのパス"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, fuzzy
+msgid "Choose file..."
+msgstr "ハンド履歴ファイルのパス"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, fuzzy
 msgid "Configured Import Directories:"
 msgstr "設定済みのインポートフォルダー:"
 
@@ -1281,6 +1291,10 @@ msgid ""
 "PokerCraft. Closing the client does not grant permission. CoinPoker supports "
 "personal study subject to its rules. Neither room supports the fpdb HUD or "
 "Auto Import."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "I confirm this file is native to"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -1372,7 +1386,18 @@ msgid "Review errors ({count} entries)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
+#, fuzzy
+msgid "Select a room"
+msgstr "すべて選択"
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid ""
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -12969,7 +12994,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 07:41+0100\n"
+"POT-Creation-Date: 2026-12-31 08:03+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"

@@ -30,6 +30,7 @@ from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
+    QComboBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -44,6 +45,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import Configuration, Database, Importer, interlocks
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.import_review import ImportReviewBatch
 from fpdb_3_legacy.localized_formats import format_number
@@ -110,16 +112,21 @@ class BulkImportThread(QThread):
     progress_updated = Signal(str, str)
     progress_completed = Signal()
 
-    def __init__(self, importer, import_sources) -> None:
+    def __init__(self, importer, import_sources, declared_source=None) -> None:
         super().__init__()
         self.importer = importer
         self.import_sources = import_sources
+        self.declared_source = declared_source
 
     def run(self) -> None:
         try:
             self.importer.clearFileList()
             for import_dir, site in self.import_sources:
-                self.importer.addBulkImportImportFileOrDir(import_dir, site=site)
+                if self.declared_source and import_dir == self.declared_source[0]:
+                    if not self.importer.addImportFile(import_dir, site=site, source_declaration=self.declared_source[1]):
+                        raise ValueError("Could not queue the declared hand-history file")
+                else:
+                    self.importer.addBulkImportImportFileOrDir(import_dir, site=site)
             # os.walk swallows a refused listing, so a folder macOS keeps fpdb
             # out of looks empty (#662). Name those apart from empty ones.
             unreadable = [src for src, _ in self.import_sources if _cannot_list(src)]
@@ -160,6 +167,12 @@ class GuiBulkImport(QWidget):
 
     def load_clicked(self) -> None:
         """Handle load button click event by spawning a background thread."""
+        if self.declare_native.isChecked() and not self._valid_declared_file():
+            QMessageBox.warning(
+                self, _("Bulk Import"),
+                _("Select one history file and a native PokerStars room. Unselect configured directories first."),
+            )
+            return
         # Does the lock acquisition need to be more sophisticated for multiple dirs?
         # (see comment above about what to do if pipe already open)
         if self.settings["global_lock"].acquire(
@@ -183,6 +196,11 @@ class GuiBulkImport(QWidget):
         else:
             log.warning("bulk import aborted - global lock not available")
 
+    def _valid_declared_file(self) -> bool:
+        root = self.import_tree.invisibleRootItem()
+        return (Path(self.importDir.text()).is_file() and bool(self.declared_room.currentData())
+                and all(root.child(i).checkState(0) != Qt.CheckState.Checked for i in range(root.childCount())))
+
     def _start_bulk_import(self) -> bool:
         import_sources = []
         root = self.import_tree.invisibleRootItem()
@@ -193,7 +211,9 @@ class GuiBulkImport(QWidget):
                 path = item.text(1)  # Path is in the second column
                 import_sources.append((path, site_name))
 
-        custom_dir = self.importDir.text().strip()
+        custom_dir = self.importDir.text()
+        if not self.declare_native.isChecked():
+            custom_dir = custom_dir.strip()
         if custom_dir and custom_dir != Configuration.MISSING_DEFAULT_PATH:
             import_sources.append((custom_dir, "auto"))
 
@@ -230,7 +250,12 @@ class GuiBulkImport(QWidget):
         self.progress_dialog.resize(500, 200)
 
         # Create and start worker thread to do import off UI thread
-        self.import_thread = BulkImportThread(self.importer, import_sources)
+        declared_source = None
+        if self.declare_native.isChecked():
+            declared_source = (
+                custom_dir, SourceDeclaration(self.declared_room.currentData(), SourceKind.NATIVE)
+            )
+        self.import_thread = BulkImportThread(self.importer, import_sources, declared_source)
         self._bulk_relay = _BulkResultRelay(self, self._bulk_lease)
         self.import_thread.finished.connect(self._bulk_relay.finished, Qt.ConnectionType.QueuedConnection)
         self.import_thread.error.connect(self._bulk_relay.error, Qt.ConnectionType.QueuedConnection)
@@ -510,7 +535,25 @@ class GuiBulkImport(QWidget):
         self.chooseButton.setIcon(QIcon(str(browse_icon_path)) if browse_icon_path.exists() else QIcon())
         self.chooseButton.clicked.connect(self.browseClicked)
         custom_dir_layout.addWidget(self.chooseButton)
+        self.choose_file_button = QPushButton(_("Choose file..."))
+        self.choose_file_button.clicked.connect(self.browse_file_clicked)
+        custom_dir_layout.addWidget(self.choose_file_button)
         self.main_layout.addLayout(custom_dir_layout)
+
+        from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
+
+        declaration_layout = QHBoxLayout()
+        self.declare_native = QCheckBox(_("I confirm this file is native to"))
+        self.declared_room = QComboBox()
+        self.declared_room.addItem(_("Select a room"), None)
+        for room in sorted(POKERSTARS_SKIN_IDS):
+            self.declared_room.addItem(room, room)
+        self.declared_room.setEnabled(False)
+        self.declare_native.toggled.connect(self.declared_room.setEnabled)
+        self.importDir.textChanged.connect(self._reset_native_declaration)
+        declaration_layout.addWidget(self.declare_native)
+        declaration_layout.addWidget(self.declared_room)
+        self.main_layout.addLayout(declaration_layout)
 
         # Optional: relocate files once processed (backend in Importer).
         self.moveImportedCheck, self.moveImportedDir = self._build_move_row(
@@ -576,6 +619,17 @@ class GuiBulkImport(QWidget):
         )
         if newdir:
             self.importDir.setText(newdir)
+
+    def browse_file_clicked(self) -> None:
+        """Select a single history for an explicit source declaration."""
+        filename, _filter = QFileDialog.getOpenFileName(self, _("Choose a hand-history file"), self.importDir.text())
+        if filename:
+            self.importDir.setText(filename)
+
+    def _reset_native_declaration(self, _text: str) -> None:
+        """A changed path needs a fresh confirmation for that file."""
+        self.declare_native.setChecked(False)
+        self.declared_room.setCurrentIndex(0)
 
     def _build_move_row(self, label: str, *, checked: bool, directory: str) -> tuple[QCheckBox, QLineEdit]:
         """Build a "move files to <dir>" row (checkbox + path field + Browse) and add it.
@@ -777,8 +831,6 @@ def _write_sidecars_after_import(args, importer, *, errs: int, partial: int, ski
 
 def _queue_cli_import(importer, args) -> bool:
     if args.declare_native_room:
-        from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
-
         declaration = SourceDeclaration(args.declare_native_room, SourceKind.NATIVE)
         return importer.addImportFile(args.filename, site=args.site, source_declaration=declaration)
     importer.addBulkImportImportFileOrDir(args.filename, site=args.site)
