@@ -147,6 +147,7 @@ class HandHistoryConverter(ABC):
         sitename=None,
         error_handler=None,
         seat_observer=None,
+        source_declaration=None,
     ) -> None:
         """\
 in_path   (default '-' = sys.stdin)
@@ -184,6 +185,8 @@ in_path   (default '-' = sys.stdin)
             except HHC_SITE_ID_ERRORS:
                 self.site_id = None
         self._initial_site_identity = (self.sitename, self.site_id)
+        self.source_declaration = source_declaration
+        self.provenance_counts: dict[str, int] = {}
 
         self.processedHands: list[object] = []
         self.numHands = 0
@@ -258,6 +261,7 @@ HandHistoryConverter: '{sitename}'
             self.parsedObjectType = "HH"
             last_error_info = None
             for hand_index, hand_text in enumerate(handsList, start=1):
+                provenance_before_hand = self.provenance_counts.copy()
                 try:
                     self.processedHands.append(self.processHand(hand_text))
                     lastParsed = "stored"
@@ -310,6 +314,7 @@ HandHistoryConverter: '{sitename}'
                     should_reset = self.error_handler.should_reset_file_position(self.in_path, last_error_info)
 
                 if should_reset:
+                    self.provenance_counts = provenance_before_hand
                     self.index -= len(handsList[-1])
                     if self.isCarraige:
                         self.index -= handsList[-1].count("\n")

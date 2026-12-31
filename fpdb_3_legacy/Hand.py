@@ -26,6 +26,7 @@ from fpdb_3_legacy import Card, Configuration, DerivedStats
 from fpdb_3_legacy.autonotes_aof import is_aof_category
 from fpdb_3_legacy.draw_exchange import UNKNOWN, DrawExchangeExportWarning
 from fpdb_3_legacy.Exceptions import FpdbHandDuplicate, FpdbHandPartial, FpdbParseError
+from fpdb_3_legacy.hand_provenance import HandProvenance
 from fpdb_3_legacy.hand_read import execute_hand_read
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -133,6 +134,7 @@ _DEFAULT_SOURCE_SEAT = object()
 
 
 class Hand:
+    source_provenance: HandProvenance | None = None
     allStreets: list[str]
     actionStreets: list[str]
     communityStreets: list[str]
