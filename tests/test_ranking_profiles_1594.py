@@ -119,6 +119,8 @@ def test_parser_metadata_is_sufficient_and_payout_is_never_read(registry, monkey
     (SimpleNamespace(sitename="Test Skin", startTime=date(2021, 1, 1), gametype=None), "unknown_variant"),
     (SimpleNamespace(sitename="Test Skin", startTime=date(2021, 1, 1),
                      gametype={"category": "6_holdem"}), "unknown_format"),
+    (SimpleNamespace(sitename="Test Skin", startTime=date(2021, 1, 1),
+                     gametype={"category": "6_holdem", "type": []}), "unknown_format"),
 ])
 def test_incomplete_parsed_hand_has_explicit_unavailable_reason(hand, reason):
     result = select_hand_profile(hand, operation="ranking", engine="test/1", supported_rules={STRAIGHT})

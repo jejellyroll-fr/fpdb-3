@@ -173,7 +173,8 @@ def select_hand_profile(hand, *, operation: str, engine: str, supported_rules: C
     game_type = getattr(hand, "gametype", None)
     if not isinstance(game_type, Mapping):
         game_type = {}
-    game_format = {"ring": "cash", "tour": "tournament"}.get(game_type.get("type"))
+    kind = game_type.get("type")
+    game_format = {"ring": "cash", "tour": "tournament"}.get(kind) if isinstance(kind, str) else None
     played_on = getattr(hand, "startTime", None)
     return select_profile(
         room=getattr(hand, "sitename", None),
