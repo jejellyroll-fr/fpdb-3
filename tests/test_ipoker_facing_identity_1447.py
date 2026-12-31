@@ -79,9 +79,29 @@ def _parsed_decisions(hand):
     return rows
 
 
-def _check_fold_swap(db):
+def _stored_actions(db, hand_id):
+    return db.connection.execute(
+        "SELECT a.actionNo, hp.seatNo, p.name, a.street, a.actionId "
+        "FROM HandsActions a JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
+        "JOIN Players p ON p.id=a.playerId WHERE a.handId=? AND a.street>=0 ORDER BY a.actionNo",
+        (hand_id,),
+    ).fetchall()
+
+
+def _expected_actions(rows):
+    action_ids = {"folds": 10, "calls": 6, "checks": 11, "bets": 8, "raises": 7}
+    street_ids = {"preflop": 0, "flop": 1, "turn": 2, "river": 3}
+    return [
+        (number, seat, player, street_ids[street], action_ids[verb])
+        for number, seat, player, street, _, _, verb in rows
+    ]
+
+
+def _check_fold_swap(db, expected):
     # Equal zero-chip folds must not hide a swap of two source actors.
     [(hand_id,)] = db.connection.execute("SELECT id FROM Hands WHERE siteHandNo=?", ("3858162574",)).fetchall()
+    source_rows = _expected_actions(expected["3858162574"])
+    assert _stored_actions(db, hand_id) == source_rows
     pair = db.connection.execute(
         "SELECT id, playerId FROM HandsActions WHERE handId=? AND actionNo IN (3, 4) AND actionId=10 ORDER BY actionNo",
         (hand_id,),
@@ -91,13 +111,16 @@ def _check_fold_swap(db):
     try:
         db.connection.execute("UPDATE HandsActions SET playerId=? WHERE id=?", (pair[1][1], pair[0][0]))
         db.connection.execute("UPDATE HandsActions SET playerId=? WHERE id=?", (pair[0][1], pair[1][0]))
-        changed = db.connection.execute(
-            "SELECT playerId FROM HandsActions WHERE handId=? AND actionNo IN (3, 4) ORDER BY actionNo", (hand_id,)
-        ).fetchall()
-        assert changed == [(pair[1][1],), (pair[0][1],)]
+        changed = _stored_actions(db, hand_id)
+        assert changed != source_rows
+        assert [original[0] for original, actual in zip(source_rows, changed, strict=True) if original != actual] == [
+            3,
+            4,
+        ]
     finally:
         db.connection.execute("ROLLBACK TO ipoker_identity_mutation")
         db.connection.execute("RELEASE ipoker_identity_mutation")
+    assert _stored_actions(db, hand_id) == source_rows
 
 
 def test_native_ipoker_decision_and_facing_identity(tmp_path):
@@ -150,23 +173,12 @@ def test_native_ipoker_decision_and_facing_identity(tmp_path):
                 db.rebuild_cache(None, None, "HudCache")
             hands = db.connection.execute("SELECT id, siteHandNo FROM Hands").fetchall()
             assert len(hands) == len(expected)
-            action_ids = {"folds": 10, "calls": 6, "checks": 11, "bets": 8, "raises": 7}
-            street_ids = {"preflop": 0, "flop": 1, "turn": 2, "river": 3}
             for db_id, source_id in hands:
-                stored = db.connection.execute(
-                    "SELECT a.actionNo, hp.seatNo, p.name, a.street, a.actionId "
-                    "FROM HandsActions a JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
-                    "JOIN Players p ON p.id=a.playerId WHERE a.handId=? AND a.street>=0 ORDER BY a.actionNo",
-                    (db_id,),
-                ).fetchall()
-                assert stored == [
-                    (number, seat, player, street_ids[street], action_ids[verb])
-                    for number, seat, player, street, _, _, verb in expected[str(source_id)]
-                ]
+                assert _stored_actions(db, db_id) == _expected_actions(expected[str(source_id)])
                 restored = hand_factory(db_id, config, db)
                 assert restored is not None
                 assert _parsed_decisions(restored) == expected[str(source_id)]
 
-        _check_fold_swap(db)
+        _check_fold_swap(db, expected)
     finally:
         db.close_connection()
