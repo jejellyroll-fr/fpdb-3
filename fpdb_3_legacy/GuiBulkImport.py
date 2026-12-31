@@ -266,7 +266,7 @@ class GuiBulkImport(QWidget):
                 import_sources.append((path, site_name))
 
         custom_dir = self.importDir.text()
-        if not self.declare_native.isChecked():
+        if not self.declare_native.isChecked() and not getattr(self, "_origin_preview_required", False):
             custom_dir = custom_dir.strip()
         if custom_dir and custom_dir != Configuration.MISSING_DEFAULT_PATH:
             import_sources.append((custom_dir, "auto"))
@@ -342,6 +342,8 @@ class GuiBulkImport(QWidget):
 
     def import_finished(self, payload: tuple) -> None:
         """Handle successful import completion in background thread."""
+        if getattr(self, "_origin_preview_required", False):
+            self._reset_native_declaration()
         file_count, results, unreadable = payload
         stored, dups, partial, skipped, errs, ttime = results
         elapsed = time() - self.starttime
@@ -463,6 +465,8 @@ class GuiBulkImport(QWidget):
 
     def import_error(self, error_msg: str) -> None:
         """Handle error from background import thread."""
+        if getattr(self, "_origin_preview_required", False):
+            self._reset_native_declaration()
         log.error(f"Bulk import background thread failed: {error_msg}")
         self.importer.review_batch = None
         self.review_batch = None

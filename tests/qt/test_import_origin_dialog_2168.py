@@ -87,6 +87,40 @@ def test_cancel_waits_for_worker_without_returning_a_selection(qtbot, tmp_path, 
     assert dialog.declaration is None
 
 
+@pytest.mark.parametrize("encoding", ["utf-16", "iso-8859-1"])
+def test_preview_matches_importer_encodings(tmp_path, legacy_config, encoding):
+    from fpdb_3_legacy.gui_import_origin import OriginPreviewThread
+
+    path = tmp_path / "synthetic.txt"
+    data = (history("PokerStars", 1001) + "\n# café\x81\n").encode(encoding)
+    path.write_bytes(data + (b"\n" if encoding == "utf-16" else b""))
+    worker = OriginPreviewThread(path, legacy_config, None)
+    worker.run()
+    assert not worker.failed and worker.result is not None
+
+
+def test_preview_reports_size_limit(tmp_path, legacy_config, monkeypatch):
+    from fpdb_3_legacy import gui_import_origin
+
+    monkeypatch.setattr(gui_import_origin, "MAX_PREVIEW_CHARACTERS", 10)
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    worker = gui_import_origin.OriginPreviewThread(path, legacy_config, None)
+    worker.run()
+    assert worker.too_large and worker.result is None
+
+
+def test_preview_preserves_mixed_room_and_erased_header_boundaries(legacy_config):
+    from fpdb_3_legacy.import_origin_preview import preview_stars_origins
+
+    erased = history("PokerNow", 1002).replace("PokerNow Hand", "Hand")
+    text = "\n".join((history("PokerStars", 1001), erased, history("PokerBros", 1003), history("Chico", 1004)))
+    result = preview_stars_origins(text, legacy_config, SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
+    assert len(result.hands) == 4
+    assert result.counts["declared"] == 1
+    assert result.counts["conflicting"] + result.counts["unsupported"] + result.counts["ambiguous"] == 3
+
+
 def test_origin_controls_are_keyboard_accessible(qtbot, tmp_path, legacy_config):
     path = tmp_path / "synthetic.txt"
     path.write_text(history("PokerStars", 1001))

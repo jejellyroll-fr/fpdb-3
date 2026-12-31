@@ -19,7 +19,12 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.i18n import gettext as _
-from fpdb_3_legacy.import_origin_preview import PreviewCancelled, PreviewStatus, preview_stars_origins
+from fpdb_3_legacy.import_origin_preview import (
+    MAX_PREVIEW_CHARACTERS,
+    PreviewCancelled,
+    PreviewStatus,
+    preview_stars_origins,
+)
 from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
 
 MAX_FILE_BYTES = 32 * 1024 * 1024
@@ -28,6 +33,17 @@ MAX_FILE_BYTES = 32 * 1024 * 1024
 def file_stamp(path):
     stat = Path(path).stat()
     return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+
+
+def _decode_preview(data):
+    if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return (data[:-1] if len(data) % 2 else data).decode("utf-16")
+    for encoding in ("utf-8-sig", "cp1252", "iso-8859-1"):
+        try:
+            return data.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError("Unsupported preview encoding")
 
 
 def _issue_details():
@@ -59,6 +75,7 @@ class OriginPreviewThread(QThread):
         self.result = None
         self.stamp = None
         self.failed = False
+        self.too_large = False
 
     def run(self):
         try:
@@ -66,15 +83,12 @@ class OriginPreviewThread(QThread):
             with Path(self.path).open("rb") as stream:
                 data = stream.read(MAX_FILE_BYTES + 1)
             if len(data) > MAX_FILE_BYTES:
-                self.failed = True
+                self.too_large = True
                 return
-            encoding = "utf-16" if data.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
-            try:
-                text = data.decode(encoding)
-            except UnicodeDecodeError:
-                if encoding == "utf-16":
-                    raise
-                text = data.decode("cp1252")
+            text = _decode_preview(data)
+            if len(text) > MAX_PREVIEW_CHARACTERS:
+                self.too_large = True
+                return
             self.result = preview_stars_origins(
                 text, self.config, self.declaration, cancelled=self.isInterruptionRequested
             )
@@ -91,7 +105,7 @@ class OriginPreviewThread(QThread):
             self.failed = True
 
 
-class ImportOriginDialog(QDialog):
+class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     """A selection is returned only after a successful, current preview."""
 
     def __init__(self, path, config, parent=None):
@@ -206,6 +220,8 @@ class ImportOriginDialog(QDialog):
         self.mode.setEnabled(True)
         if not current_selection:
             self.status.setText(_("The selection changed. Preview it again before continuing."))
+        elif worker.too_large:
+            self.status.setText(_("This file exceeds the preview size limit. Split it into smaller files first."))
         elif worker.failed or worker.result is None:
             self.status.setText(_("The preview could not be completed. Check the file and try again."))
         else:
