@@ -21,7 +21,7 @@ from collections.abc import Callable
 from contextlib import suppress
 from typing import Any
 
-from PySide6.QtCore import QThread, Signal
+from PySide6.QtCore import QObject, QThread, Signal, Slot
 from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
@@ -45,7 +45,7 @@ from PySide6.QtWidgets import (
     QWizardPage,
 )
 
-from fpdb_3_legacy import ipoker_rooms, pt4_database, tracker_migration
+from fpdb_3_legacy import interlocks, ipoker_rooms, pt4_database, tracker_migration
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.pt4_database import DatabaseExport, Pt4Database
@@ -564,6 +564,31 @@ class SummaryPage(QWizardPage):
         self.headline.setText(text)
 
 
+class _MigrationResultRelay(QObject):
+    """Deliver a result only to the migration that started the worker."""
+
+    def __init__(self, wizard, operation):
+        super().__init__(wizard)
+        self.wizard = wizard
+        self.operation = operation
+
+    def _deliver(self, callback, value):
+        try:
+            if self.wizard._import_operation is self.operation:
+                self.wizard._release_lock(self.operation)
+                callback(value)
+        finally:
+            self.deleteLater()
+
+    @Slot(tuple)
+    def finished(self, payload):
+        self._deliver(self.wizard.import_finished, payload)
+
+    @Slot(str)
+    def error(self, message):
+        self._deliver(self.wizard.import_error, message)
+
+
 class GuiTrackerMigration(QWizard):
     """The wizard; ``settings`` and ``sql`` are the main window's, as for Bulk Import."""
 
@@ -575,6 +600,8 @@ class GuiTrackerMigration(QWizard):
         self.importer = importer
         self.import_thread: Any = None
         self.lock_held = False
+        self._import_lease = None
+        self._import_operation = None
         self.setWindowTitle(_("Import from another tracker"))
         self.setWizardStyle(QWizard.WizardStyle.ClassicStyle)
         self.tracker_page = TrackerPage()
@@ -604,6 +631,8 @@ class GuiTrackerMigration(QWizard):
                 self.import_page.completeChanged.emit()
                 return
             self.lock_held = True
+            self._import_lease = interlocks.ImportLockLease(lock)
+        self._import_operation = object()
         try:
             self._launch_import()
         except Exception as exc:
@@ -611,7 +640,7 @@ class GuiTrackerMigration(QWizard):
             # A worker that did start still owns the acquisition until it
             # delivers its result. Setup failures have no worker to release it.
             if not self.import_running():
-                self._release_lock()
+                self._release_lock(self._import_operation)
                 self.import_error(str(exc))
 
     def _launch_import(self) -> None:
@@ -637,18 +666,23 @@ class GuiTrackerMigration(QWizard):
         self.import_thread = BulkImportThread(importer, sources)
         self.import_thread.progress_started.connect(self.import_page.on_started)
         self.import_thread.progress_updated.connect(self.import_page.on_file)
-        self.import_thread.finished.connect(self.import_finished)
-        self.import_thread.error.connect(self.import_error)
+        relay = _MigrationResultRelay(self, self._import_operation)
+        self.import_thread.finished.connect(relay.finished)
+        self.import_thread.error.connect(relay.error)
         self.import_thread.start()
 
-    def _release_lock(self) -> None:
-        if self.lock_held:
+    def _release_lock(self, operation=None) -> None:
+        # A queued result must never release a later acquisition.
+        if operation is not None and self._import_operation is not operation:
+            return
+        self._import_operation = None
+        lease, self._import_lease = self._import_lease, None
+        self.lock_held = False
+        if lease is not None:
             with suppress(Exception):
-                self.settings["global_lock"].release()
-            self.lock_held = False
+                lease.release()
 
     def import_finished(self, _payload: tuple) -> None:
-        self._release_lock()
         rooms = tracker_migration.summarize(getattr(self.importer, "file_results", {}), self.config)
         scan = self.scan_page.scan
         self.summary_page.show_summary(rooms, len(scan.unsupported) if scan else 0)
@@ -669,7 +703,6 @@ class GuiTrackerMigration(QWizard):
             main_window.refresh_after_import()
 
     def import_error(self, message: str) -> None:
-        self._release_lock()
         self.import_page.finish(_("The import stopped on an error:\n%s") % message)
         self.import_page.done = False
         self.import_page.completeChanged.emit()

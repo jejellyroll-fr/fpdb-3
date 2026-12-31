@@ -131,11 +131,57 @@ def test_accept_does_not_release_a_running_migration(qtbot, config):
     wizard = open_wizard(qtbot, config, importer, lock)
     lock.acquire(source="migration")
     wizard.lock_held = True
+    from fpdb_3_legacy.interlocks import ImportLockLease
+
+    wizard._import_lease = ImportLockLease(lock)
     wizard.import_thread = SimpleNamespace(isRunning=lambda: True)
     wizard.accept()
     assert lock.held and wizard.lock_held and not importer.closed
     wizard.import_thread = None
     wizard._release_lock()
+
+
+@pytest.mark.qt
+def test_queued_migration_result_cannot_release_next_owner(qtbot, config, monkeypatch, tmp_path):
+    from uuid import uuid4
+
+    from PySide6.QtCore import QObject, Qt, Signal
+    from shiboken6 import isValid
+
+    from fpdb_3_legacy import interlocks
+    from fpdb_3_legacy.GuiTrackerMigration import _MigrationResultRelay
+
+    monkeypatch.setattr(interlocks, "LOCK_FILE_DIRECTORY", str(tmp_path))
+    monkeypatch.setattr(interlocks, "owner_file_path", lambda name: str(tmp_path / f"{name}.owner"))
+    name = f"fpdb_migration_{uuid4().hex}"
+    shared = interlocks.InterProcessLock(name)
+    contender = interlocks.InterProcessLock(name)
+    wizard = open_wizard(qtbot, config, FakeImporter(), shared)
+    monkeypatch.setattr(wizard, "_launch_import", lambda: None)
+    calls = []
+    monkeypatch.setattr(wizard, "import_finished", lambda payload: calls.append(payload))
+
+    class Results(QObject):
+        finished = Signal(tuple)
+
+    try:
+        wizard.start_import()
+        relay = _MigrationResultRelay(wizard, wizard._import_operation)
+        results = Results()
+        results.finished.connect(relay.finished, Qt.ConnectionType.QueuedConnection)
+        results.finished.emit((1,))
+        wizard._release_lock()
+        wizard.start_import()
+        qtbot.waitUntil(lambda: not isValid(relay), timeout=2000)
+        assert not calls
+        assert wizard.lock_held and shared.heldBy == "GuiTrackerMigration"
+        assert (tmp_path / f"{name}.owner").read_text(encoding="utf-8") == "GuiTrackerMigration"
+        assert not contender.acquire("contender")
+        wizard._release_lock()
+        assert contender.acquire("contender")
+    finally:
+        wizard._release_lock()
+        contender.release()
 
 
 @pytest.fixture(scope="module")
