@@ -465,6 +465,22 @@ class Winning(HandHistoryConverter):
             del hands[0]
         return hands
 
+    def processHand(self, handText):
+        hand = super().processHand(handText)
+        if hand.gametype["type"] == "tour":
+            _, _, summary = handText.partition("*** SUMMARY ***")
+            totals = re.findall(r"^Total pot (\d+(?:,\d{3})*(?:\.\d+)?)[ \t\r]*$", summary, re.MULTILINE)
+            if totals:
+                declared = Decimal(totals[0].replace(",", ""))
+                ledger = (
+                    sum(hand.pot.committed.values(), Decimal(0))
+                    + sum(hand.pot.common.values(), Decimal(0))
+                    + hand.pot.stp
+                )
+                if len(totals) != 1 or declared != ledger or declared != hand.totalcollected:
+                    raise FpdbHandPartial("WPN tournament source total conflicts with committed chips or awards")
+        return hand
+
     def determineGameType(self, handText):
         log.debug(f"determineGameType called with handText of length: {len(handText)}")
 
