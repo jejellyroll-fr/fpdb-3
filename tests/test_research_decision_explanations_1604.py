@@ -12,6 +12,7 @@ from fpdb_3_legacy.research_decision_explanations import (
     ExplanationHandle,
     verify_reference,
 )
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 from tests.test_wave3_preflop_decisions import FIXTURES
 
 
@@ -20,7 +21,7 @@ def store(importer, fresh_db, tmp_path):
     for number in ("99000000005", "99000000007", "99000000011"):
         path = tmp_path / (number + ".txt")
         shutil.copyfile(FIXTURES / path.name, path)
-        importer.addImportFile(str(path), "PokerStars")
+        importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
         assert importer.runImport()[0] > 0
     return fresh_db
 
@@ -216,7 +217,7 @@ def test_widget_paging_invalidation_and_restart(store, importer, legacy_config, 
     source_text = source("99000000005")
     path.write_text("\n\n".join(source_text.replace("99000000005", str(98000000000 + i), 1)
                                 for i in range(102)))
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 102
     browser = GuiResearchBrowser(legacy_config, store.sql, MagicMock(), db=store)
     qtbot.addWidget(browser)
@@ -266,7 +267,7 @@ def test_deep_opener_four_bet_reconciles(importer, fresh_db, legacy_config, tmp_
             .replace("to $1 and is all-in", "to $1"))
     path = tmp_path / "deep.txt"
     path.write_text(text)
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
     handle = ExplanationHandle(fresh_db, {}, OPENER_FOUR_BET)
     try:

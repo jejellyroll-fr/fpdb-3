@@ -12,6 +12,7 @@ import pytest
 from fpdb_3_legacy import derived_stats_postflop
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.player_situations import decision_contexts, enumerate_situations
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 
 def _contexts(events, variant="27_3draw", *, with_situations=False):
@@ -210,7 +211,7 @@ def test_synthetic_pat_check_persists_without_inventing_legal_rights(response, i
     assert old in raw
     path = tmp_path / "synthetic-pat.txt"
     path.write_text(raw.replace(old, new, 1), encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     stored, *_ = importer.runImport()
     assert stored == 1
     cursor = fresh_db.get_cursor()

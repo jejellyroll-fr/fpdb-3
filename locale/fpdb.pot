@@ -3106,7 +3106,7 @@ msgstr ""
 msgid "Hand ID"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Player ID"
 msgstr ""
@@ -8635,6 +8635,7 @@ msgid "Ambiguous private deal — blocked"
 msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Historical currency projection"
 msgstr ""
 
@@ -8656,6 +8657,10 @@ msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
 msgid "Unit"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Unknown or undated"
 msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
@@ -12563,7 +12568,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 16:04+0100\n"
+"POT-Creation-Date: 2026-12-31 17:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -13841,6 +13846,10 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Restrict the population to a set of players."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Restrict the population to players with these database IDs."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

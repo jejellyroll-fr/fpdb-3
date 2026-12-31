@@ -5,6 +5,7 @@ from dataclasses import replace
 from fpdb_3_legacy import player_situations
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 
 def _synthetic_hand(index: int, response: str) -> str:
@@ -62,7 +63,7 @@ def test_observed_fold_pat_population_survives_import_and_rebuild(
     responses = ["folds"] * 40 + ["calls"] * 40 + ["raises"] * 20
     path = tmp_path / "synthetic.txt"
     path.write_text("\n".join(_synthetic_hand(i, action) for i, action in enumerate(responses)), encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 100
 
     def report():
@@ -83,7 +84,7 @@ def test_observed_fold_pat_population_survives_import_and_rebuild(
 
     initial = report()
     check(initial)
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     importer.runImport()
     fresh_db.rebuild_cache(None, None, "HudCache")
     rebuilt = report()

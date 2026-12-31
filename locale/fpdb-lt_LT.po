@@ -4017,7 +4017,7 @@ msgstr ""
 msgid "Pick one of the answers this workbench knows how to show."
 msgstr "Pasirinkite vieną iš atsakymų, kuriuos šis įrankis gali parodyti."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Player ID"
@@ -9809,6 +9809,7 @@ msgid "HORSE — Razz, Stud and Hold’em"
 msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Historical currency projection"
 msgstr ""
 
@@ -9838,6 +9839,10 @@ msgstr "Atnaujinti taisyklę"
 
 #: fpdb_3_legacy/historical_fx_dialog.py
 msgid "Unit"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Unknown or undated"
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -14105,7 +14110,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 16:04+0100\n"
+"POT-Creation-Date: 2026-12-31 17:12+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -15728,6 +15733,10 @@ msgstr "Apriboti populiaciją žaidėjų rinkiniu."
 #, fuzzy
 msgid "Restrict the population to one player."
 msgstr "Apriboti populiaciją vienu žaidėju."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Restrict the population to players with these database IDs."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

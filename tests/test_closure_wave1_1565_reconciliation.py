@@ -11,6 +11,7 @@ from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
 from fpdb_3_legacy.research_draw_batch import BatchHandLoader
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 from tests.test_wave10_backend_parity import _config
 
 
@@ -47,7 +48,7 @@ def test_persisted_street_index_rejects_only_the_selected_decision(tmp_path):
         source.write_text("\n\n".join(fixture.replace("35839001292", str(98_000_000_000 + i), 1) for i in range(40)))
         importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
         importer.database = db
-        importer.addImportFile(str(source), "PokerStars")
+        importer.addImportFile(str(source), "PokerStars", source_declaration=NATIVE_POKERSTARS)
         assert importer.runImport()[0] == 40
         cur = db.get_cursor()
         cur.execute("SELECT id FROM Hands ORDER BY id")
@@ -159,7 +160,7 @@ def test_invalid_selected_call_cannot_enter_transitions_or_disappear_from_covera
         source.write_text(fixture.read_text())
         importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
         importer.database = db
-        importer.addImportFile(str(source), "PokerStars")
+        importer.addImportFile(str(source), "PokerStars", source_declaration=NATIVE_POKERSTARS)
         assert importer.runImport()[0] == 1
         report = run_draw_advantage_research(db, {"game": ["27_3draw"]})
         target = next(row for row in report.transition_ledger if row["kind"] == "call_then_pat")
@@ -232,7 +233,7 @@ def test_raise_call_then_pat_is_removed_from_every_projection(tmp_path):
         source.write_text(_triple_with_raise(991000000002), encoding="utf-8")
         importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
         importer.database = db
-        importer.addImportFile(str(source), "PokerStars")
+        importer.addImportFile(str(source), "PokerStars", source_declaration=NATIVE_POKERSTARS)
         assert importer.runImport()[0] == 1
 
         def report(filters=None):

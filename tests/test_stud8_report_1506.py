@@ -9,6 +9,7 @@ from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.research_stud8_public import stud8_research_decisions, summarize_stud8_low_segments
 from fpdb_3_legacy.research_stud8_report import run_stud8_research
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 SOURCE = Path(__file__).resolve().parents[1] / (
     "regression-test-files/cash/Stars/Stud/7-StudHL-USD-400-800-201701.3bet.fix.txt"
@@ -22,7 +23,7 @@ def test_stud8_source_import_report_and_rebuild(importer, fresh_db, legacy_confi
     source = tmp_path / "source.txt"
     shutil.copyfile(SOURCE, source)
     digest = hashlib.sha256(source.read_bytes()).digest()
-    importer.addImportFile(str(source), "PokerStars")
+    importer.addImportFile(str(source), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
 
     def load(hand_id):
@@ -66,7 +67,7 @@ def test_stud8_source_import_report_and_rebuild(importer, fresh_db, legacy_confi
 
     rejected = run_stud8_research(fresh_db, {}, load_hand=corrupted, rules_for_hand=rules)
     assert not rejected.ledger and rejected.exclusions["decision_identity_unreconciled"] == 1
-    importer.addImportFile(str(source), "PokerStars")
+    importer.addImportFile(str(source), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 0
     fresh_db.rebuild_cache(None, None, "HudCache")
     assert run_stud8_research(fresh_db, {}, load_hand=load, rules_for_hand=rules) == known
