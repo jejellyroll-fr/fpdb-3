@@ -294,6 +294,26 @@ def test_a_profile_that_leads_outside_is_refused_before_the_start(tmp_path: Path
         _plan("release", root)
 
 
+def test_changed_profile_is_rechecked_before_either_copy_starts(tmp_path: Path, starter: launch.Starter) -> None:
+    root = make_source(tmp_path / "source")
+    first, second = _plan("release", root), _plan("development", root)
+    assert second.profile is not None
+    config = second.profile.data / "HUD_config.xml"
+    config.write_text(
+        '<c><supported_databases><database db_server="mysql" db_name="fpdb"/></supported_databases></c>',
+        encoding="utf-8",
+    )
+    with pytest.raises(launch.LaunchRefusedError, match="mysql server"):
+        starter.start_pair(first, second)
+    assert not starter.instances
+    with pytest.raises(launch.LaunchRefusedError, match="mysql server"):
+        starter.start(second)
+    assert second.profile.holder() is None
+    assert not starter.instances
+    config.unlink()
+    _stop(starter.start(second))
+
+
 def test_when_the_second_fails_the_first_stays_and_can_be_joined(tmp_path: Path, starter: launch.Starter) -> None:
     first = _plan("release", make_source(tmp_path / "one"))
     second = _plan("development", make_source(tmp_path / "two"))

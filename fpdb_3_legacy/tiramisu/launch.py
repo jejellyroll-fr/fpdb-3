@@ -184,6 +184,12 @@ def check_pair(first: Plan, second: Plan) -> None:
     """Refuse two copies that would write to the same place, before either starts."""
     if first.profile is None or second.profile is None:
         raise LaunchRefusedError(["Two copies are compared in two test profiles, never on your normal data."])
+    reasons = [
+        *escapes(first.profile, first_settings(first.installation)),
+        *escapes(second.profile, first_settings(second.installation)),
+    ]
+    if reasons:
+        raise LaunchRefusedError(reasons)
     meeting = shared(first.targets(), second.targets())
     if meeting or first.profile.root == second.profile.root:
         raise LaunchRefusedError([f"Both copies would write to the same {', '.join(meeting) or 'profile'}."])
@@ -257,7 +263,13 @@ class Starter:
                 except ProfileError as exc:
                     raise LaunchRefusedError([str(exc)]) from exc
             try:
-                process = self._spawn(wanted)
+                # Settings may have changed since the preview was approved.
+                # Recheck while holding the profile reservation, before spawn.
+                process = self._spawn_checked(wanted)
+            except LaunchRefusedError:
+                if own is not None:
+                    own.unlock(claim)
+                raise
             except (OSError, ValueError) as exc:
                 if own is not None:
                     own.unlock(claim)
@@ -269,6 +281,14 @@ class Starter:
             instance = Instance(wanted, process, self.now(), claim)
             self.instances[wanted.slot] = instance
             return instance
+
+    def _spawn_checked(self, wanted: Plan) -> subprocess.Popen[bytes]:
+        if wanted.profile is not None:
+            reasons = escapes(wanted.profile, first_settings(wanted.installation))
+            if reasons:
+                raise LaunchRefusedError(reasons)
+        self._refuse_shared_data(wanted)
+        return self._spawn(wanted)
 
     def _refuse_shared_data(self, wanted: Plan) -> None:
         """Two copies on one set of files, the normal one included, is what the launcher exists to prevent."""
