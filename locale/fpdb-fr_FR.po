@@ -1021,7 +1021,6 @@ msgid "Use the HUD interval when the HUD is stopped"
 msgstr "Utiliser l’intervalle du HUD lorsque le HUD est arrêté"
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
 msgid ""
 "macOS does not let fpdb read this folder:\n"
@@ -3488,8 +3487,8 @@ msgstr "Cette étude est périmée. Relancez la requête."
 msgid "Try one of these:"
 msgstr "Essayez l'une de celles-ci :"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
-#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/replayer_panel.py fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Unavailable"
 msgstr "Indisponible"
@@ -3592,7 +3591,8 @@ msgstr "égalité + plus"
 msgid "to"
 msgstr "à"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "unknown"
 msgstr "inconnu"
 
@@ -5206,6 +5206,11 @@ msgstr "Dépôt GitHub"
 msgid "Links"
 msgstr "Liens"
 
+#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/results_calendar.py
+msgid "Loading…"
+msgstr "Chargement…"
+
 #: fpdb_3_legacy/GuiVersionInfo.py
 msgid "Packaging"
 msgstr "Empaquetage"
@@ -5374,6 +5379,16 @@ msgstr "Ajouter un lien"
 #: fpdb_3_legacy/ModernSitePreferences.py
 msgid "Browse"
 msgstr "Parcourir"
+
+#: fpdb_3_legacy/ModernSitePreferences.py
+msgid "Check the privacy settings for the app that launches FPDB."
+msgstr "Vérifiez les réglages de confidentialité de l’application qui lance FPDB."
+
+#: fpdb_3_legacy/ModernSitePreferences.py
+msgid ""
+"Choose a readable history folder, retry detection, or leave this room "
+"disabled."
+msgstr "Choisissez un dossier d’historiques accessible en lecture, relancez la détection ou laissez cette salle désactivée."
 
 #: fpdb_3_legacy/ModernSitePreferences.py
 msgid "Configure your poker sites and usernames"
@@ -11943,7 +11958,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 00:40+0100\n"
+"POT-Creation-Date: 2026-12-31 07:41+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -14058,10 +14073,6 @@ msgstr "500 dernières"
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Load seats"
 msgstr "Charger les sièges"
-
-#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/results_calendar.py
-msgid "Loading…"
-msgstr "Chargement…"
 
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid ""
