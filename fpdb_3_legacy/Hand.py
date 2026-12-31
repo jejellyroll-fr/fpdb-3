@@ -2829,15 +2829,10 @@ class HoldemOmahaHand(Hand):
                 initial_street = s
                 break
 
-        players_who_act_preflop = set(
-            ([x[0] for x in self.actions[initial_street]] + [x[0] for x in self.actions["BLINDSANTES"]]),
-        )
-        log.debug(self.actions[initial_street])
-        for player in [x for x in self.players if x[1] in players_who_act_preflop]:
-            # Only displays the stacks of players who acted preflop.
-            log.info(
-                f"Seat {player[0]}: {player[1]} (${float(player[2]):.2f} in chips)",
-            )
+        # Seat lines are part of the exported history. A player can be seated
+        # without acting, and decimal stacks must survive a round trip intact.
+        for player in self.players:
+            fh.write(f"Seat {player[0]}: {player[1]} ({self.sym}{player[2]} in chips)\n")
 
         if self.actions["BLINDSANTES"]:
             log.debug(f"BLINDSANTES actions: {self.actions['BLINDSANTES']}")
@@ -2876,39 +2871,35 @@ class HoldemOmahaHand(Hand):
                     continue
                 fh.write(f"Dealt to {player} [{' '.join(cards)}]\n")
 
-        if self.actions[initial_street]:
+        if initial_street == "PREFLOP" and self.actions[initial_street]:
             for act in self.actions[initial_street]:
                 fh.write(f"{self.actionString(act)}\n")
 
-        # Numbered streets contain only the cards dealt separately on each run.
-        # Shared streets remain unnumbered.
-        for street in ("FLOP", "TURN", "RIVER"):
-            numbered = sorted(
-                (int(key[len(street):]), cards)
-                for key, cards in self.board.items()
-                if key.startswith(street) and key[len(street):].isdigit() and cards
-            )
-            if numbered:
-                for run, cards in numbered:
-                    previous = []
-                    for prior in ("FLOP", "TURN", "RIVER"):
-                        if prior == street:
-                            break
-                        previous.extend(self.board.get(f"{prior}{run}") or self.board.get(prior, []))
-                    prefix = f" [{' '.join(previous)}]" if previous else ""
-                    fh.write(f"*** {street} {run} ***{prefix} [{' '.join(cards)}]\n")
-            elif self.board.get(street):
-                previous = []
-                for prior in ("FLOP", "TURN", "RIVER"):
-                    if prior == street:
-                        break
-                    previous.extend(self.board.get(prior, []))
+        # PokerStars lists each run in order after the last shared street.
+        streets = ("FLOP", "TURN", "RIVER")
+        split_at = next((i for i, street in enumerate(streets) if self.board.get(f"{street}2")), len(streets))
+        previous = []
+        for street in streets[:split_at]:
+            cards = self.board.get(street) or self.board.get(street + "1", [])
+            if cards:
                 prefix = f" [{' '.join(previous)}]" if previous else ""
-                fh.write(f"*** {street} ***{prefix} [{' '.join(self.board[street])}]\n")
-            for act in self.actions.get(street, []):
+                fh.write(f"*** {street} ***{prefix} [{' '.join(cards)}]\n")
+                previous.extend(cards)
+            for act in self.actions.get(street) or self.actions.get(street + "1", []):
                 fh.write(f"{self.actionString(act)}\n")
-
-        self._write_showdown(fh)
+        if split_at < len(streets):
+            shared = previous.copy()
+            for run, label in ((1, "FIRST"), (2, "SECOND")):
+                previous = shared.copy()
+                for street in streets[split_at:]:
+                    cards = self.board.get(f"{street}{run}") or (self.board.get(street, []) if run == 1 else [])
+                    if cards:
+                        prefix = f" [{' '.join(previous)}]" if previous else ""
+                        fh.write(f"*** {label} {street} ***{prefix} [{' '.join(cards)}]\n")
+                        previous.extend(cards)
+                    if run == 1:
+                        for act in self.actions.get(street) or self.actions.get(street + "1", []):
+                            fh.write(f"{self.actionString(act)}\n")
 
         # Current PS format has the lines:
         # Uncalled bet ($111.25) returned to s0rrow
@@ -2922,11 +2913,28 @@ class HoldemOmahaHand(Hand):
                 f"Uncalled bet ({self.sym}{self.pot.returned[name]}) returned to {name}\n",
             )
 
-        for entry in self.collected:
-            fh.write(f"{entry[0]} collected {self.sym}{entry[1]} from pot\n")
+        self._write_showdown(fh)
+
+        if self.cashOutAmounts:
+            # Insurance is not a pot award. Keep it separate when rendering so
+            # a PokerStars-format reimport does not count it as a pot win.
+            for name, amount in self.collectees.items():
+                award = amount - self.cashOutAmounts.get(name, Decimal(0))
+                if award:
+                    fh.write(f"{name} collected {self.sym}{award} from pot\n")
+            for name, amount in self.cashOutAmounts.items():
+                fee = self.cashOutFees.get(name)
+                suffix = f" | Cash Out Fee {self.sym}{fee}" if fee is not None else ""
+                fh.write(f"{name} cashed out the hand for {self.sym}{amount}{suffix}\n")
+        else:
+            for entry in self.collected:
+                fh.write(f"{entry[0]} collected {self.sym}{entry[1]} from pot\n")
 
         fh.write("*** SUMMARY ***\n")
-        fh.write(f"{self.pot} | Rake {self.sym}{self.rake:.2f}\n")
+        if self.cashOutAmounts:
+            fh.write(f"Total pot {self.sym}{self.totalpot:.2f} | Rake {self.sym}{self.rake:.2f}\n")
+        else:
+            fh.write(f"{self.pot} | Rake {self.sym}{self.rake:.2f}\n")
 
         runs = sorted(
             {
@@ -2944,18 +2952,19 @@ class HoldemOmahaHand(Hand):
                 label = f"Board {run}" if run else "Board"
                 fh.write(f"{label} [{' '.join(board)}]\n")
 
-        for player in [x for x in self.players if x[1] in players_who_act_preflop]:
+        for player in self.players:
             seatnum = player[0]
             name = player[1]
             cards = self.holecards.get(hole_street, {}).get(name, [None, []])[1]
             cards_str = f" [{' '.join(cards)}]" if cards else ""
-            if name in self.collectees and name in self.shown:
+            award = self.collectees.get(name, Decimal(0)) - self.cashOutAmounts.get(name, Decimal(0))
+            if award and name in self.shown:
                 fh.write(
-                    f"Seat {seatnum}: {name} showed{cards_str} and won ({self.sym}{self.collectees[name]})\n",
+                    f"Seat {seatnum}: {name} showed{cards_str} and won ({self.sym}{award})\n",
                 )
-            elif name in self.collectees:
+            elif award:
                 fh.write(
-                    f"Seat {seatnum}: {name} collected ({self.sym}{self.collectees[name]})\n",
+                    f"Seat {seatnum}: {name} collected ({self.sym}{award})\n",
                 )
             elif name in self.folded:
                 fh.write(f"Seat {seatnum}: {name} folded\n")
