@@ -1375,6 +1375,11 @@ class PokerStars(HandHistoryConverter):
         elif mg["SITE"] == "PokerBros":
             self.sitename = "PokerBros"
             self.site_id = 29
+        elif mg["SITE"] == "Full Tilt":
+            # Some legacy Full Tilt exports use the PokerStars text format.
+            # Keep their explicit room identity when parsing that format.
+            self.sitename = "Full Tilt Poker"
+            self.site_id = self.config.get_site_id(self.sitename)
         elif mg["SITE"] == "Betfair":
             self.sitename = "PokerStars on Betfair"
             self.site_id = SITE_POKERSTARS_BETFAIR

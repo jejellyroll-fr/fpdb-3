@@ -55,6 +55,7 @@ def opponent_report_queries(db_server: str) -> dict[str, str]:
                        inner join HandsPlayers opp    on (opp.handId = hphero.handId and opp.playerId not in <player_test>)
                        inner join Players p           on (p.id = opp.playerId)
                   where hphero.playerId in <player_test>
+                  and (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
                   <game_test>
                   <site_test>
                   <currency_test>
@@ -107,6 +108,7 @@ def opponent_report_queries(db_server: str) -> dict[str, str]:
                        inner join HandsPlayers opp    on (opp.handId = hphero.handId and opp.playerId not in <player_test>)
                        inner join Players p           on (p.id = opp.playerId)
                   where hphero.playerId in <player_test>
+                  and (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
                   <game_test>
                   <site_test>
                   <currency_test>
@@ -159,6 +161,7 @@ def opponent_report_queries(db_server: str) -> dict[str, str]:
                        inner join HandsPlayers opp    on (opp.handId = hphero.handId and opp.playerId not in <player_test>)
                        inner join Players p           on (p.id = opp.playerId)
                   where hphero.playerId in <player_test>
+                  and (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
                   <game_test>
                   <site_test>
                   <currency_test>

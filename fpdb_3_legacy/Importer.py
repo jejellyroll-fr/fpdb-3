@@ -1945,31 +1945,44 @@ class Importer:
                     # After nextHandId, which waits for any other importer to commit:
                     # asked earlier, a hand it has just stored would still look absent.
                     self.database.preload_duplicate_check(phands)
+                    from fpdb_3_legacy.hand_provenance import eligible_for_statistics, store_hand_provenance
+
+                    last_statistical_index = max(
+                        (i for i, hand in enumerate(phands) if eligible_for_statistics(hand)), default=-1
+                    )
                     for i in range(len(phands)):
                         doinsert = len(phands) == i + 1
                         hand = phands[i]
                         try:
                             id = hand.getHandId(self.database, id)
-                            hand.updateSessionsCache(self.database, None, doinsert)
+                            if eligible_for_statistics(hand):
+                                # Session IDs must exist before the Hands bulk insert.
+                                hand.updateSessionsCache(self.database, None, i == last_statistical_index)
                             hand.insertHands(
                                 self.database,
                                 fpdbfile.fileId,
                                 doinsert,
                                 self.settings["testData"],
                             )
-                            hand.updateCardsCache(self.database, None, doinsert)
-                            hand.updatePositionsCache(self.database, None, doinsert)
-                            hand.updateHudCache(self.database, doinsert)
-                            hand.updateTourneyResults(self.database)
                             ihands.append(hand)
-                            to_hud.append(hand.dbid_hands)
-                            log.info(f"Hand {hand.dbid_hands} added to HUD queue")
+                            if eligible_for_statistics(hand):
+                                to_hud.append(hand.dbid_hands)
+                                log.info(f"Hand {hand.dbid_hands} added to HUD queue")
 
                         except Exception:
                             # Admission already reserved dependent rows. Any failure
                             # here must roll back the whole transaction and caches.
                             log.exception("Admitted hand failed; rolling back import transaction")
                             raise
+
+                    # Flush each cache on its last eligible hand, including when
+                    # the batch ends with provisional hands.
+                    statistical_hands = [hand for hand in ihands if eligible_for_statistics(hand)]
+                    for i, hand in enumerate(statistical_hands):
+                        doinsert = i == len(statistical_hands) - 1
+                        hand.updateCardsCache(self.database, None, doinsert)
+                        hand.updatePositionsCache(self.database, None, doinsert)
+                        hand.updateHudCache(self.database, doinsert)
 
                     for i in range(len(ihands)):
                         doinsert = len(ihands) == i + 1
@@ -1979,7 +1992,9 @@ class Importer:
                             doinsert,
                             self.settings["testData"],
                         )
-                        hand.insertPlayerAutoNotes(self.database, doinsert)
+                        if eligible_for_statistics(hand):
+                            hand.insertPlayerAutoNotes(self.database, i == last_statistical_index)
+                        hand.updateTourneyResults(self.database)
                         hand.insertHandsActions(
                             self.database,
                             doinsert,
@@ -1990,6 +2005,8 @@ class Importer:
                         hand.insertHandStates(self.database, doinsert)
                         hand.insertHandsShowdown(self.database, doinsert)
                         hand.insertHandsCashout(self.database, doinsert)
+
+                    store_hand_provenance(self.database, ihands)
 
                     if filter_name == "Winamax":
                         from fpdb_3_legacy.winamax_stud_evidence_store import (

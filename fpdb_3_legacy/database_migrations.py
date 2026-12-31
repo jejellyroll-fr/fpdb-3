@@ -860,6 +860,8 @@ class DatabaseMigrationsMixin:
             "splashPot": "INT DEFAULT 0",
             "layeredAntes": "BOOLEAN DEFAULT FALSE",
             "sharedcard7": "SMALLINT DEFAULT 0",
+            "sourceProvenance": "TEXT",
+            "sourceResolved": "BOOLEAN",
         }
         self._ensure_table_columns("Hands", definitions)
 

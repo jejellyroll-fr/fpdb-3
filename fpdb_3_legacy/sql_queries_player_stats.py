@@ -125,7 +125,7 @@ def player_stats_queries(db_server: str) -> dict[str, str]:
                   from
                       (select hp.handId, <hgametypeId> as gtId, hp.totalProfit as profit
                        from HandsPlayers hp
-                       inner join Hands h        ON h.id            = hp.handId
+                       inner join Hands h        ON h.id            = hp.handId AND (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
                        where hp.playerId in <player_test>
                        and   hp.tourneysPlayersId IS NULL
                        and   date_format(h.startTime, '%Y-%m-%d') <datestest>
@@ -231,7 +231,7 @@ def player_stats_queries(db_server: str) -> dict[str, str]:
                   from
                       (select hp.handId, <hgametypeId> as gtId, hp.totalProfit as profit
                        from HandsPlayers hp
-                       inner join Hands h        ON h.id            = hp.handId
+                       inner join Hands h        ON h.id            = hp.handId AND (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
                        where hp.playerId in <player_test>
                        and   hp.tourneysPlayersId IS NULL
                        and   datetime(h.startTime) <datestest>
@@ -359,7 +359,7 @@ def player_stats_queries(db_server: str) -> dict[str, str]:
                   from
                       (select hp.handId, <hgametypeId> as gtId, hp.totalProfit as profit
                        from HandsPlayers hp
-                       inner join Hands h   ON (h.id = hp.handId)
+                       inner join Hands h   ON (h.id = hp.handId) AND (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
                        where hp.playerId in <player_test>
                        and   hp.tourneysPlayersId IS NULL
                        and   to_char(h.startTime, 'YYYY-MM-DD') <datestest>

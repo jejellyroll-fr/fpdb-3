@@ -509,8 +509,10 @@ class DatabaseRebuildMixin:
         room allowing HUD statistics from the user's own hands only (ACR/WPN,
         #719) that none of the user's configured screen names played.
         """
+        from fpdb_3_legacy.hand_provenance import statistics_eligibility_sql
         from fpdb_3_legacy.hud_room_policy import hero_hands_only_sql
 
+        where += " AND " + statistics_eligibility_sql(self)
         if table == "HudCache":
             where += hero_hands_only_sql(self.hero_hands_only_user_ids())
         query = self.sql.query["rebuildCache"].replace("%s", self.sql.query["placeholder"])
