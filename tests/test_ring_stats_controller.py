@@ -80,6 +80,10 @@ def test_position_roles_preserve_nine_handed_identity_and_sparse_selections() ->
     assert any("Unclassified" in r["role"] for r in mixed.values())
     aliases = aggregate([("S", 1, 6, "hold", "EUR", 5), ("SB", 1, 6, "hold", "USD", 7)], columns)
     assert aliases["SB"]["n"] == 2 and aliases["SB"]["net"] is None
+    capacities = aggregate([("1", 1, 6, "hold", "EUR", 5, 6), ("1", 1, 6, "hold", "EUR", 7, 9)],
+                           columns + ["position_capacity"])
+    assert capacities["6-seat · CO"]["net"] == 5
+    assert capacities["9-seat · CO"]["net"] == 7
 
 
 def test_position_view_links_selection_and_clears_stale_rows(qapp) -> None:
@@ -107,6 +111,107 @@ def test_position_view_links_selection_and_clears_stale_rows(qapp) -> None:
     tab.update_position_data(rows)
     assert tab.selected_role == "CO"
     tab.close()
+
+
+def test_position_source_pages_match_independent_actor_hand_oracle(tmp_path, qtbot) -> None:
+    import sqlite3
+    from types import SimpleNamespace
+
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    from fpdb_3_legacy.ring_stats.views.positional_view import PositionHandsDialog
+
+    path = tmp_path / "synthetic.sqlite"
+    conn = sqlite3.connect(path)
+    conn.executescript("""
+        create table Hands(id, seats, sourceResolved);
+        create table Gametypes(id, base);
+        create table Sites(id, name);
+        create table HandsPlayers(handId, playerId, position, street0VPI, street0VPIChance,
+                                  street0Aggr, street0AggrChance, game, site);
+        insert into Hands values(1,6,1),(2,6,1),(3,6,0),(4,9,1),(5,6,1),(6,6,1),(7,6,1),(8,6,1);
+        insert into Gametypes values(1,'hold');
+        insert into Sites values(1,'Room A'),(2,'Room B');
+        insert into HandsPlayers values
+          (1,11,'S',1,1,0,1,1,1),(1,12,'S',1,1,1,1,1,1),
+          (2,11,'S',0,1,0,0,1,2),(3,11,'S',1,1,0,1,1,1),
+          (4,11,'S',1,1,0,1,1,1),(2,13,'S',1,1,0,1,1,2),
+          (5,11,'B',1,1,0,1,1,1),(6,11,'S',0,0,0,0,1,1),
+          (7,11,'S',0,0,0,0,1,1),(8,11,'S',null,1,null,1,1,1);
+    """)
+    conn.close()
+    source = """select count(1) from HandsPlayers hp
+        join Hands h on h.id=hp.handId join Gametypes gt on gt.id=hp.game
+        join Sites s on s.id=hp.site
+        where h.sourceResolved = 1 and hp.playerId in (11,12)
+        group by hp.position"""
+    row = {"source_positions": ["S"], "position_seats": 6, "position_base": "hold"}
+
+    def sql(subset, limit=101, offset=0, descending=True):
+        return controller.position_source_sql(source, row, subset, mysql=False, limit=limit,
+                                              offset=offset, descending=descending)
+
+    conn = sqlite3.connect(path)
+    try:
+        assert [(h, p) for h, p, _ in conn.execute(sql("all"))] == [
+            (8, 11), (7, 11), (6, 11), (2, 11), (1, 12), (1, 11)]
+        assert [(h, p) for h, p, _ in conn.execute(sql("vpip_no_raise"))] == [(1, 11)]
+        assert [(h, p) for h, p, _ in conn.execute(sql("pfr"))] == [(1, 12)]
+        assert [(h, p) for h, p, _ in conn.execute(sql("all", 1, 1, False))] == [(1, 12)]
+    finally:
+        conn.close()
+    db = SimpleNamespace(create_worker_connection=lambda: sqlite3.connect(path))
+    opened = []
+    current = [True]
+    dialog = PositionHandsDialog(db, sql, lambda: current[0], opened.append, "SB", "vpip")
+    dialog.show()
+    qtbot.waitUntil(lambda: dialog.table.rowCount() == 2, timeout=5000)
+    dialog.subset.setCurrentIndex(dialog.subset.findData("vpip_no_raise"))
+    qtbot.waitUntil(lambda: dialog.table.rowCount() == 1, timeout=5000)
+    dialog.table.selectRow(0)
+    QTest.keyClick(dialog.table, Qt.Key.Key_Return)
+    assert opened == [1]
+    dialog.replay.click()
+    assert opened == [1, 1]
+    qtbot.wait(50)
+    point = dialog.table.visualItemRect(dialog.table.item(0, 0)).center()
+    QTest.mouseClick(dialog.table.viewport(), Qt.MouseButton.LeftButton, pos=point)
+    QTest.mouseDClick(dialog.table.viewport(), Qt.MouseButton.LeftButton, pos=point)
+    assert opened == [1, 1, 1]
+    dialog._page_done("0", [(99, 99, "stale")], [])
+    assert dialog.table.item(0, 0).text() == "1"
+    current[0] = False
+    dialog.replay.click()
+    assert opened == [1, 1, 1]
+    other = PositionHandsDialog(db, sql, lambda: True, opened.append, "SB", "pfr")
+    other.show()
+    qtbot.waitUntil(lambda: other.table.rowCount() == 1, timeout=5000)
+    assert other.subset.currentData() == "pfr"
+    other.close()
+    dialog.close()
+
+
+def test_position_dialog_can_close_while_a_query_is_running(qtbot) -> None:
+    import sqlite3
+    import threading
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.ring_stats.base import DbWorker
+    from fpdb_3_legacy.ring_stats.views.positional_view import PositionHandsDialog
+
+    release = threading.Event()
+
+    def connect():
+        release.wait(5)
+        return sqlite3.connect(":memory:")
+
+    dialog = PositionHandsDialog(SimpleNamespace(create_worker_connection=connect),
+                                 lambda *_: "select 1, 2, 'room'", lambda: True, lambda _: None, "SB", "all")
+    worker = DbWorker._started[-1]
+    dialog.close()
+    release.set()
+    qtbot.waitUntil(worker.isFinished, timeout=5000)
 
 
 def test_debug_log_uses_configured_logger(monkeypatch) -> None:

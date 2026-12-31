@@ -37,10 +37,10 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.report_layout import ReportLayout
 from fpdb_3_legacy.ring_stats.base import ModernStatsWidget
-from fpdb_3_legacy.ring_stats.controller import RingStatsController
+from fpdb_3_legacy.ring_stats.controller import RingStatsController, position_source_sql
 from fpdb_3_legacy.ring_stats.money import add_by_currency, single_currency
 from fpdb_3_legacy.ring_stats.views.dashboard_view import DashboardTab
-from fpdb_3_legacy.ring_stats.views.positional_view import PositionalTab
+from fpdb_3_legacy.ring_stats.views.positional_view import PositionalTab, PositionHandsDialog
 from fpdb_3_legacy.ring_stats.views.starting_hands_view import StartingHandsTab
 from fpdb_3_legacy.ring_stats.views.table_view import StatsTableView
 from fpdb_3_legacy.stake_keys import parse_stake_keys
@@ -173,6 +173,9 @@ class GuiRingPlayerStats(QSplitter):
 
         # Onglet 3 : Heatmap des Positions
         self.position_tab = PositionalTab(self.stats_tabs)
+        self._position_dialogs = []
+        self._position_replayers = []
+        self.position_tab.hands_requested.connect(self._open_position_hands)
         self.stats_tabs.addTab(self.position_tab, _("Positions"))
 
         # Onglet 4 : Starting Hands
@@ -215,8 +218,47 @@ class GuiRingPlayerStats(QSplitter):
         pending, self._pending_request = self._pending_request, None
         if pending is not None:
             self.filters.mark_cancelled(pending)  # answers still in flight must not be shown
+        self._close_position_dialogs()
         self.controller.shutdown_workers()
         self.stats_tabs.shutdown_workers()
+
+    def _close_position_dialogs(self) -> None:
+        for dialog in tuple(self._position_dialogs):
+            dialog.close()
+
+    def _open_position_hands(self, role: str, metric: str, currency: str) -> None:
+        """Keep the applied query and generation local to this independent window."""
+        row = self.position_tab.position_stats.get(role)
+        source = getattr(self.controller, "_position_sql", "")
+        if not row or not source:
+            return
+        generation, db = self.controller._generation, self.db
+        snapshot = dict(row)
+
+        def current():
+            return self.db is db and self.controller._generation == generation
+
+        def query(subset, limit, offset, descending):
+            return position_source_sql(source, snapshot, subset, mysql=db.backend == 2,
+                                       limit=limit, offset=offset, descending=descending,
+                                       currency=currency if metric == "net" else None)
+
+        def replay(hand_id):
+            if not current():
+                raise ValueError(_("The applied selection has changed. Select the position again."))
+            from fpdb_3_legacy import GuiReplayer
+
+            player = GuiReplayer.GuiReplayer(self.conf, self.sql, self.main_window, [int(hand_id)], db=db)
+            player.play_hand(0)
+            player.raise_()
+            player.activateWindow()
+            self._position_replayers.append(player)
+
+        dialog = PositionHandsDialog(db, query, current, replay, role, metric, self)
+        self._position_dialogs.append(dialog)
+        dialog.finished.connect(lambda _result, d=dialog: self._position_dialogs.remove(d)
+                                if d in self._position_dialogs else None)
+        dialog.show()
 
     def _on_dashboard_ready(self, stats: dict[str, Any], profit: list[Any]) -> None:
         """Show the dashboard part of a load, which is what the report's chips describe (#1087)."""
@@ -261,6 +303,7 @@ class GuiRingPlayerStats(QSplitter):
     def refreshStats(self, checkState=None) -> None:
         """Déclenché lors d'un rafraîchissement des filtres."""
         self._pending_request = self.filters.mark_applied()
+        self._close_position_dialogs()
         self.position_tab.clear_positions()
         # Forcer la mise à jour des feuilles de style pour s'adapter à un changement de thème
         self._apply_theme()
