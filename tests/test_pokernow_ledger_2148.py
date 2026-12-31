@@ -64,7 +64,7 @@ def test_split_main_and_side_pot():
     [
         ([TWO, *POSTS, '"Alpha @ a" folds', '"Alpha @ a" collected 3 from pot'], "folded_player_award"),
         ([TWO, *POSTS, '"Alpha @ a" folds', '"Beta @ b" collected 3 from pot'], "unreturned_excess"),
-        ([TWO, *POSTS, '"Alpha @ a" calls 1'], "incomplete_call"),
+        ([TWO, *POSTS, '"Alpha @ a" calls 1.5'], "incomplete_call"),
         ([TWO, *POSTS, '"Alpha @ a" raises to 100'], "invalid_commitment"),
         ([TWO, *POSTS, '"Alpha @ other" folds'], "unknown_or_changed_identity"),
         ([TWO, *POSTS, '"Alpha @ a" goes away'], "unrecognized_action"),
