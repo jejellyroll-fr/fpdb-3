@@ -972,6 +972,7 @@ def import_hands(config_path: Path, hands_dir: Path) -> int:
     """Create the demo database and bulk-import the generated hands into it."""
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
     from fpdb_3_legacy.Importer import Importer
 
     config = Config(file=str(config_path))
@@ -982,7 +983,12 @@ def import_hands(config_path: Path, hands_dir: Path) -> int:
     importer.database = database
     importer.setCallHud(False)
     importer.setMode("bulk")
-    importer.addBulkImportImportFileOrDir(str(hands_dir), site="PokerStars")
+    # These synthetic histories are generated in the native PokerStars format.
+    # Declare their source so the analytics eligibility checks can include them.
+    declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+    for path in sorted(hands_dir.rglob("*.txt")):
+        if not importer.addImportFile(str(path), "PokerStars", source_declaration=declaration):
+            raise RuntimeError("Could not queue a generated hand history")
     importer.runImport()
     database.connection.commit()
 
