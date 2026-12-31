@@ -190,10 +190,10 @@ def _definition_reference(layout: StudyLayout, registry: StudyRegistry, *, versi
     if version >= 3:
         # Availability can change without changing the compiled SQL query.
         definition["games"] = study.games
-        for selected, panel in zip(layout.panels, panels, strict=True):
+        for selected, panel_data in zip(layout.panels, panels, strict=True):
             spec = next(p for p in study.panels if p.id == selected.id)
-            panel["holdem_only"] = spec.holdem_only
-            panel["unavailable_reason"] = study.panel(selected.id).unavailable_reason
+            panel_data["holdem_only"] = spec.holdem_only
+            panel_data["unavailable_reason"] = study.panel(selected.id).unavailable_reason
     return {"pack": study.pack or None, "sha256": content_hash(definition)}
 
 
