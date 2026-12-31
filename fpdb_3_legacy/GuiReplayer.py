@@ -328,6 +328,9 @@ def best_hand(holecards: list[str], board: list[str], base: str, category: str):
     hole = [c for c in holecards if _is_real_card(c)]
     board = [c for c in board if _is_real_card(c)]
     cat = (category or "").lower()
+    if cat in ("27_razz", "razz"):
+        # Lowball needs its own ranking rules.
+        return (None, frozenset())
     omaha_like = any(k in cat for k in ("omaha", "cour", "fusion", "irish"))
 
     best: tuple[tuple, frozenset[str]] | None = None

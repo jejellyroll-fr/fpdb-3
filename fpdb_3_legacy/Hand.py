@@ -922,6 +922,10 @@ class Hand:
                 from fpdb_3_legacy.super_stud_evidence import restore_super_stud
 
                 restore_super_stud(self, row["name"], [row[f"card{i}"] or 0 for i in range(1, 21)])
+            elif self.sitename == "Phenom" and game[0] == "stud":
+                from fpdb_3_legacy.phenom_stud import restore_shows
+
+                restore_shows(self, row["name"], row)
             elif game[0] == "stud" and cardlist[2] != "":
                 streets = {v: k for (k, v) in list(game[3].items())}
                 for streetidx, hrange in enumerate(game[5]):
@@ -3298,6 +3302,7 @@ class StudHand(Hand):
         handid=None,
     ) -> None:
         self.config = config
+        self.phenomStudShows: dict[str, list[str]] = {}
         if gametype["category"] == "sstudhilo":
             self.superStudDeals: dict[str, list[str]] = {}
             self.superStudSelections: dict[str, list[str]] = {}
@@ -3617,6 +3622,13 @@ class StudHand(Hand):
         write_street("FIFTH", "5TH STREET")
         write_street("SIXTH", "6TH STREET")
 
+        def shown_cards(player):
+            if self.gametype["category"] == "sstudhilo":
+                return " ".join("X" if c == "0x" else c for c in self.superStudShows.get(player, []))
+            if self.sitename == "Phenom" and player in self.phenomStudShows:
+                return " ".join(self.phenomStudShows[player])
+            return self.join_holecards(player)
+
         if self.gametype["category"] == "sstudhilo":
             write_street("SEVENTH", "7TH STREET")
         elif "SEVENTH" in self.actions:
@@ -3633,8 +3645,7 @@ class StudHand(Hand):
             fh.write("*** SHOW DOWN ***\n")
             for player in [x[1] for x in self.players]:
                 if player in self.shown:
-                    cards = (" ".join("X" if c == "0x" else c for c in self.superStudShows.get(player, []))
-                             if self.gametype["category"] == "sstudhilo" else self.join_holecards(player))
+                    cards = shown_cards(player)
                     desc = self.showdownStrings.get(player, "")
                     if desc:
                         desc = f" ({desc})"
@@ -3668,13 +3679,9 @@ class StudHand(Hand):
         for player in [x for x in self.players if x[1] in players_who_post_antes]:
             seatnum = player[0]
             name = player[1]
-            shown_cards = (
-                " ".join("X" if c == "0x" else c for c in self.superStudShows.get(name, []))
-                if self.gametype["category"] == "sstudhilo" else self.join_holecards(name)
-            )
             if name in self.collectees and name in self.shown:
                 fh.write(
-                    f"Seat {seatnum}: {name} showed [{shown_cards}] and won ({self.sym}{self.collectees[name]})\n",
+                    f"Seat {seatnum}: {name} showed [{shown_cards(name)}] and won ({self.sym}{self.collectees[name]})\n",
                 )
             elif name in self.collectees:
                 fh.write(
@@ -3682,7 +3689,7 @@ class StudHand(Hand):
                 )
             elif name in self.shown:
                 fh.write(
-                    f"Seat {seatnum}: {name} showed [{shown_cards}]\n",
+                    f"Seat {seatnum}: {name} showed [{shown_cards(name)}]\n",
                 )
             elif name in self.mucked:
                 fh.write(

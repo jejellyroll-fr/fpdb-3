@@ -224,6 +224,10 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
                 from fpdb_3_legacy.super_stud_evidence import store_super_stud
 
                 store_super_stud(hand, player_name, player_stats)
+            if getattr(hand, "sitename", "") == "Phenom" and hand.gametype["base"] == "stud":
+                from fpdb_3_legacy.phenom_stud import store_shows
+
+                store_shows(hand, player_name, player_stats)
             try:
                 player_stats["startCards"] = calc_start_cards(hand, player_name)
             except IndexError:
