@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from fpdb_3_legacy.longitudinal_drawdown import DrawdownTrace
+from fpdb_3_legacy.longitudinal_stakes import StakeMix
 from fpdb_3_legacy.research_longitudinal import HandRow
 from fpdb_3_legacy.research_longitudinal_series import SessionQuote, session_quotes
 from fpdb_3_legacy.session_analytics import build_sessions
@@ -67,6 +68,7 @@ class PairedCurves:
     after: tuple[SessionSample, ...]
     drawdown_before: DrawdownTrace | None = None
     drawdown_after: DrawdownTrace | None = None
+    stakes: tuple[StakeMix, ...] = ()
 
     def sample(self, period: str, number: int) -> SessionSample | None:
         """Resolve a selection within this applied comparison."""
