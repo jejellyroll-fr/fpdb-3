@@ -8376,6 +8376,25 @@ msgid " weeks earlier"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d rejected"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid " · Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
@@ -8390,6 +8409,17 @@ msgstr "Selecciona-ho tot"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Accept all proposed names or review each file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Add"
+msgstr "Afegeix"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Add files or folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8416,6 +8446,10 @@ msgid "Anonymize Hand Histories"
 msgstr "Camí dels historials de mans"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Back to preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Build preview"
 msgstr "Desa la revisió de mà"
@@ -8433,6 +8467,16 @@ msgstr "Cancel·la"
 #, fuzzy
 msgid "Cards"
 msgstr "Cartes:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8454,6 +8498,10 @@ msgstr "Tria les mans…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose files or folders to begin."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose hand histories"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8499,6 +8547,10 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Developer fixtures retain original IDs and timestamps. Keep them private."
 msgstr ""
@@ -8522,6 +8574,10 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Files and settings"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
 msgstr ""
 
@@ -8532,6 +8588,10 @@ msgstr "Mà"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "History files"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8600,16 +8660,13 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Preview hand"
-msgstr "Desa la mà"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Preview hand number"
 msgstr "Número de mà"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Preview has blocking checks."
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8627,6 +8684,10 @@ msgstr "Acció anterior"
 #, fuzzy
 msgid "Privacy fields"
 msgstr "Copia l'informe"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy profile"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8661,11 +8722,6 @@ msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Profile"
-msgstr "Perfil de HUD"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
 msgstr ""
 
@@ -8675,14 +8731,20 @@ msgid "Rebuild preview"
 msgstr "Desa la revisió de mà"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Refresh preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Rejected"
 msgstr "{} classes seleccionades"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
-msgid "Remove selected"
-msgstr "Actualitza la seleccionada"
+msgid "Remove"
+msgstr "Treu"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8709,6 +8771,10 @@ msgstr "Torna a carregar la configuració"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review and export"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8796,10 +8862,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The provisional preview is unavailable. Wait for full validation."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -10151,12 +10213,6 @@ msgid "Active Profile:"
 msgstr "Perfil actiu:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_catalog.py
-#, fuzzy
-msgid "Add"
-msgstr "Afegeix"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Afegeix un bloc"
@@ -10945,12 +11001,6 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Remove"
-msgstr "Treu"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -13016,7 +13066,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:37+0100\n"
+"POT-Creation-Date: 2026-12-31 08:46+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -18154,8 +18204,16 @@ msgstr ""
 #~ msgid "Position and Statistic"
 #~ msgstr "Mostra Classificació"
 
+#, fuzzy
+#~ msgid "Preview hand"
+#~ msgstr "Desa la mà"
+
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Mostra Info Inici/Parada"
+
+#, fuzzy
+#~ msgid "Profile"
+#~ msgstr "Perfil de HUD"
 
 #, fuzzy
 #~ msgid "Range:"
@@ -18164,6 +18222,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Refresh interfaces"
 #~ msgstr "Actualitza les interfícies"
+
+#, fuzzy
+#~ msgid "Remove selected"
+#~ msgstr "Actualitza la seleccionada"
 
 #, fuzzy
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."

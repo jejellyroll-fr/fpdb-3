@@ -6,7 +6,7 @@ from bisect import bisect_left, bisect_right
 from datetime import timedelta
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtCore import QEvent, QPoint, Qt, QTimer
 from PySide6.QtGui import QColor, QGuiApplication, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -255,7 +255,7 @@ class HandHistoryBatchDialog(QDialog):
         self.settings_scroll = QScrollArea()
         self.settings_scroll.setWidgetResizable(True)
         self.settings_scroll.setWidget(self.settings_panel)
-        self.settings_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.settings_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.settings_scroll.setMaximumWidth(380)
         self.settings_scroll.setMinimumWidth(0)
         return menu
@@ -278,9 +278,16 @@ class HandHistoryBatchDialog(QDialog):
         options.addWidget(self.highlight)
         options.addWidget(self.reveal)
         preview_layout.addLayout(options)
-        preview_layout.addWidget(panes, 1)
+        review_row = QHBoxLayout()
+        review_row.addWidget(panes, 1)
+        self.retained_scroll = QScrollArea()
+        self.retained_scroll.setWidgetResizable(True)
+        self.retained_scroll.setWidget(self.retained_summary)
+        self.retained_scroll.setMinimumWidth(96)
+        self.retained_scroll.setMaximumWidth(180)
+        review_row.addWidget(self.retained_scroll)
+        preview_layout.addLayout(review_row, 1)
         preview_layout.addLayout(pages)
-        preview_layout.addWidget(self.retained_summary)
         preview_layout.addWidget(self.report_toggle)
         preview_layout.addWidget(self.report)
         workspace = QWidget()
@@ -288,6 +295,7 @@ class HandHistoryBatchDialog(QDialog):
         workspace_layout.setContentsMargins(0, 0, 0, 0)
         workspace_layout.addWidget(self.settings_toggle)
         self.workspace_split = QSplitter(Qt.Orientation.Horizontal)
+        self.workspace_split.setChildrenCollapsible(False)
         self.workspace_split.addWidget(self.settings_scroll)
         self.preview_area = QStackedWidget()
         self.preview_area.addWidget(self._empty_preview(menu))
@@ -389,6 +397,8 @@ class HandHistoryBatchDialog(QDialog):
         self._update_controls()
 
     def _back_to_preview(self) -> None:
+        if self._active is not None:
+            return
         self.approve.setChecked(False)
         self.pages.setCurrentIndex(0)
         self._update_controls()
@@ -416,10 +426,14 @@ class HandHistoryBatchDialog(QDialog):
 
     def _add(self, paths: list[str]) -> None:
         existing = {self._input_path(self.inputs.item(i)) for i in range(self.inputs.count())}
+        changed = False
         for path in paths:
             if path and path not in existing:
                 self._add_input(path)
                 existing.add(path)
+                changed = True
+        if not changed:
+            return
         if self.inputs.count() and self.inputs.currentRow() < 0:
             self.inputs.setCurrentRow(0)
         self._settings_changed()
@@ -592,6 +606,7 @@ class HandHistoryBatchDialog(QDialog):
                                       and not busy)
         self.review_export.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
         self.back_to_preview.setVisible(exporting)
+        self.back_to_preview.setEnabled(not busy)
         self.save.setVisible(exporting)
         self.package.setVisible(exporting and contributor)
         self.cancel.setEnabled(busy)
@@ -738,6 +753,8 @@ class HandHistoryBatchDialog(QDialog):
                 self.status.setText(_("Private package saved to %s") % result.path)
                 self.offer_text.setPlainText(result.offer_text)
                 self.offer_text.setVisible(bool(result.offer_text))
+                if result.offer_text:
+                    self.pages.setCurrentIndex(1)
             elif kind == "save" and isinstance(result, BatchReport):
                 self.status.setText(_("Saved locally to %s") % self.destination.text())
                 self.approve.setChecked(False)
@@ -981,11 +998,21 @@ class HandHistoryBatchDialog(QDialog):
         self._show_file()
 
     def _redraw_preview(self, *_args) -> None:
-        position = self.masked.verticalScrollBar().value()
+        position = self.masked.cursorForPosition(QPoint(0, 0)).position()
+        insertions = self._visible_insertions or []
+        position -= sum(offset + index < position for index, offset in enumerate(insertions))
         self._show_file()
-        self.masked.verticalScrollBar().setValue(position)
+        insertions = self._visible_insertions or []
+        aligned_position = position + sum(offset <= position for offset in insertions)
+        document = self.masked.document()
+        block = document.findBlock(min(aligned_position, max(0, document.characterCount() - 1)))
+        if block.isValid():
+            layout = block.layout()
+            line = layout.lineForTextPosition(max(0, aligned_position - block.position()))
+            visual_line = line.lineNumber() if line.isValid() else 0
+            self.masked.verticalScrollBar().setValue(block.firstLineNumber() + visual_line)
         if self.reveal.isChecked():
-            self._sync_review_scroll(self.original, position)
+            self._sync_review_scroll(self.original, self.masked.verticalScrollBar().value())
 
     def _refresh_highlight(self, *_args) -> None:
         ordinal = self.files.currentData()
