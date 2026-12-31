@@ -46,6 +46,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number
+from fpdb_3_legacy.longitudinal_intervals import LongitudinalIntervals
 from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary
 from fpdb_3_legacy.research_longitudinal import Window, WindowReport, _report_from_rows, read_series
 from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
@@ -506,6 +507,8 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         layout.addWidget(self.paired_periods)
         self.paired_summary = LongitudinalSummary()
         layout.addWidget(self.paired_summary)
+        self.paired_intervals = LongitudinalIntervals()
+        layout.addWidget(self.paired_intervals)
         self.paired_result_label = QLabel("—")
         self.paired_result_label.setWordWrap(True)
         self.paired_result_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -664,6 +667,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
     def _clear_paired(self) -> None:
         self._paired_applied = False
         self.paired_summary.clear_comparison()
+        self.paired_intervals.clear_comparison()
         self.paired_periods.clear()
         self.paired_export_button.setEnabled(False)
         self.paired_export_status.clear()
@@ -920,6 +924,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
             f"A · {comparison.before.window}\nB · {comparison.after.window} · UTC"
         )
         self.paired_summary.show_comparison(comparison)
+        self.paired_intervals.show_comparison(comparison)
         delta = comparison.delta_bb_per_100
         delta_text = _("Unavailable") if delta is None else f"{format_number(delta, 4, show_plus=True)} bb/100"
         interval = comparison.interval
