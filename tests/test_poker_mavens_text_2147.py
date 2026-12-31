@@ -168,3 +168,10 @@ def test_inactive_seats_and_summary_validation():
             read_mavens_settlement(invalid, header)
     with pytest.raises(ValueError, match="header"):
         read_mavens_settlement(text.replace("700-2", "700-3"), header)
+
+
+def test_combined_blind_uses_only_live_chips_for_raise_to():
+    text = example(True).replace("Aster (9075)", "Aster (9575)").replace(
+        "Aster posts small blind 500\nBeryl posts big blind 1000", "Aster posts small & big blind 1500"
+    ).replace("calls 3000", "calls 4000").replace("refunded 5000", "refunded 5500")
+    assert read_mavens_settlement(text, read_mavens_header(text)).committed["Aster"] == 4075
