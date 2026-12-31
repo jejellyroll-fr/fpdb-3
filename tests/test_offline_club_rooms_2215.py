@@ -114,7 +114,7 @@ def test_club_import_mixed_retry_and_conflict(club_db, legacy_config, tmp_path, 
         conflict = history("PokerStars", 6100).replace("$10.00 in chips", "$11.00 in chips", 1)
         assert run(fresh, "conflict.txt", conflict, declaration)[0] == 0
         assert counts(fresh) == before
-        assert notifications == []
+        assert not notifications
     finally:
         fresh.disconnect()
 
