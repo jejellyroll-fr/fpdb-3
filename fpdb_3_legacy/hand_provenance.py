@@ -1,5 +1,6 @@
 """Per-hand source decisions. Text format alone cannot establish room identity."""
 
+import json
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -19,6 +20,14 @@ class SourceReason(StrEnum):
     UNSUPPORTED = "unsupported_room"
     REFUSED = "conversion_requires_storage"
     UNVERIFIED = "unverified_declaration"
+
+
+class SourceCertainty(StrEnum):
+    DECLARED = "declared"
+    MARKED = "explicit_marker"
+    PROVISIONAL = "provisional"
+    CONFLICT = "conflict"
+    UNKNOWN = "unknown"
 
 
 @dataclass(frozen=True)
@@ -46,6 +55,16 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
     def resolved(self) -> bool:
         return self.reason == SourceReason.DECLARED and self.kind != SourceKind.UNKNOWN
 
+    @property
+    def certainty(self) -> SourceCertainty:
+        """Describe the evidence level without treating a declaration as verification."""
+        return {
+            SourceReason.DECLARED: SourceCertainty.DECLARED,
+            SourceReason.EXPLICIT: SourceCertainty.MARKED,
+            SourceReason.COMPATIBILITY: SourceCertainty.PROVISIONAL,
+            SourceReason.CONFLICT: SourceCertainty.CONFLICT,
+        }.get(self.reason, SourceCertainty.UNKNOWN)
+
     def to_record(self) -> dict:
         """Return a versioned, JSON-compatible storage contract."""
         return {
@@ -58,6 +77,7 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
             "producer": self.producer,
             "kind": self.kind.value,
             "reason": self.reason.value,
+            "certainty": self.certainty.value,
             "evidence": list(self.evidence),
         }
 
@@ -144,3 +164,95 @@ def resolve_provenance(
     return HandProvenance(
         None, None, None, text_format, format_version, None, SourceKind.UNKNOWN, SourceReason.MISSING, evidence
     )
+
+
+def _storage_available(db):
+    cached = getattr(db, "_hand_provenance_columns", None)
+    if cached is None:
+        inspect = getattr(db, "_get_table_columns", None)
+        if inspect is None:
+            return False
+        columns = {name.casefold() for name in inspect("Hands")}
+        cached = {"sourceprovenance", "sourceresolved"} <= columns
+        db._hand_provenance_columns = cached
+    return cached
+
+
+def store_hand_provenance(db, hands):
+    """Persist decisions in the same transaction as their owning hands."""
+    rows = []
+    for hand in hands:
+        decision = getattr(hand, "source_provenance", None)
+        if decision is None:
+            continue
+        record = json.dumps(decision.to_record(), ensure_ascii=True, separators=(",", ":"), sort_keys=True)
+        if len(record) > 16384:
+            raise ValueError("Hand provenance exceeds the storage limit")
+        # Format-compatible imports retain legacy statistics until a declaration
+        # workflow is available. The stored provenance remains unresolved.
+        resolved = None if decision.reason == SourceReason.COMPATIBILITY else decision.resolved
+        rows.append((record, resolved, hand.dbid_hands))
+    if not rows:
+        return
+    if not _storage_available(db):
+        raise RuntimeError("Hand provenance storage is unavailable")
+    cursor = db.get_cursor()
+    try:
+        query = "UPDATE Hands SET sourceProvenance=%s, sourceResolved=%s WHERE id=%s"
+        if db.sql.query["placeholder"] == "?":
+            query = "UPDATE Hands SET sourceProvenance=?, sourceResolved=? WHERE id=?"
+        cursor.executemany(query, rows)
+    finally:
+        cursor.close()
+
+
+def eligible_for_statistics(hand):
+    """Preserve legacy adapters while excluding decisions that remain provisional."""
+    decision = getattr(hand, "source_provenance", None)
+    return decision is None or decision.resolved or decision.reason == SourceReason.COMPATIBILITY
+
+
+def statistics_eligibility_sql(db, alias="h"):
+    """SQL predicate for caches and reports, including pre-migration databases."""
+    if not _storage_available(db):
+        return "1=1"
+    if alias == "h":
+        return "(h.sourceResolved IS NULL OR h.sourceResolved = TRUE)"
+    if alias == "h2":
+        return "(h2.sourceResolved IS NULL OR h2.sourceResolved = TRUE)"
+    raise ValueError("Unsupported hand alias")
+
+
+def load_hand_provenance(db, hand_id):
+    """Older rows and databases without these columns have unknown provenance."""
+    if not _storage_available(db):
+        return None
+    cursor = db.get_cursor()
+    try:
+        query = "SELECT sourceProvenance FROM Hands WHERE id=%s"
+        if db.sql.query["placeholder"] == "?":
+            query = "SELECT sourceProvenance FROM Hands WHERE id=?"
+        cursor.execute(query, (hand_id,))
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
+    if not row or row[0] is None:
+        return None
+    try:
+        return HandProvenance.from_record(json.loads(row[0]))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+def adapt_queries_for_provenance(db):
+    """Keep reports usable when an older database could not be migrated."""
+    if not db.is_connected() or _storage_available(db):
+        return
+    import re
+    from copy import copy
+
+    pattern = re.compile(r"\(h\.sourceResolved IS NULL OR h\.sourceResolved = TRUE\)", re.IGNORECASE)
+    db.sql = copy(db.sql)
+    db.sql.query = {
+        key: pattern.sub("1=1", value) if isinstance(value, str) else value
+        for key, value in db.sql.query.items()
+    }

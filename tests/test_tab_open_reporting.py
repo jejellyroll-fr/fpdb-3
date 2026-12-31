@@ -390,3 +390,18 @@ def test_the_tab_titles_are_read_in_the_language_of_the_interface(method: str, s
     function(SimpleNamespace(open_tab=lambda title, _build: titles.append(title)), None, None)
 
     assert titles == [shown]
+
+@pytest.mark.qt
+def test_final_heartbeat_is_in_the_report(monkeypatch, qapp):
+    assert qapp is not None
+    from fpdb_3_legacy import ui_instrumentation as ui
+
+    clock = [0.0]
+    monkeypatch.setattr(ui.time, "perf_counter", lambda: clock[0])
+    profiler = TabOpenProfiler("Help")
+    profiler.watch_ui_stalls()
+    clock[0] = 0.150
+    timing = profiler.result()
+    assert timing.max_stall_ms == 100
+    assert timing.heartbeat_ticks == 0
+    assert "max_stall=100ms" in timing.format()

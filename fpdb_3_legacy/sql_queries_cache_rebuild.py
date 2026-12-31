@@ -51,13 +51,14 @@ SESSION_REBUILD_CLEAR = (
 SESSION_REBUILD_FIRST_HANDS = """SELECT h.id, h.startTime, h.tourneyId, h.gametypeId, g.type
             FROM Hands h
             INNER JOIN Gametypes g ON (h.gametypeId = g.id)
+            WHERE <eligible>
             ORDER BY h.startTime, h.id
             LIMIT %s"""
 
 SESSION_REBUILD_NEXT_HANDS = """SELECT h.id, h.startTime, h.tourneyId, h.gametypeId, g.type
             FROM Hands h
             INNER JOIN Gametypes g ON (h.gametypeId = g.id)
-            WHERE h.startTime > %s OR (h.startTime = %s AND h.id > %s)
+            WHERE (h.startTime > %s OR (h.startTime = %s AND h.id > %s)) AND <eligible>
             ORDER BY h.startTime, h.id
             LIMIT %s"""
 

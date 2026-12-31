@@ -1,5 +1,55 @@
 # Isolation Qt des lots · #1626
 
+## Paquet macOS et mapping privé · 31 décembre 2026
+
+Le paquet PyInstaller macOS arm64 a été reconstruit depuis
+`ce1f744bdc42f0aa652917c945b455ea40dd0801` avec Python 3.11.16,
+PySide6 6.12.1 et PyInstaller 6.22.3. La configuration embarquée provenait
+de `HUD_config.xml.example`. Le smoke exécuté hors du dépôt a validé le
+parseur, la publication, l’annulation, le nettoyage et les lots indépendants.
+Le smoke étendu a également créé puis réutilisé un mapping privé avec deux
+workers empaquetés. Les incidents de remplacement et de reprise restent
+couverts par les tests source de `test_hh_batch_worker_save.py`.
+
+```sh
+python tools/hh_wave3_frozen_smoke.py --bundle /path/to/dist/fpdb.app
+```
+
+Le paquet Windows n’a pas été reconstruit lors de cette vérification.
+
+## Vérification des sources au 31 décembre 2026
+
+Révision de départ `bcb705616997b3ec7bad477e665a3e702a00165c`,
+macOS, Python 3.11.16 et PySide6 6.12.1. Les 243 tests de publication,
+isolation Qt, confidentialité, moteur et CLI ont réussi. Deux avertissements
+pytest concernent une expression de correspondance vide dans les tests existants.
+La nouvelle vérification injecte une création concurrente du mapping après
+publication et juste avant sa création. Le fichier tiers reste intact et la
+publication est retirée si son contenu est inchangé.
+
+Commande exécutée depuis la racine
+
+```sh
+QT_QPA_PLATFORM=offscreen python -m pytest -o addopts= -q \
+  tests/test_hh_batch_worker_save.py tests/test_hh_batch_qt.py \
+  tests/test_hh_batch_qt_privacy.py tests/test_hh_batch_isolation.py \
+  tests/test_anonymize_hh.py tests/test_subprocess_launch.py tests/test_hh_batch_engine.py
+```
+
+Cette exécution ne renouvelle pas la certification des paquets Windows ou macOS.
+
+## Remplacement du mapping privé
+
+Le remplacement déplace d’abord le fichier précédent vers un emplacement
+privé inscrit dans le journal. Son empreinte est vérifiée après déplacement.
+La nouvelle entrée est créée sans écraser un nom apparu entre-temps. En cas
+d’interruption, la reprise restaure le fichier déplacé uniquement si le nom
+est libre. Si un autre fichier occupe ce nom, les deux sont conservés et la
+reprise signale un échec nécessitant une intervention locale.
+Sur macOS, 247 tests ont réussi avec la commande ci-dessus après ce changement.
+Les tests couvrent aussi l’arrêt du processus après déplacement, le refus des
+liens physiques et l’apparition d’un fichier tiers pendant la restauration.
+
 ## Exécution depuis les sources
 
 Révision `f6bf8438d061f65c9982996632d996f77f790d6b`, macOS,
