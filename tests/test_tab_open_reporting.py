@@ -393,6 +393,7 @@ def test_the_tab_titles_are_read_in_the_language_of_the_interface(method: str, s
 
 @pytest.mark.qt
 def test_final_heartbeat_is_in_the_report(monkeypatch, qapp):
+    assert qapp is not None
     from fpdb_3_legacy import ui_instrumentation as ui
 
     clock = [0.0]
