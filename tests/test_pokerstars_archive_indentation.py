@@ -4,8 +4,8 @@ from pathlib import Path
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-from tests.test_pokerstars_internal_blank_lines import HAND
 from tests.helpers.parser_regression import file_snapshot
+from tests.test_pokerstars_internal_blank_lines import HAND
 
 
 def test_indented_archive_matches_unindented_history(tmp_path):
