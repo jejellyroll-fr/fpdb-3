@@ -30,6 +30,8 @@ from PySide6.QtWidgets import (
     QWidgetAction,
 )
 
+from .chip_flow_presentation import FlowSelection, balance_edges, selection_key
+from .chip_flow_sankey import FlowSankey
 from .chip_flows import AggregateEdge, FlowFilter, FlowReport, load_flows
 from .i18n import gettext as _
 from .research_worker_db import worker_database
@@ -38,6 +40,17 @@ from .research_worker_db import worker_database
 def _amount(value: int) -> str:
     # Both cash and tournament amounts are stored in hundredths.
     return f"{Decimal(value).scaleb(-2):.2f}"
+
+
+class _NumericItem(QTableWidgetItem):
+    def __init__(self, value: int, label: str) -> None:
+        super().__init__(label)
+        self.value = value
+
+    def __lt__(self, other: QTableWidgetItem) -> bool:
+        if isinstance(other, _NumericItem):
+            return self.value < other.value
+        return super().__lt__(other)
 
 
 class FlowChord(QWidget):
@@ -75,7 +88,7 @@ class FlowChord(QWidget):
                                 math.sin(2 * math.pi * i / len(nodes) - math.pi / 2) * radius)
             for i, n in enumerate(nodes)
         }
-        largest = max(item.edge.amount for item in self.edges)
+        largest = max(item.edge.amount for item in self.edges) or 1
         for i, item in enumerate(self.edges):
             start, end = points[item.edge.source], points[item.edge.target]
             path = QPainterPath(start)
@@ -148,6 +161,7 @@ class GuiChipFlows(QWidget):
         self.report: FlowReport | None = None
         self.names: dict[int, str] = {}
         self.edges: tuple[AggregateEdge, ...] = ()
+        self.selection: FlowSelection | None = None
         self._replayers: list[Any] = []
         root = QVBoxLayout(self)
         root.addWidget(QLabel(_("Post-session chip flows")))
@@ -218,21 +232,27 @@ class GuiChipFlows(QWidget):
         self.unit.currentIndexChanged.connect(self.render)
         row.addWidget(self.unit)
         self.mode = QComboBox()
-        self.mode.addItem(_("Player net changes"), "change")
-        self.mode.addItem(_("Heads-up net transfers"), "net")
+        self.mode.addItem(_("Player balance"), "change")
+        self.mode.addItem(_("Heads-up duels"), "net")
         self.mode.addItem(_("Pot contributions and collections"), "pot")
         self.mode.currentIndexChanged.connect(self.render)
         row.addWidget(self.mode)
         root.addLayout(row)
         self.split = QSplitter(Qt.Orientation.Horizontal)
+        self.views = QTabWidget()
+        self.sankey = FlowSankey()
+        self.sankey.selected.connect(self._select_key)
         self.chord = FlowChord()
-        self.chord.edge_selected.connect(self.select_edge)
-        self.split.addWidget(self.chord)
+        self.chord.edge_selected.connect(self._select_index)
+        self.views.addTab(self.sankey, _("Flow"))
+        self.views.addTab(self.chord, _("Chord"))
+        self.split.addWidget(self.views)
         self.table = QTableWidget(0, 4)
         self.table.setHorizontalHeaderLabels([_("From"), _("To"), _("Amount"), _("Hands")])
         self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.currentCellChanged.connect(lambda row, _col, _oldrow, _oldcol: self.select_edge(row))
+        self.table.setSortingEnabled(True)
         self.split.addWidget(self.table)
         self.split.setSizes([500, 500])
         self.tabs = QTabWidget()
@@ -289,9 +309,11 @@ class GuiChipFlows(QWidget):
             return
         self.report = None
         self.edges = ()
+        self.selection = None
         self.table.setRowCount(0)
         self.hands.clear()
         self.chord.set_edges((), {})
+        self.sankey.set_flows(None, "", (), {})
         self.unit.clear()
         self.group_status.clear()
         self.replay_status.clear()
@@ -308,14 +330,14 @@ class GuiChipFlows(QWidget):
         self._compact = compact
         self._layout_controls(compact)
         if compact:
-            self.tabs.addTab(self.chord, _("Chord"))
+            self.tabs.addTab(self.views, _("Diagram"))
             self.tabs.addTab(self.table, _("Table"))
             self.split.hide()
             self.tabs.show()
         else:
             while self.tabs.count():
                 self.tabs.removeTab(0)
-            self.split.addWidget(self.chord)
+            self.split.addWidget(self.views)
             self.split.addWidget(self.table)
             self.tabs.hide()
             self.split.show()
@@ -333,10 +355,12 @@ class GuiChipFlows(QWidget):
         generation = self._generation
         self.report = None
         self.edges = ()
+        self.selection = None
         self.table.setRowCount(0)
         self.hands.clear()
         self.group_status.clear()
         self.chord.set_edges((), {})
+        self.sankey.set_flows(None, "", (), {})
         self.run_button.setEnabled(False)
         self.replay_status.clear()
         self.status.setText(_("Loading flows…"))
@@ -408,32 +432,64 @@ class GuiChipFlows(QWidget):
                 resolved=group.resolved, heads=group.heads_up, charge=charge))
             if mode == "net" and not group.heads_up:
                 self.group_status.setText(self.group_status.text() + " · " + _("No heads-up net transfers"))
-        kinds = {"net": {"net"}, "change": {"change"}, "pot": {"contribution", "collection"}}
-        self.edges = tuple(e for e in group.edges if e.edge.kind in kinds[mode]) if group else ()
+        kinds = {"net": {"net"}, "pot": {"contribution", "collection"}}
+        if group and mode == "change":
+            self.edges = balance_edges(group)
+        else:
+            self.edges = tuple(e for e in group.edges if e.edge.kind in kinds[mode]) if group else ()
+        keys = tuple(selection_key(group.unit, mode, e) for e in self.edges) if group else ()
+        if self.selection not in keys:
+            self.selection = None
         self.table.blockSignals(True)
+        self.table.setSortingEnabled(False)
         self.table.setRowCount(len(self.edges))
         for row, item in enumerate(self.edges):
             edge = item.edge
             amount = _amount(edge.amount)
             for col, value in enumerate((self._name(edge.source), self._name(edge.target), amount, str(len(item.hand_ids)))):
-                self.table.setItem(row, col, QTableWidgetItem(value))
+                cell = (_NumericItem(edge.amount, value) if col == 2 else
+                        _NumericItem(len(item.hand_ids), value) if col == 3 else QTableWidgetItem(value))
+                cell.setData(Qt.ItemDataRole.UserRole, keys[row])
+                self.table.setItem(row, col, cell)
+        self.table.setSortingEnabled(True)
         self.table.resizeColumnsToContents()
         self.table.blockSignals(False)
         self.chord.set_edges(self.edges, self.names)
+        self.sankey.set_flows(group.unit if group else None, mode, self.edges, self.names, self.selection)
         self.hands.clear()
         if self.edges:
-            self.table.selectRow(0)
-            self.select_edge(0)
+            self._select_key(self.selection or keys[0])
 
     def select_edge(self, row: int) -> None:
-        if not 0 <= row < len(self.edges):
+        cell = self.table.item(row, 0) if row >= 0 else None
+        if cell is not None:
+            self._select_key(cell.data(Qt.ItemDataRole.UserRole))
+
+    def _select_index(self, index: int) -> None:
+        if 0 <= index < len(self.edges):
+            self._select_key(selection_key(self.unit.currentData(), self.mode.currentData(), self.edges[index]))
+
+    def _select_key(self, key: FlowSelection) -> None:
+        if not self.report:
             return
-        self.chord.selected = row
+        keys = [selection_key(self.unit.currentData(), self.mode.currentData(), item) for item in self.edges]
+        if key not in keys:
+            return
+        self.selection = key
+        index = keys.index(key)
+        self.chord.selected = index
         self.chord.update()
-        if self.table.currentRow() != row:
-            self.table.selectRow(row)
+        self.sankey.current = key
+        self.sankey.update()
+        for row in range(self.table.rowCount()):
+            if self.table.item(row, 0).data(Qt.ItemDataRole.UserRole) == key:
+                if self.table.currentRow() != row:
+                    self.table.blockSignals(True)
+                    self.table.selectRow(row)
+                    self.table.blockSignals(False)
+                break
         self.hands.clear()
-        for source in self.edges[row].sources:
+        for source in self.edges[index].sources:
             label = str(source.hand_id)
             pot, board = _("Pot"), _("Board")
             if source.pot_id is not None:
