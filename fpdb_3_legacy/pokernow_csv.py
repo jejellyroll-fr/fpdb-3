@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import TextIO
 
+from fpdb_3_legacy.pokernow_identity import PlayerIdentities
+
 _START = re.compile(
     r"-- starting hand #(\d+)\s+\(id:\s*([^()]+?)\)\s*"
     r"\(([^()]+)\)\s*\((?:dealer:\s*\"([^\"]+)\"|dead button)\)\s*--"
@@ -48,6 +50,7 @@ class PokerNowRead:
     duplicates: int = 0
     conflicts: int = 0
     unsupported: int = 0
+    identities: PlayerIdentities = field(default_factory=PlayerIdentities, repr=False)
 
 
 def _timestamp(value: str | None) -> datetime | None:
@@ -169,6 +172,8 @@ def read_pokernow_csv(stream: TextIO) -> PokerNowRead:
     blocks = _Blocks()
     for row in _ordered_rows(stream):
         entry = row["entry"].strip()
+        if blocks.result.identities.observe(entry):
+            continue
         if _START_MARKER.match(entry):
             blocks.begin(entry, row.get("at"))
         elif _END_MARKER.match(entry):
