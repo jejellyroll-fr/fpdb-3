@@ -7,6 +7,7 @@ import pytest
 
 from fpdb_3_legacy import stats_preflop as hud_stats
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers.analytics_golden import build_config
 from tools.corpus.decision_reference import decisions
@@ -98,7 +99,10 @@ def test_source_decisions_reach_single_and_grouped_hud_before_and_after_rebuild(
     db.close_connection()
     importer = Importer(None, {"testData": False, "threads": 1}, config)
     try:
-        importer.addImportFile(str(FIXTURE), "PokerStars")
+        # Choose a controlled native skin for this fixture's downstream test.
+        importer.addImportFile(
+            str(FIXTURE), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+        )
         assert importer.runImport()[0] == 78
     finally:
         importer.close()

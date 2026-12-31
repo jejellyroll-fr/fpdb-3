@@ -13,6 +13,7 @@ from fpdb_3_legacy.analytics_query import Query, run_query
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 
 
@@ -80,7 +81,8 @@ def test_import_duplicate_reopen_and_rebuild(tmp_path, site, history, expected):
     def run_import():
         importer = Importer(None, {"testData": False, "threads": 1}, config)
         try:
-            importer.addImportFile(str(history_path), site)
+            declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE) if site == "PokerStars" else None
+            importer.addImportFile(str(history_path), site, source_declaration=declaration)
             return importer.runImport()
         finally:
             importer.close()
