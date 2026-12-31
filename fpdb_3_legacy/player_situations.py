@@ -46,6 +46,15 @@ from fpdb_3_legacy.cbet_responses import WagerSource, continuation_aggressor, wa
 
 from .draw_evidence import MAX_DRAW_BY_VARIANT, _same_source_copy
 
+
+def _numeric_hand_id(hand: Any) -> int:
+    """Keep numeric site IDs where possible, with a local ID for compound tokens."""
+    try:
+        return int(getattr(hand, "handid", 0) or 0)
+    except (TypeError, ValueError):
+        return int(getattr(hand, "handid_selected", 0) or 0)
+
+
 # Action words as the parsers spell them (Hand.ACTION). Forced money is context,
 # never a decision: a blind is not something a player chose to do.
 FORCED_ACTIONS = frozenset(
@@ -1640,7 +1649,7 @@ class _SituationWalk:
         effective_bb = int(self._fact_value(row, "effectiveStackBB", 0) or 0)
         pot_odds = to_call * 10000 // (pot_before + to_call) if to_call > 0 else 0
         situation = PlayerSituation(
-            hand_id=int(getattr(self.hand, "handid", 0) or 0),
+            hand_id=_numeric_hand_id(self.hand),
             action_no=int(row.get("actionNo") or index + 1),
             street=street_of_round,
             street_name=self._street_name(street),
