@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import re
+import xml.etree.ElementTree as ET
 from contextlib import closing, nullcontext
 from pathlib import Path
 
@@ -77,14 +78,18 @@ def _config(tmp_path, backend, cached):
     return config
 
 
-def _import(config, path):
+def _import(config, path, expected_conflicts=0):
     importer = Importer(None, {"testData": False, "threads": 1}, config, sql=None)
     importer.setCallHud(False)
     importer.set_progress_callbacks(lambda _total: None, lambda _path, _count: None, lambda: None)
     importer.addImportFile(str(path), "auto")
     try:
         result = importer.runImport()
-        assert result[4] == 0, result
+        assert result[2:5] == (expected_conflicts, 0, 0), result
+        conflicts = [issue for issue in importer.import_issues if issue.startswith("[CONFLICT]")]
+        assert conflicts == (
+            [f"[CONFLICT] {expected_conflicts} hand identities require review"] if expected_conflicts else []
+        )
         return result[0], result[1]
     finally:
         importer.close()
@@ -94,6 +99,24 @@ def _rows(db, statement, params=()):
     with closing(db.get_cursor()) as cursor:
         cursor.execute(statement.replace("?", db.sql.query["placeholder"]), params)
         return [tuple(row) for row in cursor.fetchall()]
+
+
+def _check_native_conflicting_games(raw):
+    # The export contains two reused gamecodes with different action sequences.
+    # Verify the source independently before expecting admission conflicts.
+    games = re.findall(rb'(<game\s+gamecode="([^"]+)"[^>]*>.*?</game>)', raw, re.S)
+    assert len(games) == 289
+    by_id = {}
+    for body, code in games:
+        game = ET.fromstring(body)
+        actions = tuple(
+            (round_.get("no"), tuple(tuple(sorted(action.attrib.items())) for action in round_.findall(".//action")))
+            for round_ in game.findall(".//round")
+        )
+        by_id.setdefault(code, []).append(actions)
+    repeated = {code: actions for code, actions in by_id.items() if len(actions) > 1}
+    assert set(repeated) == {b"3869401800", b"3869456700"}
+    assert all(len(actions) == 2 and actions[0] != actions[1] for actions in repeated.values())
 
 
 def _check_native_source(path, rank, prize, currency, buyin, fee, hands):
@@ -199,12 +222,14 @@ def certify_native_tournament_sql_roundtrip(tmp_path, monkeypatch, backend, cach
         tour_number = _check_native_source(path, rank, prize, currency, buyin, fee, hands)
         if hands == 287:
             raw = path.read_bytes()
+            _check_native_conflicting_games(raw)
             partial = tmp_path / "partial.xml"
             partial.write_bytes(raw.split(b"</game>", 1)[0] + b"</game></session>")
             assert _import(config, partial) == (1, 0)
-        stored, duplicates = _import(config, path)
-        assert stored + duplicates == hands + (2 if hands == 287 else 0)
-        assert _import(config, path) == (0, hands + (2 if hands == 287 else 0))
+        conflicts = 2 if hands == 287 else 0
+        stored, duplicates = _import(config, path, expected_conflicts=conflicts)
+        assert stored + duplicates == hands
+        assert _import(config, path, expected_conflicts=conflicts) == (0, hands)
 
         # Reconnect independently after each import and check the relational
         # rows, not objects retained by the importer.
