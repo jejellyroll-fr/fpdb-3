@@ -1,14 +1,10 @@
 #!/usr/bin/env python
+"""Modern and responsive interface for site settings in fpdb."""
+
 from __future__ import annotations
 
-from fpdb_3_legacy.i18n import gettext as _
-
-"""ModernSitePreferences.py.
-
-Modern and responsive interface for site settings in fpdb.
-"""
-
 import os
+import sys
 from functools import partial
 from typing import Any
 
@@ -39,6 +35,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import DetectInstalledSites
+from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("modern_site_preferences")
@@ -347,6 +344,8 @@ class ModernSiteCard(QFrame):
                         matching_skin = skin_data
                         break
 
+                if matching_skin is None and self.site_name == "iPoker":
+                    matching_skin = all_ipoker_skins[0]
                 if matching_skin:
                     self.apply_detection_results(matching_skin)
                     if matching_skin.get("listing_denied"):
@@ -359,11 +358,9 @@ class ModernSiteCard(QFrame):
                 # This room is installed: another skin's paths would be wrong here.
                 self.show_folder_access_needed(protected_folder)
                 return
-            if all_ipoker_skins:
-                # No exact match, use the first detected iPoker skin
-                self.apply_detection_results(all_ipoker_skins[0])
-                self.show_detection_info_ipoker(all_ipoker_skins)
-                return
+            # A different skin cannot supply paths for this room.
+            self.show_detection_failure()
+            return
 
         elif detection_site == "PartyGaming":
             # Special handling for PartyGaming skins (including PMU Poker PartyPoker)
@@ -414,7 +411,7 @@ class ModernSiteCard(QFrame):
             self.ts_path_input.setText(detection_data["hhpath"])
 
         # Auto-enable the site
-        if not self.enable_toggle.isChecked():
+        if not detection_data.get("listing_denied") and not self.enable_toggle.isChecked():
             self.enable_toggle.setChecked(True)
 
     def show_detection_success(self) -> None:
@@ -477,16 +474,10 @@ class ModernSiteCard(QFrame):
 
     def show_folder_access_needed(self, folder: str) -> None:
         """Explain that macOS keeps fpdb out of the client's folder."""
-        QMessageBox.warning(
-            self,
-            _("Folder access needed"),
-            _(
-                "macOS does not let fpdb read this folder:\n%s\n\n"
-                "Allow the app that launches fpdb (your terminal, or fpdb itself) in System Settings > "
-                "Privacy & Security > Full Disk Access, then restart fpdb. Until then, its hands cannot be imported."
-            )
-            % folder,
-        )
+        message = _("Choose a readable history folder, retry detection, or leave this room disabled.")
+        if sys.platform == "darwin":
+            message += "\n" + _("Check the privacy settings for the app that launches FPDB.")
+        QMessageBox.warning(self, _("Folder access needed"), message)
 
     def typed_hero_names(self) -> list[str]:
         """Screen name and aliases typed in this card, saved or not."""
