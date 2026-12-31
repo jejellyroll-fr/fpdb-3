@@ -83,8 +83,14 @@ def save_draft(data: dict[str, Any], slug: str, root: Path, *, replace: bool = F
         return stat_packs.install_pack(folder, root, replace=replace)
 
 
+def _preview_query(definition: definitions.StatDefinition, fragments: Any = None) -> analytics.Query:
+    if definition.fragments and fragments is None:
+        fragments = definitions.load_default_registry().fragments
+    return definitions.resolve_query(definition, fragments=fragments)
+
+
 def preview(db: Any, definition: definitions.StatDefinition, scope: dict[str, Any] | None,
-            cancelled: Callable[[], bool] | None = None) -> dict[str, Any]:
+            cancelled: Callable[[], bool] | None = None, *, fragments: Any = None) -> dict[str, Any]:
     """Compare the selected population with an explicit reference population.
 
     Counts from the metric remain authoritative. Decision rows are bounded so
@@ -95,7 +101,7 @@ def preview(db: Any, definition: definitions.StatDefinition, scope: dict[str, An
             raise InterruptedError("Preview cancelled")
 
     check_cancelled()
-    query = definition.to_query()
+    query = _preview_query(definition, fragments)
     result = analytics.run_query(db, query)
     spec, filters, numerator = query.resolved()
 
@@ -130,7 +136,7 @@ def preview(db: Any, definition: definitions.StatDefinition, scope: dict[str, An
 
 
 def legal_preview(db: Any, definition: definitions.StatDefinition, metric: str,
-                  cancelled: Callable[[], bool] | None = None) -> dict[str, Any]:
+                  cancelled: Callable[[], bool] | None = None, *, fragments: Any = None) -> dict[str, Any]:
     """Compare a draft's population with the source-bound NLHE rules (#1604).
 
     The rules are a separate comparison. They are never substituted into a
@@ -138,7 +144,8 @@ def legal_preview(db: Any, definition: definitions.StatDefinition, metric: str,
     """
     from .research_decision_explanations import ExplanationHandle
 
-    handle = ExplanationHandle(db, definition.filters, metric, min_sample=definition.display.min_sample,
+    handle = ExplanationHandle(db, _preview_query(definition, fragments).filters, metric,
+                               min_sample=definition.display.min_sample,
                                cancelled=cancelled, max_selected=PREVIEW_LIMIT)
     try:
         if handle.candidates > PREVIEW_LIMIT:
