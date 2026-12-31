@@ -28,3 +28,14 @@ def test_sorted_table_and_diagram_keep_selection(qtbot):
         assert window.table.item(window.table.currentRow(), 0).data(Qt.ItemDataRole.UserRole) == key
         assert {window.hands.item(i).data(Qt.ItemDataRole.UserRole)
                 for i in range(window.hands.count())} == {10, 30}
+
+
+def test_zero_balance_chord_renders(qtbot):
+    from fpdb_3_legacy.GuiChipFlows import FlowChord
+    from fpdb_3_legacy.chip_flows import AggregateEdge, FlowEdge
+
+    chord = FlowChord()
+    qtbot.addWidget(chord)
+    chord.set_edges((AggregateEdge(FlowEdge(1, None, 0, "balance_zero"), (1,)),), {1: "A"})
+    chord.show()
+    assert not chord.grab().isNull()

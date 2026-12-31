@@ -1480,7 +1480,6 @@ msgstr "Contributions et gains des pots"
 msgid "Pot {id}"
 msgstr "Pot {id}"
 
-# --- Vague 2: replayer, auto-notes workbench, HUD popups ---
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Replay"
 msgstr "Rejouer"

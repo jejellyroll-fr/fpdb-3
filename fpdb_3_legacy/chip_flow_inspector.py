@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 from .Card import valueSuitFromCard
@@ -44,6 +45,28 @@ def permitted_cards(category: str, cards: tuple) -> str:
     return " ".join(valueSuitFromCard(c) for c in values)
 
 
+def _local_date(value) -> str:
+    """Format stored UTC timestamps locally, omitting the missing-time sentinel."""
+    if value is None:
+        return ""
+    try:
+        stamp = value if isinstance(value, datetime) else datetime.fromisoformat(str(value))
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=UTC)
+        if stamp.timestamp() == 0:
+            return ""
+        return stamp.astimezone().isoformat(sep=" ", timespec="seconds")
+    except (ValueError, OverflowError, OSError):
+        return ""
+
+
+def balance_summary(rows):
+    """Summarize the distinct hands currently displayed after netting their slices."""
+    gains = sum(max(row.amount, 0) for row in rows)
+    losses = sum(max(-row.amount, 0) for row in rows)
+    return gains - losses, gains, losses, len(rows)
+
+
 def inspect_hands(item: AggregateEdge, *, balance: bool, dates=None, cards=None,
                   order: str = "amount") -> tuple[InspectedHand, ...]:
     sources: dict[int, list[FlowSource]] = defaultdict(list)
@@ -54,7 +77,16 @@ def inspect_hands(item: AggregateEdge, *, balance: bool, dates=None, cards=None,
                           tuple(slices), dates.get(hand, ""), cards.get(hand, ""))
             for hand, slices in sources.items()]
     if order == "date":
-        return tuple(sorted(rows, key=lambda row: (bool(row.date), row.date, row.hand_id), reverse=True))
+        def date_key(row):
+            try:
+                stamp = datetime.fromisoformat(row.date)
+                if stamp.tzinfo is None:
+                    stamp = stamp.replace(tzinfo=UTC)
+                return True, stamp.timestamp(), row.hand_id
+            except (ValueError, OverflowError, OSError):
+                return False, 0, row.hand_id
+
+        return tuple(sorted(rows, key=date_key, reverse=True))
     return tuple(sorted(rows, key=lambda row: (-abs(row.amount), row.hand_id)))
 
 
@@ -70,12 +102,13 @@ def load_metadata(db: Any, hand_ids: list[int], config: Any) -> tuple[dict, dict
             query = _METADATA_QUERY.replace("?", placeholder)
             cursor.execute(query, (*batch, *([None] * (200 - len(batch)))))
             for hand, date, category, site, name, *values in cursor.fetchall():
-                if date is not None:
-                    dates[hand] = date.isoformat() if hasattr(date, "isoformat") else str(date)
+                if local_date := _local_date(date):
+                    dates[hand] = local_date
                 if name in config.get_hero_aliases(site):
                     holding = permitted_cards(category, tuple(values))
                     if holding:
-                        cards[hand] = holding
+                        holdings = cards.setdefault(hand, set())
+                        holdings.add(f"{name}: {holding}")
     finally:
         cursor.close()
-    return dates, cards
+    return dates, {hand: " · ".join(sorted(holdings)) for hand, holdings in cards.items()}

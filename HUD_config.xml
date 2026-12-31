@@ -1,5 +1,5 @@
 <?xml version="1.0" ?><FreePokerToolsConfig>
-    <general version="108" config_wrap_len="-1" day_start="5" ui_language="fr_FR" config_difficulty="expert" qt_material_theme="dark_purple.xml" popup_theme="material_dark"/>
+    <general version="109" config_wrap_len="-1" day_start="5" ui_language="fr_FR" config_difficulty="expert" qt_material_theme="dark_purple.xml" popup_theme="material_dark"/>
     <site_ids>
         <site_id site="ChipZen" id="141"/>
         <site_id site="Phenom" id="154"/>
@@ -146,6 +146,7 @@
         <site_id site="Absolute" id="8"/>
         <site_id site="Betfair" id="7"/>
         <site_id site="Microgaming" id="20"/>
+        <site_id site="PokerMavens" id="155"/>
     </site_ids>
     <import callFpdbHud="True" interval="5" fastStoreHudCache="False" saveActions="True" cacheSessions="False" sessionTimeout="30" publicDB="False"/>
     <gui_tour_stats>
@@ -4690,6 +4691,9 @@
             <layout_set game_type="all" ls="default"/>
         </site>
         <site site_name="Phenom" network="Phenom" enabled="False" HH_path="" TS_path="" screen_name="" site_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0">
+            <layout_set game_type="all" ls="default"/>
+        </site>
+        <site site_name="PokerMavens" network="PokerMavens" enabled="False" HH_path="" TS_path="" screen_name="" site_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0">
             <layout_set game_type="all" ls="default"/>
         </site>
     </supported_sites>

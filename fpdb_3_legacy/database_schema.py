@@ -251,6 +251,7 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         )
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('141', 'ChipZen', 'CZ')")
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('154', 'Phenom', 'PH')")
+        c.execute("INSERT INTO Sites (id,name,code) VALUES ('155', 'PokerMavens', 'PM')")
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('143', 'PokerStars on Betfair', 'PS')")
         # The retired PokerStars UK client, for historical imports (#889)
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('145', 'PokerStars.UK', 'PS')")
