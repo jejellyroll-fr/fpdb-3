@@ -38,6 +38,7 @@ class PokerNowBlock:
     events: tuple[PokerNowEvent, ...] = field(repr=False)
     unrecognized: int = 0
     dealer: str | None = field(default=None, repr=False)
+    uncertain_actions: int = 0
 
 
 @dataclass
@@ -117,6 +118,7 @@ class _Blocks:
         self.events: list[PokerNowEvent] = []
         self.stacks = False
         self.unrecognized = 0
+        self.uncertain_actions = 0
 
     def begin(self, entry, timestamp):
         if self.start is not None:
@@ -126,6 +128,7 @@ class _Blocks:
         self.events = []
         self.stacks = False
         self.unrecognized = 0
+        self.uncertain_actions = 0
         if self.start is None:
             self.result.unsupported += 1
 
@@ -139,7 +142,7 @@ class _Blocks:
             self.result.unsupported += 1
         else:
             block = PokerNowBlock(
-                int(self.start[1]), self.start[2], self.started_at, tuple(self.events), self.unrecognized, self.start[4]
+                int(self.start[1]), self.start[2], self.started_at, tuple(self.events), self.unrecognized, self.start[4], self.uncertain_actions
             )
             self.accept(block)
         self.start = None
@@ -165,6 +168,8 @@ class _Blocks:
             self.events.append(PokerNowEvent(entry, _timestamp(timestamp)))
         else:
             self.unrecognized += 1
+            if entry.startswith(('"', "Uncalled", "Flop", "Turn", "River", "The player ")):
+                self.uncertain_actions += 1
 
     def finish(self):
         if self.start is not None:
