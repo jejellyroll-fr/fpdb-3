@@ -27,6 +27,7 @@ from fpdb_3_legacy.database_migrations import DDL_LOCK_TIMEOUT_MS as DDL_LOCK_TI
 from fpdb_3_legacy.database_migrations import GAMETYPE_CATEGORY_WIDTH as GAMETYPE_CATEGORY_WIDTH
 from fpdb_3_legacy.database_migrations import HANDS_ACTIONS_EVENT_DEFINITIONS as HANDS_ACTIONS_EVENT_DEFINITIONS
 from fpdb_3_legacy.database_migrations import HANDS_PLAYERS_KEYS as HANDS_PLAYERS_KEYS
+from fpdb_3_legacy.database_migrations import INSERT_SITE_FORMAT, INSERT_SITE_QMARK, DatabaseMigrationsMixin
 from fpdb_3_legacy.database_migrations import PGSQL_BINARY_COLLATIONS as PGSQL_BINARY_COLLATIONS
 from fpdb_3_legacy.database_migrations import RESET_MYSQL_LOCK_TIMEOUT as RESET_MYSQL_LOCK_TIMEOUT
 from fpdb_3_legacy.database_migrations import RESET_PGSQL_LOCK_TIMEOUT as RESET_PGSQL_LOCK_TIMEOUT
@@ -36,7 +37,6 @@ from fpdb_3_legacy.database_migrations import SET_PLAYERS_NAME_COLLATION_MYSQL a
 from fpdb_3_legacy.database_migrations import SET_PLAYERS_NAME_COLLATION_PGSQL as SET_PLAYERS_NAME_COLLATION_PGSQL
 from fpdb_3_legacy.database_migrations import WIDEN_GAMETYPE_CATEGORY_MYSQL as WIDEN_GAMETYPE_CATEGORY_MYSQL
 from fpdb_3_legacy.database_migrations import WIDEN_GAMETYPE_CATEGORY_SQL as WIDEN_GAMETYPE_CATEGORY_SQL
-from fpdb_3_legacy.database_migrations import DatabaseMigrationsMixin
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.offline_club_rooms import OFFLINE_CLUB_SITES
 
@@ -549,9 +549,7 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('28', 'KingsClub', 'KC')")
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('29', 'PokerBros', 'PB')")
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('30', 'Unibet', 'UN')")
-        insert_site = "INSERT INTO Sites (id,name,code) VALUES (%s,%s,%s)".replace(
-            "%s", self.sql.query["placeholder"]
-        )
+        insert_site = INSERT_SITE_QMARK if self.sql.query["placeholder"] == "?" else INSERT_SITE_FORMAT
         for name, (site_id, code) in OFFLINE_CLUB_SITES.items():
             if site_id != 29:
                 c.execute(insert_site, (site_id, name, code))
