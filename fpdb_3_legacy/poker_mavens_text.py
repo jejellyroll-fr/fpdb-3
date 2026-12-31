@@ -131,14 +131,14 @@ def _movement(action):
     return None, None
 
 
-def _apply_movement(action, player, balances):
+def _apply_movement(action, player, balances, small_blind):
     committed, street, returned, awards = balances
     kind, movement = _movement(action)
     if kind == "forced":
         amount = Decimal(movement[2])
         committed[player] += amount
         if movement[1] != "ante":
-            street[player] += amount
+            street[player] += amount - min(amount, small_blind) if movement[1] == "small & big blind" else amount
     elif kind == "paid":
         amount = Decimal(movement[2])
         if movement[1] == "raises to":
@@ -175,7 +175,7 @@ def _read_movements(body, header):
                 raise ValueError("Unknown Poker Mavens player in chip movement")
             continue
         action = line[len(player) + 1:]
-        _apply_movement(action, player, (committed, street, returned, awards))
+        _apply_movement(action, player, (committed, street, returned, awards), header.small_blind)
         if committed[player] > names[player]:
             raise ValueError("Poker Mavens contribution exceeds stack")
     return committed, returned, awards
