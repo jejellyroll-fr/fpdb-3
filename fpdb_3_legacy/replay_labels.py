@@ -77,7 +77,8 @@ def exchange_label(exchange: Any) -> str:
     if status == "pat":
         return _("stands pat")
     if status == "draw":
-        return _("draws %d") % exchange.count
+        # The seat says "discards 2" too: the same words in both places.
+        return _("discards %s") % exchange.count
     if status == "recorded_zero":
         return _("draws 0 (recorded, pat not stated)")
     if status == "unrecorded":

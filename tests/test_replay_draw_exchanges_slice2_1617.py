@@ -176,7 +176,7 @@ def test_27_single_draw_full_tilt(load):
         (1, "Hero", STATUS_DRAW, 2, 15),
     ]
     texts = [entry.text for entry in replay_history_entries(build_replay_model(hand, info="").states, "USD")]
-    assert "Hero: draws 2 [Ah Ts] → [Qc 5s]" in texts
+    assert "Hero: discards 2 [Ah Ts] → [Qc 5s]" in texts
 
 
 def test_badugi_keeps_four_card_hands(load):

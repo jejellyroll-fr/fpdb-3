@@ -14081,11 +14081,6 @@ msgid "discards %s"
 msgstr "kortos ="
 
 #: fpdb_3_legacy/replay_labels.py
-#, python-format
-msgid "draws %d"
-msgstr ""
-
-#: fpdb_3_legacy/replay_labels.py
 msgid "draws 0 (recorded, pat not stated)"
 msgstr ""
 

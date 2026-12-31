@@ -167,13 +167,13 @@ def test_kingsclub_hero_cards_follow_each_exchange(kingsclub):
         if exchange.actor != "Hero"
     )
     texts = [entry.text for entry in replay_history_entries(model.states, "USD")]
-    assert "Player2: draws 2" in texts
+    assert "Player2: discards 2" in texts
     assert "Player3: stands pat" in texts
-    assert "Hero: draws 1 [Jd] → [As]" in texts
+    assert "Hero: discards 1 [Jd] → [As]" in texts
     hidden = [
         entry.text for entry in replay_history_entries(model.states, "USD", shows_cards=lambda name: name != "Hero")
     ]
-    assert "Hero: draws 1" in hidden and not any("[Jd]" in text for text in hidden)
+    assert "Hero: discards 1" in hidden and not any("[Jd]" in text for text in hidden)
 
 
 def test_betting_sequence_and_badges_never_become_wagering_opportunities(kingsclub, merge):
@@ -212,7 +212,7 @@ def test_merge_recorded_zero_is_not_a_pat(merge):
     texts = [entry.text for entry in replay_history_entries(model.states, "USD")]
     assert "Player3: draws 0 (recorded, pat not stated)" in texts
     assert not any(text.startswith("Player3: stands pat") for text in texts)
-    assert "Hero: draws 2 [Td Js] → [Ad 9s]" in texts
+    assert "Hero: discards 2 [Td Js] → [Ad 9s]" in texts
 
 
 def test_merge_deleted_exchange_shows_uncertainty(importer, fresh_db, legacy_config, tmp_path):
@@ -337,7 +337,7 @@ def test_exchange_words_are_translated_in_french(monkeypatch):
     }
     assert words == {
         STATUS_PAT: "reste servi",
-        STATUS_DRAW: "tire 2",
+        STATUS_DRAW: "jette 2",
         STATUS_RECORDED_ZERO: "tire 0 (enregistré, servi non indiqué)",
         STATUS_UNKNOWN: "tire un nombre inconnu de cartes",
         STATUS_UNRECORDED: "aucun tirage enregistré",

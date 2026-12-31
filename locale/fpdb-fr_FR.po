@@ -13160,11 +13160,6 @@ msgid "discards %s"
 msgstr "jette %s"
 
 #: fpdb_3_legacy/replay_labels.py
-#, python-format
-msgid "draws %d"
-msgstr "tire %d"
-
-#: fpdb_3_legacy/replay_labels.py
 msgid "draws 0 (recorded, pat not stated)"
 msgstr "tire 0 (enregistré, servi non indiqué)"
 
