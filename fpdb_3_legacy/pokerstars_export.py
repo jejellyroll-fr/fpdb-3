@@ -12,6 +12,7 @@ import os
 from decimal import Decimal
 from io import StringIO
 from pathlib import Path
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from fpdb_3_legacy.Hand import canonical_datetime_utc
@@ -50,7 +51,7 @@ def _facts(hand):
         "time": canonical_datetime_utc(hand.startTime),
         "table": hand.tablename,
         "button": hand.buttonpos,
-        "game": tuple(game.get(key) for key in ("type", "base", "category", "limitType", "currency")),
+        "game": tuple(game.get(key) for key in ("type", "base", "category", "limitType", "currency", "fast")),
         "stakes": tuple(Decimal(str(game[key])) for key in ("sb", "bb")),
         "players": sorted((p[0], p[1], Decimal(str(p[2]))) for p in hand.players),
         "board": {street: list(cards) for street, cards in hand.board.items() if cards},
@@ -95,6 +96,8 @@ def export_hand(hand, config) -> str:
             stamp = stamp.replace(tzinfo=datetime.UTC)
         eastern = stamp.astimezone(ZoneInfo("America/New_York"))
         lines[0] = lines[0].rsplit(" - ", 1)[0] + " - " + eastern.strftime("%Y/%m/%d %H:%M:%S ET")
+        if game.get("fast"):
+            lines[0] = lines[0].replace("PokerStars Game #", "PokerStars Zoom Hand #", 1)
         # The legacy writer logs seats instead of writing them.
         lines[2:2] = [f"Seat {p[0]}: {p[1]} ({hand.sym}{p[2]} in chips)" for p in hand.players]
         text = "\n".join(lines) + "\n"
@@ -109,14 +112,9 @@ def export_hand(hand, config) -> str:
     return text
 
 
-def export_file(source: Path, destination: Path, config, site: str | None = None) -> dict:
-    """Export a whole file and a provenance sidecar, creating new files only."""
+def _read_hands(source: Path, config, site: str | None):
     from fpdb_3_legacy.parser_debug import _build_converter, detect
 
-    source, destination = Path(source), Path(destination)
-    manifest_path = destination.with_name(destination.name + ".provenance.json")
-    if destination.exists() or manifest_path.exists():
-        raise ExportError("Output or provenance file already exists")
     with private_parse_logging():
         detection, fobj, _ = detect(str(source), config, site)
         if fobj is None or fobj.ftype != "hh":
@@ -129,11 +127,24 @@ def export_file(source: Path, destination: Path, config, site: str | None = None
         hands = converter.getProcessedHands()
         if not hands or converter.numErrors or converter.numPartial or converter.numSkipped or converter.numHands != len(hands):
             raise ExportError("Input contains unparsed or incomplete hands")
+        if converter.whole_file[converter.index:].strip("﻿\x00 \t\r\n\f\v"):
+            raise ExportError("Input contains an unconsumed hand fragment")
         if len({str(hand.handid) for hand in hands}) != len(hands):
             raise ExportError("Duplicate output hand IDs cannot be represented safely")
+    return detection, hands
+
+
+def export_file(source: Path, destination: Path, config, site: str | None = None) -> dict:
+    """Export a whole file and a provenance sidecar, creating new files only."""
+    source, destination = Path(source), Path(destination)
+    manifest_path = destination.with_name(destination.name + ".provenance.json")
+    if destination.exists() or manifest_path.exists():
+        raise ExportError("Output or provenance file already exists")
+    with private_parse_logging():
+        detection, hands = _read_hands(source, config, site)
         texts = [export_hand(hand, config) for hand in hands]
     payload = "\n".join(texts).encode("utf-8")
-    manifest = {
+    manifest: dict[str, Any] = {
         "version": 1,
         "kind": "converted",
         "text_format": "PokerStars",

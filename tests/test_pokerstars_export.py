@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.Configuration import Config
-from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.pokerstars_export import ExportError, export_file, export_hand
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 ROOT = Path(__file__).resolve().parents[1]
 WINAMAX = ROOT / "regression-test-files/cash/Winamax/Flop"
@@ -33,6 +33,8 @@ def test_winamax_export_roundtrips_with_provenance(tmp_path, filename):
     parser = PokerStars(config, in_path=str(destination), autostart=True)
     assert len(parser.getProcessedHands()) == len(manifest["hands"]) == 1
     assert not parser.getProcessedHands()[0].source_provenance.resolved
+    if "go.fast" in filename:
+        assert parser.getProcessedHands()[0].gametype["fast"] is True
     with pytest.raises(ExportError, match="already exists"):
         export_file(WINAMAX / filename, destination, config)
 
@@ -71,5 +73,15 @@ def test_cli_refuses_incomplete_input_without_creating_outputs(tmp_path):
     )
     assert result.returncode == 1
     assert "Export refused" in result.stderr
+    assert not destination.exists()
+    assert not destination.with_name(destination.name + ".provenance.json").exists()
+
+
+def test_refuses_truncated_next_hand(tmp_path):
+    source, destination = tmp_path / "source.txt", tmp_path / "out.txt"
+    original = WINAMAX / "NLHE-2max-EUR-2-4-201704.go.fast.txt"
+    source.write_text(original.read_text(encoding="utf-8").rstrip() + "\n\nWinamax Poker - ", encoding="utf-8")
+    with pytest.raises(ExportError, match="unconsumed|incomplete"):
+        export_file(source, destination, Config(), "Winamax")
     assert not destination.exists()
     assert not destination.with_name(destination.name + ".provenance.json").exists()
