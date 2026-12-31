@@ -7,7 +7,8 @@ from PySide6.QtGui import QPainter, QPalette, QPen
 from PySide6.QtWidgets import QComboBox, QLabel, QVBoxLayout, QWidget
 
 from fpdb_3_legacy.i18n import gettext as _
-from fpdb_3_legacy.localized_formats import format_date, format_number
+from fpdb_3_legacy.localized_formats import format_currency, format_date, format_number
+from fpdb_3_legacy.longitudinal_candles import QuotesChartWidget
 from fpdb_3_legacy.longitudinal_curves import PairedCurves, SessionSample
 
 
@@ -71,8 +72,29 @@ class CurvePlot(QWidget):
 def sample_text(sample: SessionSample) -> str:
     quote = sample.quote
     value = (_("Unavailable") if sample.close_bb is None else format_number(sample.close_bb, 2, show_plus=True))
-    return (f"{sample.period} · {_('Session')} {quote.number} · {format_date(quote.start)} · "
+    period = f"{sample.period} · " if sample.period else ""
+    return (f"{period}{_('Session')} {quote.number} · {format_date(quote.start)} · "
             f"{value} bb · {quote.hands} {_('hands')}")
+
+
+def sample_details(sample: SessionSample) -> str:
+    """Describe observed session values without filling missing extrema."""
+    quote = sample.display_quote
+
+    def bb(value, signed=False):
+        return _("Unavailable") if value is None else format_number(value, 2, show_plus=signed)
+
+    if sample.stake_status == "known" and sample.stake_minor is not None and sample.stake_currency is not None:
+        stake = format_currency(sample.stake_minor / 100, sample.stake_currency)
+    else:
+        stake = _("Mixed") if sample.stake_status == "mixed" else _("Unknown")
+    lines = [sample_text(sample),
+             f"{_('Open')} {bb(quote.open_bb)} · {_('High')} {bb(quote.high_bb)} · "
+             f"{_('Low')} {bb(quote.low_bb)} · {_('Close')} {bb(quote.close_bb)} bb",
+             f"{_('Session result')} {bb(sample.profit_bb, True)} bb · {_('Big blind')} {stake}"]
+    if sample.unavailable_reason:
+        lines.append(_(sample.unavailable_reason))
+    return "\n".join(lines)
 
 
 class PairedCurveWidget(QWidget):
@@ -91,16 +113,22 @@ class PairedCurveWidget(QWidget):
         self.selector = QComboBox()
         self.selector.setAccessibleName(_("Inspect a period and session"))
         layout.addWidget(self.selector)
+        self.candles = QuotesChartWidget()
+        layout.addWidget(self.candles)
+        self._shown_period: str | None = None
         self.detail = QLabel("")
         self.detail.setWordWrap(True)
         self.detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.detail)
         self.selector.currentIndexChanged.connect(self._selection_changed)
+        self.candles.sessionSelected.connect(self._chart_selected)
         self.clear_comparison()
 
     def clear_comparison(self) -> None:
         self.curves = PairedCurves((), ())
         self.plot.set_curves(self.curves)
+        self._shown_period = None
+        self.candles.clear()
         self.selector.clear()
         self.detail.clear()
         self.caption.clear()
@@ -124,4 +152,17 @@ class PairedCurveWidget(QWidget):
     def _selection_changed(self, *_args) -> None:
         key = self.selector.currentData()
         sample = self.curves.sample(*key) if key else None
-        self.detail.setText(sample.unavailable_reason if sample and sample.unavailable_reason else "")
+        if sample is None:
+            self.detail.clear()
+            return
+        if sample.period != self._shown_period:
+            self._shown_period = sample.period
+            series = self.curves.before if sample.period == "A" else self.curves.after
+            self.candles.set_quotes([item.display_quote for item in series])
+        self.candles.select_session(sample.quote.number)
+        self.detail.setText(sample_details(sample))
+
+    def _chart_selected(self, number: int) -> None:
+        index = self.selector.findData((self._shown_period, number))
+        if index >= 0 and index != self.selector.currentIndex():
+            self.selector.setCurrentIndex(index)
