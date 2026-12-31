@@ -2514,7 +2514,10 @@ class Hand:
     def writeTableLine(self):
         table_string = "Table "
         if self.gametype["type"] == "tour":
-            table_string = table_string + f"'{self.tourNo} {self.tablename}' {self.maxseats}-max"
+            table = str(self.tablename)
+            if not table.startswith(f"{self.tourNo} "):
+                table = f"{self.tourNo} {table}"
+            table_string = table_string + f"'{table}' {self.maxseats}-max"
         else:
             table_string = table_string + f"'{self.tablename}' {self.maxseats}-max"
         if self.gametype["currency"] == "play":
@@ -2930,10 +2933,11 @@ class HoldemOmahaHand(Hand):
                 fh.write(f"{name} cashed out the hand for {self.sym}{amount}{suffix}\n")
         else:
             for entry in self.collected:
-                fh.write(f"{entry[0]} collected {self.sym}{entry[1]} from pot\n")
+                if Decimal(str(entry[1])):
+                    fh.write(f"{entry[0]} collected {self.sym}{entry[1]} from pot\n")
 
         fh.write("*** SUMMARY ***\n")
-        if self.cashOutAmounts:
+        if self.cashOutAmounts or (self.gametype["type"] == "tour" and self.totalpot is not None):
             fh.write(f"Total pot {self.sym}{self.totalpot:.2f} | Rake {self.sym}{self.rake:.2f}\n")
         else:
             fh.write(f"{self.pot} | Rake {self.sym}{self.rake:.2f}\n")
