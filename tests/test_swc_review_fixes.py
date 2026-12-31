@@ -2697,7 +2697,9 @@ def _finalize(gui) -> None:
     # earlier. Bound to the real method so these stubs exercise it rather than a
     # stand-in for it.
     gui._cancel_swc_attach = lambda: GuiAutoImport._cancel_swc_attach(gui)
+    gui._update_hud_status = MagicMock()
     GuiAutoImport._finalize_auto_import_stop(gui)
+    gui._update_hud_status.assert_called_once_with()
 
 
 def test_a_tailer_that_outlasts_the_stop_can_no_longer_import(monkeypatch) -> None:
