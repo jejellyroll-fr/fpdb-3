@@ -1,0 +1,50 @@
+from types import SimpleNamespace
+
+from fpdb_3_legacy.hand_admission import classify_hands
+from tests.test_stars_room_boundaries_2163 import history
+
+
+def _flop(cards):
+    return history("PokerStars", 1001).replace(
+        "Aster: folds\nUncalled bet ($0.05) returned to Beryl\nBeryl collected $0.10 from pot",
+        "Aster: calls $0.05\nBeryl: checks\n"
+        f"*** FLOP *** [{cards}]\nAster: bets $0.10\nBeryl: folds\n"
+        "Uncalled bet ($0.10) returned to Aster\nAster collected $0.20 from pot",
+    ).replace("Total pot $0.10", "Total pot $0.20").replace(
+        "Seat 1: Aster folded before Flop\nSeat 2: Beryl collected ($0.10)",
+        "Seat 1: Aster collected ($0.20)\nSeat 2: Beryl folded on the Flop",
+    )
+
+
+def test_board_order_and_unknown_evidence():
+    def hand(flop, turn=()):
+        return SimpleNamespace(
+            handid=1001, siteId=1, publicDB=False, hero="", players=[(1, "A"), (2, "B")],
+            startTime="2026-01-01 12:00:00",
+            gametype={"type": "ring", "base": "hold", "category": "holdem", "limitType": "nl",
+                      "currency": "USD", "sb": "0.05", "bb": "0.10", "ante": 0, "mix": "none"},
+            board={"FLOP": flop, "TURN": turn},
+        )
+
+    hands = [hand([]), hand(["As", "Kd", "2c"]), hand(["2c", "As", "Kd"]),
+             hand(["As", "Kd", "3c"])]
+    assert classify_hands(hands, [])[1:] == (2, 1)
+    assert classify_hands([hand(["As", "Kd", "2c"], ["4h"]),
+                           hand(["As", "Kd", "2c"], ["5h"])], [])[1:] == (0, 1)
+
+
+def test_stored_board_conflict_does_not_write(tmp_path, importer, fresh_db):
+    paths = [tmp_path / f"board-{i}.txt" for i in range(3)]
+    for path, cards in zip(paths, ("As Kd 2c", "2c As Kd", "As Kd 3c"), strict=True):
+        path.write_text(_flop(cards))
+    # Import separately to exercise the stored board columns as well as batch admission.
+    results = []
+    for path in paths:
+        assert importer.addImportFile(str(path))
+        results.append(importer.runImport())
+    assert results[0][0] == 1
+    assert results[1][0:2] == (0, 1)
+    assert results[2][0] == 0 and results[2][2] == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT COUNT(*) FROM Hands")
+    assert cursor.fetchone() == (1,)
