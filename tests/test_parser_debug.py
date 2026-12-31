@@ -348,6 +348,32 @@ def test_a_forced_site_bypasses_the_detection(config) -> None:
     assert report.verdict == "failed"
 
 
+def test_forced_ipoker_keeps_pokertracker_export_format(tmp_path) -> None:
+    config = Config(file=str(ROOT / "HUD_config.xml.example"))
+    fixture = ROOT / "regression-test-files/tour/PokerTracker/Flop/NLHE-10max-MTT-USD-5.00-202104.iPoker.txt"
+    first_hand = fixture.read_text(encoding="utf-8-sig").split("\nGAME #", 1)[0]
+    source = tmp_path / "synthetic.txt"
+    source.write_text(first_hand, encoding="utf-8")
+
+    detected = debug_parse_file(source, config, trace_lines=False)
+    forced = debug_parse_file(source, config, site="iPoker", trace_lines=False)
+    assert detected.detection.converter == "PokerTracker"
+    assert forced.detection.forced
+    assert forced.detection.site == "iPoker"
+    assert forced.detection.converter == "PokerTracker"
+    assert [hand.status for hand in forced.hands] == [hand.status for hand in detected.hands]
+    assert forced.hands
+
+
+def test_forced_ipoker_keeps_native_xml_format(tmp_path) -> None:
+    config = Config(file=str(ROOT / "HUD_config.xml.example"))
+    source = tmp_path / "synthetic.xml"
+    source.write_text('<game gamecode="90000001">\n</game>', encoding="utf-8")
+    report = debug_parse_file(source, config, site="iPoker", trace_lines=False)
+    assert report.detection.site == "iPoker"
+    assert report.detection.converter == "iPoker"
+
+
 def test_an_unknown_forced_site_lists_the_known_ones(config) -> None:
     report = debug_parse_file(STARS, config, site="Nowhere Poker")
 
