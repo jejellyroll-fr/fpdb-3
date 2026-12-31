@@ -101,6 +101,7 @@ GAME_CATEGORY_NAMES = {
     "27_3draw": "Triple Draw 2-7 Lowball",
     "a5_1draw": "A-5 Single Draw",
     "a5_3draw": "A-5 Triple Draw",
+    "archie": "Archie",
     "badugi": "Badugi",
     "badacey": "Badacey",
     "badeucey": "Badeucey",
@@ -1894,7 +1895,7 @@ class Hand:
         matched = min(self.pot.antes.values())
         if matched <= 0 or any(row.get("common_cents") != matched * 100 for row in player_rows):
             return
-        high = max(self.pot.antes, key=self.pot.antes.get)
+        high = max(self.pot.antes, key=self.pot.antes.__getitem__)
         refund = self.pot.antes[high] - matched
         self.addUncalledAnte(high, refund)
         self.pot.returned[high] = refund
@@ -3004,6 +3005,7 @@ class DrawHand(Hand):
             "27_3draw",
             "badugi",
             "a5_3draw",
+            "archie",
             "badacey",
             "badeucey",
             "drawmaha",

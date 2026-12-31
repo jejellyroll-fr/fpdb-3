@@ -16,6 +16,15 @@ def ok_button(dialog):
     return dialog.buttons.button(QDialogButtonBox.StandardButton.Ok)
 
 
+def test_finished_preview_without_worker_is_ignored(qtbot, tmp_path, legacy_config):
+    dialog = ImportOriginDialog(tmp_path / "synthetic.txt", legacy_config)
+    qtbot.addWidget(dialog)
+    assert dialog.worker is None
+    dialog._preview_finished()
+    assert dialog.worker is None
+    assert not ok_button(dialog).isEnabled()
+
+
 def test_native_preview_requires_current_file_and_selection(qtbot, tmp_path, legacy_config):
     path = tmp_path / "synthetic.txt"
     path.write_text(history("PokerStars", 1001))

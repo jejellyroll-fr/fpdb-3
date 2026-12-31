@@ -531,6 +531,8 @@ games = {  # base, category
 
 # Dramadugi has five private cards and a board, distinct from four-card Badugi.
 games["drawmadugi"] = games["drawmaha"]
+# Separate high and low qualifiers have no single combined ranking.
+games["archie"] = games["badacey"]
 # The variants share a board and draw structure, but have distinct IDs.
 games["drawmaha_high"] = games["drawmaha"]
 games["drawmaha_captain"] = games["drawmaha"]

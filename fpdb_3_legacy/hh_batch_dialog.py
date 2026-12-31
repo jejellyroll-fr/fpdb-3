@@ -563,8 +563,10 @@ class HandHistoryBatchDialog(QDialog):
             for root, (real, previous) in roots.items()
             if children[root] or previous
         }
-        if expanded == paths:
-            return
+        if expanded != paths:
+            self._replace_expanded_inputs(expanded)
+
+    def _replace_expanded_inputs(self, expanded: list[Path]) -> None:
         self.inputs.blockSignals(True)
         self.inputs.clear()
         for path in dict.fromkeys(expanded):
