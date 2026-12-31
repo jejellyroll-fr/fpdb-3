@@ -10,6 +10,7 @@ import re
 from decimal import Decimal as D
 from pathlib import Path
 
+from tests.helpers.financial_corpus_sources import declare_native_stars_fixture
 from tests.test_corpus_stats import _raw_unopened_call_decisions
 from tools.corpus import fetch
 from tools.corpus import run as runner
@@ -61,7 +62,8 @@ def _raw_rfi_decisions(hand_text):
     return decisions
 
 
-def test_all_78_raw_hands_reconstruct_open_limp_decisions_and_match_persisted_totals() -> None:
+def test_all_78_raw_hands_reconstruct_open_limp_decisions_and_match_persisted_totals(monkeypatch) -> None:
+    declare_native_stars_fixture(monkeypatch, ROOT)
     source = FIXTURE.read_text(encoding="utf-8")
     segments = source.split("PokerStars Game #")[1:]
     assert len(segments) == 78
@@ -171,6 +173,7 @@ def test_raw_free_bb_check_remains_an_rfi_opportunity() -> None:
 
 
 def test_all_417_rfi_rows_and_incremental_rebuilt_cache_match_raw_order(monkeypatch) -> None:  # noqa: C901
+    declare_native_stars_fixture(monkeypatch, ROOT)
     source = FIXTURE.read_text(encoding="utf-8")
     expected: dict[tuple[str, str], tuple[int, int]] = {}
     for segment in source.split("PokerStars Game #")[1:]:
@@ -242,6 +245,7 @@ def test_all_417_rfi_rows_and_incremental_rebuilt_cache_match_raw_order(monkeypa
 
 def test_all_417_vpip_and_pfr_events_match_raw_preflop_actions(monkeypatch) -> None:  # noqa: C901, PLR0915
     """Check two persisted event counters directly against the hand text."""
+    declare_native_stars_fixture(monkeypatch, ROOT)
     source = FIXTURE.read_text(encoding="utf-8")
     expected: dict[tuple[str, str], tuple[int, int]] = {}
     for segment in source.split("PokerStars Game #")[1:]:
