@@ -51,3 +51,22 @@ The probe ran from a temporary directory with `PYTHONPATH` and
 `PYTHONHOME` removed and isolated data, home and temporary directories.
 This result covers the macOS application at the code revision above.
 Windows and Linux packaged execution still require their own results.
+
+## macOS ARM64 · 31 December 2026
+
+The application at `212d4c15a4061c645ca7069573356215d43a0b1f` was rebuilt
+with Python 3.11.16, PySide6 6.12.1 and PyInstaller 6.22.3 using the
+onedir/windowed recipe in the Qt certification report. This was a local
+unsigned distribution build.
+
+The packaged smoke passed on synthetic inputs. It exercised independent
+multi-file batches, cancellation, private mapping reuse, publication
+conflict and source-change rejection followed by retry, and cleanup after
+the owner process was killed.
+
+```json
+{"cancel":"passed","cleanup":"passed","crash_recovery":"owner_killed_and_staging_removed","multifile":"independent_batches_validated_and_saved","parser_probe":"passed","preview":"validated_and_saved","private_mapping":"created_and_reused","publication_guards":"conflict_change_and_retry_passed","status":"passed"}
+```
+
+The command was `python tools/hh_wave3_frozen_smoke.py --bundle PATH_TO_BUNDLE`.
+Windows and Linux packaged results remain unverified for this revision.
