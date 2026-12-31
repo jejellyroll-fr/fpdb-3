@@ -9,6 +9,7 @@ from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import add_declared_fixture
 from tests.test_raise_eligibility import _Config
 
 
@@ -188,7 +189,7 @@ def test_three_bet_opportunity_persists_in_player_and_position_caches(tmp_path, 
         database.recreate_tables()
         importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
         importer.database = database
-        importer.addImportFile(str(hand_path), "PokerStars")
+        add_declared_fixture(importer, hand_path, "PokerStars", "PokerStars.COM")
         importer.runImport()
 
         def verify():

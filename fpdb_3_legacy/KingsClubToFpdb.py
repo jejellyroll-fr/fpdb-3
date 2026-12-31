@@ -244,7 +244,7 @@ class KingsClub(HandHistoryConverter):
         re.MULTILINE,
     )
     re_Action = re.compile(
-        r"""^{PLYR}(?P<ATYPE>\sbets|\schecks|\sraises|\scalls|\sfolds|\sdiscards|\sstands\spat|\sdraws)(\s{CUR}(?P<BET>[,.\d]+))?(\sto\s{CUR}(?P<BETTO>[,.\d]+))?\s*(,\sand\sis\sall.in)?(and\shas\sreached\sthe\s\[{CUR}\d\.,]+\scap)?(\son|\scards?)?(\s\(disconnect\))?(\s\[(?P<CARDS>.+?)\]\sdraws\s\[(?P<DRAWS1>.+?)\](\s\[(?P<DRAWS2>.+?)\])?)?\s*$""".format(
+        r"""^{PLYR}(?P<ATYPE>\sbets|\schecks|\sraises|\scompletes|\scalls|\sfolds|\sdiscards|\sstands\spat|\sdraws)(\s{CUR}(?P<BET>[,.\d]+))?(\sto\s{CUR}(?P<BETTO>[,.\d]+))?\s*(,\sand\sis\sall.in)?(and\shas\sreached\sthe\s\[{CUR}\d\.,]+\scap)?(\son|\scards?)?(\s\(disconnect\))?(\s\[(?P<CARDS>.+?)\]\sdraws\s\[(?P<DRAWS1>.+?)\](\s\[(?P<DRAWS2>.+?)\])?)?\s*$""".format(
             **substitutions
         ),
         re.MULTILINE | re.VERBOSE,
@@ -503,6 +503,11 @@ class KingsClub(HandHistoryConverter):
             )
 
     def markStreets(self, hand) -> None:  # noqa: PLR0915
+        if hand.gametype["category"] == "studhilo":
+            opening = hand.handText.split("*** 3RD STREET ***", 1)[0]
+            if any(len(deal.group("NEWCARDS").split()) == 3 for deal in self.re_HeroCards.finditer(opening)):
+                self._mark_stud_completion_streets(hand)
+                return
         if hand.gametype["category"] == "archie":
             self._mark_archie_streets(hand)
             return
@@ -660,6 +665,69 @@ class KingsClub(HandHistoryConverter):
                     if hand.streets.get("TURN") is None:
                         hand.streets.update({"TURN": m2.group("TURN")})
                     hand.streets.update({"RIVER": m2.group("RIVER")})
+
+    def _mark_stud_completion_streets(self, hand) -> None:  # noqa: PLR0915
+        """Keep the initial deal and direct completion on third street."""
+        labels = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
+        chunks = {"THIRD": []}
+        index = 0
+        live, dealt, expected = set(), set(), set()
+        betting = False
+        last_marker = None
+        pending_marker = False
+        bringin_seen = False
+        for line in hand.handText.splitlines(keepends=True):
+            text = line.rstrip("\r\n")
+            marker = re.fullmatch(r"\*\*\* ([34567])(?:RD|TH) STREET \*\*\*", text)
+            if marker:
+                number = int(marker[1])
+                if (last_marker is None and number not in (3, 4)) or (last_marker is not None and number != last_marker + 1):
+                    raise FpdbHandPartial("Ambiguous Stud street order")
+                if index and dealt != expected:
+                    raise FpdbHandPartial("Incomplete Stud street")
+                last_marker = number
+                pending_marker = number > 3
+                continue
+            deal = self.re_HeroCards.fullmatch(text)
+            action = self.re_Action.fullmatch(text)
+            bringin = self.re_BringIn.fullmatch(text)
+            if bringin:
+                if index or bringin_seen or betting or bringin.group("PNAME") not in live:
+                    raise FpdbHandPartial("Contradictory Stud bring-in")
+                bringin_seen = True
+            if deal:
+                name = deal.group("PNAME")
+                cards = deal.group("NEWCARDS").split()
+                if index == 0 and len(cards) == 3:
+                    if name in live:
+                        raise FpdbHandPartial("Duplicate Stud initial deal")
+                    live.add(name)
+                elif len(cards) == 1:
+                    if index == 0 or name in dealt or betting or pending_marker:
+                        if index >= 4 or (index and dealt != expected):
+                            raise FpdbHandPartial("Incomplete Stud street")
+                        index += 1
+                        chunks[labels[index]] = []
+                        expected, dealt, betting = set(live), set(), False
+                        pending_marker = False
+                    if name not in expected or name in dealt:
+                        raise FpdbHandPartial("Contradictory Stud street deal")
+                    dealt.add(name)
+                else:
+                    raise FpdbHandPartial("Contradictory Stud deal")
+            if action:
+                if pending_marker:
+                    raise FpdbHandPartial("Stud action before street deal")
+                if action.group("PNAME") not in live:
+                    raise FpdbHandPartial("Stud action without an initial deal")
+                betting = True
+                if action.group("ATYPE").strip() == "folds":
+                    live.discard(action.group("PNAME"))
+            chunks[labels[index]].append(line)
+        if pending_marker or (index and dealt != expected):
+            raise FpdbHandPartial("Incomplete Stud street")
+        hand.streets.update({s: "".join(chunks[s]) if s in chunks else None for s in labels})
+        hand.kingsClubCompletionDeals = True
 
     def _mark_super_stud_streets(self, hand) -> None:
         """Split explicit streets or the room's blocks of single-card deals."""
@@ -985,6 +1053,9 @@ class KingsClub(HandHistoryConverter):
             )
 
     def readHoleCards(self, hand) -> None:
+        if getattr(hand, "kingsClubCompletionDeals", False):
+            self._read_stud_completion_cards(hand)
+            return
         if hand.gametype["category"] == "sstudhilo":
             self._read_super_stud_cards(hand)
             return
@@ -1056,6 +1127,37 @@ class KingsClub(HandHistoryConverter):
                         dealt=False,
                     )
 
+    def _read_stud_completion_cards(self, hand) -> None:
+        seen, holdings, heroes = set(), {}, []
+        for street in ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH"):
+            for deal in self.re_HeroCards.finditer(hand.streets.get(street) or ""):
+                name = deal.group("PNAME")
+                cards = deal.group("NEWCARDS").split()
+                old = (deal.group("OLDCARDS") or "").split()
+                if old and old != holdings.get(name):
+                    raise FpdbHandPartial("Contradictory Stud previous cards")
+                if len(cards) != (3 if street == "THIRD" else 1):
+                    raise FpdbHandPartial("Invalid Stud street cards")
+                for card in cards:
+                    if card != "X" and (not re.fullmatch(r"[2-9TJQKA][cdhs]", card) or card in seen):
+                        raise FpdbHandPartial("Contradictory Stud cards")
+                    if card != "X":
+                        seen.add(card)
+                cards = ["0x" if card == "X" else card for card in cards]
+                if street == "THIRD":
+                    if name in holdings:
+                        raise FpdbHandPartial("Duplicate Stud initial deal")
+                    holdings[name] = deal.group("NEWCARDS").split()
+                    if "0x" not in cards:
+                        heroes.append(name)
+                    hand.addHoleCards(street, name, closed=cards[:2], open=cards[2:])
+                else:
+                    holdings[name].extend(deal.group("NEWCARDS").split())
+                    hand.addHoleCards(street, name, **({"closed": cards} if street == "SEVENTH" else {"open": cards}))
+        if len(heroes) == 1:
+            hand.hero = heroes[0]
+            hand.dealt.add(heroes[0])
+
     def _read_super_stud_cards(self, hand) -> None:
         third = hand.streets["THIRD"] or ""
         deal_positions = {}
@@ -1112,7 +1214,7 @@ class KingsClub(HandHistoryConverter):
             cards = hand.join_holecards(player, street=laststreet)
         hand.addStandsPat(street, player, cards)
 
-    def readAction(self, hand, street) -> None:
+    def readAction(self, hand, street) -> None:  # noqa: PLR0915
         # A split hand deals two boards and bets them together. KingsClub writes
         # the street's betting lines after the second board's line, so the plain
         # street reads them below and a numbered board street would read the
@@ -1147,6 +1249,12 @@ class KingsClub(HandHistoryConverter):
                         else self.clearMoneyString(action.group("BET"))
                     ),
                 )
+            elif action.group("ATYPE") == " completes" and hand.gametype["base"] == "stud":
+                amount = action.group("BETTO") or action.group("BET")
+                if not amount:
+                    raise FpdbHandPartial("Missing Stud completion amount")
+                amount = Decimal(self.clearMoneyString(amount)) * (100 if hand.tourNo is not None else 1)
+                hand.addComplete(street, action.group("PNAME"), str(amount))
             elif action.group("ATYPE") == " raises":
                 if action.group("BETTO") is not None:
                     hand.addRaiseTo(

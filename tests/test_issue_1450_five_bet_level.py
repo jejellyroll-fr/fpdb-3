@@ -7,6 +7,7 @@ from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import add_declared_fixture
 
 
 class Config:
@@ -169,7 +170,7 @@ def test_five_bet_import_and_rebuilt_caches(tmp_path, side_pot):
     database.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
-    importer.addImportFile(str(hand_path), "PokerStars")
+    add_declared_fixture(importer, hand_path, "PokerStars", "PokerStars.COM")
     importer.runImport()
     cursor = database.get_cursor()
 

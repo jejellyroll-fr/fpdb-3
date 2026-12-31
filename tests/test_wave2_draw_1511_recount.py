@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers.declared_history import add_declared_fixture
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/hands/pokerstars/draw/5card_draw.txt"
 NATIVE_DRAW_FIXTURES = (
@@ -21,7 +23,7 @@ def test_native_five_card_draw_discard_check_call_recount(importer, fresh_db):
     # Hand #4234567890 has one post-draw betting decision after a draw event:
     # Player2 discards 3, checks, then calls Player1's bet. Player1 stands pat
     # and bets; no check-call/raise decision for Player1.
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
 
@@ -60,7 +62,7 @@ def test_native_five_card_draw_discard_check_call_recount(importer, fresh_db):
 def test_native_draw_pattern_matrix_preserves_supported_and_missing_cases(importer, fresh_db):
     """Recount every pinned native draw trace, including explicit exclusions."""
     for fixture in NATIVE_DRAW_FIXTURES:
-        importer.addImportFile(str(fixture), "PokerStars")
+        add_declared_fixture(importer, fixture, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 3
 
@@ -141,7 +143,7 @@ def test_native_draw_pattern_matrix_preserves_supported_and_missing_cases(import
 def test_native_check_raise_v2_persists_and_rebuilds(importer, fresh_db, fixture_name, hand_id, expected):
     """The versioned legal denominator survives import and cache rebuild."""
     fixture = ROOT / "tests/fixtures/hands/pokerstars/holdem" / fixture_name
-    importer.addImportFile(str(fixture), "PokerStars")
+    add_declared_fixture(importer, fixture, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
 
