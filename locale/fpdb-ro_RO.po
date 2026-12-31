@@ -8391,6 +8391,26 @@ msgid " weeks earlier"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy, python-format
+msgid " · %d rejected"
+msgstr "{} clase selectate"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid " · Validated"
+msgstr "Regulă duplicată"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
@@ -8406,6 +8426,17 @@ msgstr "Selectează tot"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Accept all proposed names or review each file."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Add"
+msgstr "Adaugare"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add files or folders"
+msgstr "Alege mâinile…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8432,6 +8463,11 @@ msgstr "Calea către istoricele de mâini"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Back to preview"
+msgstr "Salvează analiza de mână"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Build preview"
 msgstr "Salvează analiza de mână"
 
@@ -8449,6 +8485,16 @@ msgstr "Anulează"
 #, fuzzy
 msgid "Cards"
 msgstr "Masa:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8474,6 +8520,11 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Choose hand histories"
+msgstr "Calea către istoricele de mâini"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Choose history files"
 msgstr "Calea către istoricele de mâini"
 
@@ -8486,6 +8537,11 @@ msgstr "Alege mâinile…"
 #, fuzzy
 msgid "Configurable"
 msgstr "Fisier configurare"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Confirm private ZIP"
+msgstr "Confirmați suprascrierea"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
@@ -8513,7 +8569,15 @@ msgid "Create private package…"
 msgstr "Creează tema"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Create the private ZIP at the selected destination?"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixture — identifiers retained"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8540,6 +8604,12 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Filters"
+msgid "Files and settings"
+msgstr "Filters"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
 msgstr ""
 
@@ -8551,6 +8621,11 @@ msgstr "Miini"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Highlight masked fields"
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "History files"
+msgstr "Calea către istoricele de mâini"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
@@ -8622,16 +8697,13 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Preview hand"
-msgstr "Salvează mâna"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Preview hand number"
 msgstr "  Orice numar"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Preview has blocking checks."
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8648,6 +8720,11 @@ msgstr "Acțiunea anterioară"
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Privacy fields"
+msgstr "Copiază raportul"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Privacy profile"
 msgstr "Copiază raportul"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8679,13 +8756,18 @@ msgid "Processing cancelled."
 msgstr "Interogare anulată."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Processing cancelled. Retry the preview."
+msgstr "Interogare anulată."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Profile"
-msgstr "Profil HUD"
+msgid "Proposed output names"
+msgstr "Raportează o problemă"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
@@ -8698,13 +8780,20 @@ msgstr "Salvează analiza de mână"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Refresh preview"
+msgstr "Reîmprospătează filtrele"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Rejected"
 msgstr "{} clase selectate"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
-msgid "Remove selected"
-msgstr "Actualizează selecția"
+msgid "Remove"
+msgstr "Elimină"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8732,6 +8821,11 @@ msgstr "Reîncarcă configurația"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review and export"
+msgstr "Salvează mâna"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8821,10 +8915,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The provisional preview is unavailable. Wait for full validation."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -10173,11 +10263,6 @@ msgid "Active Profile:"
 msgstr "Profil activ:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_catalog.py
-msgid "Add"
-msgstr "Adaugare"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Adaugă bloc"
@@ -10957,12 +11042,6 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Remove"
-msgstr "Elimină"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -13071,7 +13150,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:38+0100\n"
+"POT-Creation-Date: 2026-12-31 08:56+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -19977,6 +20056,10 @@ msgstr ""
 #~ msgid "Press ENTER to continue."
 #~ msgstr "Apasa ENTER pentru a continua."
 
+#, fuzzy
+#~ msgid "Preview hand"
+#~ msgstr "Salvează mâna"
+
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Afiseaza Informatii despre Pornire/Oprire"
 
@@ -19985,6 +20068,10 @@ msgstr ""
 
 #~ msgid "Print version information and exit."
 #~ msgstr "Afiseaza informatii despre versiune la iesire."
+
+#, fuzzy
+#~ msgid "Profile"
+#~ msgstr "Profil HUD"
 
 #~ msgid "Profit graph for ring games"
 #~ msgstr "Graficul profitului in jocuri cash"
@@ -20068,6 +20155,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Refresh interfaces"
 #~ msgstr "Reîmprospătează interfețele"
+
+#, fuzzy
+#~ msgid "Remove selected"
+#~ msgstr "Actualizează selecția"
 
 #, fuzzy
 #~ msgid "Removing text < 50 characters & resetting index"

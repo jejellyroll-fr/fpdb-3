@@ -8392,6 +8392,26 @@ msgid " weeks earlier"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy, python-format
+msgid " · %d rejected"
+msgstr "{} osztály kiválasztva"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid " · Validated"
+msgstr "Ismétlődő szabály"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
@@ -8407,6 +8427,17 @@ msgstr "Összes kijelölése"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Accept all proposed names or review each file."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Add"
+msgstr "Hozzáadás"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Add files or folders"
+msgstr "Kezek kiválasztása…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8433,6 +8464,11 @@ msgstr "A leosztástörténetek útvonala"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Back to preview"
+msgstr "Leosztáselemzés mentése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Build preview"
 msgstr "Leosztáselemzés mentése"
 
@@ -8451,6 +8487,16 @@ msgstr "Mégse"
 #, fuzzy
 msgid "Cards"
 msgstr "Lapok:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8476,6 +8522,11 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Choose hand histories"
+msgstr "A leosztástörténetek útvonala"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Choose history files"
 msgstr "A leosztástörténetek útvonala"
 
@@ -8488,6 +8539,11 @@ msgstr "Kezek kiválasztása…"
 #, fuzzy
 msgid "Configurable"
 msgstr "HUD beállítása"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Confirm private ZIP"
+msgstr "Felülírás megerősítése"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
@@ -8517,7 +8573,15 @@ msgid "Create private package…"
 msgstr "Téma létrehozása"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Create the private ZIP at the selected destination?"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixture — identifiers retained"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8544,6 +8608,12 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+#| msgid "Filters"
+msgid "Files and settings"
+msgstr "Szűrők"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
 msgstr ""
 
@@ -8555,6 +8625,11 @@ msgstr "Leosztások"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Highlight masked fields"
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "History files"
+msgstr "A leosztástörténetek útvonala"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
@@ -8626,16 +8701,13 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Preview hand"
-msgstr "Leosztás mentése"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Preview hand number"
 msgstr "Leosztás száma"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Preview has blocking checks."
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8652,6 +8724,11 @@ msgstr "Előző lépés"
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Privacy fields"
+msgstr "Jelentés másolása"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Privacy profile"
 msgstr "Jelentés másolása"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8683,13 +8760,18 @@ msgid "Processing cancelled."
 msgstr "Lekérdezés megszakítva."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Processing cancelled. Retry the preview."
+msgstr "Lekérdezés megszakítva."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Profile"
-msgstr "HUD-profil"
+msgid "Proposed output names"
+msgstr "Hiba bejelentése"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
@@ -8702,13 +8784,20 @@ msgstr "Leosztáselemzés mentése"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Refresh preview"
+msgstr "Szűrők frissítése"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Rejected"
 msgstr "{} osztály kiválasztva"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
-msgid "Remove selected"
-msgstr "Kijelölt frissítése"
+msgid "Remove"
+msgstr "Eltávolítás"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8736,6 +8825,11 @@ msgstr "Beállítások újratöltése"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Review and export"
+msgstr "Leosztás mentése"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8825,10 +8919,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The provisional preview is unavailable. Wait for full validation."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -10182,11 +10272,6 @@ msgid "Active Profile:"
 msgstr "Aktív profil:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_catalog.py
-msgid "Add"
-msgstr "Hozzáadás"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Blokk hozzáadása"
@@ -10973,12 +11058,6 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Remove"
-msgstr "Eltávolítás"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -13099,7 +13178,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:38+0100\n"
+"POT-Creation-Date: 2026-12-31 08:56+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -20498,6 +20577,10 @@ msgstr ""
 #~ msgid "Press ENTER to continue."
 #~ msgstr "Nyomj ENTER-t a folytatáshoz."
 
+#, fuzzy
+#~ msgid "Preview hand"
+#~ msgstr "Leosztás mentése"
+
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Start/Stop infó megjelenítése"
 
@@ -20506,6 +20589,10 @@ msgstr ""
 
 #~ msgid "Print version information and exit."
 #~ msgstr "Verzióinformáció kiírása, majd kilépés."
+
+#, fuzzy
+#~ msgid "Profile"
+#~ msgstr "HUD-profil"
 
 #~ msgid "Profit graph for ring games"
 #~ msgstr "Bevételgrafikon a készpénzes játékokról"
@@ -20582,6 +20669,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Refresh interfaces"
 #~ msgstr "Felületek frissítése"
+
+#, fuzzy
+#~ msgid "Remove selected"
+#~ msgstr "Kijelölt frissítése"
 
 #, fuzzy
 #~ msgid "Removing text < 50 characters & resetting index"
