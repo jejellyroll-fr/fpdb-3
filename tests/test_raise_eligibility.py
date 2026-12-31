@@ -16,6 +16,7 @@ from fpdb_3_legacy.raise_eligibility import (
     hand_decision_timeline,
 )
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import add_declared_fixture
 
 
 class _Config:
@@ -583,7 +584,7 @@ def test_stack_limited_pfr_opportunity_persists_through_cache_rebuild(tmp_path):
     database.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
-    importer.addImportFile(str(hand_path), "PokerStars")
+    assert add_declared_fixture(importer, hand_path, "PokerStars", "PokerStars.COM")
     importer.runImport()
     cursor = database.get_cursor()
 
@@ -813,7 +814,7 @@ def test_real_import_and_cache_rebuild_persist_short_shove_raise_eligibility(tmp
     database.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
-    importer.addImportFile(str(hand_path), "PokerStars")
+    assert add_declared_fixture(importer, hand_path, "PokerStars", "PokerStars.COM")
     importer.runImport()
 
     cursor = database.get_cursor()

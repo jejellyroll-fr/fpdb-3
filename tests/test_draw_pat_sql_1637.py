@@ -26,6 +26,7 @@ from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.player_situations import decision_contexts
 from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
 from fpdb_3_legacy.research_draw_stream import open_draw_research
+from tests.helpers.declared_history import add_declared_fixture
 from tools.wave9_database_parity import _print_versions, _server
 
 
@@ -212,12 +213,12 @@ def test_persisted_pat_consumers(tmp_path, backend):
             importer.database.disconnect()
             importer.database = db
             files = _write_hands(root, tmp_path)
-            importer.addImportFile(str(files[0]), "PokerStars")
+            add_declared_fixture(importer, files[0], "PokerStars", "PokerStars.COM")
             assert importer.runImport()[0] == 1
             db.commit()
             _check_import_stage(db, 1)
             for count, path in enumerate(files[1:], 2):
-                importer.addImportFile(str(path), "PokerStars")
+                add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
                 assert importer.runImport()[0] == 1
                 db.commit()
                 _check_import_stage(db, count)
@@ -225,7 +226,7 @@ def test_persisted_pat_consumers(tmp_path, backend):
             baseline = _check(db, config)
             duplicate = tmp_path / "duplicate.txt"
             shutil.copyfile(files[0], duplicate)
-            importer.addImportFile(str(duplicate), "PokerStars")
+            add_declared_fixture(importer, duplicate, "PokerStars", "PokerStars.COM")
             assert importer.runImport()[:2] == (0, 1)
             assert _check(db, config) == baseline
             rebuilt = AnalyticsRebuilder(db, config).run(["situations"])
