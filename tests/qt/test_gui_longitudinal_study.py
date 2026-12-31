@@ -311,13 +311,13 @@ def test_comparison_summary_stays_above_controls_without_requeries(qtbot, study_
     import fpdb_3_legacy.GuiLongitudinalStudy as gui
 
     calls = []
-    compare = gui.compare_paired
+    compare = gui.compare_paired_with_series
 
     def counted(*args, **kwargs):
         calls.append(1)
         return compare(*args, **kwargs)
 
-    monkeypatch.setattr(gui, "compare_paired", counted)
+    monkeypatch.setattr(gui, "compare_paired_with_series", counted)
     panel = _panel(study_db, qtbot)
     panel.resize(*size)
     panel.show()
@@ -334,11 +334,17 @@ def test_comparison_summary_stays_above_controls_without_requeries(qtbot, study_
     assert panel.paired_summary.mapTo(panel, panel.paired_summary.rect().bottomLeft()).y() < size[1]
     panel.selection_toggle.setChecked(True)
     panel.selection_toggle.setChecked(False)
+    selector = panel.paired_curves.selector
+    assert selector.count() == len(panel.paired_curves.curves.before) + len(panel.paired_curves.curves.after)
+    selector.setCurrentIndex(selector.count() - 1)
+    assert selector.currentData()[0] == "B"
+    assert not panel.paired_curves.plot.grab().isNull()
     panel.setStyleSheet("QLabel { color: #333333; }")
     qtbot.wait(10)
     assert calls == [1]
     panel.after_editor.hands_checkbox.setChecked(True)
     assert panel.paired_summary.isHidden()
+    assert not panel.paired_curves.curves.before
     assert not panel.paired_export_button.isEnabled()
 
 
@@ -681,7 +687,7 @@ def test_late_paired_comparison_cannot_restore_withdrawn_consent(qtbot, study_db
     _set_window(panel.before_editor, _qdatetime(2026, 3, 1), _qdatetime(2026, 3, 2))
     _set_window(panel.after_editor, _qdatetime(2026, 3, 2), _qdatetime(2026, 3, 4))
     panel.consent_checkbox.setChecked(True)
-    compare = gui.compare_paired
+    compare = gui.compare_paired_with_series
     completed = []
 
     def withdraw_during_comparison(*args, **kwargs):
@@ -690,7 +696,7 @@ def test_late_paired_comparison_cannot_restore_withdrawn_consent(qtbot, study_db
         panel.consent_checkbox.setChecked(False)
         return result
 
-    monkeypatch.setattr(gui, "compare_paired", withdraw_during_comparison)
+    monkeypatch.setattr(gui, "compare_paired_with_series", withdraw_during_comparison)
     panel.compare_button.click()
     assert completed == [True]
     assert panel.paired_result_label.text() == "—"
