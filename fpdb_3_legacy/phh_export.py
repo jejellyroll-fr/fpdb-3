@@ -483,6 +483,15 @@ def _hand_document(hand: Any) -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915
     return data
 
 
+def _discard_count(action: Any) -> int:
+    count = action[2] if len(action) > 2 else None
+    if (not isinstance(count, (int, Decimal)) or isinstance(count, bool)
+            or isinstance(count, Decimal) and not count.is_finite()
+            or count != int(count) or not 1 <= int(count) <= 5):
+        raise PHHImportError(UNSUPPORTED, "a discard needs a valid card count")
+    return int(count)
+
+
 def _draw_actions(
     hand: Any,
     street: str,
@@ -492,30 +501,43 @@ def _draw_actions(
     result: list[str],
 ) -> None:
     # PHH orders draw/discard events alongside betting actions on the same street.
+    counts: dict[str, int] = {}
     for action in hand.actions.get(street, []):
         name = str(action[0])
         if name not in player_id:
             continue
         kind = str(action[1]).casefold()
         if kind == "stands pat":
+            counts[name] = 0
             result.append(f"{player_id[name]} sd")
         elif kind == "discards":
-            cards = "".join(str(action[3]).split()) if len(action) > 3 else ""
+            count = _discard_count(action)
+            counts[name] = count
+            cards = "".join(str(action[3]).split()) if len(action) > 3 and action[3] else "??" * count
             result.append(f"{player_id[name]} sd {cards}".rstrip())
     for name in names:
-        entry = hand.holecards.get(street, {}).get(name)
-        if not entry:
+        count = counts.get(name)
+        if not count:
             continue
-        drawn = _replacement_cards(entry, previous_drawn.get(name, []))
+        entry = hand.holecards.get(street, {}).get(name)
+        drawn = _replacement_cards(entry, previous_drawn.get(name, [])) if entry else []
+        if len(drawn) > count:
+            raise PHHImportError(UNSUPPORTED, "replacement count exceeds the recorded discard")
+        drawn += ["0x"] * (count - len(drawn))
         if drawn:
             cards = "".join("??" if card in {"0x", "??"} else str(card) for card in drawn)
             result.append(f"d dh {player_id[name]} {cards}")
-            previous_drawn[name] = list(entry[0]) + list(entry[1])
+            if entry:
+                previous_drawn[name] = list(entry[0]) + list(entry[1])
+            else:
+                previous_drawn[name] = ["0x"] * len(previous_drawn.get(name, []))
 
 
 def _replacement_cards(entry: Any, previous: list[str]) -> list[str]:
     drawn = list(entry[0])
-    if not drawn:
+    # A newly visible card may have been held in an unknown previous slot.
+    # Only infer a replacement from a fully known previous holding.
+    if not drawn and previous and not _UNKNOWN_CARDS.intersection(previous):
         remaining = list(previous)
         for card in entry[1]:
             if card in remaining:
