@@ -17,7 +17,14 @@ def legacy_hand_number(value):
 
 
 def hero_seat(hand):
-    return next((player[0] for player in hand.players if player[1] == hand.hero), 0)
+    return next((_seat_number(player[0], player[1]) for player in hand.players if player[1] == hand.hero), 0)
+
+
+def _seat_number(value, name):
+    # BetOnline uses -1 for an explicitly unknown player or dead money.
+    if name in ("Unknown player", "Dead") and (value == "-1" or isinstance(value, int) and value == -1):
+        return -1
+    return legacy_hand_number(value)
 
 
 def _time(value):
@@ -44,7 +51,10 @@ def stored_blind_cents(value):
 
 def _facts(hand):
     game = hand.gametype
-    players = tuple(sorted((player[0], player[1][:32] if player[1] else " ") for player in hand.players))
+    seats = [_seat_number(player[0], player[1]) for player in hand.players]
+    if any(seat is None for seat in seats) or len(set(seats)) != len(seats):
+        return None
+    players = tuple(sorted((seat, player[1][:32] if player[1] else " ") for seat, player in zip(seats, hand.players, strict=True)))
     sb = stored_blind_cents(game.get("sb"))
     bb = stored_blind_cents(game.get("bb"))
     return (
@@ -85,8 +95,11 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
         if number is None:
             conflicts += 1
             continue
-        key = (number, hand.siteId, hero_seat(hand) if hand.publicDB else None)
         facts = _facts(hand)
+        if facts is None:
+            conflicts += 1
+            continue
+        key = (number, hand.siteId, hero_seat(hand) if hand.publicDB else None)
         if key in known:
             if known[key] == {facts}:
                 duplicates += 1
