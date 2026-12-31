@@ -22,40 +22,17 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.i18n import gettext
+from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.ring_stats.base import DbWorker
 from fpdb_3_legacy.ring_stats.dashboard_metrics import bb_per_100
 from fpdb_3_legacy.ring_stats.money import add_by_currency
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
-# The shared catalogs are being updated by another campaign. Use the existing
-# catalog first and provide French for new report labels until it can be updated.
-_FRENCH = {
-    "Scale": "Échelle", "Unknown currency": "Devise inconnue", "All positions": "Toutes les positions",
-    "View hands": "Voir les mains", "All hands": "Toutes les mains",
-    "VPIP opportunities": "Occasions de VPIP", "PFR opportunities": "Occasions de PFR",
-    "VPIP without a raise": "VPIP sans relance", "Newest first": "Plus récentes d’abord",
-    "Oldest first": "Plus anciennes d’abord", "Open in Replayer": "Ouvrir dans le Replayer",
-    "Page": "Page", "observations": "observations", "known": "connues", "Unclassified": "Non classé",
-    "No study panel can preserve this exact position and applied report scope. Use the source hands list.":
-        "Aucun panneau d’étude ne peut conserver cette position et ce périmètre exacts. Utilisez la liste des mains sources.",
-    "The applied selection has changed. Select the position again.":
-        "La sélection appliquée a changé. Sélectionnez de nouveau la position.",
-}
-
-
-def _(message: str) -> str:
-    translated = gettext(message)
-    if translated == message and gettext("Hands") == "Mains":
-        return _FRENCH.get(message, message)
-    return translated
-
-
 def display_role(role: str) -> str:
     """Translate presentation labels without changing the selection key."""
     return (role.replace("Unclassified", _("Unclassified"))
-            .replace(" players · ", f" {gettext('players')} · ")
-            .replace("-seat · ", f" {gettext('seats')} · "))
+            .replace(" players · ", f" {_('players')} · ")
+            .replace("-seat · ", f" {_('seats')} · "))
 
 
 def position_total(rows: list[dict[str, Any]]) -> dict[str, Any]:
