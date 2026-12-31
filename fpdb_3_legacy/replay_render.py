@@ -230,10 +230,7 @@ def build_replay_model(
         # The exchange of a modelled Draw round (#1617): shown from its own step
         # through the betting that follows, and cleared when the next round opens.
         exchange_round = models_exchanges and street in DRAW_ROUNDS
-        if exchange_round:
-            for player in state.players.values():
-                player.drawExchange = None
-        exchanged: set[str] = set()
+        exchanged: set[str] = _open_exchange_round(state) if exchange_round else set()
         states.append(state)
         steps.append(ReplayStep(STEP_PHASE, idx, state.street, applied))
         for action_street, action in street_actions:
@@ -242,23 +239,8 @@ def build_replay_model(
             state.updateForAction(action)
             states.append(state)
             applied += 1
-            if exchange_round and action[1] in DRAW_ACTIONS:
-                actor = state.players[action[0]]
-                actor.drawExchange = exchange_for_action(
-                    hand,
-                    action_street,
-                    action,
-                    applied,
-                    actor.seat,
-                    previous.players[action[0]].holecards,
-                    actor.holecards,
-                    getattr(actor, "discardCards", ()),
-                )
-                exchanged.add(actor.name)
-            elif exchange_round:
-                # Betting has resumed: the exchange is over for this round.
-                _close_exchange(hand, street, previous, state, exchanged)
-                exchange_round = False
+            if exchange_round:
+                exchange_round = _record_exchange(hand, action_street, action, applied, previous, state, exchanged)
             steps.append(
                 ReplayStep(
                     STEP_ACTION,
@@ -285,6 +267,43 @@ def build_replay_model(
         seen_streets=set(seen_streets),
         steps=steps,
     )
+
+
+def _open_exchange_round(state: Any) -> set[str]:
+    """Clear the previous round's exchanges as a Draw round opens; the players seen so far: none."""
+    for player in state.players.values():
+        player.drawExchange = None
+    return set()
+
+
+def _record_exchange(  # pylint: disable=too-many-arguments
+    hand: Any, street: str, action: Any, action_no: int, previous: Any, state: Any, exchanged: set[str]
+) -> bool:
+    """Attach the exchange ``action`` records to its actor; False once betting has resumed."""
+    if action[1] not in DRAW_ACTIONS:
+        # Betting has resumed: the exchange is over for this round.
+        _close_exchange(hand, street, previous, state, exchanged)
+        return False
+    actor = state.players[action[0]]
+    actor.drawExchange = exchange_for_action(
+        hand,
+        street,
+        action,
+        action_no,
+        actor.seat,
+        previous.players[action[0]].holecards,
+        actor.holecards,
+        getattr(actor, "discardCards", ()),
+    )
+    exchanged.add(actor.name)
+    return True
+
+
+def _frame_exchange(state: Any, player: Any) -> Any:
+    """The exchange marker a seat shows: it lasts the round; a fold or the result frame drops it."""
+    if getattr(player, "folded", False) or getattr(state, "ended", False):
+        return None
+    return getattr(player, "drawExchange", None)
 
 
 def _close_exchange(hand: Any, street: str, live_state: Any, state: Any, exchanged: set[str]) -> None:
@@ -366,10 +385,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
         board_runs = [single] if single else [[]]
     players = []
     for player in state.players.values():
-        # The exchange marker lasts the round; a folded seat or the result frame drops it.
-        exchange = getattr(player, "drawExchange", None)
-        if getattr(player, "folded", False) or getattr(state, "ended", False):
-            exchange = None
+        exchange = _frame_exchange(state, player)
         visible_hole = list(player.holecards or [])
         if is_showdown and getattr(hand, "phenomStudShows", None):
             shown = hand.phenomStudShows.get(player.name, [])

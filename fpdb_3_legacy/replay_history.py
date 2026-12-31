@@ -262,7 +262,9 @@ def _action_entry(
         shown = exchange_cards(exchange) if visible else ""
         text = named_line(player.name, f"{exchange_label(exchange)} {shown}".strip())
     else:
-        text = _action_text(verb, action, player, None if amount is None else money(amount), cards, show_discards=visible)
+        text = _action_text(
+            verb, action, player, None if amount is None else money(amount), cards, show_discards=visible
+        )
     return ReplayHistoryEntry(
         index=index,
         kind=ACTION,
@@ -308,7 +310,10 @@ def _state_entries(
     player = _actor(state)
     if player is None or not player.action:
         return []
-    return [*_unrecorded_exchange_entries(index, state, previous), _action_entry(index, previous, player, money, shows_cards)]
+    return [
+        *_unrecorded_exchange_entries(index, state, previous),
+        _action_entry(index, previous, player, money, shows_cards),
+    ]
 
 
 def _unrecorded_exchange_entries(index: int, state: Any, previous: Any | None) -> list[ReplayHistoryEntry]:

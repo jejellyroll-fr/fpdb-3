@@ -56,7 +56,9 @@ def replayer(qtbot, stored, fresh_db, legacy_config):
 
 def _index(widget, action_no):
     return next(
-        i for i, step in enumerate(widget.replay_model.steps) if step.kind == STEP_ACTION and step.actions_applied == action_no
+        i
+        for i, step in enumerate(widget.replay_model.steps)
+        if step.kind == STEP_ACTION and step.actions_applied == action_no
     )
 
 
@@ -107,7 +109,9 @@ def test_hand_change_clears_exchange_markers_and_non_draw_control_has_none(repla
     assert _badges(replayer, 0) == {}
 
 
-def test_offscreen_render_draws_markers_and_discards_deterministically(qapp, stored, legacy_config, fresh_db, monkeypatch):
+def test_offscreen_render_draws_markers_and_discards_deterministically(
+    qapp, stored, legacy_config, fresh_db, monkeypatch
+):
     hand = hand_factory(stored[0], legacy_config, fresh_db)
     model = replay_render.build_replay_model(hand, info="")
     hero_draw = next(i for i, s in enumerate(model.steps) if s.kind == STEP_ACTION and s.actions_applied == 19)

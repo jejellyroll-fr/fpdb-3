@@ -108,11 +108,17 @@ def test_kingsclub_exchanges_are_anchored_by_round_actor_and_action(kingsclub):
     ]
     # Each exchange is its own replay step, numbered as HandsActions numbers it.
     for exchange in hand_exchanges(model.states):
-        (step,) = [step for step in model.steps if step.kind == STEP_ACTION and step.actions_applied == exchange.action_no]
+        (step,) = [
+            step for step in model.steps if step.kind == STEP_ACTION and step.actions_applied == exchange.action_no
+        ]
         assert (step.action_street, step.actor) == (exchange.street, exchange.actor)
         assert step.action in {"discards", "stands pat"}
     # Round 1 in order: Player2 D2, Player3 PAT, Hero D1.
-    first = [index for index, step in enumerate(model.steps) if step.actions_applied in (17, 18, 19) and step.kind == STEP_ACTION]
+    first = [
+        index
+        for index, step in enumerate(model.steps)
+        if step.actions_applied in (17, 18, 19) and step.kind == STEP_ACTION
+    ]
     assert [_badges(kingsclub, model.states[index]) for index in first] == [
         {"Player2": "D2"},
         {"Player2": "D2", "Player3": "PAT"},
@@ -155,12 +161,18 @@ def test_kingsclub_hero_cards_follow_each_exchange(kingsclub):
     ]
     assert hero[2].kept == ("2d", "Ah", "4s", "5s", "6h")
     # Opponents' cards are never read: counts only.
-    assert all(not exchange.discarded and not exchange.replacements for exchange in hand_exchanges(model.states) if exchange.actor != "Hero")
+    assert all(
+        not exchange.discarded and not exchange.replacements
+        for exchange in hand_exchanges(model.states)
+        if exchange.actor != "Hero"
+    )
     texts = [entry.text for entry in replay_history_entries(model.states, "USD")]
     assert "Player2: draws 2" in texts
     assert "Player3: stands pat" in texts
     assert "Hero: draws 1 [Jd] → [As]" in texts
-    hidden = [entry.text for entry in replay_history_entries(model.states, "USD", shows_cards=lambda name: name != "Hero")]
+    hidden = [
+        entry.text for entry in replay_history_entries(model.states, "USD", shows_cards=lambda name: name != "Hero")
+    ]
     assert "Hero: draws 1" in hidden and not any("[Jd]" in text for text in hidden)
 
 
@@ -205,9 +217,7 @@ def test_merge_recorded_zero_is_not_a_pat(merge):
 
 def test_merge_deleted_exchange_shows_uncertainty(importer, fresh_db, legacy_config, tmp_path):
     text = MERGE.read_text(encoding="utf-8")
-    deleted = text.replace(
-        '\t\t<event sequence="16" type="DRAW" timestamp="1304457319171" player="3" text="0"/>\n', ""
-    )
+    deleted = text.replace('\t\t<event sequence="16" type="DRAW" timestamp="1304457319171" player="3" text="0"/>\n', "")
     assert deleted != text
     hand = _import(importer, fresh_db, legacy_config, tmp_path, MERGE, "Merge", deleted)
     model = _model(hand)

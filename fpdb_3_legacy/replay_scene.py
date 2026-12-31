@@ -638,7 +638,9 @@ class ReplayScenePainter:
         panel = seat.panel_rect
         return QRectF(panel.right() - pill_w + 4, panel.top() - pill_h / 2, pill_w, pill_h)
 
-    def _draw_exchange_badge(self, painter: QPainter, player: ReplayPlayer, seat: SeatLayout, card_scale: float) -> None:
+    def _draw_exchange_badge(
+        self, painter: QPainter, player: ReplayPlayer, seat: SeatLayout, card_scale: float
+    ) -> None:
         """The seat's exchange this round (#1617): PAT, D<n>, or a dashed marker when uncertain.
 
         A recorded zero, an unreadable count and an unrecorded exchange are drawn
