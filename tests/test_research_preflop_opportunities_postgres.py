@@ -36,6 +36,7 @@ from fpdb_3_legacy.research_preflop_opportunities import (
     OpportunityScope,
     build_opportunities_export,
     select_opportunities,
+    select_opportunity_page,
 )
 from fpdb_3_legacy.SQL import Sql
 from tests.helpers import analytics_golden as golden
@@ -132,6 +133,18 @@ def _loader(hand_id: int) -> SimpleNamespace:
     return _hu_nl_hand(hand_id)
 
 
+def _page_counts(db, filters):
+    after = 0
+    counts = []
+    while True:
+        page = select_opportunity_page(db, filters, after=after, limit=4, scope=PARITY_SCOPE, load_hand=_loader)
+        counts.append((page.selection.coverage.as_dict(), page.next_after))
+        if page.next_after is None:
+            return counts
+        assert page.next_after > after
+        after = page.next_after
+
+
 @pytest.mark.parametrize("backend", ["postgresql", "mysql"])
 def test_the_candidate_query_and_coverage_mean_the_same_on_both_backends(backend: str, tmp_path: Any) -> None:
     _skip_unrequested(backend)
@@ -143,18 +156,22 @@ def test_the_candidate_query_and_coverage_mean_the_same_on_both_backends(backend
     sqlite_dated = run_hand_ids(sqlite_db, Query(metric="opportunities", filters=dated))
     sqlite_selection = select_opportunities(sqlite_db, filters, scope=PARITY_SCOPE, load_hand=_loader)
     sqlite_export = build_opportunities_export(sqlite_db, filters, scope=PARITY_SCOPE, load_hand=_loader)
+    sqlite_pages = _page_counts(sqlite_db, filters)
 
     with _seeded_live_database(backend) as live:
         live_ids = run_hand_ids(live, Query(metric="opportunities", filters=filters))
         live_dated = run_hand_ids(live, Query(metric="opportunities", filters=dated))
         live_selection = select_opportunities(live, filters, scope=PARITY_SCOPE, load_hand=_loader)
         live_export = build_opportunities_export(live, filters, scope=PARITY_SCOPE, load_hand=_loader)
+        live_pages = _page_counts(live, filters)
 
     # The engine's drill-down SQL returns the same hands on both backends,
     # with and without a bound date parameter.
     assert live_ids == sqlite_ids == SEEDED_HAND_IDS
     assert live_dated == sqlite_dated
     assert live_dated != sqlite_ids  # the date bound actually bound something
+    assert live_pages == sqlite_pages
+    assert sum(counts["candidate_hands"] for counts, _cursor in live_pages) == len(SEEDED_HAND_IDS)
     # The coverage counts and the assembled document agree field for field.
     assert live_selection.coverage.as_dict() == sqlite_selection.coverage.as_dict()
     assert live_selection.coverage.candidate_hands == len(SEEDED_HAND_IDS)

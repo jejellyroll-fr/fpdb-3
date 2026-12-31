@@ -10,6 +10,7 @@ from pathlib import Path
 from fpdb_3_legacy.analytics_query import Query, compile_decision_ids, run_query
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 FIVEDRAW = Path(__file__).parent / "fixtures/hands/pokerstars/draw/5card_draw.txt"
 TRIPLE_DRAW = (
@@ -21,7 +22,7 @@ TRIPLE_DRAW = (
 def _import_fixture(importer, fixture: Path, tmp_path: Path, name: str | None = None) -> Path:
     destination = tmp_path / (name or fixture.name)
     shutil.copy(fixture, destination)
-    importer.addImportFile(str(destination), "PokerStars")
+    importer.addImportFile(str(destination), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     return destination
 
 

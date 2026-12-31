@@ -11,6 +11,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.plo_checkthrough_research import grouped_summary
 from fpdb_3_legacy.research_export import build_checkthrough_export
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 from tests.helpers.plo_river_golden import build_config
 from tests.test_wave2_plo_semantics import _history
 from tools.wave9_database_parity import _server
@@ -48,13 +49,13 @@ def _exercise(directory, backend):
                 path = directory / f"synthetic-{number}.txt"
                 path.write_text(_history(number, line, response), encoding="utf-8")
                 files.append(path)
-                importer.addImportFile(str(path), "PokerStars")
+                importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
             assert importer.runImport()[0] == 6
             initial = _snapshot(db)
             for path in files:
                 duplicate = directory / ("duplicate-" + path.name)
                 shutil.copyfile(path, duplicate)
-                importer.addImportFile(str(duplicate), "PokerStars")
+                importer.addImportFile(str(duplicate), "PokerStars", source_declaration=NATIVE_POKERSTARS)
                 assert importer.runImport()[:5] == (0, 1, 0, 0, 0)
             assert _snapshot(db) == initial
             db.rebuild_cache(None, None, "HudCache")

@@ -7,6 +7,7 @@ import pytest
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 from tests.test_closure_wave1_1565_reconciliation import _keyed, _triple_with_raise
 from tests.test_wave10_backend_parity import _config
 
@@ -35,7 +36,7 @@ def _import(db, config, tmp_path):
     source.write_text("\n\n".join(_triple_with_raise(991000000002 + i) for i in range(2)), encoding="utf-8")
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
-    importer.addImportFile(str(source), "PokerStars")
+    importer.addImportFile(str(source), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 2
 
 

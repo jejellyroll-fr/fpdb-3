@@ -78,11 +78,11 @@ def _config(tmp_path, backend, cached):
     return config
 
 
-def _import(config, path, expected_conflicts=0):
+def _import(config, path, expected_conflicts=0, source_declaration=None):
     importer = Importer(None, {"testData": False, "threads": 1}, config, sql=None)
     importer.setCallHud(False)
     importer.set_progress_callbacks(lambda _total: None, lambda _path, _count: None, lambda: None)
-    importer.addImportFile(str(path), "auto")
+    importer.addImportFile(str(path), "auto", source_declaration=source_declaration)
     try:
         result = importer.runImport()
         assert result[2:5] == (expected_conflicts, 0, 0), result

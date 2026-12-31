@@ -907,7 +907,9 @@ msgstr "Effacer toutes les déclarations"
 msgid ""
 "Confirm that this folder contains native histories from the selected room. "
 "Converted histories must be imported separately."
-msgstr "Confirmez que ce dossier contient des historiques natifs de la salle sélectionnée. Les historiques convertis doivent être importés séparément."
+msgstr ""
+"Confirmez que ce dossier contient des historiques natifs de la salle "
+"sélectionnée. Les historiques convertis doivent être importés séparément."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Could not save import intervals. See the log for details."
@@ -1377,7 +1379,9 @@ msgstr ""
 msgid ""
 "Select one history file and a native room. Unselect configured directories "
 "first."
-msgstr "Sélectionnez un historique et une salle native. Désélectionnez d’abord les dossiers configurés."
+msgstr ""
+"Sélectionnez un historique et une salle native. Désélectionnez d’abord les "
+"dossiers configurés."
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select one history file and unselect configured directories first."
@@ -1422,8 +1426,8 @@ msgid "Board {id}"
 msgstr "Tableau {id}"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 msgid "Cash"
 msgstr "Cash"
 
@@ -1635,7 +1639,8 @@ msgid "Today"
 msgstr "Aujourd'hui"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Tournament"
@@ -2458,7 +2463,7 @@ msgid "Raised"
 msgstr "Relancé"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/longitudinal_summary.py
 msgid "Rake"
 msgstr "Rake"
 
@@ -3047,7 +3052,9 @@ msgstr "Cotes de tous les joueurs"
 msgid ""
 "Open Research on the player to act, counting only the hands that started "
 "before this one"
-msgstr "Ouvrir Research sur le joueur qui doit agir, en ne comptant que les mains commencées avant celle-ci"
+msgstr ""
+"Ouvrir Research sur le joueur qui doit agir, en ne comptant que les mains "
+"commencées avant celle-ci"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "PLO4 scenario..."
@@ -3233,7 +3240,9 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "this hand has no start time, so the hands played before it are unknown"
-msgstr "cette main n'a pas d'heure de début, les mains jouées avant elle sont donc inconnues"
+msgstr ""
+"cette main n'a pas d'heure de début, les mains jouées avant elle sont donc "
+"inconnues"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "|< Hand"
@@ -3255,7 +3264,9 @@ msgstr "?"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid ""
 "A comparison with the field cannot keep the replayed player's population."
-msgstr "Une comparaison avec le champ ne peut pas conserver la population du joueur rejoué."
+msgstr ""
+"Une comparaison avec le champ ne peut pas conserver la population du joueur "
+"rejoué."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "A gap is only as good as the smaller of the two samples beside it."
@@ -3319,7 +3330,9 @@ msgstr "Retour au replay"
 msgid ""
 "Before {cutoff} UTC: the hands of {player} on {site} that started before "
 "replayed hand {hand}."
-msgstr "Avant {cutoff} UTC : les mains de {player} sur {site} commencées avant la main rejouée {hand}."
+msgstr ""
+"Avant {cutoff} UTC : les mains de {player} sur {site} commencées avant la "
+"main rejouée {hand}."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Break down by"
@@ -3602,7 +3615,9 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid ""
 "Not available here: it cannot be limited to the hands before the replayed one"
-msgstr "Indisponible ici : impossible de le limiter aux mains antérieures à la main rejouée"
+msgstr ""
+"Indisponible ici : impossible de le limiter aux mains antérieures à la main "
+"rejouée"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Numerator"
@@ -3666,7 +3681,7 @@ msgstr ""
 msgid "Pick one of the answers this workbench knows how to show."
 msgstr "Choisissez une des réponses que cet atelier sait afficher."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Player ID"
 msgstr "ID du joueur"
@@ -3801,7 +3816,8 @@ msgstr "Afficher les noms de filtres du moteur et les valeurs en texte libre."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Show the replayed hand again, at the frame before this decision"
-msgstr "Afficher de nouveau la main rejouée, à l'étape juste avant cette décision"
+msgstr ""
+"Afficher de nouveau la main rejouée, à l'étape juste avant cette décision"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -3878,7 +3894,9 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "This measure cannot be limited to the hands before the replayed one."
-msgstr "Cette mesure ne peut pas être limitée aux mains antérieures à la main rejouée."
+msgstr ""
+"Cette mesure ne peut pas être limitée aux mains antérieures à la main "
+"rejouée."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -5442,7 +5460,8 @@ msgstr ""
 msgid "Reading the folder…"
 msgstr "Lecture du dossier…"
 
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Room"
 msgstr "Room"
 
@@ -6359,10 +6378,12 @@ msgid "{name} (missing, {fallback} is shown)"
 msgstr "{name} (absent, {fallback} est affiché)"
 
 #: fpdb_3_legacy/chip_flow_comparison.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py
 msgid "Absent"
 msgstr "Absent"
 
 #: fpdb_3_legacy/chip_flow_comparison.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py
 msgid "All stakes"
 msgstr "Toutes les limites"
 
@@ -6402,7 +6423,9 @@ msgstr "Couverture inégale"
 msgid ""
 "{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
 "{cap}"
-msgstr "{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite {cap}"
+msgstr ""
+"{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite "
+"{cap}"
 
 #: fpdb_3_legacy/chip_flow_privacy.py
 #: fpdb_3_legacy/longitudinal_drawdown_widget.py
@@ -7635,7 +7658,9 @@ msgstr "La sélection a changé. Prévisualisez-la à nouveau avant de continuer
 #: fpdb_3_legacy/gui_import_origin.py
 msgid ""
 "This file exceeds the preview size limit. Split it into smaller files first."
-msgstr "Ce fichier dépasse la limite de prévisualisation. Divisez-le d’abord en fichiers plus petits."
+msgstr ""
+"Ce fichier dépasse la limite de prévisualisation. Divisez-le d’abord en "
+"fichiers plus petits."
 
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid "Edit note…"
@@ -8542,7 +8567,9 @@ msgstr "Choisir un dossier d’historiques"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Choose a new destination. Existing files and folders are never overwritten."
-msgstr "Choisissez une nouvelle destination. Les fichiers et dossiers existants ne sont jamais écrasés."
+msgstr ""
+"Choisissez une nouvelle destination. Les fichiers et dossiers existants ne "
+"sont jamais écrasés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a new private ZIP"
@@ -9121,6 +9148,7 @@ msgid "HORSE — Razz, Stud and Hold’em"
 msgstr "HORSE — Razz, Stud et Hold’em"
 
 #: fpdb_3_legacy/historical_fx_dialog.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Historical currency projection"
 msgstr "Projection monétaire historique"
 
@@ -9147,6 +9175,10 @@ msgstr "Date UTC"
 #: fpdb_3_legacy/historical_fx_dialog.py
 msgid "Unit"
 msgstr "Unité"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Unknown or undated"
+msgstr "Inconnu ou sans date"
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
@@ -9496,6 +9528,67 @@ msgstr "contient zéro"
 msgid "resamples"
 msgstr "rééchantillonnages"
 
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A bb"
+msgstr "A bb"
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A bb/100"
+msgstr "A bb/100"
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A hands / share"
+msgstr "A mains / part"
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B bb"
+msgstr "B bb"
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B bb/100"
+msgstr "B bb/100"
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B hands / share"
+msgstr "B mains / part"
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid ""
+"Composition across all stakes. Only identities present in both periods can "
+"be compared. Room, game, limit, currency, format and table size must match."
+msgstr ""
+"Composition de toutes les limites. Seules les identités présentes dans les "
+"deux périodes sont comparables. La salle, le jeu, la limite, la devise, le "
+"format et la taille de table doivent correspondre."
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Not comparable"
+msgstr "Non comparable"
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Stake and room"
+msgstr "Limite et salle"
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Stake scope for both periods"
+msgstr "Limite pour les deux périodes"
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Unknown identity"
+msgstr "Identité inconnue"
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "seats"
+msgstr "sièges"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+#, fuzzy
+#| msgid "All-in EV"
+msgid "All-in adjusted EV"
+msgstr "EV all-in"
+
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Hands with a big blind"
 msgstr "Mains avec grosse blind"
@@ -9509,12 +9602,24 @@ msgid "Maximum drop (money)"
 msgstr "Baisse maximale (monnaie)"
 
 #: fpdb_3_legacy/longitudinal_summary.py
+msgid "Not recorded"
+msgstr "Non enregistré"
+
+#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Period comparison"
 msgstr "Comparaison des périodes"
 
 #: fpdb_3_legacy/longitudinal_summary.py
+msgid "Priced hands with a usable blind"
+msgstr "Mains évaluées avec une grosse blind utilisable"
+
+#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Realized bb/100"
 msgstr "bb/100 réalisés"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Rewards / rakeback"
+msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
 msgid "Sessions"
@@ -9527,6 +9632,15 @@ msgstr "Total bb"
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Withheld"
 msgstr "Masqué"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Withheld (multiple currencies)"
+msgstr "Masqué (plusieurs devises)"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "—"
+msgstr "—"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "About"
@@ -11418,10 +11532,6 @@ msgstr ""
 "s'applique"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "—"
-msgstr "—"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "● Unsaved changes"
 msgstr "● Modifications non enregistrées"
 
@@ -13077,7 +13187,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:52+0100\n"
+"POT-Creation-Date: 2026-12-31 17:12+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -13302,7 +13412,9 @@ msgstr "Poids nul (exclu)"
 msgid ""
 "the next action is not a betting decision: step to the action you want to "
 "study"
-msgstr "l'action suivante n'est pas une décision de mise : avancez jusqu'à l'action à étudier"
+msgstr ""
+"l'action suivante n'est pas une décision de mise : avancez jusqu'à l'action "
+"à étudier"
 
 #: fpdb_3_legacy/replay_research_handoff.py
 msgid "this frame belongs to another hand than the one the HUD read"
@@ -13314,7 +13426,8 @@ msgstr "cette étape n'a pas de contexte de replay"
 
 #: fpdb_3_legacy/replay_research_handoff.py
 msgid "this frame waits for no decision: step to the action you want to study"
-msgstr "cette étape n'attend aucune décision : avancez jusqu'à l'action à étudier"
+msgstr ""
+"cette étape n'attend aucune décision : avancez jusqu'à l'action à étudier"
 
 #: fpdb_3_legacy/replay_research_handoff.py
 #, python-brace-format
@@ -13402,11 +13515,6 @@ msgstr "fond"
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "felt"
 msgstr "tapis"
-
-#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "seats"
-msgstr "sièges"
 
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "table edge"
@@ -14636,6 +14744,10 @@ msgstr "Restreindre la population à un ensemble de joueurs."
 #: fpdb_3_legacy/research_labels.py
 msgid "Restrict the population to one player."
 msgstr "Restreindre la population à un joueur."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Restrict the population to players with these database IDs."
+msgstr "Restreindre la population aux joueurs possédant ces identifiants de base de données."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Restrict to a linked (site, alias) identity."
@@ -15974,7 +16086,9 @@ msgstr "Plus récentes d’abord"
 msgid ""
 "No study panel can preserve this exact position and applied report scope. "
 "Use the source hands list."
-msgstr "Aucun panneau d’étude ne peut conserver cette position et le périmètre exact du rapport. Utilisez la liste des mains sources."
+msgstr ""
+"Aucun panneau d’étude ne peut conserver cette position et le périmètre exact "
+"du rapport. Utilisez la liste des mains sources."
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Oldest first"

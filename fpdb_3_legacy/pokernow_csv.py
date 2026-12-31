@@ -81,23 +81,41 @@ def _ordered_rows(stream: TextIO) -> list[dict[str, str]]:
         if len(set(order)) != len(order):
             raise ValueError("Duplicate PokerNow event order")
         return [row for _, row in sorted(zip(order, rows, strict=True), key=lambda pair: pair[0])]
-    # One-column exports may be newest first. Establish direction from the
-    # first boundary and the first subsequent boundary of the opposite kind.
-    markers = [
-        bool(_START_MARKER.match(row["entry"].strip()))
-        for row in rows
-        if _START_MARKER.match(row["entry"].strip()) or _END_MARKER.match(row["entry"].strip())
-    ]
-    if markers and not markers[0] and any(markers):
+    if _newest_first(rows):
         rows.reverse()
     return rows
+
+
+def _newest_first(rows: list[dict[str, str]]) -> bool:
+    # A partial hand at either edge can begin with either marker. Infer
+    # direction from adjacent matching boundaries, leaving malformed markers
+    # in the sequence so they cannot connect unrelated hands.
+    markers = []
+    for row in rows:
+        entry = row["entry"].strip()
+        if _START_MARKER.match(entry):
+            match = _START.fullmatch(entry)
+            markers.append(("start", int(match[1]) if match else None))
+        elif _END_MARKER.match(entry):
+            match = _END.fullmatch(entry)
+            markers.append(("end", int(match[1]) if match else None))
+    forward = reverse = 0
+    for (left, number), (right, other) in zip(markers, markers[1:], strict=False):
+        if number is None or number != other:
+            continue
+        if (left, right) == ("start", "end"):
+            forward += 1
+        elif (left, right) == ("end", "start"):
+            reverse += 1
+    if forward and forward == reverse:
+        raise ValueError("Ambiguous PokerNow event order")
+    return reverse > forward
 
 
 class _Blocks:
     def __init__(self):
         self.result = PokerNowRead()
-        self.accepted: dict[str, PokerNowBlock] = {}
-        self.conflicted: set[str] = set()
+        self.accepted: dict[str, PokerNowBlock | None] = {}
         self.start = None
         self.started_at = None
         self.events: list[PokerNowEvent] = []
@@ -134,17 +152,13 @@ class _Blocks:
 
     def accept(self, block):
         key = block.source_id
-        if key in self.conflicted:
-            self.result.conflicts += 1
-        elif key in self.accepted:
-            if self.accepted[key] == block:
-                self.result.duplicates += 1
-            else:
-                del self.accepted[key]
-                self.conflicted.add(key)
-                self.result.conflicts += 1
-        else:
+        if key not in self.accepted:
             self.accepted[key] = block
+        elif self.accepted[key] == block:
+            self.result.duplicates += 1
+        else:
+            self.accepted[key] = None
+            self.result.conflicts += 1
 
     def consume(self, entry, timestamp):
         if self.start is None:
@@ -163,7 +177,7 @@ class _Blocks:
     def finish(self):
         if self.start is not None:
             self.result.incomplete += 1
-        self.result.hands = list(self.accepted.values())
+        self.result.hands = [block for block in self.accepted.values() if block is not None]
         return self.result
 
 

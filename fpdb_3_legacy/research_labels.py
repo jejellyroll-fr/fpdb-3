@@ -120,6 +120,7 @@ FILTER_LABELS: Final[dict[str, str]] = {
     # -- who ----------------------------------------------------------------
     "player": N_("Player"),
     "players": N_("Players"),
+    "player_id": N_("Player ID"),
     "identity": N_("Linked player identity"),
     "hero": N_("Hero"),
     # -- seat / stack -------------------------------------------------------
@@ -249,6 +250,7 @@ FILTER_DESCRIPTIONS: Final[dict[str, str]] = {
     "hand_before": N_("Only decisions played strictly before this instant, as a point-in-time read needs."),
     "player": N_("Restrict the population to one player."),
     "players": N_("Restrict the population to a set of players."),
+    "player_id": N_("Restrict the population to players with these database IDs."),
     "identity": N_("Restrict to a linked (site, alias) identity."),
     "hero": N_("Hero's own decisions, or everyone except hero. Any keeps both."),
     "position": N_("The seat of the player who acted."),

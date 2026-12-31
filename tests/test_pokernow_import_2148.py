@@ -42,7 +42,7 @@ def write_csv(path, reverse=False):
 
 def test_registered_import_round_trip_and_reordered_duplicate(tmp_path):
     config = config_for(tmp_path)
-    assert config.get_site_id("PokerNow") == 166
+    assert config.get_site_id("PokerNow") == 168
     assert get_parser_class("PokerNow") is PokerNow
     db = Database(config)
     try:
@@ -159,12 +159,12 @@ def test_existing_database_registers_site_and_rejects_id_collision(tmp_path):
     try:
         db.recreate_tables()
         cursor = db.get_cursor()
-        cursor.execute("DELETE FROM Sites WHERE id = 166")
+        cursor.execute("DELETE FROM Sites WHERE id = 168")
         db.commit()
         db.ensure_sites_rows()
-        cursor.execute("SELECT name FROM Sites WHERE id = 166")
+        cursor.execute("SELECT name FROM Sites WHERE id = 168")
         assert cursor.fetchone()[0] == "PokerNow"
-        cursor.execute("UPDATE Sites SET name = 'Other' WHERE id = 166")
+        cursor.execute("UPDATE Sites SET name = 'Other' WHERE id = 168")
         db.commit()
         with pytest.raises(ValueError, match="already assigned"):
             db.ensure_sites_rows()

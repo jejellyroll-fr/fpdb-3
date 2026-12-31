@@ -9,6 +9,7 @@ from itertools import permutations
 import pytest
 
 from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.player_situations import DrawObservation
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.research_draw_advantage import (
@@ -191,7 +192,8 @@ def test_persisted_multiway_filter_drilldown_and_rebuild(importer, fresh_db, leg
 
     first_path = tmp_path / "first.txt"
     first_path.write_text(SYNTHETIC_HAND, encoding="utf-8")
-    importer.addImportFile(str(first_path), "PokerStars")
+    importer.addImportFile(str(first_path), "PokerStars",
+                           source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     assert importer.runImport()[0] == 1
     original = report({"game": ["fivedraw"]})
     cells = [cell for group in original.draw_matrix for cell in group["pairwise_cells"]]
@@ -213,11 +215,13 @@ def test_persisted_multiway_filter_drilldown_and_rebuild(importer, fresh_db, leg
 
     second_path = tmp_path / "second.txt"
     second_path.write_text(SYNTHETIC_HAND.replace("4234567891", "4234567892"), encoding="utf-8")
-    importer.addImportFile(str(second_path), "PokerStars")
+    importer.addImportFile(str(second_path), "PokerStars",
+                           source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     assert importer.runImport()[0] == 1
     incremental = report({"game": ["fivedraw"]})
     assert sum(group["pairwise_cell_count"] for group in incremental.draw_matrix) == 12
-    importer.addImportFile(str(first_path), "PokerStars")
+    importer.addImportFile(str(first_path), "PokerStars",
+                           source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     importer.runImport()
     fresh_db.rebuild_cache(None, None, "HudCache")
     rebuilt = report({"game": ["fivedraw"]})

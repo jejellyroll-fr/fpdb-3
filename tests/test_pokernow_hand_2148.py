@@ -31,7 +31,7 @@ FOLD = [
 
 
 def test_build_hand_preserves_accounting_and_scopes_ids(legacy_config, monkeypatch):
-    monkeypatch.setattr(legacy_config, "get_site_id", lambda _site: 166)
+    monkeypatch.setattr(legacy_config, "get_site_id", lambda _site: 168)
     parsed = read(FOLD)
     hand = build_pokernow_hand(legacy_config, parsed.hands[0], parsed.identities, "session1")
     other = build_pokernow_hand(legacy_config, parsed.hands[0], parsed.identities, "session2")
@@ -58,7 +58,7 @@ def test_missing_time_or_session_is_never_invented(legacy_config):
 
 
 def test_ante_is_included_in_native_profit(legacy_config, monkeypatch):
-    monkeypatch.setattr(legacy_config, "get_site_id", lambda _site: 166)
+    monkeypatch.setattr(legacy_config, "get_site_id", lambda _site: 168)
     entries = [
         FOLD[0], '"Alpha @ a" posts an ante of 1', '"Beta @ b" posts an ante of 1',
         *FOLD[1:-1], '"Beta @ b" collected 4 from pot',
@@ -72,7 +72,7 @@ def test_ante_is_included_in_native_profit(legacy_config, monkeypatch):
 
 
 def test_all_in_board_and_return_survive_fpdb_model(legacy_config, monkeypatch):
-    monkeypatch.setattr(legacy_config, "get_site_id", lambda _site: 166)
+    monkeypatch.setattr(legacy_config, "get_site_id", lambda _site: 168)
     parsed = read([
         FOLD[0], *FOLD[1:3], '"Alpha @ a" raises to 10 and go all in',
         '"Beta @ b" raises to 20 and go all in', 'Uncalled bet of 10 returned to "Beta @ b"',

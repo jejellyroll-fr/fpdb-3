@@ -15,6 +15,7 @@ from fpdb_3_legacy.research_decision_explanations import (
     OPENER_FOUR_BET,
     ExplanationHandle,
 )
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 from tests.test_wave3_preflop_decisions import FIXTURES
 
 ROOT = Path(__file__).parent / "fixtures" / "hands" / "pokerstars"
@@ -28,7 +29,7 @@ def _populate(importer, tmp_path, count=85):
              for i in range(count)]
     path = tmp_path / "nlhe-interleaved.txt"
     path.write_text("\n\n".join(hands) + "\n", encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == count
 
 
@@ -96,7 +97,7 @@ def test_labelled_no_responder_and_short_raise(importer, fresh_db, tmp_path):
     _populate(importer, tmp_path, count=40)
     path = tmp_path / "no-responder.txt"
     path.write_text(_no_responder_hand_text().replace("99000000001", "98499999999"), encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
     handle = ExplanationHandle(fresh_db, {}, OPENER_FOUR_BET)
     try:
@@ -123,7 +124,7 @@ def test_interleaved_families_across_lots_and_restart(importer, fresh_db, tmp_pa
              for i in range(85)]
     path = tmp_path / "mixed-families.txt"
     path.write_text("\n\n".join(hands) + "\n", encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == len(hands)
     cursor = fresh_db.get_cursor()
     cursor.execute("SELECT id FROM Hands ORDER BY id")

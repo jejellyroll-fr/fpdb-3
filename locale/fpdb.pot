@@ -1353,8 +1353,8 @@ msgid "All games"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 msgid "Cash"
 msgstr ""
 
@@ -1450,7 +1450,8 @@ msgid "Source"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Tournament"
@@ -2113,7 +2114,7 @@ msgid "Total Pot"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/longitudinal_summary.py
 msgid "Rake"
 msgstr ""
 
@@ -3105,7 +3106,7 @@ msgstr ""
 msgid "Hand ID"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Player ID"
 msgstr ""
@@ -5101,7 +5102,8 @@ msgstr ""
 msgid "Hero in the files"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Room"
 msgstr ""
 
@@ -6042,6 +6044,7 @@ msgid "Period B"
 msgstr ""
 
 #: fpdb_3_legacy/chip_flow_comparison.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py
 msgid "Absent"
 msgstr ""
 
@@ -6057,6 +6060,7 @@ msgid "Truncated"
 msgstr ""
 
 #: fpdb_3_legacy/chip_flow_comparison.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py
 msgid "All stakes"
 msgstr ""
 
@@ -8631,6 +8635,7 @@ msgid "Ambiguous private deal — blocked"
 msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Historical currency projection"
 msgstr ""
 
@@ -8652,6 +8657,10 @@ msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
 msgid "Unit"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Unknown or undated"
 msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
@@ -8969,8 +8978,72 @@ msgstr ""
 msgid "Shared scale"
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Unknown identity"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "seats"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Stake scope for both periods"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A hands / share"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Stake and room"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B hands / share"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid ""
+"Composition across all stakes. Only identities present in both periods can "
+"be compared. Room, game, limit, currency, format and table size must match."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Not comparable"
+msgstr ""
+
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Withheld"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Priced hands with a usable blind"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Withheld (multiple currencies)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Not recorded"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
@@ -8999,6 +9072,19 @@ msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Maximum drop (money)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "All-in adjusted EV"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "—"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Rewards / rakeback"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -10074,10 +10160,6 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Text / Stat:"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "—"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -12486,7 +12568,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:52+0100\n"
+"POT-Creation-Date: 2026-12-31 17:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12653,11 +12735,6 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "table edge"
-msgstr ""
-
-#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "seats"
 msgstr ""
 
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -13769,6 +13846,10 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Restrict the population to a set of players."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Restrict the population to players with these database IDs."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py

@@ -10,6 +10,7 @@ import pytest
 
 from fpdb_3_legacy.analytics_query import Query, run_query
 from fpdb_3_legacy.tourney_format import format_condition
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 from tests.helpers.icm_hands import PKO, SNG_ALLIN, parse
 
 
@@ -37,7 +38,7 @@ def two_sngs(tmp_path, fresh_db, legacy_config):
         folder = tmp_path / name
         folder.mkdir()
         _hand, path = parse(folder, text)
-        importer.addImportFile(str(path), "PokerStars")
+        importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
         importer.runImport()
     yield fresh_db
     del importer  # kept alive until the test is done: dropping it closes the database

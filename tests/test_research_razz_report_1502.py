@@ -1,4 +1,5 @@
 """Razz Research selection over persisted hand histories."""
+
 import shutil
 from decimal import Decimal
 from pathlib import Path
@@ -8,6 +9,7 @@ from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.razz_room_rules import razz_cash_rules
 from fpdb_3_legacy.research_browser import RAZZ_PUBLIC_METRIC, preset_to_query, validate_preset
 from fpdb_3_legacy.research_razz_report import _selected_razz_ledger, run_razz_research
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/stud/razz.txt"
 
@@ -15,7 +17,7 @@ FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/stud/razz.txt"
 def test_research_selects_actions_and_preserves_unknown_rights(importer, fresh_db, legacy_config, tmp_path):
     destination = tmp_path / "razz.txt"
     shutil.copy(FIXTURE, destination)
-    importer.addImportFile(str(destination), "PokerStars")
+    importer.addImportFile(str(destination), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] >= 1
     def load(hand_id):
         return hand_factory(hand_id, legacy_config, fresh_db)

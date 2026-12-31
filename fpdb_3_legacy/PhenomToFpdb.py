@@ -37,6 +37,25 @@ _DRAW_CASH = re.compile(
     r"^Phenom Poker Hand #[0-9a-f]+: (?P<game>Badugi Limit|Badeucy Limit|2-7 Single Draw No Limit) "
     r"\(\$(?P<small>[\d.]+)/\$(?P<big>[\d.]+) USD\) - "
 )
+_HOLD_CASH = re.compile(
+    r"^Phenom Poker Hand #[0-9a-f]{12}: "
+    r"(?P<game>5 Card Omaha Hi/Lo|5 Card Omaha|Omaha Hi/Lo|Omaha) "
+    r"(?P<limit>Pot Limit|Limit) \(\$(?P<small>[\d.]+)/\$(?P<big>[\d.]+) USD\) - "
+)
+_HOLDEM_CASH = re.compile(
+    r"^Phenom Poker Hand #[0-9a-f]{12}: (?P<game>Hold'em) "
+    r"(?P<limit>No Limit|Limit) \(\$(?P<small>[\d.]+)/\$(?P<big>[\d.]+) USD\) - "
+)
+_HOLD_CATEGORIES = {
+    "Hold'em": "holdem",
+    "Omaha": "omahahi",
+    "Omaha Hi/Lo": "omahahilo",
+    "5 Card Omaha": "5_omahahi",
+    "5 Card Omaha Hi/Lo": "5_omaha8",
+}
+_HOLD_MARKER = re.compile(
+    r"^\*\*\* (HOLE CARDS|FLOP|TURN|RIVER|SHOW DOWN|SUMMARY) \*\*\*[^\r\n]*$", re.MULTILINE
+)
 _DRAW_CATEGORIES = {"Badugi Limit": ("badugi", "fl"), "Badeucy Limit": ("badeucey", "fl"),
                     "2-7 Single Draw No Limit": ("27_1draw", "nl")}
 _ANTE = re.compile(r"^(?P<name>.+?): posts (?:the )?ante \$?(?P<amount>[\d.,]+)\s*$", re.MULTILINE)
@@ -91,7 +110,8 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
     _players: re.Pattern[str] | None = None
 
     def readSupportedGames(self):
-        return [["ring", "draw", "fl"], ["ring", "draw", "nl"], ["ring", "stud", "fl"]]
+        return [["ring", "draw", "fl"], ["ring", "draw", "nl"], ["ring", "stud", "fl"],
+                ["ring", "hold", "pl"], ["ring", "hold", "fl"], ["ring", "hold", "nl"]]
 
     def parseHeader(self, handText: str, whole_file: str) -> dict[str, object]:
         """Return the same game type as the ordinary per-hand header parser."""
@@ -101,6 +121,11 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
     @scoped_private_hand_parse
     def processHand(self, handText):
         hand = super().processHand(handText)
+        if hand.gametype["base"] == "hold":
+            boards = re.findall(r"^Board \[([^\]]+)\]\s*$", handText, re.MULTILINE)
+            actual = [card for street in ("FLOP", "TURN", "RIVER") for card in hand.board.get(street, [])]
+            if len(boards) > 1 or (boards and boards[0].split() != actual):
+                raise FpdbHandPartial("Phenom summary board differs from the streets")
         summary = list(_SUMMARY_MONEY.finditer(handText))
         if len(summary) != 1:
             raise FpdbHandPartial("Phenom hand lacks a unique pot and rake summary")
@@ -110,7 +135,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         returned = sum(hand.pot.returned.values())
         # The observed export includes the uncalled wager in its summary.
         totals = {committed + returned}
-        if hand.gametype["base"] == "stud" or hand.gametype["category"] in {"badugi", "badeucey", "27_1draw"}:
+        if hand.gametype["base"] in {"stud", "hold"} or hand.gametype["category"] in {"badugi", "badeucey", "27_1draw"}:
             totals.add(committed)
         if total not in totals or hand.totalcollected + rake != committed:
             raise FpdbHandPartial(
@@ -123,6 +148,13 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         return hand
 
     def determineGameType(self, handText):
+        hold = _HOLD_CASH.match(handText) or _HOLDEM_CASH.match(handText)
+        if hold:
+            stakes = {side: self._decimal(hold[side]) for side in ("small", "big")}
+            self._validate_posts(handText, stakes)
+            return {"type": "ring", "base": "hold", "category": _HOLD_CATEGORIES[hold["game"]],
+                    "limitType": {"Pot Limit": "pl", "Limit": "fl", "No Limit": "nl"}[hold["limit"]],
+                    "sb": str(stakes["small"]), "bb": str(stakes["big"]), "currency": "USD"}
         draw = _DRAW_CASH.match(handText)
         if draw:
             stakes = {side: self._decimal(draw[side]) for side in ("small", "big")}
@@ -175,7 +207,10 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         if len(posts) == 3:
             # The evidenced extra big blind checks before the first raise.
             # Without that action its live/dead status is ambiguous.
-            deal = hand_text.partition("*** DEALING HANDS ***")[2].partition("*** FIRST DRAW ***")[0]
+            if "*** HOLE CARDS ***" in hand_text:
+                deal = hand_text.partition("*** HOLE CARDS ***")[2].partition("*** FLOP ***")[0]
+            else:
+                deal = hand_text.partition("*** DEALING HANDS ***")[2].partition("*** FIRST DRAW ***")[0]
             extra_check = re.search(r"^" + re.escape(posts[2]["name"]) + r": checks\s*$", deal, re.MULTILINE)
             aggression = re.search(r"^.+?: (?:raises|bets)\b", deal, re.MULTILINE)
             if not extra_check or (aggression and extra_check.start() > aggression.start()):
@@ -231,6 +266,9 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         if hand.gametype["base"] == "stud":
             phenom_stud.mark_streets(hand)
             return
+        if hand.gametype["base"] == "hold":
+            self._mark_hold_streets(hand)
+            return
         if "*** DEALING HANDS ***" not in hand.handText:
             raise FpdbHandPartial("Phenom hand lacks a dealing marker")
         body = hand.handText.split("*** DEALING HANDS ***", 1)[1]
@@ -247,6 +285,20 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
                 raise FpdbHandPartial("Phenom draw markers out of order")
             hand.streets[street_names[marker]] = text
 
+    def _mark_hold_streets(self, hand):
+        markers = list(_HOLD_MARKER.finditer(hand.handText))
+        names = [m[1] for m in markers]
+        expected = ["HOLE CARDS", "FLOP", "TURN", "RIVER"]
+        streets = [name for name in names if name in expected]
+        if (not streets or streets != expected[:len(streets)]
+                or names.count("SUMMARY") != 1 or names.count("SHOW DOWN") > 1
+                or names != streets + (["SHOW DOWN"] if "SHOW DOWN" in names else []) + ["SUMMARY"]):
+            raise FpdbHandPartial("Invalid Phenom community street markers")
+        for index, marker in enumerate(markers):
+            if marker[1] in expected:
+                street_name = "PREFLOP" if marker[1] == "HOLE CARDS" else marker[1]
+                hand.streets[street_name] = hand.handText[marker.end():markers[index + 1].start()]
+
     def readBlinds(self, hand):
         if hand.gametype["base"] == "stud":
             return
@@ -257,7 +309,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         pass
 
     def readAntes(self, hand):
-        if hand.gametype["base"] == "stud" or hand.gametype["category"] in {"badugi", "badeucey", "27_1draw"}:
+        if hand.gametype["base"] in {"stud", "hold"} or hand.gametype["category"] in {"badugi", "badeucey", "27_1draw"}:
             for ante in _ANTE.finditer(hand.handText):
                 hand.addAnte(ante["name"], self._money(hand, ante["amount"]))
 
@@ -271,6 +323,18 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
     def readHoleCards(self, hand):
         if hand.gametype["base"] == "stud":
             phenom_stud.read_cards(hand)
+            return
+        if hand.gametype["base"] == "hold":
+            deals = list(re.finditer(r"^Dealt to (.+?) (\[[^\]]+\])\s*$", hand.streets["PREFLOP"], re.MULTILINE))
+            if len(deals) > 1:
+                raise FpdbHandPartial("Duplicate Phenom deal")
+            for dealt in deals:
+                cards = _CARDS.fullmatch(dealt[2])
+                size = self._hold_size(hand)
+                if not cards or len(cards[1].split()) != size or len(set(cards[1].split())) != size:
+                    raise FpdbHandPartial("Invalid Phenom dealt cards")
+                hand.hero = dealt[1]
+                hand.addHoleCards("PREFLOP", dealt[1], closed=cards[1].split(), dealt=True)
             return
         deals = list(re.finditer(r"^Dealt to (.+?) (\[[^\]]+\])\s*$", hand.handText, re.MULTILINE))
         first_draw = _MARKER.search(hand.handText)
@@ -310,12 +374,32 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
                 raise FpdbHandPartial("Invalid Phenom action cards")
             match = _ACTION.fullmatch(action)
             if match is None:
-                if _POST.fullmatch(line) or action.startswith(("shows ", "mucks ")):
+                if _POST.fullmatch(line) or _ANTE.fullmatch(line) or action.startswith(("shows ", "mucks ")):
                     continue
                 raise FpdbHandPartial("Unrecognized Phenom action")
             if hand.gametype["base"] == "stud" and match["verb"] in ("stands pat", "discards", "draws"):
                 raise FpdbHandPartial("Unexpected Phenom Stud draw")
             self._apply_action(hand, street, player, match, drawn, discarded)
+
+    def readCommunityCards(self, hand, street):  # pylint: disable=invalid-name
+        pattern = rf"^\*\*\* {street} \*\*\*([^\r\n]*)$"
+        lines = list(re.finditer(pattern, hand.handText, re.MULTILINE))
+        text = lines[0][1].strip() if len(lines) == 1 else ""
+        groups = _CARDS.findall(text)
+        if not groups or " ".join(f"[{group}]" for group in groups) != text:
+            raise FpdbHandPartial("Invalid Phenom community cards")
+        prior = [card for s in ("FLOP", "TURN", "RIVER") if s != street and hand.board.get(s)
+                 for card in hand.board[s]]
+        expected = 3 if street == "FLOP" else 1
+        cards = groups[-1].split() if groups else []
+        dealt = {card for groups in hand.holecards.get("PREFLOP", {}).values() for group in groups for card in group}
+        if len(cards) != expected or len(set(cards + prior)) != len(cards + prior) or dealt.intersection(cards):
+            raise FpdbHandPartial("Invalid Phenom community cards")
+        if street == "FLOP" and len(groups) != 1:
+            raise FpdbHandPartial("Invalid Phenom community cards")
+        if street != "FLOP" and (len(groups) != 2 or groups[0].split() != prior):
+            raise FpdbHandPartial("Invalid Phenom community cards")
+        hand.setCommunityCards(street, cards)
 
     def _read_draw_deal(self, hand, street, line, drawn):
         match = re.fullmatch(r"Dealt to (.+?) (\[[^\]]+\])", line)
@@ -451,6 +535,11 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         hand.addDiscard(street, player, amount, cards[0] if cards else None)
 
     @staticmethod
+    def _hold_size(hand):
+        category = hand.gametype["category"]
+        return 2 if category == "holdem" else 5 if category.startswith("5_") else 4
+
+    @staticmethod
     def _hand_size(hand):
         return 4 if hand.gametype["category"] == "badugi" else 5
 
@@ -479,6 +568,24 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
     def readShownCards(self, hand):
         if hand.gametype["base"] == "stud":
             phenom_stud.read_shows(hand)
+            return
+        if hand.gametype["base"] == "hold":
+            size = self._hold_size(hand)
+            seen: set[str] = set()
+            board = {card for cards in hand.board.values() for card in cards}
+            private = hand.holecards.get("PREFLOP", {})
+            for match in re.finditer(r"^(.+?): shows \[([^\]]+)\]", hand.handText, re.MULTILINE):
+                player, cards = match[1], match[2].split()
+                other_cards = {card for name, groups in private.items() if name != player
+                               for group in groups for card in group}
+                if not _CARDS.fullmatch(f"[{match[2]}]") or len(cards) != size or len(set(cards)) != size:
+                    raise FpdbHandPartial("Invalid Phenom shown cards")
+                if seen.intersection(cards) or board.intersection(cards) or other_cards.intersection(cards):
+                    raise FpdbHandPartial("Invalid Phenom shown cards")
+                if player == hand.hero and set(cards) != set(hand.holecards["PREFLOP"][player][1]):
+                    raise FpdbHandPartial("Invalid Phenom shown cards")
+                seen.update(cards)
+                hand.addShownCards(cards, player)
             return
         for match in re.finditer(r"^(.+?): shows \[([^\]]+)\]", hand.handText, re.MULTILINE):
             player, cards = match[1], match[2].split()

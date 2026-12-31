@@ -2,6 +2,7 @@
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
 from tests.test_hh1619_draw_sql_parity import _triple
@@ -32,7 +33,9 @@ def _import_triple_draw(db, config, tmp_path):
     source.write_text(_triple(991000000001))
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
-    importer.addImportFile(str(source), "PokerStars")
+    importer.addImportFile(
+        str(source), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+    )
     assert importer.runImport()[0] == 1
 
 

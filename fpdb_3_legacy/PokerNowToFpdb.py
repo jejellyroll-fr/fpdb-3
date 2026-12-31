@@ -21,7 +21,7 @@ _SESSION_FILE = re.compile(r"poker_now_log_(pgl-[A-Za-z0-9_-]+)\.csv", re.IGNORE
 class PokerNow(HandHistoryConverter):
     """Import complete local CSV exports with a source session ID in the filename."""
 
-    siteId = 166
+    siteId = 168
     sitename = "PokerNow"
     codepage = ("utf-8-sig",)
     re_identify = re.compile(

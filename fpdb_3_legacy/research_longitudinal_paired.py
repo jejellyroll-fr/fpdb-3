@@ -45,6 +45,7 @@ from fpdb_3_legacy import __version__ as FPDB_VERSION
 from .analytics_query import bound_value
 from .longitudinal_curves import PairedCurves, session_samples
 from .longitudinal_drawdown import drawdown_trace
+from .longitudinal_stakes import stake_mix
 from .research_export import MANIFEST_FILE, ExportConfig, _redact_criteria
 from .research_export_manifest import EXPORT_SCHEMA_ID, EXPORT_SCHEMA_VERSION, content_hash
 from .research_longitudinal import (
@@ -293,10 +294,13 @@ def _paired_study(
     delta_bb: float | None = None
     if before_report.bb_per_100 is not None and after_report.bb_per_100 is not None:
         delta_bb = round(after_report.bb_per_100 - before_report.bb_per_100, 4)
+    composition = stake_mix(before_rows, after_rows)
     composition_changed = (
         before_report.games != after_report.games
         or _stake_composition(before_report) != _stake_composition(after_report)
         or before_report.formats != after_report.formats
+        or any((item.before.share if item.before else 0) != (item.after.share if item.after else 0)
+               for item in composition)
     )
     notes: list[str] = [
         "Paired analysis: both windows verified to contain the same single player, linked under "
@@ -341,6 +345,7 @@ def compare_paired_with_series(
     curves = PairedCurves(
         session_samples("A", before_rows), session_samples("B", after_rows),
         drawdown_trace(before_rows), drawdown_trace(after_rows),
+        stake_mix(before_rows, after_rows),
     )
     return comparison, curves
 

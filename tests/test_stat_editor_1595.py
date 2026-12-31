@@ -9,6 +9,7 @@ from fpdb_3_legacy import analytics_definitions as definitions
 from fpdb_3_legacy import analytics_query as analytics
 from fpdb_3_legacy import stat_editor as editor
 from fpdb_3_legacy import stat_packs
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 
 def draft(**changes):
@@ -127,7 +128,7 @@ def test_editor_keyboard_clone_and_reopen(qtbot, tmp_path):
 def test_real_query_preview(importer, fresh_db):
     from tests.helpers import analytics_golden as golden
 
-    importer.addImportFile(str(next(iter(golden.golden_files()))), "PokerStars")
+    importer.addImportFile(str(next(iter(golden.golden_files()))), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] > 0
     definition = editor.draft_definition(draft())
     result = editor.preview(fresh_db, definition, None)
@@ -183,7 +184,7 @@ def test_legal_comparison_uses_source_bound_rules(importer, fresh_db, tmp_path):
 
     path = tmp_path / "99000000005.txt"
     shutil.copyfile(FIXTURES / path.name, path)
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] > 0
     definition = editor.draft_definition(draft(filters={}, display={"label": "Test", "min_sample": 1}))
     fold = editor.legal_preview(fresh_db, definition, explanations.OPENER_FOLD_TO_THREE_BET)

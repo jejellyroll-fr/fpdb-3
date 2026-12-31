@@ -8,6 +8,7 @@ from pathlib import Path
 
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 ROOT = Path(__file__).resolve().parents[1]
 FIVE_CARD = ROOT / "tests/fixtures/hands/pokerstars/draw/5card_draw.txt"
@@ -58,7 +59,7 @@ def test_wave7_sqlite_import_filter_identity_ledger_matrix_and_rebuild(
         for index in range(8)
     ]
     for copy in copies:
-        importer.addImportFile(str(copy), "PokerStars")
+        importer.addImportFile(str(copy), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == len(copies)
 
     cursor = fresh_db.get_cursor()
@@ -99,7 +100,7 @@ def test_wave7_sqlite_import_filter_identity_ledger_matrix_and_rebuild(
     assert any(row["player_id"] == "Player1" for row in filtered_player.decision_ledger)
 
     triple = _copy_with_unique_hand_number(TRIPLE_DRAW, tmp_path / "triple.txt", 9_700_001_000)
-    importer.addImportFile(str(triple), "PokerStars")
+    importer.addImportFile(str(triple), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] > 0
     incremental = _report(fresh_db, legacy_config, {})
     variants = {rate.variant for rate in incremental.rates}
@@ -113,7 +114,7 @@ def test_wave7_sqlite_import_filter_identity_ledger_matrix_and_rebuild(
     assert by_variant.decision_ledger == first.decision_ledger
     assert by_variant.draw_matrix == first.draw_matrix
 
-    importer.addImportFile(str(triple), "PokerStars")
+    importer.addImportFile(str(triple), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     importer.runImport()
     fresh_db.rebuild_cache(None, None, "HudCache")
     rebuilt = _report(fresh_db, legacy_config, {})

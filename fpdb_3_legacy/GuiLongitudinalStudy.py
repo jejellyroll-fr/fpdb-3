@@ -48,7 +48,9 @@ from fpdb_3_legacy.longitudinal_candles import CandleGeometry, QuotesChartWidget
 from fpdb_3_legacy.longitudinal_curve_widget import PairedCurveWidget, sample_details
 from fpdb_3_legacy.longitudinal_curves import SessionSample, session_samples
 from fpdb_3_legacy.longitudinal_intervals import LongitudinalIntervals
-from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary
+from fpdb_3_legacy.longitudinal_stake_widget import StakeComparisonWidget, stake_label
+from fpdb_3_legacy.longitudinal_stakes import StakeIdentity
+from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary, ev_text, rake_text, rewards_text  # pylint: disable=wrong-import-position
 from fpdb_3_legacy.research_longitudinal import Window, WindowReport, _report_from_rows, read_series
 from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
 from fpdb_3_legacy.research_longitudinal_paired import (
@@ -237,6 +239,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self._window_revision = 0
         self._paired_revision = 0
         self._paired_applied = False
+        self._stake_scope: StakeIdentity | None = None
         self._closed = False
         self._build_ui()
         self.player_edit.textChanged.connect(self._player_changed)
@@ -247,6 +250,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self.after_editor.watch(self._paired_window_changed)
         self.consent_checkbox.toggled.connect(self._paired_changed)
         self.consent_statement.textChanged.connect(self._paired_changed)
+        self.stake_comparison.scopeChanged.connect(self._stake_changed)
         self._mode_changed()
 
     # -- construction -----------------------------------------------------
@@ -397,6 +401,8 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self.paired_status_label = QLabel("")
         self.paired_status_label.setWordWrap(True)
         layout.addWidget(self.paired_status_label)
+        self.stake_comparison = StakeComparisonWidget()
+        layout.addWidget(self.stake_comparison)
         self.paired_curves = PairedCurveWidget()
         layout.addWidget(self.paired_curves)
 
@@ -532,6 +538,18 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
     def _filters(self) -> dict[str, Any]:
         return {"player_id": [self._current_player().player_id]}
 
+    def _paired_filters(self) -> dict[str, Any]:
+        filters = self._filters()
+        if self._stake_scope is not None:
+            filters.update(self._stake_scope.filters())
+        return filters
+
+    def _stake_changed(self, scope: StakeIdentity | None) -> None:
+        if scope is not None and not isinstance(scope, StakeIdentity):
+            return
+        self._stake_scope = scope
+        self._compare_paired()
+
     def _identity(self) -> tuple[tuple[str, int | None], Window]:
         return self._player_selection(), self.window_editor.window()
 
@@ -569,6 +587,8 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
 
     def _paired_changed(self, *_args) -> None:
         self._paired_revision += 1
+        self._stake_scope = None
+        self.stake_comparison.clear_mix()
         self._clear_paired()
         self.paired_status_label.setText(_("Comparison changed. Record consent and compare again to show results."))
         selection = (self._player_selection(), self.before_editor.selection(), self.after_editor.selection())
@@ -678,7 +698,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
                 raise ValueError(_("The two periods must be ordered and must not overlap."))
             comparison, curves = compare_paired_with_series(
                 self.db,
-                self._filters(),
+                self._paired_filters(),
                 before,
                 after,
                 consent=self._consent(),
@@ -690,6 +710,10 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         if revision != self._paired_revision or self._closed:
             return
         self._render_paired(comparison)
+        if self._stake_scope is None:
+            self.stake_comparison.set_mix(curves.stakes)
+        else:
+            self.paired_periods.setText(self.paired_periods.text() + "\n" + stake_label(self._stake_scope))
         self.paired_curves.show_comparison(
             curves, mixed_stakes=comparison.before.mixed_stakes or comparison.after.mixed_stakes,
         )
@@ -707,7 +731,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
             return
         revision = self._paired_revision
         try:
-            filters = self._filters()
+            filters = self._paired_filters()
             before, after = self.before_editor.window(), self.after_editor.window()
             consent = self._consent()
             directory = QFileDialog.getExistingDirectory(self, _("Export comparison"))
@@ -743,16 +767,11 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         values["drawdown"].setText(
             f"{_money(report.max_drawdown_minor, report.currency)} · {_fmt(report.max_drawdown_bb, 2, ' bb')}"
         )
-        if len(report.currencies) > 1:
-            values["rake"].setText("withheld (multiple currencies)")
-        else:
-            values["rake"].setText(_money(report.rake_minor, report.currency))
-        values["rewards"].setText(report.rewards_status)
+        values["rake"].setText(rake_text(report))
+        values["rewards"].setText(rewards_text(report))
 
     def _ev_text(self, report: WindowReport) -> str:
-        ev = report.ev
-        coverage = f"{ev.coverage:.0%}" if ev.coverage is not None else "—"
-        return f"{ev.status} · coverage {coverage} · {_fmt(ev.ev_bb_per_100, 2, ' bb/100')}"
+        return ev_text(report.ev)
 
     def _uncertainty_text(self, report: WindowReport) -> str:
         uncertainty = report.uncertainty
