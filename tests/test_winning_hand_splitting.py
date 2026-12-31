@@ -1,11 +1,13 @@
 """WPN exports may contain blank lines inside one hand."""
 
+import sqlite3
 from pathlib import Path
 
 import pytest
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.WinningToFpdb import Winning
+from tests.helpers.analytics_golden import build_config
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -49,3 +51,24 @@ def test_internal_blank_lines_do_not_create_partial_hands(tmp_path, separator, p
     assert parser.numPartial == 0
     assert parser.numErrors == 0
     assert len(parser.processedHands) == 2
+
+
+def test_bulk_import_stores_both_hands_with_internal_blank_lines(tmp_path):
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+
+    config = build_config(tmp_path, config_file=ROOT / "HUD_config.xml.example")
+    source = tmp_path / "synthetic.txt"
+    source.write_text(HAND + "\n" + HAND.replace("900000000041", "900000000042"), encoding="utf-8")
+    db = Database(config)
+    db.recreate_tables()
+    db.close_connection()
+    importer = Importer(None, {"testData": False, "threads": 1}, config)
+    try:
+        importer.setMode("bulk")
+        importer.addImportFile(str(source), "Winning")
+        assert importer.runImport()[:5] == (2, 0, 0, 0, 0)
+    finally:
+        importer.close()
+    with sqlite3.connect(tmp_path / "golden.sqlite3") as connection:
+        assert connection.execute("SELECT COUNT(*) FROM Hands").fetchone() == (2,)
