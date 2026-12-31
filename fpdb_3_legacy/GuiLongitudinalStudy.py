@@ -46,7 +46,7 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number
 from fpdb_3_legacy.longitudinal_candles import CandleGeometry, QuotesChartWidget
 from fpdb_3_legacy.longitudinal_curve_widget import PairedCurveWidget, sample_details
-from fpdb_3_legacy.longitudinal_curves import session_samples
+from fpdb_3_legacy.longitudinal_curves import SessionSample, session_samples
 from fpdb_3_legacy.longitudinal_intervals import LongitudinalIntervals
 from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary
 from fpdb_3_legacy.research_longitudinal import Window, WindowReport, _report_from_rows, read_series
@@ -356,7 +356,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         layout.addWidget(self.transitions_list)
         layout.addWidget(QLabel("Session quotes (candles, bb)"))
         self.quotes_chart = QuotesChartWidget()
-        self._single_samples = ()
+        self._single_samples: tuple[SessionSample, ...] = ()
         self.single_quote_detail = QLabel("")
         self.single_quote_detail.setWordWrap(True)
         self.quotes_chart.sessionSelected.connect(self._single_session_selected)
