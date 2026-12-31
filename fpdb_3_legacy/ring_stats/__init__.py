@@ -173,7 +173,7 @@ class GuiRingPlayerStats(QSplitter):
 
         # Onglet 3 : Heatmap des Positions
         self.position_tab = PositionalTab(self.stats_tabs)
-        self.stats_tabs.addTab(self.position_tab, _("Position Heatmap"))
+        self.stats_tabs.addTab(self.position_tab, _("Positions"))
 
         # Onglet 4 : Starting Hands
         self.hands_tab = StartingHandsTab(self.stats_tabs)
@@ -261,6 +261,7 @@ class GuiRingPlayerStats(QSplitter):
     def refreshStats(self, checkState=None) -> None:
         """Déclenché lors d'un rafraîchissement des filtres."""
         self._pending_request = self.filters.mark_applied()
+        self.position_tab.clear_positions()
         # Forcer la mise à jour des feuilles de style pour s'adapter à un changement de thème
         self._apply_theme()
 
