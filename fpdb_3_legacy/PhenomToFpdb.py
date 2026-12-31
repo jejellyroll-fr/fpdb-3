@@ -42,7 +42,12 @@ _HOLD_CASH = re.compile(
     r"(?P<game>5 Card Omaha Hi/Lo|5 Card Omaha|Omaha Hi/Lo|Omaha) "
     r"(?P<limit>Pot Limit|Limit) \(\$(?P<small>[\d.]+)/\$(?P<big>[\d.]+) USD\) - "
 )
+_HOLDEM_CASH = re.compile(
+    r"^Phenom Poker Hand #[0-9a-f]{12}: (?P<game>Hold'em) "
+    r"(?P<limit>No Limit|Limit) \(\$(?P<small>[\d.]+)/\$(?P<big>[\d.]+) USD\) - "
+)
 _HOLD_CATEGORIES = {
+    "Hold'em": "holdem",
     "Omaha": "omahahi",
     "Omaha Hi/Lo": "omahahilo",
     "5 Card Omaha": "5_omahahi",
@@ -106,7 +111,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
 
     def readSupportedGames(self):
         return [["ring", "draw", "fl"], ["ring", "draw", "nl"], ["ring", "stud", "fl"],
-                ["ring", "hold", "pl"], ["ring", "hold", "fl"]]
+                ["ring", "hold", "pl"], ["ring", "hold", "fl"], ["ring", "hold", "nl"]]
 
     def parseHeader(self, handText: str, whole_file: str) -> dict[str, object]:
         """Return the same game type as the ordinary per-hand header parser."""
@@ -143,12 +148,12 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         return hand
 
     def determineGameType(self, handText):
-        hold = _HOLD_CASH.match(handText)
+        hold = _HOLD_CASH.match(handText) or _HOLDEM_CASH.match(handText)
         if hold:
             stakes = {side: self._decimal(hold[side]) for side in ("small", "big")}
             self._validate_posts(handText, stakes)
             return {"type": "ring", "base": "hold", "category": _HOLD_CATEGORIES[hold["game"]],
-                    "limitType": "pl" if hold["limit"] == "Pot Limit" else "fl",
+                    "limitType": {"Pot Limit": "pl", "Limit": "fl", "No Limit": "nl"}[hold["limit"]],
                     "sb": str(stakes["small"]), "bb": str(stakes["big"]), "currency": "USD"}
         draw = _DRAW_CASH.match(handText)
         if draw:
@@ -325,7 +330,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
                 raise FpdbHandPartial("Duplicate Phenom deal")
             for dealt in deals:
                 cards = _CARDS.fullmatch(dealt[2])
-                size = 5 if hand.gametype["category"].startswith("5_") else 4
+                size = self._hold_size(hand)
                 if not cards or len(cards[1].split()) != size or len(set(cards[1].split())) != size:
                     raise FpdbHandPartial("Invalid Phenom dealt cards")
                 hand.hero = dealt[1]
@@ -530,6 +535,11 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         hand.addDiscard(street, player, amount, cards[0] if cards else None)
 
     @staticmethod
+    def _hold_size(hand):
+        category = hand.gametype["category"]
+        return 2 if category == "holdem" else 5 if category.startswith("5_") else 4
+
+    @staticmethod
     def _hand_size(hand):
         return 4 if hand.gametype["category"] == "badugi" else 5
 
@@ -560,7 +570,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             phenom_stud.read_shows(hand)
             return
         if hand.gametype["base"] == "hold":
-            size = 5 if hand.gametype["category"].startswith("5_") else 4
+            size = self._hold_size(hand)
             seen: set[str] = set()
             board = {card for cards in hand.board.values() for card in cards}
             private = hand.holecards.get("PREFLOP", {})
