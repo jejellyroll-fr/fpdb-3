@@ -61,7 +61,7 @@ msgstr ""
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/hh_sample_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
@@ -1762,6 +1762,7 @@ msgstr "文件%s无法找到"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
 #: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -3342,12 +3343,6 @@ msgid "Odds for all players"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Open Research on the player to act, counting only the hands that started "
-"before this one"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
 msgid "PLO4 scenario..."
 msgstr ""
 
@@ -3392,20 +3387,6 @@ msgstr "上一个行动"
 #, fuzzy
 msgid "Reading the hands played before this one..."
 msgstr "仅在此手牌 ID 之前导入的手牌。"
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, python-brace-format
-msgid "Research is not available here: {reason}"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid "Research this decision..."
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, python-brace-format
-msgid "Research · {player} before hand {hand}"
-msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Review a local conditional-EV scenario for this hand"
@@ -3479,14 +3460,6 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "The decision could not be found again in this hand"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid "The replayed hand is no longer in this replayer's list"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
 msgid "This configuration has no HUD profile to read"
 msgstr ""
 
@@ -3538,10 +3511,6 @@ msgid "this database cannot say which seats are yours, so the HUD stays shut"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "this hand has no start time, so the hands played before it are unknown"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "|< Hand"
 msgstr "手牌"
@@ -3559,11 +3528,6 @@ msgstr "-- 已保存的预设 --"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "?"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"A comparison with the field cannot keep the replayed player's population."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -3626,17 +3590,6 @@ msgstr "提出一个扑克问题"
 #, fuzzy
 msgid "Ask your own question"
 msgstr "提出你的问题"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Back to the replay"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid ""
-"Before {cutoff} UTC: the hands of {player} on {site} that started before "
-"replayed hand {hand}."
-msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3863,11 +3816,6 @@ msgid "JSON lines (*.jsonl)"
 msgstr "手牌复盘 (*.json)"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid "Locked: {filters}"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Low doors behind"
 msgstr ""
 
@@ -3936,22 +3884,12 @@ msgstr ""
 msgid "No matching hands were found for either population."
 msgstr "两个样本群体都没有找到匹配的手牌。"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"Not available here: it cannot be limited to the hands before the replayed one"
-msgstr ""
-
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Numerator"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid "Only hands that started before {cutoff} UTC. {summary}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -4154,10 +4092,6 @@ msgid "Show the engine's own filter names and free-text values."
 msgstr "显示引擎自身的筛选名称和自由文本值。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Show the replayed hand again, at the frame before this decision"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
 msgid "Showing the first 100 of {count} decisions."
 msgstr ""
@@ -4233,15 +4167,6 @@ msgstr ""
 "运行问题。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "This measure cannot be limited to the hands before the replayed one."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid "This question would lose the replayed population ({names})."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py
 msgid "This study is stale. Run the query again."
 msgstr ""
@@ -4252,6 +4177,7 @@ msgid "Try one of these:"
 msgstr "试试这些:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
 #: fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -5244,7 +5170,7 @@ msgstr "下移"
 msgid "Move up"
 msgstr "上移"
 
-#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Open"
 msgstr ""
 
@@ -5691,6 +5617,7 @@ msgid "Tourneys"
 msgstr "锦标赛"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #, fuzzy
 msgid "Unknown date"
 msgstr "未知站点"
@@ -6891,9 +6818,10 @@ msgid ""
 "{cap}"
 msgstr ""
 
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
-#: fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "手牌"
@@ -9950,6 +9878,22 @@ msgid ""
 "until you turn it on."
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "No session quotes in this window"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "Session candles in big blinds"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "Use the left and right arrow keys to inspect sessions."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Big blind"
+msgstr ""
+
 #: fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Cumulative big blinds by session"
 msgstr ""
@@ -9961,7 +9905,23 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "High"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Inspect a period and session"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Low"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Mixed"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Session result"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_curve_widget.py
@@ -9969,11 +9929,68 @@ msgid "Stakes vary within a period."
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "hands"
 msgstr "手牌"
+
+#: fpdb_3_legacy/longitudinal_curves.py
+msgid "A big blind is missing in this or an earlier session."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Deepest excursion per bucket"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown by hand in big blinds"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown period"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown unavailable. No hands have a usable big blind."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Maximum drawdown"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "No decline recorded"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Not recovered in this period"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Peak"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Recovery"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Start · 0 bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Trough"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands from peak to trough"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands without a usable big blind are excluded"
+msgstr ""
 
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py
@@ -13832,7 +13849,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:48+0100\n"
+"POT-Creation-Date: 2026-12-31 15:26+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -14037,29 +14054,6 @@ msgstr "对手池样本群体"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Zero weight (excluded)"
-msgstr ""
-
-#: fpdb_3_legacy/replay_research_handoff.py
-msgid ""
-"the next action is not a betting decision: step to the action you want to "
-"study"
-msgstr ""
-
-#: fpdb_3_legacy/replay_research_handoff.py
-msgid "this frame belongs to another hand than the one the HUD read"
-msgstr ""
-
-#: fpdb_3_legacy/replay_research_handoff.py
-msgid "this frame has no replay context"
-msgstr ""
-
-#: fpdb_3_legacy/replay_research_handoff.py
-msgid "this frame waits for no decision: step to the action you want to study"
-msgstr ""
-
-#: fpdb_3_legacy/replay_research_handoff.py
-#, python-brace-format
-msgid "{player} has no seat at this table"
 msgstr ""
 
 #: fpdb_3_legacy/replay_scene.py
@@ -18997,10 +18991,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Limit not found in %s."
 #~ msgstr "文件%s无法找到"
-
-#, fuzzy
-#~ msgid "Maximum recent hands"
-#~ msgstr "来源手牌"
 
 #, fuzzy
 #~ msgid "Measure of uncertainty"
