@@ -203,7 +203,7 @@ class PositionalTab(QWidget):
 
     @staticmethod
     def _number(value: float | None, suffix: str = "") -> str:
-        return "—" if value is None else f"{value:.1f}{suffix}"
+        return "—" if value is None else f"{value:.2f}{suffix}" if suffix.startswith(" ") and suffix != " bb/100" else f"{value:.1f}{suffix}"
 
     def _render(self, *args) -> None:
         self._updating = True

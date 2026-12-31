@@ -147,13 +147,18 @@ def test_position_report_engine_corpus(engine):  # noqa: C901, PLR0912, PLR0915
                   (3, 12, 2, 9, "1", 1, 1, 1, 1, 200, 1),
                   (4, 11, 2, 9, "2", 0, 0, 0, 0, 400, 1),
                   (5, 11, 1, 9, "1", 1, 1, 0, 1, 999, 0),
-                  (6, 11, 1, 6, "1", 1, 1, None, 1, 300, 1)]
+                  (6, 11, 1, 6, "1", 1, 1, None, 1, 300, 1),
+                  (7, 11, 1, 9, None, 1, 1, 0, 1, 100, 1)]
         for hand, player, game, seats, pos, v, vc, p, pc, profit, resolved in corpus:
             insert("h", {"id": hand, "gametypeid": game, "seats": seats,
                          "sourceresolved": resolved, "starttime": "2025-01-01 12:00:00"})
             insert("hp", {"handid": hand, "playerid": player, "position": pos,
                           "street0vpi": v, "street0vpichance": vc, "street0aggr": p,
                           "street0aggrchance": pc, "totalprofit": profit})
+            # Blind posts belong to other players and must be found before
+            # applying the selected-player filter.
+            for blind_player, blind in ((91, "S"), (92, "B")):
+                insert("hp", {"handid": hand, "playerid": blind_player, "position": blind})
         cursor.execute(sql)
         columns = [d[0].lower() for d in cursor.description]
         stats = RingStatsController._aggregate_positions(cursor.fetchall(), columns)
@@ -163,6 +168,10 @@ def test_position_report_engine_corpus(engine):  # noqa: C901, PLR0912, PLR0915
         assert co["bb_per_100"] == 100 / 3
         assert stats["6 players · CO"]["pfr"] is None
         assert stats["9 players · HJ"]["n"] == 1
+        unknown = stats["9 players · Unclassified (None)"]
+        assert unknown["source_null_position"] and not unknown["source_positions"]
+        cursor.execute(position_source_sql(sql, unknown, "all", mysql=dialect == "mysql", limit=100, offset=0))
+        assert {(int(r[0]), int(r[1])) for r in cursor.fetchall()} == {(7, 11)}
         for subset, expected in [("all", {(1, 11), (2, 11), (3, 12)}),
                                  ("vpip_no_raise", {(1, 11)}), ("pfr", {(3, 12)})]:
             cursor.execute(position_source_sql(sql, co, subset, mysql=dialect == "mysql", limit=100, offset=0))

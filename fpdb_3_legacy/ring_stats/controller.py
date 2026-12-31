@@ -73,7 +73,8 @@ def position_source_sql(source: str, row: dict, subset: str, *, mysql: bool, lim
     codes = row.get("source_positions", [])
     base, seats = row.get("position_base"), row.get("position_seats")
     capacity = row.get("position_capacity")
-    if not codes or not isinstance(seats, int) or not 2 <= seats <= 10:
+    null_position = row.get("source_null_position", False)
+    if not (codes or null_position) or not isinstance(seats, int) or not 2 <= seats <= 10:
         raise ValueError("The position context is unavailable.")
     if not isinstance(base, str) or not re.fullmatch(r"[a-zA-Z0-9_]+", base):
         raise ValueError("The game context is unavailable.")
@@ -92,6 +93,14 @@ def position_source_sql(source: str, row: dict, subset: str, *, mysql: bool, lim
     # These literals are restricted to the vocabulary above. All other
     # predicates come directly from the already applied report query.
     literals = ",".join(f"'{code}'" for code in codes)
+    positions = ([f"hp.position in ({literals})"] if codes else []) + (["hp.position is null"] if null_position else [])
+    position_filter = " and (" + " or ".join(positions) + ")"
+    blinds = row.get("source_blinds")
+    if blinds and len(blinds) == 1:
+        blind_context = ("case when exists (select 1 from HandsPlayers ps where ps.handId = hp.handId "
+                         "and ps.position = 'S') and exists (select 1 from HandsPlayers pb "
+                         "where pb.handId = hp.handId and pb.position = 'B') then 1 else 0 end")
+        position_filter += f" and ({blind_context}) = {int(next(iter(blinds)))}"
     cast = "signed integer" if mysql else "integer"
     v, vc, p, pc = (f"cast(hp.{name} as {cast})" for name in
                      ("street0VPI", "street0VPIChance", "street0Aggr", "street0AggrChance"))
@@ -114,7 +123,7 @@ def position_source_sql(source: str, row: dict, subset: str, *, mysql: bool, lim
     order = "desc" if descending else "asc"
     return (
         "select distinct hp.handId as hand_id, hp.playerId as player_id, s.name as site_name "
-        + body[0] + f" and hp.position in ({literals}) and h.seats = {seats}"
+        + body[0] + position_filter + f" and h.seats = {seats}"
         + f" and gt.base = '{base}'"
         + capacity_filter + currency_filter
         + f" and ({predicates[subset]})"
@@ -675,11 +684,17 @@ class RingStatsController(QObject):
                 "n": 0, "net_by_currency": {}, "vpip_hits": 0, "vpip_chances": 0,
                 "vpip_covered": 0, "pfr_hits": 0, "pfr_chances": 0, "pfr_covered": 0,
                 "dashboard_bb_sum": 0.0, "dashboard_bb_hands": 0,
-                "role": role, "position_seats": size, "source_positions": set(),
+                "role": role, "position_seats": size, "source_positions": set(), "source_null_position": False,
+                "source_blinds": set(),
                 "position_base": base,
                 "position_capacity": capacity,
             })
-            entry["source_positions"].add(str(row[pos_idx]))
+            if row[pos_idx] is None:
+                entry["source_null_position"] = True
+            else:
+                entry["source_positions"].add(str(row[pos_idx]))
+            if column("position_blinds") != -1 and value(row, "position_blinds") in (0, 1):
+                entry["source_blinds"].add(int(value(row, "position_blinds")))
             entry["n"] += hands
             for metric in ("vpip", "pfr"):
                 hits, chances, covered = (value(row, f"{metric}_{part}") for part in ("hits", "chances", "covered"))
@@ -706,6 +721,7 @@ class RingStatsController(QObject):
                 "position_base": entry["position_base"],
                 "position_capacity": entry["position_capacity"],
                 "source_positions": sorted(entry["source_positions"]),
+                "source_null_position": entry["source_null_position"], "source_blinds": sorted(entry["source_blinds"]),
                 **{f"{metric}_{part}": entry[f"{metric}_{part}"]
                    for metric in ("vpip", "pfr") for part in ("hits", "chances", "covered")},
                 **{metric: 100.0 * entry[f"{metric}_hits"] / entry[f"{metric}_chances"]
