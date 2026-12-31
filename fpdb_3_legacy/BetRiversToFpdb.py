@@ -261,7 +261,7 @@ class BetRivers(HandHistoryConverter):
                 seen.add(m.group("PNAME"))
                 hand.addPlayer(
                     int(m.group("SEAT")), m.group("PNAME"), m.group("CASH").replace(",", ""),
-                    bounty=m["BOUNTY"],
+                    bounty=m["BOUNTY"].replace(",", "") if m["BOUNTY"] else None,
                 )
                 if m.group("HERO"):
                     hand.hero = m.group("PNAME")

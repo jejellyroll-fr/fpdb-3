@@ -99,3 +99,16 @@ def test_knockout_is_persisted_separately_from_chip_awards(tmp_path, importer, f
         assert cursor.fetchone() == ("Beta", 1, 200)
     finally:
         cursor.close()
+
+
+def test_grouped_seat_bounties_are_persisted(tmp_path, importer, fresh_db):
+    source = tmp_path / "synthetic.txt"
+    source.write_text(history(True).replace("$4 bounty", "$1,000.00 bounty"), encoding="utf-8")
+    assert importer.addImportFile(str(source))
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SELECT startBounty FROM HandsPlayers ORDER BY startBounty")
+        assert cursor.fetchall() == [(100000,), (100000,)]
+    finally:
+        cursor.close()
