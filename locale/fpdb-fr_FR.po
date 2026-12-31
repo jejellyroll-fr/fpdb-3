@@ -1543,8 +1543,9 @@ msgid "Study periods require the same unit and player identity."
 msgstr "Les périodes d’étude doivent utiliser la même unité et le même joueur."
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid "Study · {player} · {hands} hands · cap {cap} · {filters}"
+#, fuzzy, python-brace-format
+#| msgid "Study · {player} · {hands} hands · cap {cap} · {filters}"
+msgid "Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}"
 msgstr "Étude · {player} · {hands} mains · limite {cap} · {filters}"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
@@ -12157,7 +12158,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:44+0100\n"
+"POT-Creation-Date: 2026-12-31 10:29+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"

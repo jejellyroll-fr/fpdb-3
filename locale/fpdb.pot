@@ -1432,13 +1432,17 @@ msgstr ""
 msgid "Table"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
+msgid "chips"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Study periods require the same unit and player identity."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
-msgid "Study · {player} · {hands} hands · cap {cap} · {filters}"
+msgid "Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1453,10 +1457,6 @@ msgstr ""
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
 #: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Tournament"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
-msgid "chips"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -11612,7 +11612,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:44+0100\n"
+"POT-Creation-Date: 2026-12-31 10:29+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

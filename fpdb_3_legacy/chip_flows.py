@@ -328,17 +328,26 @@ def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]
         params.append("ring" if filters.kind == "cash" else "tour")
     conditions.extend(extra)
     params.extend(values)
-    if filters.hand_ids is not None:
-        ids = tuple(dict.fromkeys(filters.hand_ids))
-        conditions.append(f"h.id IN ({','.join([placeholder] * len(ids))})" if ids else "1=0")
-        params.extend(ids)
-    where = " WHERE " + " AND ".join(conditions) if conditions else ""
     cursor = db.get_cursor()
-    cursor.execute(
-        "SELECT h.id FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId" + where
-        + f" ORDER BY h.startTime DESC, h.id DESC LIMIT {placeholder}", (*params, filters.limit),
-    )
-    ids = [row[0] for row in cursor.fetchall()]
+    base = "SELECT h.id, h.startTime FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId"
+    order = f" ORDER BY h.startTime DESC, h.id DESC LIMIT {placeholder}"
+    if filters.hand_ids is None:
+        where = " WHERE " + " AND ".join(conditions) if conditions else ""
+        cursor.execute(base + where + order, (*params, filters.limit))
+        ids = [row[0] for row in cursor.fetchall()]
+    else:
+        # Keep each query below SQLite's variable limit, then apply the global
+        # ordering and cap across all batches.
+        requested = tuple(dict.fromkeys(filters.hand_ids))
+        matches = []
+        for offset in range(0, len(requested), 200):
+            batch = requested[offset:offset + 200]
+            clause = f"h.id IN ({','.join([placeholder] * len(batch))})"
+            where = " WHERE " + " AND ".join([*conditions, clause])
+            cursor.execute(base + where + order, (*params, *batch, filters.limit))
+            matches.extend(cursor.fetchall())
+        matches.sort(key=lambda row: (row[1] or "", row[0]), reverse=True)
+        ids = [row[0] for row in matches[:filters.limit]]
     ledgers: list[HandLedger] = []
     names: dict[int, str] = {}
     for offset in range(0, len(ids), 200):

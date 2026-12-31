@@ -182,6 +182,7 @@ class _FlowWorker(QThread):
                             other, _ = load_flows(db, second.query())
                             comparison = compare_periods(first, report, second, other)
                         except Exception:  # noqa: BLE001 - keep the first period available.
+                            logging.getLogger(__name__).exception("Second study period unavailable")
                             comparison = False
                     metadata = (*((metadata + ({},))[:3]), comparison)
             self.ready.emit(report, names, metadata)
@@ -293,6 +294,7 @@ class GuiChipFlows(QWidget):
         root.addLayout(row)
         study_row = QHBoxLayout()
         self.study_status = QLabel()
+        self.study_status.setTextFormat(Qt.TextFormat.PlainText)
         self.study_status.setWordWrap(True)
         study_row.addWidget(self.study_status)
         self.compare_button = QPushButton(_("Compare periods"))
@@ -480,12 +482,15 @@ class GuiChipFlows(QWidget):
             return
         self._study = None
         self._comparison = None
+        self._return_to_study = None
+        self.return_button.hide()
         self.study_status.clear()
         self.compare_button.hide()
         self._start_query(filters)
 
     def load_study(self, first, second=None, *, return_to_study=None) -> None:
         """Entry point for an Explorer caller with already resolved cohorts."""
+        translated_chips = _('chips')
         if second and (first.unit != second.unit or first.player_id != second.player_id):
             raise ValueError(_("Study periods require the same unit and player identity."))
         self._generation += 1
@@ -495,8 +500,9 @@ class GuiChipFlows(QWidget):
         self._return_to_study = return_to_study
         self.return_button.setVisible(callable(return_to_study))
         self.compare_button.hide()
-        self.study_status.setText(_("Study · {player} · {hands} hands · cap {cap} · {filters}").format(
-            player=first.player_id, hands=len(first.hand_ids), cap=first.cap, filters=dict(first.filters)))
+        unit = first.unit.currency if first.unit.kind == "cash" else f"{first.unit.event_id} · {translated_chips}"
+        self.study_status.setText(_("Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}").format(
+            player=first.player_id, hands=len(first.hand_ids), cap=first.cap, unit=unit, filters=dict(first.filters)))
         self._start_query(first.query())
 
     def _start_query(self, filters: FlowFilter) -> None:
