@@ -907,7 +907,9 @@ msgstr "Effacer toutes les déclarations"
 msgid ""
 "Confirm that this folder contains native histories from the selected room. "
 "Converted histories must be imported separately."
-msgstr "Confirmez que ce dossier contient des historiques natifs de la salle sélectionnée. Les historiques convertis doivent être importés séparément."
+msgstr ""
+"Confirmez que ce dossier contient des historiques natifs de la salle "
+"sélectionnée. Les historiques convertis doivent être importés séparément."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Could not save import intervals. See the log for details."
@@ -2728,7 +2730,8 @@ msgstr "Type de champ"
 msgid "General"
 msgstr "Général"
 
-#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/pack_gallery_dialog.py
+#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/pack_gallery_dialog.py
 msgid "HUD"
 msgstr "HUD"
 
@@ -2819,36 +2822,20 @@ msgstr ""
 "la fold equity, et les hypothèses de chaque chiffre"
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Apply to all screens"
-msgstr "Appliquer à tous les écrans"
-
-#: fpdb_3_legacy/GuiReplayer.py
 msgid "Auto-play hands"
 msgstr "Enchaîner les mains"
 
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-msgid "Card deck"
-msgstr "Jeu de cartes"
-
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Choose how the table is drawn"
-msgstr "Choisir comment la table est dessinée"
+msgid "Card decks and table skin"
+msgstr "Jeux de cartes et habillage de la table"
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/menu_layout.py
+msgid "Cards and table…"
+msgstr "Cartes et table…"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr "Copier ou enregistrer cette main en texte, Markdown ou code forum"
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-msgid "Current card deck preview"
-msgstr "Aperçu du jeu de cartes actuel"
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid "Deck preferences…"
-msgstr "Préférences du jeu de cartes…"
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid "Deck:"
-msgstr "Jeu de cartes :"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Detailed analysis"
@@ -3054,10 +3041,6 @@ msgid "Start of the hand"
 msgstr "Début de la main"
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Table skin…"
-msgstr "Habillage de la table…"
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, python-brace-format
 msgid "The HUD's statistics could not be read: {reason}"
 msgstr "Les statistiques du HUD n'ont pas pu être lues : {reason}"
@@ -3095,13 +3078,6 @@ msgstr "Équité contre une range pondérée"
 msgid "While playing, go on to the next hand once this one is over"
 msgstr ""
 "Pendant la lecture, passer à la main suivante une fois celle-ci terminée"
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Write the choice to the shared card deck setting instead of this screen only"
-msgstr ""
-"Écrire le choix dans le réglage partagé du jeu de cartes, au lieu de cet "
-"écran seulement"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
 #, python-format
@@ -4260,9 +4236,9 @@ msgstr "Parcourir les études"
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/gui_import_origin.py fpdb_3_legacy/hand_bookmark_batch_ui.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/database_health_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -4732,8 +4708,8 @@ msgstr "Remplacer la disposition ?"
 msgid "Replace this layout with the study defaults?"
 msgstr "Remplacer cette disposition par les valeurs de l’étude ?"
 
-#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/replay_skin_picker.py
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/cards_table_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 msgid "Reset"
 msgstr "Réinitialiser"
 
@@ -5097,9 +5073,9 @@ msgstr "Afficher ou masquer cette courbe"
 msgid "Tournament #"
 msgstr "Tournoi n°"
 
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/cards_table_dialog.py
 msgid "Tournament hands"
-msgstr "Mains du tournoi"
+msgstr "Mains de tournoi"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
 msgid "Tournament results"
@@ -5953,6 +5929,234 @@ msgstr "SwC Poker - Console de capture et rejoueur"
 msgid "TOP :"
 msgstr "TOP :"
 
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/session_guard_dialog.py
+msgid "Apply"
+msgstr "Appliquer"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Apply changes: {screens}"
+msgstr "Changements à appliquer : {screens}"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Apply saves the new setup; no screen changes what it shows."
+msgstr "Appliquer enregistre les nouveaux réglages ; aucun écran ne change d’apparence."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Artwork by {artist}"
+msgstr "Création de {artist}"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Card back"
+msgstr "Dos de carte"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Card back of {screen}"
+msgstr "Dos des cartes de l’écran {screen}"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Card deck"
+msgstr "Jeu de cartes"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Card faces"
+msgstr "Faces des cartes"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Card faces of {screen}"
+msgstr "Faces des cartes de l’écran {screen}"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Cards and table"
+msgstr "Cartes et table"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Cash hands"
+msgstr "Mains cash game"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Change the felt and the cards independently. The hand stays on the same "
+"action."
+msgstr "Changez le tapis et les cartes indépendamment. La main reste sur la même action."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Choose the faces and the back used by the screens that follow the common "
+"deck."
+msgstr "Choisissez les faces et le dos utilisés par les écrans qui suivent le jeu commun."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Common deck"
+msgstr "Jeu commun"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Common deck · {name}"
+msgstr "Jeu commun · {name}"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Current behaviour · {name}"
+msgstr "Comportement actuel · {name}"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Current card deck preview"
+msgstr "Aperçu du jeu de cartes actuel"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Custom choices are kept. PNG and GIF exports keep their own appearance "
+"options."
+msgstr "Les choix personnalisés sont conservés. Les exports PNG et GIF gardent leurs propres options d’apparence."
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr "Face cachée de secours (aucun dos utilisable)"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces and back: {source}."
+msgstr "Faces et dos : {source}."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces: {face_source}. Back: {back_source}."
+msgstr "Faces : {face_source}. Dos : {back_source}."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Follow the HUD"
+msgstr "Suivent le HUD"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Follow the common deck for both the faces and the back"
+msgstr "Suivre le jeu commun pour les faces et pour le dos"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Keep the HUD's cards as they are"
+msgstr "Garder les cartes actuelles du HUD"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Mucked cards"
+msgstr "Cartes muckées"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Mucked cards follow the HUD's deck."
+msgstr "Les cartes muckées suivent le jeu du HUD."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "No changes"
+msgstr "Aucun changement"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Replayer"
+msgstr "Replayer"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Replayer table"
+msgstr "Table du replayer"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Return this section to its defaults: the current behaviour for a screen, the "
+"built-in table, the saved common deck. Nothing is saved until you apply."
+msgstr "Remet cette rubrique à ses valeurs par défaut : le comportement actuel pour un écran, la table intégrée, le jeu commun enregistré. Rien n’est enregistré avant Appliquer."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Save the HUD's current faces and back as its own choice"
+msgstr "Enregistrer les faces et le dos actuels du HUD comme son propre choix"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Sections"
+msgstr "Rubriques"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/replay_skin_picker.py
+msgid "Table skin"
+msgstr "Habillage de la table"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The HUD uses the new cards the next time it starts. Until then, its open "
+"tables keep their cards; nothing is restarted for you."
+msgstr "Le HUD utilise les nouvelles cartes à son prochain démarrage. D’ici là, ses tables ouvertes gardent leurs cartes ; rien n’est redémarré à votre place."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The cards of the hand list and of its preview. The preview's table uses the "
+"Replayer's felt."
+msgstr "Les cartes de la liste de mains et de son aperçu. La table de l’aperçu utilise le tapis du replayer."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "The cards the HUD shows at the tables."
+msgstr "Les cartes que le HUD affiche aux tables."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid ""
+"The changes were not saved:\n"
+"{error}\n"
+"\n"
+"They are still here; you can try again."
+msgstr ""
+"Les changements n’ont pas été enregistrés :\n"
+"{error}\n"
+"\n"
+"Ils sont toujours là ; vous pouvez réessayer."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The skin is also shown in the hand list previews. Their cards stay each "
+"list's own."
+msgstr "L’habillage apparaît aussi dans les aperçus des listes de mains. Leurs cartes restent celles de chaque liste."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use by screen"
+msgstr "Utilisation par écran"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use the common deck"
+msgstr "Reprendre le jeu commun"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"What this screen used before the common deck existed. Kept until you choose "
+"otherwise."
+msgstr "Ce que cet écran utilisait avant le jeu commun. Conservé tant que vous ne choisissez pas autre chose."
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "common deck"
+msgstr "jeu commun"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, built-in default"
+msgstr "comportement actuel, valeur intégrée"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, common deck"
+msgstr "comportement actuel, jeu commun"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "custom"
+msgstr "personnalisé"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({face_source}; {back_source})"
+msgstr "{face} · {back} ({face_source} ; {back_source})"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({source})"
+msgstr "{face} · {back} ({source})"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{name} (missing, {fallback} is shown)"
+msgstr "{name} (absent, {fallback} est affiché)"
+
 #: fpdb_3_legacy/chip_flow_comparison.py
 msgid "Absent"
 msgstr "Absent"
@@ -5997,7 +6201,9 @@ msgstr "Couverture inégale"
 msgid ""
 "{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
 "{cap}"
-msgstr "{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite {cap}"
+msgstr ""
+"{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite "
+"{cap}"
 
 #: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
@@ -6140,10 +6346,6 @@ msgid "Carbon 4C"
 msgstr "Carbon 4C"
 
 #: fpdb_3_legacy/deck_picker.py
-msgid "Card back"
-msgstr "Dos de carte"
-
-#: fpdb_3_legacy/deck_picker.py
 msgid "Circuit 4C"
 msgstr "Circuit 4C"
 
@@ -6154,10 +6356,6 @@ msgstr "Couleur"
 #: fpdb_3_legacy/deck_picker.py
 msgid "Eclipse 4C"
 msgstr "Eclipse 4C"
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Face-down placeholder (no usable back)"
-msgstr "Face cachée de secours (aucun dos utilisable)"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Goodall"
@@ -6792,6 +6990,10 @@ msgstr ""
 "fonction."
 
 #: fpdb_3_legacy/fpdb.pyw
+msgid "Cards and table settings saved"
+msgstr "Réglages des cartes et de la table enregistrés"
+
+#: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
 msgstr "Recherche de mises à jour…"
 
@@ -7233,7 +7435,9 @@ msgstr "La sélection a changé. Prévisualisez-la à nouveau avant de continuer
 #: fpdb_3_legacy/gui_import_origin.py
 msgid ""
 "This file exceeds the preview size limit. Split it into smaller files first."
-msgstr "Ce fichier dépasse la limite de prévisualisation. Divisez-le d’abord en fichiers plus petits."
+msgstr ""
+"Ce fichier dépasse la limite de prévisualisation. Divisez-le d’abord en "
+"fichiers plus petits."
 
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid "Edit note…"
@@ -8117,7 +8321,8 @@ msgstr "Cartes"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Check the file permissions or choose a readable copy, then retry."
-msgstr "Vérifiez les permissions ou choisissez une copie lisible, puis réessayez."
+msgstr ""
+"Vérifiez les permissions ou choisissez une copie lisible, puis réessayez."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
@@ -8139,7 +8344,9 @@ msgstr "Choisir un dossier d’historiques"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Choose a new destination. Existing files and folders are never overwritten."
-msgstr "Choisissez une nouvelle destination. Les fichiers et dossiers existants ne sont jamais écrasés."
+msgstr ""
+"Choisissez une nouvelle destination. Les fichiers et dossiers existants ne "
+"sont jamais écrasés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a new private ZIP"
@@ -8424,7 +8631,9 @@ msgstr "Retirez le fichier en double et réessayez."
 msgid ""
 "Remove this file or choose a complete history in a supported format, then "
 "retry."
-msgstr "Retirez ce fichier ou choisissez un historique complet dans un format pris en charge, puis réessayez."
+msgstr ""
+"Retirez ce fichier ou choisissez un historique complet dans un format pris "
+"en charge, puis réessayez."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Removed lines"
@@ -9000,6 +9209,10 @@ msgid "Choose the blinds, seats and period that new HUD tables start with"
 msgstr ""
 "Choisir les blinds, les sièges et la période de départ des nouvelles tables "
 "HUD"
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Choose the card decks of each screen and the Replayer's table skin"
+msgstr "Choisir les jeux de cartes de chaque écran et l’habillage de la table du replayer"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Comfortable"
@@ -12455,7 +12668,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:29+0100\n"
+"POT-Creation-Date: 2026-12-31 11:44+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -12731,10 +12944,6 @@ msgstr "Dessiné par cet habillage : {layers}. Le reste est la table intégrée.
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "Open a hand to see a preview."
 msgstr "Ouvrez une main pour voir un aperçu."
-
-#: fpdb_3_legacy/replay_skin_picker.py
-msgid "Table skin"
-msgstr "Habillage de la table"
 
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "The table fpdb draws itself."
@@ -15333,7 +15542,9 @@ msgstr "Plus récentes d’abord"
 msgid ""
 "No study panel can preserve this exact position and applied report scope. "
 "Use the source hands list."
-msgstr "Aucun panneau d’étude ne peut conserver cette position et le périmètre exact du rapport. Utilisez la liste des mains sources."
+msgstr ""
+"Aucun panneau d’étude ne peut conserver cette position et le périmètre exact "
+"du rapport. Utilisez la liste des mains sources."
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Oldest first"
@@ -15500,10 +15711,6 @@ msgstr ""
 "Alertes uniquement : fpdb ne ferme jamais un client de poker, ne vous met "
 "jamais en sit-out et n'y touche d'aucune façon. La session est celle du "
 "Session Viewer : mains cash, terminée par une pause de 30 minutes."
-
-#: fpdb_3_legacy/session_guard_dialog.py
-msgid "Apply"
-msgstr "Appliquer"
 
 #: fpdb_3_legacy/session_guard_dialog.py
 msgid "Choose at least one limit to watch."
@@ -17640,6 +17847,9 @@ msgstr ""
 #~ msgstr ""
 #~ "Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
 
+#~ msgid "Choose how the table is drawn"
+#~ msgstr "Choisir comment la table est dessinée"
+
 #~ msgid "Choose the hand-history file to inspect:"
 #~ msgstr "Choisissez le fichier d’historique à examiner :"
 
@@ -17822,6 +18032,12 @@ msgstr ""
 
 #~ msgid "Debug failed import…"
 #~ msgstr "Déboguer un import en échec…"
+
+#~ msgid "Deck preferences…"
+#~ msgstr "Préférences du jeu de cartes…"
+
+#~ msgid "Deck:"
+#~ msgstr "Jeu de cartes :"
 
 #~ msgid "Default encoding set to US-ASCII, defaulting to CP1252 instead."
 #~ msgstr "Bascule de l'encodage par défaut de US-ASCII à CP1252."
@@ -19129,6 +19345,9 @@ msgstr ""
 #~ msgid "TOURNEYS PLAYERS IDS"
 #~ msgstr "IDS DE JOUEURS DE TOURNOIS"
 
+#~ msgid "Table skin…"
+#~ msgstr "Habillage de la table…"
+
 #~ msgid "Tags..."
 #~ msgstr "Tags..."
 
@@ -19398,6 +19617,13 @@ msgstr ""
 
 #~ msgid "Window %s not found. Skipping."
 #~ msgstr "Fenêtre %s non trouvé. Ignorée."
+
+#~ msgid ""
+#~ "Write the choice to the shared card deck setting instead of this screen "
+#~ "only"
+#~ msgstr ""
+#~ "Écrire le choix dans le réglage partagé du jeu de cartes, au lieu de cet "
+#~ "écran seulement"
 
 #~ msgid "X location to open window"
 #~ msgstr "Position d'ouverture en X de la fenêtre"

@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy import replay_skin_preferences
+from fpdb_3_legacy import Deck, appearance_settings, deck_preferences, replay_skin_preferences
 from fpdb_3_legacy.GuiReplayer import FELT_INSET_X, FELT_INSET_Y, build_replay_layout, order_players_clockwise
 from fpdb_3_legacy.hand_bookmarks import REVIEW_UNREVIEWED
 from fpdb_3_legacy.i18n import gettext as _
@@ -38,6 +38,32 @@ from fpdb_3_legacy.replayer_money import table_money
 from fpdb_3_legacy.ThemeManager import ThemeManager
 
 log = get_logger("hand_preview")
+
+#: The board runs of a hand list's board cell, kept so a redraw keeps run-it-twice boards apart (#1820).
+CARD_RUNS_ROLE = Qt.ItemDataRole.UserRole + 3
+
+
+def follow_appearance(viewer: Any, screen: str, change: Any) -> None:
+    """Redraw a hand list and its preview once with the cards and felt just saved (#1820).
+
+    The card images are replaced in place, so the preview, which holds the same
+    list, draws the new cards too. The cells are redrawn where they are, never
+    repopulated: the filters, the sort, the page, the selection, the focus and
+    the preview's step stay as they were.
+    """
+    appearance_settings.follow_change(getattr(viewer, "config", None), change)
+    cards = change.cards_changed(screen)
+    if cards:
+        viewer.deck_instance = Deck.Deck(viewer.config, **deck_preferences.deck_kwargs(viewer.config, screen, 30, 42))
+        images = viewer.init_card_images()
+        if isinstance(viewer.cardImages, list):
+            viewer.cardImages[:] = images
+        else:
+            viewer.cardImages = images
+        viewer.rerender_card_cells()
+    pane = getattr(viewer, "hand_list_pane", None)
+    if pane is not None and (cards or change.skin_changed):
+        pane.preview.refresh_appearance(reload_skin=change.skin_changed)
 
 
 def preview_net(hand: Any, hero: str) -> Decimal:
@@ -75,6 +101,12 @@ class ReplayCanvas(QWidget):
 
     def set_step(self, index):
         self.index = index
+        self.update()
+
+    def refresh_appearance(self, *, reload_skin: bool = False) -> None:
+        """Repaint with the current card images, and the saved felt when it changed; the step stays."""
+        if reload_skin and self.model is not None:
+            self.skin = load_skin_renderer(replay_skin_preferences.resolve_skin(self.config).folder)
         self.update()
 
     def paintEvent(self, event):  # noqa: N802
@@ -185,6 +217,10 @@ class HandPreview(QWidget):
         super().resizeEvent(event)
         direction = QHBoxLayout.Direction.LeftToRight if event.size().width() >= 400 else QHBoxLayout.Direction.TopToBottom
         self.action_buttons.setDirection(direction)
+
+    def refresh_appearance(self, *, reload_skin: bool = False) -> None:
+        """Show the cards and felt just saved without going back to the first step (#1820)."""
+        self.canvas.refresh_appearance(reload_skin=reload_skin)
 
     def clear(self):
         self._stop()

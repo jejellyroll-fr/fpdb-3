@@ -3011,7 +3011,8 @@ msgstr "Veldtype"
 msgid "General"
 msgstr "Algemeen"
 
-#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/pack_gallery_dialog.py
+#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/pack_gallery_dialog.py
 #, fuzzy
 msgid "HUD"
 msgstr "HUD"
@@ -3116,42 +3117,23 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Apply to all screens"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Wijzigingen automatisch opslaan"
 
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Card deck"
-msgstr "Kaartspel"
-
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Choose how the table is drawn"
+msgid "Card decks and table skin"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Cards and table…"
+msgstr "Board gedeeld"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr "Deze hand kopiëren of opslaan als tekst, Markdown of forumcode"
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Current card deck preview"
-msgstr "Voorbeeld van het huidige kaartspel"
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Deck preferences…"
-msgstr "HUD-voorkeuren"
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Deck:"
-msgstr "Kaartspel:"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3372,11 +3354,6 @@ msgid "Start of the hand"
 msgstr "Gebruikersnaam"
 
 #: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Table skin…"
-msgstr "Tafelgrootte"
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy, python-brace-format
 msgid "The HUD's statistics could not be read: {reason}"
 msgstr ""
@@ -3414,11 +3391,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "While playing, go on to the next hand once this one is over"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Write the choice to the shared card deck setting instead of this screen only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
@@ -4667,9 +4639,9 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/gui_import_origin.py fpdb_3_legacy/hand_bookmark_batch_ui.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/database_health_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -5163,8 +5135,8 @@ msgstr "Hand opslaan"
 msgid "Replace this layout with the study defaults?"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/replay_skin_picker.py
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/cards_table_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
 msgstr "Vorige actie"
@@ -5544,7 +5516,7 @@ msgstr ""
 msgid "Tournament #"
 msgstr "Toernooi"
 
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/cards_table_dialog.py
 #, fuzzy
 msgid "Tournament hands"
 msgstr "Toernooi"
@@ -6488,6 +6460,246 @@ msgstr "SwC Poker - Opnameconsole en replayer"
 msgid "TOP :"
 msgstr "TOP:"
 
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/session_guard_dialog.py
+#, fuzzy
+msgid "Apply"
+msgstr "Toepassen"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Apply changes: {screens}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Apply saves the new setup; no screen changes what it shows."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Artwork by {artist}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card back"
+msgstr "Kaartspel"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy, python-brace-format
+msgid "Card back of {screen}"
+msgstr "Kaartspel"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card deck"
+msgstr "Kaartspel"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Card faces"
+msgstr "Kaartspel"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Card faces of {screen}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Cards and table"
+msgstr "Board gedeeld"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Cash hands"
+msgstr "aantal handen"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Change the felt and the cards independently. The hand stays on the same "
+"action."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Choose the faces and the back used by the screens that follow the common "
+"deck."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Common deck"
+msgstr "Kaartspel"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Common deck · {name}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Current behaviour · {name}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Current card deck preview"
+msgstr "Voorbeeld van het huidige kaartspel"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Custom choices are kept. PNG and GIF exports keep their own appearance "
+"options."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces and back: {source}."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces: {face_source}. Back: {back_source}."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Follow the HUD"
+msgstr "Hero-HUD tonen"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Follow the common deck for both the faces and the back"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Keep the HUD's cards as they are"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Mucked cards"
+msgstr "Gemuckt"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Mucked cards follow the HUD's deck."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "No changes"
+msgstr "Laag bereik:"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Replayer"
+msgstr "FPDB-replayer"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Replayer table"
+msgstr "Gebruikersnaam"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Return this section to its defaults: the current behaviour for a screen, the "
+"built-in table, the saved common deck. Nothing is saved until you apply."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Save the HUD's current faces and back as its own choice"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Sections"
+msgstr "Actie"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Table skin"
+msgstr "Tafelgrootte"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The HUD uses the new cards the next time it starts. Until then, its open "
+"tables keep their cards; nothing is restarted for you."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The cards of the hand list and of its preview. The preview's table uses the "
+"Replayer's felt."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "The cards the HUD shows at the tables."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid ""
+"The changes were not saved:\n"
+"{error}\n"
+"\n"
+"They are still here; you can try again."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The skin is also shown in the hand list previews. Their cards stay each "
+"list's own."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use by screen"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use the common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"What this screen used before the common deck existed. Kept until you choose "
+"otherwise."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, built-in default"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "custom"
+msgstr "Eigen regels"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({face_source}; {back_source})"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({source})"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{name} (missing, {fallback} is shown)"
+msgstr ""
+
 #: fpdb_3_legacy/chip_flow_comparison.py
 msgid "Absent"
 msgstr ""
@@ -6687,11 +6899,6 @@ msgid "Carbon 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Card back"
-msgstr "Kaartspel"
-
-#: fpdb_3_legacy/deck_picker.py
 msgid "Circuit 4C"
 msgstr ""
 
@@ -6702,10 +6909,6 @@ msgstr "Kleuren op:"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Eclipse 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -7365,6 +7568,11 @@ msgid ""
 "Cannot open Database Maintenance window because other windows have been "
 "opened. Re-start fpdb to use this option."
 msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Cards and table settings saved"
+msgstr "Stoelinstellingen"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
@@ -9694,6 +9902,10 @@ msgstr "fiches"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the blinds, seats and period that new HUD tables start with"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Choose the card decks of each screen and the Replayer's table skin"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -13416,7 +13628,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:29+0100\n"
+"POT-Creation-Date: 2026-12-31 11:44+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -13682,11 +13894,6 @@ msgstr ""
 #, fuzzy
 msgid "Open a hand to see a preview."
 msgstr "Handgeschiedenis kopiëren"
-
-#: fpdb_3_legacy/replay_skin_picker.py
-#, fuzzy
-msgid "Table skin"
-msgstr "Tafelgrootte"
 
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "The table fpdb draws itself."
@@ -16722,11 +16929,6 @@ msgstr ""
 
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
-msgid "Apply"
-msgstr "Toepassen"
-
-#: fpdb_3_legacy/session_guard_dialog.py
-#, fuzzy
 msgid "Choose at least one limit to watch."
 msgstr "Kies minstens één limiet om te bewaken."
 
@@ -18470,6 +18672,14 @@ msgstr ""
 #~ msgstr "DB type"
 
 #, fuzzy
+#~ msgid "Deck preferences…"
+#~ msgstr "HUD-voorkeuren"
+
+#, fuzzy
+#~ msgid "Deck:"
+#~ msgstr "Kaartspel:"
+
+#, fuzzy
 #~ msgid "Default game:"
 #~ msgstr "Standaardspel:"
 
@@ -18676,6 +18886,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Stopping…"
 #~ msgstr "Bezig met stoppen…"
+
+#, fuzzy
+#~ msgid "Table skin…"
+#~ msgstr "Tafelgrootte"
 
 #, fuzzy
 #~ msgid "Text label (header / caption) — not a stat"

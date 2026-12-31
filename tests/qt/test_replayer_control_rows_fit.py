@@ -38,7 +38,7 @@ from PySide6.QtGui import QFontMetrics, QHelpEvent
 from PySide6.QtWidgets import QAbstractButton, QScrollArea
 
 from fpdb_3_legacy import i18n_compile
-from fpdb_3_legacy.GuiReplayer import REPLAYER_COMPACT_WIDTH, GuiReplayer
+from fpdb_3_legacy.GuiReplayer import REPLAYER_COMPACT_CONTROLS_WIDTH, REPLAYER_COMPACT_WIDTH, GuiReplayer
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -68,6 +68,10 @@ def _apply_french_labels(replayer: GuiReplayer, labels: dict[str, str]) -> int:
         if french and french != button.text():
             button.setText(french)
             applied += 1
+    # The HUD switch's full name, kept while a half screen shows it as "HUD" (#1820).
+    full = getattr(replayer, "_dynamic_hud_full_label", None)
+    if full in labels:
+        replayer._dynamic_hud_full_label = labels[full]
     return applied
 
 
@@ -192,11 +196,11 @@ def test_no_control_is_squeezed_where_the_full_rows_come_back(make_replayer, fre
     replayer = make_replayer()
     if french:
         assert _apply_french_labels(replayer, _french_labels())
-    replayer.resize(REPLAYER_COMPACT_WIDTH, 700)
+    replayer.resize(REPLAYER_COMPACT_CONTROLS_WIDTH, 700)
     QApplication.processEvents()
     QApplication.processEvents()
 
-    assert replayer.showCards.isVisible() and not replayer.moreOptionsButton.isVisible()
+    assert replayer.showCards.isVisible() and replayer.history_button.isVisible()
     assert not _squeezed(replayer)
 
 
@@ -252,11 +256,11 @@ def test_compact_transport_fits_and_secondary_controls_work_from_overflow(make_r
         assert area is not None
         assert not area.horizontalScrollBar().isVisible(), f"{name} still needs sideways scrolling"
 
-    actions = {action.text(): action for action in replayer.moreOptionsMenu.actions()}
-    hide_cards = actions[replayer.showCards.text()]
-    previous = replayer.showCards.isChecked()
-    hide_cards.trigger()
-    assert replayer.showCards.isChecked() != previous
+    # Hidden cards, big blinds and the HUD switch stay on screen (#1820).
+    for essential in (replayer.showCards, replayer.bb_amounts_box, replayer.dynamic_hud_box):
+        assert essential.isVisible(), essential.text()
+    actions = {action.text(): action for action in replayer.moreOptionsMenu.actions() if action.isVisible()}
+    assert replayer.showCards.text() not in actions
     actions[replayer.speedButtons[2.0].text()].trigger()
     assert replayer.speed_multiplier == 2.0
     assert replayer._compact_speed_actions[2.0].isChecked()
@@ -297,3 +301,121 @@ def test_overflow_profile_menu_follows_a_profile_chosen_by_the_hand(make_replaye
     assert combo.currentText() == "Bravo"
     menu.aboutToShow.emit()
     assert [action.text() for action in menu.actions() if action.isChecked()] == ["Bravo"]
+
+
+# -- #1820: one shortcut for cards and felt, the secondary actions in Options -----------------------------------------
+
+REMOVED_APPEARANCE_WIDGETS = (
+    "deckLabel",
+    "deckTypeCombo",
+    "deckShareAll",
+    "deckPreview",
+    "deckPrefsButton",
+    "skinButton",
+)
+WIDTHS = (640, 768, 960, REPLAYER_COMPACT_WIDTH, REPLAYER_COMPACT_CONTROLS_WIDTH, 1366)
+
+
+def test_the_six_appearance_controls_are_replaced_by_one_shortcut(make_replayer) -> None:
+    replayer = make_replayer()
+
+    assert not [name for name in REMOVED_APPEARANCE_WIDGETS if hasattr(replayer, name)]
+    assert replayer.cardsTableButton.text() == "Cards and table…"
+    assert "(C)" in replayer.cardsTableButton.toolTip()
+
+
+@pytest.mark.parametrize("french", [False, True], ids=["english", "french"])
+@pytest.mark.parametrize("hands", [1, 2], ids=["one-hand", "hand-list"])
+def test_no_essential_control_needs_sideways_scrolling(make_replayer, french: bool, hands: int) -> None:
+    """At 640, 768, 960, 1000, 1100 and 1366 px, in English and French, with and without a hand list."""
+    from PySide6.QtWidgets import QApplication
+
+    replayer = make_replayer()
+    if hands > 1:
+        replayer.handlist.append(replayer.handlist[0])
+        replayer._sync_hand_controls()
+    if french:
+        assert _apply_french_labels(replayer, _french_labels())
+    for width in WIDTHS:
+        replayer.resize(width, 720)
+        QApplication.processEvents()
+        QApplication.processEvents()
+        for name in SCROLLING_ROWS:
+            area = replayer.findChild(QScrollArea, name)
+            assert area.widget().sizeHint().width() <= area.viewport().width(), (width, name)
+            assert not area.horizontalScrollBar().isVisible(), (width, name)
+        for essential in (
+            replayer.playPauseButton,
+            replayer.prevButton,
+            replayer.nextButton,
+            replayer.showCards,
+            replayer.bb_amounts_box,
+            replayer.dynamic_hud_box,
+            replayer.moreOptionsButton,
+        ):
+            assert essential.isVisible(), (width, essential.text())
+        assert not _squeezed(replayer), width
+
+
+def test_the_secondary_actions_are_in_options_at_every_width_and_follow_their_state(make_replayer) -> None:
+    from PySide6.QtWidgets import QApplication
+
+    replayer = make_replayer()
+    replayer.resize(1366, 800)
+    QApplication.processEvents()
+    secondary = (
+        replayer.all_decisions,
+        replayer.detailed_analysis,
+        replayer.reviewButton,
+        replayer.scenarioButton,
+        replayer.payoutsButton,
+    )
+    assert not any(widget.isVisible() for widget in secondary)
+    replayer.scenarioButton.setEnabled(False)
+    replayer.payoutsButton.setEnabled(True)
+    replayer.moreOptionsMenu.aboutToShow.emit()
+
+    actions = {action.text(): action for action in replayer.moreOptionsMenu.actions() if action.isVisible()}
+    for widget in secondary:
+        assert widget.text() in actions, widget.text()
+    assert not actions[replayer.scenarioButton.text()].isEnabled()
+    assert actions[replayer.payoutsButton.text()].isEnabled()
+    assert replayer.cardsTableButton.text() not in actions, "on screen at this width: not twice"
+    before = replayer.all_decisions.isChecked()
+    actions[replayer.all_decisions.text()].trigger()
+    assert replayer.all_decisions.isChecked() != before
+    assert replayer.hud_profile_combo.isHidden()
+
+    replayer.resize(640, 480)
+    QApplication.processEvents()
+    replayer.moreOptionsMenu.aboutToShow.emit()
+    compact = {action.text() for action in replayer.moreOptionsMenu.actions() if action.isVisible()}
+    assert replayer.cardsTableButton.text() in compact
+    assert replayer.autoPlayBox.text() not in compact, "one hand: nothing to auto-play to"
+
+
+def test_the_shortcut_and_the_c_key_open_cards_and_table_and_playback_resumes(make_replayer, monkeypatch) -> None:
+    from fpdb_3_legacy import cards_table_dialog
+
+    replayer = make_replayer()
+    opened: list[tuple] = []
+
+    def fake_open(config, parent, *, section, paint_preview):
+        opened.append((config, parent, section, replayer.playing, paint_preview))
+
+    monkeypatch.setattr(cards_table_dialog, "open_cards_table", fake_open)
+    replayer.cardsTableButton.click()
+    replayer.play_clicked(False)
+    assert replayer.playing
+    frame = replayer._frame_on_screen()
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+
+    QTest.keyClick(replayer, Qt.Key.Key_C)
+
+    assert [(entry[0], entry[1], entry[2]) for entry in opened] == [(replayer.conf, replayer, "replayer")] * 2
+    assert opened[1][3] is False, "paused while the preferences are open"
+    assert replayer.playing, "and playing again afterwards"
+    assert replayer._frame_on_screen() >= frame
+    assert opened[0][4] == replayer._skin_preview
+    replayer.play_clicked(False)

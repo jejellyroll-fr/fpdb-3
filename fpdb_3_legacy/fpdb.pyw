@@ -483,6 +483,25 @@ class fpdb(QMainWindow):
             self.save_config()
         dia.deleteLater()
 
+    def dia_cards_table(self, widget=None, data=None) -> None:
+        """Configure → Cards and table: the decks of each screen and the Replayer's felt (#1820).
+
+        No ``load_profile`` here: it would swap ``self.config`` for a new object and
+        leave the open tabs on the old one. The dialog reads the file again in place
+        when another process wrote it, and the open views follow the saved change.
+        """
+        from fpdb_3_legacy.cards_table_dialog import open_cards_table
+
+        change = open_cards_table(self.config, self)
+        if change is not None:
+            self.statusBar().showMessage(_("Cards and table settings saved"), 3000)
+
+    def _appearance_changed(self, change) -> None:
+        """Keep this window's configuration on the saved card and table settings (#1820)."""
+        from fpdb_3_legacy.appearance_settings import follow_change
+
+        follow_change(self.config, change)
+
     def dia_import_pt4hud(self, widget, data=None) -> None:
         """Import a PokerTracker 4 .pt4hud layout into the HUD config.
 
@@ -2978,6 +2997,10 @@ class fpdb(QMainWindow):
 
         # Register GUI observer (ConfigurationManager already initialized dans load_profile)
         self._register_gui_observer()
+        # A Cards and table change saved from a Replayer reaches this window's config too (#1820).
+        from fpdb_3_legacy import appearance_bus
+
+        appearance_bus.subscribe(self._appearance_changed)
 
         if not options.errorsToConsole:
             fileName = os.path.join(self.config.dir_log, "fpdb-errors.txt")
