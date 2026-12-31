@@ -72,19 +72,72 @@ def assert_native_debits(hand):
     )
 
 
-@pytest.mark.parametrize("combined", [True, False], ids=["combined", "second-small"])
-def test_returning_posts_survive_import_and_reload(tmp_path, combined):
-    from fpdb_3_legacy.raise_eligibility import hand_decision_timeline
+POST_DECISION_FIELDS = (
+    "street0VPI", "street0VPIChance", "street0OpenLimp", "street0OpenLimpChance",
+    "raisedFirstIn", "raiseFirstInChance", "stealDone", "stealChance",
+)
 
+
+def expected_post_decisions(combined):
+    # A combined poster has already matched the live price and checks.
+    # A returning second small blind owes the full big blind and calls.
+    if combined:
+        return {
+            "Return": (0, 1, 0, 0, 0, 1, 0, 1),
+            "Button": (0, 1, 0, 1, 0, 1, 0, 1),
+            "Small": (1, 1, 1, 1, 0, 1, 0, 1),
+            "Big": (0, 1, 0, 0, 0, 0, 0, 0),
+        }
+    return {
+        "Return": (1, 1, 1, 1, 0, 1, 0, 1),
+        "Button": (0, 1, 0, 0, 0, 0, 0, 0),
+        "Small": (1, 1, 0, 0, 0, 0, 0, 0),
+        "Big": (0, 1, 0, 0, 0, 0, 0, 0),
+    }
+
+
+def assert_parsed_post_decisions(parsed, expected):
+    parsed.stats.getStats(parsed)
+    assert {
+        name: tuple(int(bool(stats.get(field))) for field in POST_DECISION_FIELDS)
+        for name, stats in parsed.stats.getHandsPlayers().items()
+    } == expected
+
+
+def assert_stored_post_decisions(db, hand_id, expected):
+    fields = ", ".join("hp." + field for field in POST_DECISION_FIELDS)
+    stored = db.connection.execute(
+        f"SELECT p.name, {fields} FROM HandsPlayers hp "
+        "JOIN Players p ON p.id=hp.playerId WHERE hp.handId=?", (hand_id,),
+    ).fetchall()
+    assert {name: tuple(int(bool(value)) for value in values) for name, *values in stored} == expected
+    sums = ", ".join("SUM(hc." + field + ")" for field in POST_DECISION_FIELDS)
+    cached = db.connection.execute(
+        f"SELECT p.name, {sums} FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name"
+    ).fetchall()
+    assert {name: tuple(int(value or 0) for value in values) for name, *values in cached} == expected
+
+
+def parse_post_fixture(tmp_path, combined):
     source = history(combined)
     path = tmp_path / "hand.txt"
     path.write_text(source, encoding="utf-8")
     config = build_config(tmp_path, config_file="HUD_config.xml.example")
     parsed = Betfair(config=config, in_path="hand.txt", autostart=False).processHand(source)
+    return path, config, parsed
+
+
+@pytest.mark.parametrize("combined", [True, False], ids=["combined", "second-small"])
+def test_returning_posts_survive_import_and_reload(tmp_path, combined):
+    from fpdb_3_legacy.raise_eligibility import hand_decision_timeline
+
+    path, config, parsed = parse_post_fixture(tmp_path, combined)
     assert_native_debits(parsed)
     returning_post = next(action for action in parsed.actions["BLINDSANTES"] if action[0] == "Return")
     expected_post = ("both", Decimal("0.30")) if combined else ("secondsb", Decimal("0.10"))
     assert returning_post[1:3] == expected_post
+    expected_decisions = expected_post_decisions(combined)
+    assert_parsed_post_decisions(parsed, expected_decisions)
     db = Database(config)
     db.recreate_tables()
     db.close_connection()
@@ -109,6 +162,7 @@ def test_returning_posts_survive_import_and_reload(tmp_path, combined):
         for rebuilt in (False, True):
             if rebuilt:
                 db.rebuild_cache(None, None, "HudCache")
+            assert_stored_post_decisions(db, hid, expected_decisions)
             rows = db.connection.execute(
                 "SELECT p.name, hp.committed, hp.totalProfit FROM HandsPlayers hp "
                 "JOIN Players p ON p.id=hp.playerId WHERE hp.handId=?",
