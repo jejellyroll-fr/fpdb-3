@@ -198,7 +198,7 @@ class GuiBulkImport(QWidget):
 
     def _valid_declared_file(self) -> bool:
         root = self.import_tree.invisibleRootItem()
-        return (Path(self.importDir.text().strip()).is_file() and bool(self.declared_room.currentData())
+        return (Path(self.importDir.text()).is_file() and bool(self.declared_room.currentData())
                 and all(root.child(i).checkState(0) != Qt.CheckState.Checked for i in range(root.childCount())))
 
     def _start_bulk_import(self) -> bool:
@@ -211,7 +211,9 @@ class GuiBulkImport(QWidget):
                 path = item.text(1)  # Path is in the second column
                 import_sources.append((path, site_name))
 
-        custom_dir = self.importDir.text().strip()
+        custom_dir = self.importDir.text()
+        if not self.declare_native.isChecked():
+            custom_dir = custom_dir.strip()
         if custom_dir and custom_dir != Configuration.MISSING_DEFAULT_PATH:
             import_sources.append((custom_dir, "auto"))
 
@@ -548,6 +550,7 @@ class GuiBulkImport(QWidget):
             self.declared_room.addItem(room, room)
         self.declared_room.setEnabled(False)
         self.declare_native.toggled.connect(self.declared_room.setEnabled)
+        self.importDir.textChanged.connect(self._reset_native_declaration)
         declaration_layout.addWidget(self.declare_native)
         declaration_layout.addWidget(self.declared_room)
         self.main_layout.addLayout(declaration_layout)
@@ -622,6 +625,11 @@ class GuiBulkImport(QWidget):
         filename, _filter = QFileDialog.getOpenFileName(self, _("Choose a hand-history file"), self.importDir.text())
         if filename:
             self.importDir.setText(filename)
+
+    def _reset_native_declaration(self, _text: str) -> None:
+        """A changed path needs a fresh confirmation for that file."""
+        self.declare_native.setChecked(False)
+        self.declared_room.setCurrentIndex(0)
 
     def _build_move_row(self, label: str, *, checked: bool, directory: str) -> tuple[QCheckBox, QLineEdit]:
         """Build a "move files to <dir>" row (checkbox + path field + Browse) and add it.
