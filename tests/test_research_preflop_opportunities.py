@@ -662,6 +662,8 @@ def test_the_export_refuses_an_unknown_spot_before_writing(tmp_path: Path) -> No
 def test_the_pipeline_runs_end_to_end_on_sqlite(importer: Any, fresh_db: Any, tmp_path: Path) -> None:
     import shutil
 
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+
     ordered = [
         ("plo_bu_unopened_6max.txt", BU_UNOPENED, 3),
         ("plo_bu_facing_limpers_6max.txt", BU_FACING_LIMPERS, 3),
@@ -672,20 +674,25 @@ def test_the_pipeline_runs_end_to_end_on_sqlite(importer: Any, fresh_db: Any, tm
     for name, _spot, _index in ordered:
         copy = tmp_path / name
         shutil.copy(REVIEW_HH / name, copy)
-        importer.addImportFile(str(copy), "PokerStars")
+        importer.addImportFile(str(copy), "PokerStars",
+                               source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     assert importer.runImport()[0] == len(ordered)
 
     cursor = fresh_db.get_cursor()
-    cursor.execute("SELECT id FROM Hands ORDER BY id")
-    hand_ids = [row[0] for row in cursor.fetchall()]
+    cursor.execute("SELECT siteHandNo, id FROM Hands")
+    hand_ids = {int(site_id): hand_id for site_id, hand_id in cursor.fetchall()}
     assert len(hand_ids) == len(ordered)
 
     selection = select_opportunities(fresh_db, {"game": ["omahahi", "holdem"]})
     by_hand = {d.hand_id: d for d in selection.decisions}
-    for hand_id, (_name, spot, index) in zip(hand_ids, ordered, strict=True):
+    # Import order can vary with file discovery. Match the synthetic site IDs.
+    for site_id, (_name, spot, index) in zip((2810000101, 2810000102, 2810000103, 2810000002, 2810000001),
+                                              ordered, strict=True):
+        hand_id = hand_ids[site_id]
         if spot is None:
             assert hand_id not in by_hand
         else:
+            assert hand_id in by_hand, selection.coverage
             assert (by_hand[hand_id].spot, by_hand[hand_id].action_index) == (spot, index)
     exclusions = dict(selection.coverage.exclusions)
     assert exclusions["out_of_scope_game"] == 1  # the NL hand
