@@ -75,3 +75,14 @@ def test_resume_writes_reconciled_summary(tmp_path, monkeypatch):
     assert [row["count"] for row in rows[:-1]] == [3, 2]
     assert rows[-1]["hands"] == 5
     assert rows[-1]["revision"] == revision
+
+
+def test_resume_accepts_legacy_zero_start_manifest():
+    chain = PartitionChain(6, 3, 920)
+    first = partition(0, 3)
+    del first["manifest"]["start"]
+    chain.accept(first)
+    second = partition(3, 3)
+    del second["manifest"]["start"]
+    with pytest.raises(ValueError, match="invalid partition"):
+        chain.accept(second)

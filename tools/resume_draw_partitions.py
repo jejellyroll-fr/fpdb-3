@@ -37,7 +37,7 @@ class PartitionChain:
             and row["start"] == self.total
             and row["count"] == count
             and row["identity_sha256"] == digest
-            and row["manifest"]["start"] == self.total
+            and row["manifest"].get("start", 0) == self.total
             and row["manifest"]["hands"] == count
             and row["manifest"]["seed"] == self.seed
             and isinstance(reference, str)
