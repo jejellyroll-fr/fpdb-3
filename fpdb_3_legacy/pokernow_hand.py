@@ -102,7 +102,7 @@ def build_pokernow_hand(config, block: PokerNowBlock, identities: PlayerIdentiti
     hand = HoldemOmahaHand(config, None, "PokerNow", game, "", builtFrom="DB")
     # Hands.siteHandNo is a signed BIGINT on PostgreSQL and MySQL.
     number = int(_digest("hand", session_key, block.source_id)[:16], 16) & ((1 << 63) - 1)
-    hand.handid = str(number or 1)
+    hand.handid = number or 1
     hand.tablename = "PokerNow " + _digest("session", session_key)[:16]
     hand.startTime = block.started_at.astimezone(UTC).replace(tzinfo=None)
     names = {seat.player: "PN-" + _digest("player", session_key, seat.source_id)[:24] for seat in ledger.seats}
