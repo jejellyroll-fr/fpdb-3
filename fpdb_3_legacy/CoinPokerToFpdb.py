@@ -92,15 +92,19 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         "PLO 4": ("hold", "omahahi", "pl"),
         "PLO 5": ("hold", "5_omahahi", "pl"),
         "PLO 6": ("hold", "6_omahahi", "pl"),
+        "Hold'em No Limit": ("hold", "holdem", "nl"),
+        "Omaha Pot Limit": ("hold", "omahahi", "pl"),
+        "5 Card Omaha Pot Limit": ("hold", "5_omahahi", "pl"),
     }
 
     # IdentifySite decodes as plain UTF-8, so a BOM may precede the first hand.
     re_identify = re.compile(r"^\ufeff?CoinPoker Hand #\d+:", re.MULTILINE)
-    re_SplitHands = re.compile(r"(?:\s?\n){2,}")
+    # Blank lines also occur inside hands in some exports.
+    re_SplitHands = re.compile(r"\n(?=\ufeff?CoinPoker Hand #\d+:)")
 
     re_GameInfo = re.compile(
-        rf"^CoinPoker Hand #(?P<HID>\d+):\s+(?P<GAME>[A-Za-z]+(?: \d)?)(?P<BOMB> BombPot)?\s+"
-        rf"\({_CUR}(?P<SB>{_AMT})/{_CUR}(?P<BB>{_AMT})(?:/{_CUR}(?P<BOMBANTE>{_AMT}))?\)\s+"
+        rf"^CoinPoker Hand #(?P<HID>\d+):\s+(?P<GAME>5 Card Omaha Pot Limit|Hold'em No Limit|Omaha Pot Limit|[A-Za-z]+(?: \d)?)(?P<BOMB> BombPot)?\s+"
+        rf"\({_CUR}(?P<SB>{_AMT})/{_CUR}(?P<BB>{_AMT})(?:/{_CUR}(?P<BOMBANTE>{_AMT}))?(?:[ \t]+(?:USD|USDT))?[ \t]*\)[ \t]+(?:-[ \t]+)?"
         r"(?P<DATETIME>\d{4}/\d{2}/\d{2} \d{1,2}:\d{2}:\d{2})(?:[ \t]+(?P<TZ>[A-Z]+|[+-]\d{2}(?::?\d{2})?))?",
         re.MULTILINE,
     )

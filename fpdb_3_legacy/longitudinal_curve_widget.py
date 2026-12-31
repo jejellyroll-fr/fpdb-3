@@ -3,14 +3,16 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QPainter, QPalette, QPen
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QComboBox, QLabel, QVBoxLayout, QWidget
 
+from fpdb_3_legacy.color_contrast import GRAPHIC_MIN, readable_on
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_date, format_number
 from fpdb_3_legacy.longitudinal_candles import QuotesChartWidget
 from fpdb_3_legacy.longitudinal_curves import PairedCurves, SessionSample
 from fpdb_3_legacy.longitudinal_drawdown_widget import DrawdownWidget
+from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 
 def curve_bounds(curves: PairedCurves) -> tuple[float, float, int]:
@@ -40,8 +42,11 @@ class CurvePlot(QWidget):
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        ink = self.palette().color(QPalette.ColorRole.WindowText)
-        accent = self.palette().color(QPalette.ColorRole.Highlight)
+        palette = get_theme_palette()
+        ground = palette["base"]
+        painter.fillRect(self.rect(), QColor(ground))
+        ink = QColor(readable_on(palette["text"], ground))
+        accent = QColor(readable_on(palette["accent"], ground, GRAPHIC_MIN))
         rect = QRectF(62, 12, max(1, self.width() - 82), max(1, self.height() - 40))
         low, high, count = curve_bounds(self.curves)
 
@@ -74,8 +79,9 @@ def sample_text(sample: SessionSample) -> str:
     quote = sample.quote
     value = (_("Unavailable") if sample.close_bb is None else format_number(sample.close_bb, 2, show_plus=True))
     period = f"{sample.period} · " if sample.period else ""
-    return (f"{period}{_('Session')} {quote.number} · {format_date(quote.start)} · "
-            f"{value} bb · {quote.hands} {_('hands')}")
+    session, hands = _("Session"), _("hands")
+    return (f"{period}{session} {quote.number} · {format_date(quote.start)} · "
+            f"{value} bb · {quote.hands} {hands}")
 
 
 def sample_details(sample: SessionSample) -> str:
@@ -89,10 +95,12 @@ def sample_details(sample: SessionSample) -> str:
         stake = format_currency(sample.stake_minor / 100, sample.stake_currency)
     else:
         stake = _("Mixed") if sample.stake_status == "mixed" else _("Unknown")
+    opening, high, low, closing = _("Open"), _("High"), _("Low"), _("Close")
+    result, blind = _("Session result"), _("Big blind")
     lines = [sample_text(sample),
-             f"{_('Open')} {bb(quote.open_bb)} · {_('High')} {bb(quote.high_bb)} · "
-             f"{_('Low')} {bb(quote.low_bb)} · {_('Close')} {bb(quote.close_bb)} bb",
-             f"{_('Session result')} {bb(sample.profit_bb, True)} bb · {_('Big blind')} {stake}"]
+             f"{opening} {bb(quote.open_bb)} · {high} {bb(quote.high_bb)} · "
+             f"{low} {bb(quote.low_bb)} · {closing} {bb(quote.close_bb)} bb",
+             f"{result} {bb(sample.profit_bb, True)} bb · {blind} {stake}"]
     if sample.unavailable_reason:
         lines.append(_(sample.unavailable_reason))
     return "\n".join(lines)

@@ -6,13 +6,15 @@ from dataclasses import dataclass
 from math import isfinite
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QPainter, QPalette, QPen
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QLabel, QToolButton, QVBoxLayout, QWidget
 
+from fpdb_3_legacy.color_contrast import GRAPHIC_MIN, readable_on
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.research_longitudinal import Uncertainty
 from fpdb_3_legacy.research_longitudinal_paired import PairedComparison
+from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 
 @dataclass(frozen=True)
@@ -60,12 +62,14 @@ def interval_description(row: IntervalRow) -> str:
     """Text equivalent for the chart, including the unrounded zero test."""
     interval = row.interval
     if row.contains_zero is None:
-        limits = f"{_('Interval unavailable')} · {interval.reason or interval.status}"
+        unavailable = _("Interval unavailable")
+        limits = f"{unavailable} · {interval.reason or interval.status}"
     else:
         zero = _("includes zero") if row.contains_zero else _("excludes zero")
+        resamples = _("resamples")
         limits = (f"[{_value(interval.low)}, {_value(interval.high)}] bb/100 · "
                   f"{format_number(interval.level * 100, 0)}% · {interval.replicates} "
-                  f"{_('resamples')} · {interval.unit} · {zero}")
+                  f"{resamples} · {interval.unit} · {zero}")
     return f"{row.label} · {_value(row.estimate)} bb/100 · {limits}"
 
 
@@ -83,15 +87,16 @@ class IntervalPlot(QWidget):
         self.setAccessibleDescription("\n".join(interval_description(row) for row in rows))
         self.update()
 
-    def paintEvent(self, event):  # noqa: N802  # Qt override
+    def paintEvent(self, _event):  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         if not self.rows:
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        ink = self.palette().color(QPalette.ColorRole.WindowText)
-        highlight = self.palette().color(QPalette.ColorRole.Highlight)
-        if highlight == self.palette().color(QPalette.ColorRole.Window):
-            highlight = ink
+        palette = get_theme_palette()
+        ground = palette["base"]
+        painter.fillRect(self.rect(), QColor(ground))
+        ink = QColor(readable_on(palette["text"], ground))
+        highlight = QColor(readable_on(palette["accent"], ground, GRAPHIC_MIN))
         rect = QRectF(52, 18, max(1, self.width() - 68), max(1, self.height() - 24))
         low, high = interval_scale(self.rows)
 
@@ -155,6 +160,7 @@ class LongitudinalIntervals(QWidget):
         rows = interval_rows(comparison)
         self.plot.set_rows(rows)
         low, high = interval_scale(rows)
-        scale = f"{_('Shared scale')} · {_value(low)} to {_value(high)} bb/100"
+        label = _("Shared scale")
+        scale = f"{label} · {_value(low)} to {_value(high)} bb/100"
         self.values.setText("\n".join([scale, *(interval_description(row) for row in rows)]))
         self.setVisible(True)

@@ -59,7 +59,7 @@ msgstr ""
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/hh_sample_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
@@ -1152,7 +1152,7 @@ msgid "Folder"
 msgstr "Carpeta"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiLongitudinalStudy.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "Desde"
@@ -1569,8 +1569,9 @@ msgstr "Mano"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiGraphViewer.py
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
@@ -1726,8 +1727,12 @@ msgstr "Torneos"
 msgid "Tournaments"
 msgstr "Torneos"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
@@ -2272,7 +2277,8 @@ msgstr "Sin showdown"
 msgid "PNG images (*.png)"
 msgstr ""
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/results_calendar.py
 msgid "Profit"
 msgstr "Beneficio"
 
@@ -2933,11 +2939,111 @@ msgid "Check the selection and try again."
 msgstr "Ninguna mano coincide con los filtros seleccionados."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose a player"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose two bounded calendar periods."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Compare two periods"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Comparison changed. Record consent and compare again to show results."
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Edit periods and consent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Enter an exact player name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export comparison"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export comparison…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export single period…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Game or stake composition differs between periods."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Include the entire end date"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Latest observed complete month and preceding month"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "No hands match this window. Change the selection and compute again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No hands selected. Choose one identity and room."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates are available for this player."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates for this player."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected or no matching name."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Observed dates (UTC)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player identity and room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player lookup failed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Review both calendar periods and record consent before comparing."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Several rooms match. Choose the intended identity."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Single period"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Strictly before"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "The two periods must be ordered and must not overlap."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Through date"
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
@@ -3685,7 +3791,7 @@ msgstr ""
 msgid "Matching hands"
 msgstr "Manos coincidentes"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/longitudinal_summary.py
 msgid "Measure"
 msgstr ""
 
@@ -4043,6 +4149,7 @@ msgid "Try one of these:"
 msgstr "Pruebe una de estas:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
 #: fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -4276,7 +4383,7 @@ msgid "Profit: {profit} · Currency/hour: {hour}"
 msgstr "Beneficio: {profit} · Divisa/hora: {hour}"
 
 #: fpdb_3_legacy/GuiSessionViewer.py fpdb_3_legacy/hud_options_panel.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py fpdb_3_legacy/research_labels.py
 msgid "Session"
 msgstr "Sesión"
 
@@ -5046,7 +5153,7 @@ msgstr "Bajar"
 msgid "Move up"
 msgstr "Subir"
 
-#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Open"
 msgstr "Abrir"
 
@@ -5503,6 +5610,7 @@ msgid "Tourneys"
 msgstr "Torneo"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown date"
@@ -6710,9 +6818,10 @@ msgid ""
 "{cap}"
 msgstr ""
 
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
-#: fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "Mano"
@@ -9805,6 +9914,207 @@ msgid ""
 "until you turn it on."
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "No session quotes in this window"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "Session candles in big blinds"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "Use the left and right arrow keys to inspect sessions."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Big blind"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Cumulative big blinds by session"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid ""
+"Cumulative result within each period in bb. Both start at zero. Horizontal "
+"axis shows session number. A is solid and B is dashed."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "High"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Inspect a period and session"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Low"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Mixed"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Session result"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Stakes vary within a period."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Hands"
+msgid "hands"
+msgstr "Manos"
+
+#: fpdb_3_legacy/longitudinal_curves.py
+msgid "A big blind is missing in this or an earlier session."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Deepest excursion per bucket"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown by hand in big blinds"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown period"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown unavailable. No hands have a usable big blind."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Maximum drawdown"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "No decline recorded"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Not recovered in this period"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Peak"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Recovery"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Start · 0 bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Trough"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands from peak to trough"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands without a usable big blind are excluded"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "A"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "B"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "B − A"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid ""
+"Each interval resamples sessions within its period. The change interval "
+"resamples both periods and calculates their difference in each replicate. "
+"Dependence across periods is not modeled. Overlap of the individual "
+"intervals does not determine the interval of the change. These figures "
+"describe the observed sample and do not establish a change in skill."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "How to read these intervals"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Interval unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Intervals on a shared bb/100 scale"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Shared scale"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "excludes zero"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "includes zero"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "resamples"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Hands with a big blind"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (bb)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (money)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Period comparison"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Realized bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Session"
+msgid "Sessions"
+msgstr "Sesión"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Total bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Withheld"
+msgstr ""
+
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "About"
@@ -12279,12 +12589,6 @@ msgstr "Estadísticas de los jugadores"
 
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
-#| msgid "Session"
-msgid "Sessions"
-msgstr "Sesión"
-
-#: fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
 msgid "Settings and more"
 msgstr "Rango de manos iniciales"
 
@@ -13690,7 +13994,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:44+0100\n"
+"POT-Creation-Date: 2026-12-31 15:26+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -16850,13 +17154,6 @@ msgid "bb/100"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-#| msgid "Hands"
-msgid "hands"
-msgstr "Manos"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "known"
 msgstr ""
 
@@ -19692,10 +19989,6 @@ msgstr ""
 #~ msgid "Main"
 #~ msgstr "Principal"
 
-#, fuzzy
-#~ msgid "Maximum recent hands"
-#~ msgstr "Manos de origen"
-
 #~ msgid "Measure of uncertainty"
 #~ msgstr "Margen de error"
 
@@ -19808,10 +20101,6 @@ msgstr ""
 #~ msgstr ""
 #~ "El no hacerlo es favorable a causar extraño comportamiento en fpdb "
 #~ "incluyendo bloqueos, corrupción de datos, etc."
-
-#, fuzzy
-#~ msgid "Not read yet for this seat."
-#~ msgstr "Manos para este asiento"
 
 #~ msgid "Not using numpy to define variance in sqlite."
 #~ msgstr "No se está usando numpy para deficinar la varianza en sqlite"
@@ -20169,9 +20458,6 @@ msgstr ""
 #~ msgid "Send error messages to the console rather than the log file."
 #~ msgstr ""
 #~ "Enviar mensajes de error a la consola en lugar del archivo de registro."
-
-#~ msgid "Session candlestick graph"
-#~ msgstr "Grafico de velas de la sesión"
 
 #~ msgid "Show Player Stats for"
 #~ msgstr "Mostrar Estadísticas de Jugadores para"
