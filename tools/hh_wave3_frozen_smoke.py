@@ -232,6 +232,57 @@ def _multi_preview(folder):
     return "independent_batches_validated_and_saved"
 
 
+def _expect_rejected_save(job, target, code):
+    from fpdb_3_legacy.hh_batch.contracts import BatchError
+
+    try:
+        job.save(target)
+    except BatchError as error:
+        if error.code != code:
+            raise AssertionError("unexpected publication rejection") from None
+    else:
+        raise AssertionError("unsafe publication succeeded")
+
+
+def _publication_guards(folder):
+    """Exercise rejected publication and retry through the packaged worker."""
+    from fpdb_3_legacy.hh_batch.contracts import BatchOptions
+    from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+
+    root = folder / "publication-guards"
+    root.mkdir()
+    sources = [root / f"input-{i}.txt" for i in range(2)]
+    originals = [(_HAND.replace("900000000901", str(900000000920 + i))
+                  .replace("SmokeBob", f"SmokeBob{i}")).encode("utf-8") for i in range(2)]
+    for source, data in zip(sources, originals, strict=True):
+        source.write_bytes(data)
+    mapping = root / "private-map.json"
+    occupied = root / "occupied"
+    occupied.mkdir()
+    witness = occupied / "existing.txt"
+    witness.write_bytes(b"existing output")
+    job = QtBatchJob.start_preview(sources, BatchOptions(mapping_path=mapping))
+    private = job._session.job.path
+    try:
+        _wait(job)
+        if not job.result().report.ready:
+            raise AssertionError("publication guard preview did not validate")
+        _expect_rejected_save(job, occupied, "save.destination_exists")
+        sources[1].write_bytes(originals[1] + b"changed")
+        _expect_rejected_save(job, root / "changed", "save.source_changed")
+        if mapping.exists() or witness.read_bytes() != b"existing output" or (root / "changed").exists():
+            raise AssertionError("rejected publication changed existing files")
+        sources[1].write_bytes(originals[1])
+        job.save(root / "retry")
+        if len(list((root / "retry").iterdir())) != 2 or not mapping.is_file():
+            raise AssertionError("publication retry failed")
+    finally:
+        job.close()
+    if private.exists() or [source.read_bytes() for source in sources] != originals:
+        raise AssertionError("publication guard cleanup or source protection failed")
+    return "conflict_change_and_retry_passed"
+
+
 def _crash_owner(folder):
     """Start a real worker and announce its first progress before being killed."""
     from fpdb_3_legacy.hh_batch.client import BatchJob
@@ -322,12 +373,13 @@ def exercise(folder: Path) -> dict:
     outcome = _preview(folder, source)
     _cancel(source)
     multi = _multi_preview(folder)
+    guards = _publication_guards(folder)
     _private_mapping(folder, source)
     crash = _crash_recovery(folder)
     if source.read_bytes() != original:
         raise AssertionError("source protection failed")
     app.processEvents()
-    return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "cancel": "passed",
+    return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "publication_guards": guards, "cancel": "passed",
             "private_mapping": "created_and_reused", "crash_recovery": crash, "cleanup": "passed"}
 
 

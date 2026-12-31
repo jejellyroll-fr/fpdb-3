@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 from fpdb_3_legacy.pokernow_csv import PokerNowBlock
+from fpdb_3_legacy.pokernow_identity import PlayerIdentities
 
 _NUMBER = r"\d+(?:\.\d+)?"
 _SEAT = re.compile(rf'#(\d+)\s+"([^"]+)"\s*\(({_NUMBER})\)')
@@ -33,6 +34,7 @@ class LedgerSeat:
     seat: int
     player: str = field(repr=False)
     stack: Decimal
+    source_id: str = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -41,6 +43,7 @@ class LedgerAction:
     street: str
     kind: str
     amount: Decimal
+    target: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -51,15 +54,19 @@ class HandLedger:
     net: dict[str, Decimal] = field(repr=False)
 
 
-def _seats(entry: str) -> tuple[LedgerSeat, ...]:
+def _seats(entry: str, identities: PlayerIdentities) -> tuple[LedgerSeat, ...]:
     text = entry.removeprefix("Player stacks:").strip()
     seats = []
     for part in text.split(" | "):
         match = _SEAT.fullmatch(part.strip())
         if not match or " @ " not in match[2] or not match[2].rsplit(" @ ", 1)[1]:
             raise LedgerError("invalid_seat_identity")
-        seats.append(LedgerSeat(int(match[1]), match[2], Decimal(match[3])))
-    if len(seats) < 2 or len({s.seat for s in seats}) != len(seats) or len({s.player.rsplit(" @ ", 1)[1] for s in seats}) != len(seats):
+        try:
+            identifier = identities.resolve(match[2])
+        except ValueError as exc:
+            raise LedgerError("invalid_seat_identity") from exc
+        seats.append(LedgerSeat(int(match[1]), match[2], Decimal(match[3]), identifier))
+    if len(seats) < 2 or len({s.seat for s in seats}) != len(seats) or len({s.source_id for s in seats}) != len(seats):
         raise LedgerError("duplicate_or_missing_seat")
     return tuple(seats)
 
@@ -76,7 +83,9 @@ def _board(entry: str, previous: tuple[str, ...]) -> tuple[str, ...]:
 
 
 class _Accounting:
-    def __init__(self, seats):
+    def __init__(self, seats, identities):
+        self.identities = identities
+        self.players = {seat.source_id: seat.player for seat in seats}
         self.stacks = {seat.player: seat.stack for seat in seats}
         self.paid = dict.fromkeys(self.stacks, Decimal(0))
         self.live = dict.fromkeys(self.stacks, Decimal(0))
@@ -91,8 +100,10 @@ class _Accounting:
         self.awarding = False
 
     def player(self, token):
-        if token not in self.stacks:
-            raise LedgerError("unknown_or_changed_identity")
+        try:
+            return self.players[self.identities.resolve(token)]
+        except (KeyError, ValueError) as exc:
+            raise LedgerError("unknown_or_changed_identity") from exc
 
     def pay(self, player, amount):
         if amount < 0 or self.paid[player] + amount > self.stacks[player]:
@@ -102,8 +113,7 @@ class _Accounting:
             self.all_in.add(player)
 
     def act(self, match):
-        player, action = match[1], match[2]
-        self.player(player)
+        player, action = self.player(match[1]), match[2]
         if self.awarding or player in self.folded or player in self.all_in:
             raise LedgerError("inactive_player_action")
         if not action.startswith("posts"):
@@ -116,15 +126,15 @@ class _Accounting:
                 raise LedgerError("invalid_check")
             kind, amount = "check", Decimal(0)
         elif action.startswith("posts"):
-            kind, amount = self.post(match)
+            kind, amount = self.post(match, player)
         else:
-            kind, amount = self.wager(match)
+            kind, amount = self.wager(match, player)
         if match[9] and player not in self.all_in:
             raise LedgerError("invalid_all_in")
-        self.actions.append(LedgerAction(player, self.street, kind, amount))
+        target = self.live[player] if kind in ("call", "bet", "raise") else None
+        self.actions.append(LedgerAction(player, self.street, kind, amount, target))
 
-    def post(self, match):
-        player = match[1]
+    def post(self, match, player):
         kind = match[6] or "ante"
         amount = Decimal(match[7] or match[8])
         if self.street != "preflop" or self.betting_started or amount <= 0:
@@ -135,8 +145,7 @@ class _Accounting:
         self.blinds.add(kind)
         return kind, amount
 
-    def wager(self, match):
-        player = match[1]
+    def wager(self, match, player):
         kind = "call" if match[3] else "bet" if match[4] else "raise"
         target = Decimal(match[3] or match[4] or match[5])
         amount = target - self.live[player]
@@ -173,7 +182,7 @@ class _Accounting:
 
     def returned(self, match):
         amount, player = Decimal(match[1]), match[2]
-        self.player(player)
+        player = self.player(player)
         if self.awarding or amount <= 0 or amount > self.live[player]:
             raise LedgerError("invalid_return")
         matched = max((value for other, value in self.live.items() if other != player), default=Decimal(0))
@@ -186,7 +195,7 @@ class _Accounting:
 
     def award(self, match):
         player, amount = match[1], Decimal(match[2])
-        self.player(player)
+        player = self.player(player)
         if player in self.folded:
             raise LedgerError("folded_player_award")
         self.awarding = True
@@ -225,15 +234,16 @@ class _Accounting:
         return HandLedger(seats, tuple(self.actions), self.board, net)
 
 
-def validate_pokernow_ledger(block: PokerNowBlock) -> HandLedger:
+def validate_pokernow_ledger(block: PokerNowBlock, identities: PlayerIdentities | None = None) -> HandLedger:
     """Reject ambiguous identities, unsupported events and unbalanced pots."""
     if block.uncertain_actions:
         raise LedgerError("unrecognized_action")
     snapshots = [event.entry for event in block.events if event.entry.startswith("Player stacks:")]
     if len(snapshots) != 1:
         raise LedgerError("invalid_stack_snapshot")
-    seats = _seats(snapshots[0])
-    accounting = _Accounting(seats)
+    identities = identities or PlayerIdentities()
+    seats = _seats(snapshots[0], identities)
+    accounting = _Accounting(seats, identities)
     for event in block.events:
         entry = event.entry
         if entry.startswith(("Player stacks:", "Your hand is ")):
