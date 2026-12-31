@@ -97,6 +97,7 @@ class FlowChord(QWidget):
                        key=lambda n: (n is None, n or 0))
         self.paths = []
         if not nodes or len(nodes) > 10:
+            painter.setPen(self.palette().text().color())
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter,
                              _("Use the table to inspect these flows.") if nodes else _("No resolved flows"))
             return
