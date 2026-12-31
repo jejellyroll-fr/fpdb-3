@@ -68,10 +68,10 @@ _GIT_TIMEOUT_SECONDS = 5
 class GitCheckout:
     """What the source checkout can say about itself, if it is one at all."""
 
-    is_repository: bool
+    is_repository: bool | None
     commit: str = UNKNOWN
     branch: str = UNKNOWN
-    dirty: bool = False
+    dirty: bool | None = False
 
 
 @dataclass(frozen=True)
@@ -314,7 +314,7 @@ def _run_git(args: list[str], cwd: Path) -> str | None:
         )
     except (OSError, subprocess.SubprocessError):
         return None
-    return completed.stdout.strip() or None
+    return completed.stdout.strip()
 
 
 def git_checkout(root: Path | None = None) -> GitCheckout:
@@ -331,7 +331,7 @@ def git_checkout(root: Path | None = None) -> GitCheckout:
 
     cwd = root if root is not None else Path(__file__).resolve().parent
     commit = _run_git(["rev-parse", "--short", "HEAD"], cwd)
-    if commit is None:
+    if not commit:
         return GitCheckout(is_repository=False)
 
     branch = _run_git(["rev-parse", "--abbrev-ref", "HEAD"], cwd) or UNKNOWN
@@ -343,7 +343,8 @@ def git_checkout(root: Path | None = None) -> GitCheckout:
     # clean tree, so emptiness is the test. `git describe --dirty` was not used:
     # it ignores untracked files, which is exactly what a user "just editing one
     # file" tends to have.
-    dirty = bool(_run_git(["status", "--porcelain"], cwd))
+    status = _run_git(["status", "--porcelain"], cwd)
+    dirty = None if status is None else bool(status)
     return GitCheckout(is_repository=True, commit=commit, branch=branch, dirty=dirty)
 
 
@@ -439,12 +440,17 @@ def collect_report(version: str, config_file: str | None = None, db: object | No
     version when frozen), and duplicating that logic is how the two displays
     would drift apart.
     """
+    return collect_report_from_snapshot(version, config_file, database_status(db))
+
+
+def collect_report_from_snapshot(version: str, config_file: str | None, database: str) -> VersionReport:
+    """Collect slow facts using only immutable values from the connection owner."""
     return VersionReport(
         version=version,
         packaging=detect_packaging(),
         git=git_checkout(),
         runtime=runtime_environment(),
         config_file=config_file or UNKNOWN,
-        database=database_status(db),
+        database=database,
         provenance=read_build_provenance(),
     )
