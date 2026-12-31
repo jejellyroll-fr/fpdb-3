@@ -570,7 +570,7 @@ msgstr ""
 msgid "Limit Type"
 msgstr "限注类型"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Limit type"
 msgstr "限注类型"
@@ -1448,6 +1448,23 @@ msgstr "所有文件"
 msgid "Amount"
 msgstr "金额"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/hud_options_panel.py
+#, fuzzy
+msgid "Any"
+msgstr "任意"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Big blind stake"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/results_calendar.py
+#, fuzzy
+msgid "Big blinds"
+msgstr "大盲注"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Board {id}"
@@ -1572,6 +1589,17 @@ msgid "Player balance"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Poker filters"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Position"
+msgstr "位置"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr ""
 
@@ -1588,6 +1616,10 @@ msgstr ""
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Pot {id}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Reference player"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1638,10 +1670,28 @@ msgstr "文件%s无法找到"
 msgid "Tournaments"
 msgstr "文件%s无法找到"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Unavailable"
+msgstr "更新预览"
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Use the table to inspect these flows."
 msgstr "双击该行以加载其手牌。"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/quick_filter_bar.py
+msgid "Variant"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Verified blinds {known}/{total} hands"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Yesterday"
@@ -2262,12 +2312,6 @@ msgstr "分析数据不可用"
 msgid "Annotations"
 msgstr "行动"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/hud_options_panel.py
-#, fuzzy
-msgid "Any"
-msgstr "任意"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Any card"
@@ -2534,12 +2578,6 @@ msgstr ""
 #, fuzzy
 msgid "Players in hand"
 msgstr "文件名：%s"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Position"
-msgstr "位置"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
@@ -2985,12 +3023,6 @@ msgstr ""
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "自动保存更改"
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
-#: fpdb_3_legacy/results_calendar.py
-#, fuzzy
-msgid "Big blinds"
-msgstr "大盲注"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -3968,13 +4000,6 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "试试这些:"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
-#: fpdb_3_legacy/replayer_panel.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Unavailable"
-msgstr "更新预览"
-
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -3992,10 +4017,6 @@ msgstr "未知的分组维度: {names}。已知: {known}。"
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/quick_filter_bar.py
-msgid "Variant"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/menu_layout.py
@@ -12961,7 +12982,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:41+0100\n"
+"POT-Creation-Date: 2026-12-31 09:27+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
