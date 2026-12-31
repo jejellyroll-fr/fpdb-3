@@ -55,12 +55,19 @@ def read_rows(cursor):
     cursor.execute("SELECT id, siteHandNo FROM Hands")
     hands = {str(site): hand_id for hand_id, site in cursor.fetchall()}
     columns = tuple(column for pair in SQL_COLUMNS.values() for column in pair)
-    cursor.execute(
-        "SELECT h.siteHandNo, p.id, p.name, "
-        + ", ".join("hp." + column for column in columns)
-        + ", hp.cnt_gp_limp FROM HandsPlayers hp "
-        "JOIN Hands h ON h.id=hp.handId JOIN Players p ON p.id=hp.playerId"
-    )
+    cursor.execute("""
+        SELECT h.siteHandNo, p.id, p.name,
+               hp.street0VPIChance, hp.street0VPI, hp.street0AggrChance, hp.street0Aggr,
+               hp.stealChance, hp.stealDone, hp.street0_3BChance, hp.street0_3BDone,
+               hp.street0_4BChance, hp.street0_4BDone, hp.street0_SqueezeChance, hp.street0_SqueezeDone,
+               hp.raiseFirstInChance, hp.raisedFirstIn, hp.street0OpenLimpChance, hp.street0OpenLimp,
+               hp.cnt_gp_limp
+        FROM HandsPlayers hp
+        JOIN Hands h ON h.id=hp.handId JOIN Players p ON p.id=hp.playerId
+    """)
+    assert [description[0].lower() for description in cursor.description[3:]] == [
+        column.lower() for column in (*columns, "cnt_gp_limp")
+    ]
     stored = cursor.fetchall()
     assert len(stored) == 417
     rows = {}
