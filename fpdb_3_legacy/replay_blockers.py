@@ -69,8 +69,10 @@ class RangeFeatures:
 def range_features(legal: Sequence[WeightedPocket], board: Sequence[str]) -> RangeFeatures:
     """Describe only legal Hold'em combinations on the currently visible board."""
     pockets = {}
-    made_counts, draw_counts = Counter(), Counter()
-    made_weights, draw_weights = {}, {}
+    made_counts: Counter[str] = Counter()
+    draw_counts: Counter[str] = Counter()
+    made_weights: dict[str, Decimal] = {}
+    draw_weights: dict[str, Decimal] = {}
     for pocket in legal:
         made, draws = holdem_made_and_draws(pocket.cards, board)
         pockets[pocket.cards] = (made, draws)
