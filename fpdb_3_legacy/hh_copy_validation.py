@@ -150,6 +150,10 @@ def _stars_summary(text: str, transforms: CopyTransforms) -> tuple[str, ...]:
                     line = seat[1] + transforms.names[name] + rest[len(name) :]
                     break
         lines.append(line)
+    # File boundaries may add blank separators after the final summary.
+    # Preserve every substantive line and all interior whitespace.
+    while lines and not lines[-1].strip():
+        lines.pop()
     return tuple(lines)
 
 
