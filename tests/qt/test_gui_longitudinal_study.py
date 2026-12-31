@@ -14,7 +14,8 @@ from datetime import date, datetime
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QDate, QDateTime, QTime
+from PySide6.QtCore import QDate, QDateTime, Qt, QTime
+from PySide6.QtGui import QColor, QPalette
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiLongitudinalStudy import GuiLongitudinalStudy, QuotesChartWidget, WindowEditor, _month_bounds
@@ -369,6 +370,34 @@ def test_paired_export_requires_current_comparison_after_directory_dialog(qtbot,
     monkeypatch.setattr(gui.QFileDialog, "getExistingDirectory", change_selection)
     panel.paired_export_button.click()
     assert not writes
+
+
+def test_interval_plot_has_keyboard_help_and_text_in_high_contrast(qtbot, study_db):
+    panel = _panel(study_db, qtbot)
+    panel.resize(1366, 768)
+    panel.show()
+    panel.study_mode.setCurrentIndex(1)
+    panel.player_edit.setText("Hero")
+    panel.before_editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 1))
+    panel.after_editor.set_calendar_dates(date(2026, 3, 2), date(2026, 3, 3))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    intervals = panel.paired_intervals
+    assert len(intervals.plot.rows) == 3
+    assert "B − A" in intervals.values.text()
+    assert intervals.plot.accessibleDescription() and intervals.plot.accessibleName()
+    palette = intervals.plot.palette()
+    palette.setColor(QPalette.ColorRole.Window, QColor("black"))
+    palette.setColor(QPalette.ColorRole.WindowText, QColor("white"))
+    palette.setColor(QPalette.ColorRole.Highlight, QColor("yellow"))
+    intervals.plot.setPalette(palette)
+    assert not intervals.plot.grab().isNull()
+    intervals.help_button.setFocus()
+    qtbot.keyClick(intervals.help_button, Qt.Key.Key_Space)
+    assert intervals.help_text.isVisible()
+    assert "Dependence across periods" in intervals.help_text.text()
+    panel.consent_checkbox.setChecked(False)
+    assert intervals.isHidden() and not intervals.plot.rows
 
 
 # ---------------------------------------------------------------------------
