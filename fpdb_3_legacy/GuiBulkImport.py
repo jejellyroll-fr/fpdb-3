@@ -720,6 +720,12 @@ def _validate_cli_args(args, parser) -> int | None:
     if not os.path.exists(args.filename):
         log.error("Import path does not exist: %s", args.filename)
         return 2
+    if args.declare_native_room:
+        from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
+
+        if args.declare_native_room not in POKERSTARS_SKIN_IDS:
+            log.error("Unsupported declared PokerStars skin")
+            return 2
     requirements = (
         (
             args.overwrite_regression_sidecars and not args.write_regression_sidecars,
@@ -736,6 +742,10 @@ def _validate_cli_args(args, parser) -> int | None:
         (
             args.write_regression_sidecars and not Path(args.filename).is_file(),
             "--write-regression-sidecars requires one hand-history file, not a directory",
+        ),
+        (
+            args.declare_native_room and not Path(args.filename).is_file(),
+            "--declare-native-room requires one hand-history file, not a directory",
         ),
     )
     for invalid, message in requirements:
@@ -765,6 +775,16 @@ def _write_sidecars_after_import(args, importer, *, errs: int, partial: int, ski
     return 0
 
 
+def _queue_cli_import(importer, args) -> bool:
+    if args.declare_native_room:
+        from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+
+        declaration = SourceDeclaration(args.declare_native_room, SourceKind.NATIVE)
+        return importer.addImportFile(args.filename, site=args.site, source_declaration=declaration)
+    importer.addBulkImportImportFileOrDir(args.filename, site=args.site)
+    return True
+
+
 def main(argv=None) -> int:
     """CLI entry point for headless bulk import.
 
@@ -786,6 +806,11 @@ def main(argv=None) -> int:
     parser.add_argument("-c", "--site", default="auto", help="site name for the files (default: auto-detect)")
     parser.add_argument("-f", "--file", dest="filename", help="hand-history file or directory to import")
     parser.add_argument("-C", "--config", dest="config", help="path to the HUD config XML file")
+    parser.add_argument(
+        "--declare-native-room",
+        metavar="ROOM",
+        help="explicitly declare the native PokerStars skin for this single file",
+    )
     parser.add_argument(
         "--recreate-tables",
         action="store_true",
@@ -852,7 +877,9 @@ def main(argv=None) -> int:
             # The comparison reads the parsed hands back off the converter, which the
             # importer only keeps when this is on; without it the flag crashed.
             importer.setFakeCacheHHC(True)
-        importer.addBulkImportImportFileOrDir(args.filename, site=args.site)
+        if not _queue_cli_import(importer, args):
+            log.error("Could not queue the declared hand-history file")
+            return 2
 
         starttime = time()
         (stored, dups, partial, skipped, errs, _ttime) = importer.runImport()
