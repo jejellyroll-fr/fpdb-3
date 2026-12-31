@@ -1,9 +1,9 @@
 """Per-hand, read-only indexes over the canonical normalized action rows."""
 
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from itertools import pairwise
+from itertools import islice, pairwise
 from typing import Any, Generic, TypeVar, cast, overload
 
 T = TypeVar("T")
@@ -18,6 +18,12 @@ class PrefixView(Sequence[T], Generic[T]):
 
     def __len__(self) -> int:
         return len(self._positions)
+
+    def __iter__(self) -> Iterator[T]:
+        positions = self._positions
+        if positions.step > 0 and positions.start >= 0 and positions.stop >= 0:
+            return islice(self._rows, positions.start, positions.stop, positions.step)
+        return (self._rows[index] for index in positions)
 
     @overload
     def __getitem__(self, index: int) -> T: ...
