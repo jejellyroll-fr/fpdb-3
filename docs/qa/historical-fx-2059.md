@@ -52,3 +52,11 @@ To measure the projection cost on synthetic daily amounts, run
 database access and UI rendering. On macOS ARM64 with Python 3.12 it projected
 95,000 of 100,000 rows in 0.135 seconds on the recorded run. The remaining
 5,000 rows deliberately have an unverified SwC unit.
+
+The native and dated ledger parity test runs on SQLite, PostgreSQL and
+MySQL in the database-integration job. The server cases require explicitly
+provisioned loopback databases named `fpdb_fx_2059_ci`, containing only the
+`fx2059_disposable_guard` marker. The test refuses other database contents.
+The job uses synthetic hands and tournament re-entries. It checks the
+projected identity-currency totals against the stored per-hand values and
+the native totals. Cross-report conversion parity remains outstanding.

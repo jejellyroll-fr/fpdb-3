@@ -16,7 +16,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 CI_WORKFLOW = ROOT / ".github" / "workflows" / "ci.yml"
-GATE = re.compile(r"FPDB_TEST_DATABASES|\b_enabled_backends\b|\brequire_hh1619_disposable_backend\b")
+GATE = re.compile(r"FPDB_TEST_DATABASES|\b_enabled_backends\b|\brequire_hh1619_disposable_backend\b|\bfx_config\b")
 BOTH_BACKENDS = "          FPDB_TEST_DATABASES: postgresql,mysql\n"
 
 #: The one file run in part: this test is all it has that needs a server.
