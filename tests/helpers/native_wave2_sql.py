@@ -13,7 +13,6 @@ from contextlib import closing, nullcontext
 from pathlib import Path
 
 import defusedxml.ElementTree as ET
-
 import pytest
 
 from fpdb_3_legacy.Configuration import Config
