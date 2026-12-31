@@ -40,6 +40,8 @@ def _idle_auto_import():
     """An auto-import tab that was opened and never started."""
     tab = _uninitialised(GuiAutoImport)
     tab.importer = MagicMock(name="importer")
+    tab.cli = False
+    tab._stop_owned_hud = MagicMock(name="_stop_owned_hud")
     tab.import_thread = None
     tab.importtimer = None
     tab.doAutoImportBool = False
