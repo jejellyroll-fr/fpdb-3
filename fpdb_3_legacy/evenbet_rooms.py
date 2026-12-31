@@ -98,7 +98,9 @@ def _normalize_gross_award(text):
     awards = list(re.finditer(r"(?m)^(?P<name>.+?) collected \$(?P<amount>[\d,.]+) from ", play))
     if not total or not awards:
         return text
-    amount = lambda value: Decimal(value.replace(",", ""))  # noqa: E731
+    def amount(value):
+        return Decimal(value.replace(",", ""))
+
     gross = sum((amount(award["amount"]) for award in awards), Decimal(0))
     pot, rake = amount(total["pot"]), amount(total["rake"])
     if not rake or gross < rake or gross not in (pot, pot + rake):
