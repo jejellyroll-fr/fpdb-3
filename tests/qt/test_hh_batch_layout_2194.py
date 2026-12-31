@@ -4,7 +4,6 @@ import builtins
 from pathlib import Path
 
 import pytest
-import qt_material
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QPalette
 
@@ -27,6 +26,7 @@ def _inside(dialog, widget):
 @pytest.mark.parametrize("theme", ["light_blue", "dark_teal"])
 @pytest.mark.parametrize("language", ["en", "fr_FR"])
 def test_review_controls_remain_reachable(qtbot, qapp, tmp_path, monkeypatch, size, theme, language):
+    qt_material = pytest.importorskip("qt_material")
     original_style, original_palette = qapp.styleSheet(), QPalette(qapp.palette())
     messages = parse_po(ROOT / "locale" / "fpdb-fr_FR.po") if language == "fr_FR" else {}
     monkeypatch.setattr(builtins, "_", lambda text: messages.get(text, text), raising=False)
