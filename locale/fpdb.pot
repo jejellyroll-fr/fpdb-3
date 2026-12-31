@@ -1235,15 +1235,16 @@ msgstr ""
 msgid "Choose a destination directory"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "No resolved flows"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "Use the table to inspect these flows."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Pot"
 msgstr ""
 
@@ -1326,15 +1327,23 @@ msgid "Currency or tournament"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Player net changes"
+msgid "Player balance"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up net transfers"
+msgid "Heads-up duels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Pot contributions and collections"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Flow"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Chord"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/historical_fx_dialog.py
@@ -1360,7 +1369,7 @@ msgid "Filters changed. Analyze the selection to update the report."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Chord"
+msgid "Diagram"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
@@ -5486,6 +5495,10 @@ msgstr ""
 msgid "Cards:"
 msgstr ""
 
+#: fpdb_3_legacy/chip_flow_sankey.py
+msgid "Flow diagram"
+msgstr ""
+
 #: fpdb_3_legacy/database_health_dialog.py
 msgid "The database file is unavailable."
 msgstr ""
@@ -7278,9 +7291,7 @@ msgid "Add folder…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Remove"
+msgid "Remove selected"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7386,25 +7397,7 @@ msgid "Optional offer for manual review"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Files and settings"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Review and export"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Back to preview"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_catalog.py
-msgid "Add"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Developer fixtures retain IDs and timestamps. Keep them private."
+msgid "Profile"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7412,29 +7405,15 @@ msgid "Fixture room"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "History files"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Privacy profile"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Choose hand histories"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Add files or folders"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Check the output names, destination and retained information before "
-"approving. Distinctive play can still identify a hand."
+msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview hand"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7443,25 +7422,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a history folder"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d hands"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d rejected"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d skipped"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid " · Validated"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7491,10 +7451,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Refresh preview"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7577,10 +7533,6 @@ msgid "Skipped"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Masked fields"
 msgstr ""
 
@@ -7621,13 +7573,20 @@ msgid "Distinctive play and retained details can still identify a hand."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview has blocking checks."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Preview has blocking checks. Open the privacy report to review affected "
-"files."
+#, python-format
+msgid "Page %d · provisional"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "The provisional preview is unavailable. Wait for full validation."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7641,15 +7600,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The local preview could not be read. Build a new preview."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid "Page %d · provisional"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "The provisional preview is unavailable. Wait for full validation."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8933,6 +8883,11 @@ msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Add"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Add a stat, a text label, a separator line or a panel"
 msgstr ""
 
@@ -8966,6 +8921,11 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Edit"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Remove"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -11535,7 +11495,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:46+0100\n"
+"POT-Creation-Date: 2026-12-31 08:38+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

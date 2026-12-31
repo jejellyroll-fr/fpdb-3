@@ -156,7 +156,7 @@ def player_position_stats_queries(db_server: str) -> dict[str, str]:
                        from HandsPlayers hp
                        inner join Hands h  ON  (h.id = hp.handId)
                        where hp.playerId in <player_test>
-                       and (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+                       and (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
                        and   hp.tourneysPlayersId IS NULL
                        and   date_format(h.startTime, '%Y-%m-%d') <datestest>
                        group by hp.handId, gtId, hp.position, hp.totalProfit
@@ -293,7 +293,7 @@ def player_position_stats_queries(db_server: str) -> dict[str, str]:
                        from HandsPlayers hp
                        inner join Hands h  ON  (h.id = hp.handId)
                        where hp.playerId in <player_test>
-                       and (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+                       and (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
                        and   hp.tourneysPlayersId IS NULL
                        and   datetime(h.startTime) <datestest>
                        group by hp.handId, gtId, hp.position, hp.totalProfit
@@ -456,7 +456,7 @@ def player_position_stats_queries(db_server: str) -> dict[str, str]:
                        from HandsPlayers hp
                        inner join Hands h  ON  (h.id = hp.handId)
                        where hp.playerId in <player_test>
-                       and (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+                       and (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
                        and   hp.tourneysPlayersId IS NULL
                        and   to_char(h.startTime, 'YYYY-MM-DD') <datestest>
                        group by hp.handId, gametypeId, hp.position, hp.totalProfit

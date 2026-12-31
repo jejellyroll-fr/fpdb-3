@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 
@@ -110,7 +111,8 @@ Seat 2: Bob (big blind) collected ($0.10)
     db.close_connection()
     importer = Importer(None, {"testData": False, "threads": 1}, config)
     try:
-        importer.addImportFile(str(path), "PokerStars")
+        importer.addImportFile(str(path), "PokerStars",
+                               source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
         assert importer.runImport()[0] == 2
     finally:
         importer.close()
@@ -195,7 +197,8 @@ Seat 2: Bob (big blind) collected ($0.10)
     def import_file():
         importer = Importer(None, {"testData": False, "threads": 1}, config)
         try:
-            importer.addImportFile(str(path), "PokerStars")
+            importer.addImportFile(str(path), "PokerStars",
+                                   source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
             return importer.runImport()[0]
         finally:
             importer.close()
