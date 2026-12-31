@@ -589,6 +589,50 @@ class GGPoker(HandHistoryConverter):
             )
         return head + separator + tail
 
+    @staticmethod
+    def _normalize_money_suffixes(text):
+        """Move currency symbols after amounts to the position used by GG's parser."""
+        stack = re.compile(r"(?m)^Seat \d+: (?P<name>.+?) \([\d,.]+ (?P<c>[$¥]) in chips\)")
+        stacks = list(stack.finditer(text))
+        symbols = {m["c"] for m in stacks}
+        if not symbols:
+            return text
+        header = text.partition("\n")[0]
+        if len(symbols) != 1 or any(c not in symbols for c in re.findall(r"[$¥]", header)):
+            raise FpdbParseError("Conflicting GG currency symbols")
+        amount = re.compile(
+            r"(?<![\w.,])(?P<n>\d+(?:,\d{3})*(?:\.\d+)?) (?P<c>[$¥])"
+            r"(?= in chips\b| to\b| and\b| from\b| \||\)|$)"
+        )
+        names = sorted((m["name"] for m in stacks), key=len, reverse=True)
+
+        def normalize_line(line):
+            # Player names can themselves contain amount-like text.
+            seat = re.match(r"Seat \d+: ", line)
+            start = seat.end() if seat else 0
+            for name in names:
+                if line.startswith(name, start) and line[start + len(name) :].startswith((" ", ":")):
+                    end = start + len(name)
+                    return line[:end] + amount.sub(lambda m: m["c"] + m["n"], line[end:])
+            # Preserve names in dealt-card and returned-bet lines as well.
+            for marker in ("Dealt to ", " returned to "):
+                pos = line.find(marker)
+                if pos < 0:
+                    continue
+                start = pos + len(marker)
+                for name in names:
+                    end = start + len(name)
+                    if line.startswith(name, start) and (end == len(line) or line[end] in " :"):
+                        return (
+                            amount.sub(lambda m: m["c"] + m["n"], line[:start])
+                            + line[start:end]
+                            + amount.sub(lambda m: m["c"] + m["n"], line[end:])
+                        )
+            return amount.sub(lambda m: m["c"] + m["n"], line)
+
+        head, separator, body = text.partition("\n")
+        return head + separator + "\n".join(normalize_line(line) for line in body.split("\n"))
+
     def processHand(self, handText):
         generic = re.match(r"^Poker Hand #\d+:", handText) is not None
         declaration = self.source_declaration
@@ -596,7 +640,7 @@ class GGPoker(HandHistoryConverter):
             raise FpdbParseError("Conflicting GG source declaration")
         if generic and not declaration and not re.search(r"\| (?:Jackpot|Bingo|Fortune|Tax) ", handText):
             raise FpdbParseError("Ambiguous Poker Hand header requires a source declaration")
-        hand = super().processHand(self._normalize_header(handText))
+        hand = super().processHand(self._normalize_money_suffixes(self._normalize_header(handText)))
         if generic or declaration:
             hand.source_provenance = resolve_provenance(
                 text_format="GGPoker", compatible_room="GGPoker", declaration=declaration
