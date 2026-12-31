@@ -7617,7 +7617,16 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Proposed output names"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Choose a new destination. Existing files and folders are never overwritten."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7681,6 +7690,10 @@ msgid "Refresh preview"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A source changed. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Could not start the preview."
 msgstr ""
 
@@ -7714,6 +7727,10 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing cancelled. Retry the preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing cancelled."
 msgstr ""
 
@@ -7729,10 +7746,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing cancelled or incomplete."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "A source changed. Build a new preview."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7757,10 +7770,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Skipped"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7801,6 +7810,24 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Remove the duplicate file and retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the file permissions or choose a readable copy, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a file containing complete hands, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Remove this file or choose a complete history in a supported format, then "
+"retry."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7915,6 +7942,14 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Could not start the private package. Choose a new destination."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Confirm private ZIP"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Create the private ZIP at the selected destination?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
@@ -11715,7 +11750,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:00+0100\n"
+"POT-Creation-Date: 2026-12-31 11:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

@@ -7958,6 +7958,10 @@ msgid "Cards"
 msgstr "Cartes"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the file permissions or choose a readable copy, then retry."
+msgstr "Vérifiez les permissions ou choisissez une copie lisible, puis réessayez."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Check the output names, destination and retained information before "
 "approving. Distinctive play can still identify a hand."
@@ -7967,13 +7971,17 @@ msgstr ""
 "main."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
-msgstr ""
-"Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
+msgid "Choose a file containing complete hands, then retry."
+msgstr "Choisissez un fichier contenant des mains complètes, puis réessayez."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a history folder"
 msgstr "Choisir un dossier d’historiques"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Choose a new destination. Existing files and folders are never overwritten."
+msgstr "Choisissez une nouvelle destination. Les fichiers et dossiers existants ne sont jamais écrasés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a new private ZIP"
@@ -8008,6 +8016,10 @@ msgid "Configurable"
 msgstr "Configurable"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Confirm private ZIP"
+msgstr "Confirmer le ZIP privé"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
 msgstr "Contributeur — identifiants masqués"
 
@@ -8028,6 +8040,10 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Create private package…"
 msgstr "Créer un paquet privé…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Create the private ZIP at the selected destination?"
+msgstr "Créer le ZIP privé à la destination choisie ?"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixture — identifiers retained"
@@ -8207,8 +8223,16 @@ msgid "Processing cancelled."
 msgstr "Traitement annulé."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing cancelled. Retry the preview."
+msgstr "Traitement annulé. Relancez l’aperçu."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing locally…"
 msgstr "Traitement local…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Proposed output names"
+msgstr "Noms de sortie proposés"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
@@ -8233,6 +8257,16 @@ msgstr "Refusé"
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Remove"
 msgstr "Retirer"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Remove the duplicate file and retry."
+msgstr "Retirez le fichier en double et réessayez."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Remove this file or choose a complete history in a supported format, then "
+"retry."
+msgstr "Retirez ce fichier ou choisissez un historique complet dans un format pris en charge, puis réessayez."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Removed lines"
@@ -12268,7 +12302,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:00+0100\n"
+"POT-Creation-Date: 2026-12-31 11:18+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -17453,6 +17487,10 @@ msgstr ""
 
 #~ msgid "Cat."
 #~ msgstr "Cat."
+
+#~ msgid "Check this file's format and completeness, then rebuild the preview."
+#~ msgstr ""
+#~ "Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
 
 #~ msgid "Choose the hand-history file to inspect:"
 #~ msgstr "Choisissez le fichier d’historique à examiner :"
