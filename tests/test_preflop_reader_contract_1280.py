@@ -13,6 +13,7 @@ from fpdb_3_legacy.analytics_review_filters import tag_ids_for
 from fpdb_3_legacy.hand_bookmarks import HandBookmarkRepository
 from fpdb_3_legacy.research_export_manifest import content_hash
 from fpdb_3_legacy.research_preflop_opportunities import build_opportunities_export, select_opportunities
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 ROOT = Path(__file__).resolve().parents[1]
 HANDS = ROOT / "tests/fixtures/hands/pokerstars/review"
@@ -25,7 +26,7 @@ def _import_sample(importer, db, tmp_path):
     for name in FILES:
         path = tmp_path / name
         shutil.copyfile(HANDS / name, path)
-        importer.addImportFile(str(path), "PokerStars")
+        importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == len(FILES)
     cursor = db.get_cursor()
     cursor.execute("SELECT id FROM Hands ORDER BY id")

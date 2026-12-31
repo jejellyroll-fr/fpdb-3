@@ -4,6 +4,7 @@ No PT4 access. All databases are disposable SQLite files under pytest's temp dir
 """
 
 import hashlib
+import inspect
 import multiprocessing
 import os
 import runpy
@@ -12,6 +13,8 @@ import sys
 from pathlib import Path
 
 import pytest
+
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 ROOT = Path(__file__).resolve().parents[1]
 HANDS = ("99000000145", "99000000147", "99000000146")
@@ -68,7 +71,11 @@ def import_hands(db, config, directory, order=HANDS):
         for i, name in enumerate(order):
             path = directory / f"input-{i}.txt"
             path.write_text(source_text(name), encoding="utf-8")
-            assert importer.addImportFile(str(path), "PokerStars")
+            # The pinned historical importer predates source declarations.
+            options = {"source_declaration": NATIVE_POKERSTARS} if (
+                "source_declaration" in inspect.signature(importer.addImportFile).parameters
+            ) else {}
+            assert importer.addImportFile(str(path), "PokerStars", **options)
         return importer.runImport()
     finally:
         importer.database = None

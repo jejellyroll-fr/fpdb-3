@@ -10,6 +10,7 @@ from pathlib import Path
 
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 from tests.helpers.wave9_native_fixture import anonymize_native_draw_fixture
 
 FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/draw/triple_draw.txt"
@@ -22,7 +23,7 @@ def test_native_triple_draw_persisted_decisions(importer, fresh_db, legacy_confi
     assert hashlib.sha256(canonical_bytes).hexdigest() == SOURCE_SHA256
     anonymized = tmp_path / "anonymized.txt"
     anonymize_native_draw_fixture(FIXTURE, anonymized)
-    importer.addImportFile(str(anonymized), "PokerStars")
+    importer.addImportFile(str(anonymized), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
     profile = DrawRuleProfile(
         "wave9-synthetic-cap-v1", {0: Decimal("0.10"), 1: Decimal("0.10"), 2: Decimal("0.20"), 3: Decimal("0.20")}, 4

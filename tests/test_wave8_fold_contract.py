@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/draw/5card_draw.txt"
 
@@ -47,7 +48,7 @@ def test_persisted_fold_population_does_not_depend_on_raise_cap(
             histories.append(history)
     path = tmp_path / "fold_population.txt"
     path.write_text("\n".join(histories))
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 100
 
     profile = DrawRuleProfile("wave8-fixture-cap-v1", {0: Decimal("1"), 1: Decimal("1")}, 4)

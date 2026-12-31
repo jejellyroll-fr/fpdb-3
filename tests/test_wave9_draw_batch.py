@@ -9,6 +9,7 @@ from pathlib import Path
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
 from fpdb_3_legacy.research_draw_batch import BatchHandLoader
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/draw/triple_draw.txt"
 
@@ -23,7 +24,7 @@ def _import_hands(importer, db, tmp_path):
     for index in range(5):
         path = tmp_path / f"draw-{index}.txt"
         path.write_text(re.sub(r"(?<=#)\d+", str(98_000_000_000 + index), source, count=1), encoding="utf-8")
-        importer.addImportFile(str(path), "PokerStars")
+        importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 5
     cursor = db.get_cursor()
     cursor.execute("SELECT id FROM Hands ORDER BY id")
@@ -244,7 +245,7 @@ def test_automatic_batch_thresholds_and_committed_edit(importer, fresh_db, legac
         path = tmp_path / f"increment-{size}.txt"
         hands = [source.replace("35839001292", str(98_000_000_000 + i), 1) for i in range(previous, size)]
         path.write_text("\n\n".join(hands), encoding="utf-8")
-        importer.addImportFile(str(path), "PokerStars")
+        importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
         assert importer.runImport()[0] == size - previous
         report = _automatic_report(fresh_db, legacy_config, selects)
         assert report.coverage["loaded_hands"] == size

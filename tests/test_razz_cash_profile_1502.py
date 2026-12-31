@@ -10,6 +10,7 @@ from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.razz_room_rules import razz_cash_rules
 from fpdb_3_legacy.research_razz_public import razz_public_decisions
 from fpdb_3_legacy.research_razz_report import run_razz_research
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 SOURCE = Path(__file__).parent / "fixtures/hands/pokerstars/stud/razz.txt"
 
@@ -58,7 +59,7 @@ def test_short_or_ambiguous_bring_in_is_not_a_rule(legacy_config):
 def test_default_research_uses_cash_profile_after_import(importer, fresh_db, legacy_config):
     from fpdb_3_legacy.Hand import hand_factory
 
-    importer.addImportFile(str(SOURCE), "PokerStars")
+    importer.addImportFile(str(SOURCE), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
     default = run_razz_research(fresh_db, {})
     explicit = run_razz_research(fresh_db, {}, load_hand=lambda hid: hand_factory(hid, legacy_config, fresh_db),

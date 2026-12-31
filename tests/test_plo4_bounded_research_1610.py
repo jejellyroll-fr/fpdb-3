@@ -15,6 +15,7 @@ from fpdb_3_legacy.research_preflop_opportunities import (
     build_opportunities_export,
     select_opportunities,
 )
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 ROOT = Path(__file__).parent / "fixtures" / "hands" / "pokerstars"
 SOURCES = (
@@ -35,7 +36,7 @@ def _populate(importer, db, tmp_path, sources=SOURCES, count=130):
     ]
     path = tmp_path / "plo-interleaved.txt"
     path.write_text("\n\n".join(hands) + "\n", encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == count
     cursor = db.get_cursor()
     cursor.execute("SELECT id FROM Hands ORDER BY id")
@@ -112,7 +113,7 @@ def test_six_player_double_board_preserves_one_preflop_sequence(importer, fresh_
     source = source.replace("$399", "$35").replace("$800", "$72").replace("$798", "$70")
     path = tmp_path / "synthetic-six-max-run-twice.txt"
     path.write_text(source, encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
     cursor = fresh_db.get_cursor()
     cursor.execute("SELECT MAX(id) FROM Hands")

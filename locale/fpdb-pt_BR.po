@@ -4014,7 +4014,7 @@ msgstr ""
 msgid "Pick one of the answers this workbench knows how to show."
 msgstr "Escolha uma das respostas que esta bancada sabe mostrar."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Player ID"
@@ -9810,6 +9810,7 @@ msgid "HORSE — Razz, Stud and Hold’em"
 msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Historical currency projection"
 msgstr ""
 
@@ -9839,6 +9840,10 @@ msgstr "Atualizar regra"
 
 #: fpdb_3_legacy/historical_fx_dialog.py
 msgid "Unit"
+msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Unknown or undated"
 msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
@@ -14109,7 +14114,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 16:04+0100\n"
+"POT-Creation-Date: 2026-12-31 17:12+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -15735,6 +15740,10 @@ msgstr "Restringir a população a um conjunto de jogadores."
 #, fuzzy
 msgid "Restrict the population to one player."
 msgstr "Restringir a população a um jogador."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Restrict the population to players with these database IDs."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

@@ -147,3 +147,20 @@ def test_get_stats_for_players_rejects_query_drift() -> None:
     assert mixin.get_stats_for_players([11], gametype_id=7) == {}
     cursor.execute.assert_not_called()
     merge_profiles.assert_not_called()
+
+
+def test_live_player_rewrite_accepts_unmigrated_database_query() -> None:
+    from fpdb_3_legacy.hand_provenance import STATISTICS_ELIGIBILITY_H
+
+    mixin, cursor, _ = _player_stats_mixin()
+    queries = mixin.sql.query
+    queries["get_stats_from_hand_aggregated"] = queries["get_stats_from_hand_aggregated"].replace(
+        STATISTICS_ELIGIBILITY_H, "1=1"
+    )
+    cursor.description = [("player_id",)]
+    cursor.fetchall.return_value = [(11,)]
+
+    assert mixin.get_stats_for_players([11], gametype_id=7) == {11: {"player_id": 11}}
+    sql_text = cursor.execute.call_args.args[0]
+    assert "h.sourceResolved" not in sql_text
+    assert "WHERE hc.playerId IN (?)" in sql_text
