@@ -66,8 +66,16 @@ def _hand_board(hand):
 
 def _compatible(left, right):
     # Missing cards are unknown evidence. A known disagreement is a conflict.
-    return (left[:-2] == right[:-2] and left[-1] == right[-1]
-            and all(not a or not b or a == b for a, b in zip(left[-2], right[-2], strict=True)))
+    left_stacks, right_stacks = dict(left[-3]), dict(right[-3])
+    return (left[:-3] == right[:-3] and left[-1] == right[-1]
+            and all(not a or not b or a == b for a, b in zip(left[-2], right[-2], strict=True))
+            and all(not a or not right_stacks.get(seat) or a == right_stacks[seat]
+                    for seat, a in left_stacks.items()))
+
+
+def _stacks(players):
+    """Zero and missing stacks do not establish a starting amount."""
+    return tuple(sorted((p[0], int(Decimal(p[2]) * 100) if len(p) > 2 and p[2] else 0) for p in players))
 
 
 def _facts(hand):
@@ -90,6 +98,7 @@ def _facts(hand):
             int((game.get("ante") or 0) * 100),
             game.get("mix"),
         ),
+        _stacks(hand.players),
         _hand_board(hand),
         players,
     )
@@ -103,9 +112,9 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
     """
     known: dict[tuple, set[tuple]] = {}
     for row in stored_rows:
-        number, site, seat, start, game_type, base, category, limit, *game_facts, board, players = row
+        number, site, seat, start, game_type, base, category, limit, *game_facts, stacks, board, players = row
         facts = (_time(start), *_game_facts(game_type, base, category, limit, *game_facts),
-                 _board(board) if base == "hold" else _board(()), players)
+                 stacks, _board(board) if base == "hold" else _board(()), players)
         known.setdefault((number, site, None), set()).add(facts)
         known.setdefault((number, site, seat), set()).add(facts)
     accepted = []

@@ -48,3 +48,19 @@ def test_stored_board_conflict_does_not_write(tmp_path, importer, fresh_db):
     cursor = fresh_db.get_cursor()
     cursor.execute("SELECT COUNT(*) FROM Hands")
     assert cursor.fetchone() == (1,)
+
+
+def test_stored_starting_stack_conflict(tmp_path, importer, fresh_db):
+    first = tmp_path / "first.txt"
+    first.write_text(history("PokerStars", 1001))
+    changed = tmp_path / "changed.txt"
+    changed.write_text(history("PokerStars", 1001).replace("Aster ($10.00 in chips)", "Aster ($20.00 in chips)"))
+    assert importer.addImportFile(str(first))
+    assert importer.runImport()[0] == 1
+    assert importer.addImportFile(str(changed))
+    result = importer.runImport()
+    assert result[0] == 0 and result[2] == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT COUNT(*) FROM Hands")
+    assert cursor.fetchone() == (1,)
+    cursor.close()
