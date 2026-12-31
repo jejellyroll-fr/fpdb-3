@@ -136,7 +136,7 @@ def test_live_rewind_removes_only_trailing_attempt(legacy_config, monkeypatch):
         return hand
 
     monkeypatch.setattr(parser, "sanityCheck", lambda: True)
-    monkeypatch.setattr(parser, "allHandsAsList", lambda: samples.copy())
+    monkeypatch.setattr(parser, "allHandsAsList", samples.copy)
     monkeypatch.setattr(parser, "processHand", parse_with_incomplete_tail)
     monkeypatch.setattr(parser.error_handler, "should_reset_file_position", lambda *args: True)
     parser.setAutoPop(True)
