@@ -52,6 +52,52 @@ def entries_of(root: Path) -> list[dict[str, Any]]:
     return json.loads((root / INDEX_NAME).read_text(encoding="utf-8"))["packs"]
 
 
+def test_failed_stat_upgrade_record_keeps_previous_pack(tmp_path, monkeypatch):
+    packs, record = tmp_path / "packs", tmp_path / "record.json"
+    old_dir, new_dir = tmp_path / "old", tmp_path / "new"
+    old_dir.mkdir()
+    new_dir.mkdir()
+
+    def package(folder, version):
+        path = stat_pack(folder, "example.stats", version)
+        raw = index_entry(path, pack_id="example.stats", kind="stats", name="Example", version=version,
+                          author="Example", license=LICENSE)
+        entry = parse_index(json.dumps({"schema": INDEX_SCHEMA, "version": 1, "packs": [raw]})).entries[0]
+        return path, entry
+
+    old, first = package(old_dir, "1.0.0")
+    new, second = package(new_dir, "2.0.0")
+    install_entry(first, old, config_doc=None, record=record, packs_dir=packs)
+    stat_packs.set_enabled("example.stats", False, packs)
+    previous = {p.relative_to(packs / first.id): p.read_bytes() for p in (packs / first.id).rglob("*") if p.is_file()}
+    previous_record = record.read_bytes()
+
+    def fail_record(*_args):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(pack_gallery, "_write_record", fail_record)
+    with pytest.raises(OSError, match="disk full"):
+        install_entry(second, new, config_doc=None, record=record, packs_dir=packs, replace=True)
+    assert record.read_bytes() == previous_record
+    assert {p.relative_to(packs / first.id): p.read_bytes() for p in (packs / first.id).rglob("*") if p.is_file()} == previous
+    assert next(s for s in stat_packs.list_packs(packs) if s.id == first.id).status == stat_packs.DISABLED
+
+
+def test_failed_stat_install_restores_gallery_record(tmp_path):
+    package = stat_pack(tmp_path, "example.stats")
+    raw = index_entry(package, pack_id="example.stats", kind="stats", name="Example", version="1.0.0",
+                      author="Example", license=LICENSE)
+    entry = parse_index(json.dumps({"schema": INDEX_SCHEMA, "version": 1, "packs": [raw]})).entries[0]
+    packs, record = tmp_path / "packs", tmp_path / "record.json"
+    install_entry(entry, package, config_doc=None, record=record, packs_dir=packs)
+    previous = record.read_bytes()
+    # A duplicate install is refused by the pack manager after the record write.
+    with pytest.raises(stat_packs.PackError):
+        install_entry(entry, package, config_doc=None, record=record, packs_dir=packs)
+    assert record.read_bytes() == previous
+    assert stat_packs.read_pack(packs / entry.id).pack_version == "1.0.0"
+
+
 # -- acceptance --------------------------------------------------------------------------
 
 
