@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from types import SimpleNamespace
 
@@ -39,7 +40,8 @@ def test_plan_bind_and_reload_preserves_original_tokens(database):
     planner = _planner(database)
     hand, tournament = planner.plan(_header())
     assert hand.owner_id is None and tournament.owner_id is None
-    assert hand.source.token == "00700-02" and tournament.source.token == "0042"
+    assert json.loads(hand.source.token) == ["00700-02", ["server-a", "Example", "0042"]]
+    assert json.loads(tournament.source.token) == ["0042", ["server-a", "Example"]]
     database.execute("INSERT INTO Hands VALUES (1, 1, ?)", (hand.number,))
     database.execute("INSERT INTO Tourneys VALUES (2, 1, ?)", (tournament.number,))
     planner.bind(hand, 1)
@@ -97,3 +99,15 @@ def test_wrong_site_registration_is_refused(database):
     database.execute("UPDATE Sites SET name='Other' WHERE id=155")
     with pytest.raises(ExternalIdentityConflict, match="registration"):
         _planner(database)
+
+
+def test_long_host_is_preserved_in_source_token(database):
+    host = "a" * 240 + ".example"
+    planner = _planner(database)
+    hand, tournament = planner.plan(_header(host=host))
+    assert len(hand.source.scope.encode()) == 64
+    assert json.loads(hand.source.token) == ["00700-02", ["server-a", host, "0042"]]
+    assert json.loads(tournament.source.token) == ["0042", ["server-a", host]]
+    database.execute("INSERT INTO Hands VALUES (1, 1, ?)", (hand.number,))
+    planner.bind(hand, 1)
+    assert planner.plan(_header(host=host))[0].owner_id == 1

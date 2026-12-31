@@ -30,6 +30,17 @@ def _legacy_number(identity):
     return (int.from_bytes(digest, "big") & ((1 << 63) - 1)) or 1
 
 
+def _scoped_identity(kind, site_id, format_name, token, scope_parts):
+    # The indexed scope is fixed-width. Keep the complete source context in
+    # the stored token so a digest collision is detected and export is lossless.
+    scope_text = json.dumps(scope_parts, ensure_ascii=False, separators=(",", ":"))
+    scope = hashlib.sha256(scope_text.encode("utf-8")).hexdigest()
+    source = json.dumps([token, scope_parts], ensure_ascii=False, separators=(",", ":"))
+    identity = ExternalIdentity(kind, site_id, format_name, source, scope=scope, comparison=token)
+    identity.key()  # Validate the store's source-token limit before planning.
+    return identity
+
+
 def _identities(header, site_id, server_scope):
     if not re.fullmatch(r"[0-9]+-[0-9]+", header.hand_number, re.ASCII):
         raise ValueError("Invalid Poker Mavens hand number")
@@ -37,12 +48,11 @@ def _identities(header, site_id, server_scope):
         raise ValueError("Poker Mavens tournament run identity is required")
     if not isinstance(server_scope, str) or not server_scope.strip() or not header.host.strip():
         raise ValueError("An explicit Poker Mavens server scope and host are required")
-    # Length-delimited JSON retains the exact host and tournament identifiers.
-    hand_scope = json.dumps([server_scope, header.host, header.tournament], ensure_ascii=False, separators=(",", ":"))
-    tournament_scope = json.dumps([server_scope, header.host], ensure_ascii=False, separators=(",", ":"))
     return (
-        ExternalIdentity("hand", site_id, "poker-mavens-hand", header.hand_number, scope=hand_scope),
-        ExternalIdentity("tournament", site_id, "poker-mavens-tournament", header.tournament, scope=tournament_scope),
+        _scoped_identity("hand", site_id, "poker-mavens-hand", header.hand_number,
+                         [server_scope, header.host, header.tournament]),
+        _scoped_identity("tournament", site_id, "poker-mavens-tournament", header.tournament,
+                         [server_scope, header.host]),
     )
 
 

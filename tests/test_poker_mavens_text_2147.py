@@ -204,3 +204,16 @@ def test_combined_blind_uses_only_live_chips_for_raise_to():
         "Aster posts small blind 500\nBeryl posts big blind 1000", "Aster posts small & big blind 1500"
     ).replace("calls 3000", "calls 4000").replace("refunded 5000", "refunded 5500")
     assert read_mavens_settlement(text, read_mavens_header(text)).committed["Aster"] == 4075
+
+
+@pytest.mark.parametrize("marker", ['System: "Starting tournament unknown"', "Starting tournament unknown"])
+def test_invalid_tournament_marker_cannot_reuse_previous_run(marker):
+    with pytest.raises(ValueError, match="run number"):
+        read_mavens_file('System: "Starting tournament 42"\n' + example() + "\n" + marker + "\n" + example())
+
+
+@pytest.mark.parametrize("tournament", ["", "unknown", "１２", 42])
+def test_invalid_caller_tournament_is_rejected(tournament):
+    legacy = example().replace("Version: PM8.00\n", "").replace("Type: Tournament (#42)\n", "")
+    with pytest.raises(ValueError, match="run number"):
+        read_mavens_header(legacy, tournament=tournament)
