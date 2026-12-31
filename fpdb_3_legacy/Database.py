@@ -813,10 +813,14 @@ class Database(
 
         numbers = sorted({n for hand in hands if (n := legacy_hand_number(hand.handid)) is not None})
         rows: dict[int, tuple[tuple, list[tuple]]] = {}
+        actions: dict[int, list[tuple]] = {}
         cursor = self.get_cursor()
         placeholder = self.sql.query["placeholder"]
         if placeholder not in ("?", "%s"):
             raise ValueError("Unsupported SQL parameter placeholder")
+        from fpdb_3_legacy.hand_provenance import _storage_available
+
+        source_column = "h.sourceProvenance" if _storage_available(self) else "NULL"
         for offset in range(0, len(numbers), 250):
             batch = numbers[offset : offset + 250]
             slots = ",".join([placeholder] * len(batch))
@@ -825,20 +829,32 @@ class Database(
             cursor.execute(  # nosec B608
                 "SELECT h.id,h.siteHandNo,g.siteId,h.heroSeat,h.startTime,g.type,g.base,g.category,g.limitType,"  # nosec B608 - bound IDs
                 "hp.seatNo,p.name,g.currency,g.smallBlind,g.bigBlind,g.smallBet,g.bigBet,g.ante,g.mix,"
-                "h.boardcard1,h.boardcard2,h.boardcard3,h.boardcard4,h.boardcard5,hp.startCash "
+                f"h.boardcard1,h.boardcard2,h.boardcard3,h.boardcard4,h.boardcard5,hp.startCash,{source_column} "
                 "FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
                 "LEFT JOIN HandsPlayers hp ON hp.handId=h.id LEFT JOIN Players p ON p.id=hp.playerId "
                 f"WHERE h.siteHandNo IN ({slots})",
                 tuple(batch),
             )
             for row in cursor.fetchall():
-                facts, players = rows.setdefault(row[0], ((*row[1:9], *row[11:18], tuple(row[18:23])), []))
+                facts, players = rows.setdefault(row[0], ((*row[1:9], *row[11:18], tuple(row[18:23]), row[24]), []))
                 if row[9] is not None and row[10] is not None:
                     players.append((row[9], row[10], row[23] or 0))
+            # Saved actions can disprove equivalence even when board and
+            # starting stacks match. Absence of saved actions stays unknown.
+            cursor.execute(  # nosec B608 - bound IDs
+                "SELECT a.handId,a.street,p.name,a.actionId,a.amount,a.raiseTo,a.amountCalled,a.numDiscarded "
+                "FROM HandsActions a JOIN Players p ON p.id=a.playerId "
+                "JOIN Hands h ON h.id=a.handId "
+                f"WHERE h.siteHandNo IN ({slots}) ORDER BY a.handId,a.actionNo",
+                tuple(batch),
+            )
+            for action in cursor.fetchall():
+                actions.setdefault(action[0], []).append(tuple(action[1:]))
         return [
-            (*facts[:-1], tuple(sorted((seat, stack) for seat, _, stack in players)),
-             facts[-1], tuple(sorted((seat, name) for seat, name, _ in players)))
-            for facts, players in rows.values()
+            (*facts[:-2], tuple(sorted((seat, stack) for seat, _, stack in players)),
+             facts[-2], tuple(sorted((seat, name) for seat, name, _ in players)), facts[-1],
+             tuple(actions[hand_id]) if hand_id in actions else None)
+            for hand_id, (facts, players) in rows.items()
         ]
 
     def nextHandId(self):
