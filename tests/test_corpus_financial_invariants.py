@@ -85,6 +85,41 @@ def test_return_is_not_counted_twice():
     assert financial_checks(h)["status"] == "pass"
 
 
+def test_doubled_return_is_detected_as_commitment_mismatch():
+    h = hand()
+    h.actions["RIVER"].append(("B", "raises", D(".10"), D(".30"), D(0)))
+    h.pot.returned = {"B": D(".10")}
+    h.pot.committed = {"A": D(".05"), "B": D(".30"), "C": D(".30")}
+    h.pot.common = {}
+    assert financial_checks(h)["status"] == "pass"
+
+    h.pot.returned["B"] += D(".10")
+    result = financial_checks(h)
+    assert result["status"] == "fail"
+    assert "commitments_minus_returns" in reasons(result)
+    [issue] = [item for item in result["issues"] if item["reason"] == "actor_commitment"]
+    assert (issue["seat"], issue["expected"], issue["observed"]) == (2, "0.20", "0.30")
+
+
+@pytest.mark.parametrize("amount", [D("-0.01"), "invalid", None])
+def test_invalid_return_is_unknown(amount):
+    h = hand()
+    h.pot.returned = {"B": amount}
+    assert financial_checks(h) == {"status": "unknown", "reason": "invalid_return_or_award"}
+
+
+def test_single_missing_action_is_detected_at_source_street():
+    h = hand()
+    assert financial_checks(h, SOURCE)["status"] == "pass"
+    h.actions["RIVER"].pop()
+    result = financial_checks(h, SOURCE)
+    assert result["status"] == "fail"
+    [issue] = [item for item in result["issues"] if item["reason"] == "river_source_order"]
+    assert (issue["street"], issue["action"]) == ("RIVER", "sequence")
+    assert issue["expected"] == str([(2, "bets", D(".20")), (3, "calls", D(".20"))])
+    assert issue["observed"] == str([(2, "bets", D(".20"))])
+
+
 def test_unavailable_and_external_money_are_explicit():
     h = hand()
     h.gametype["type"] = "tour"
