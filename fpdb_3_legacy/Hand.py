@@ -1276,6 +1276,7 @@ class Hand:
         if self.layeredAntes:
             self._apply_layered_ante_uncalled()
         self._restore_stars_short_ante_return(player_rows)
+        self._restore_pacific_ante_return(player_rows)
         self.totalPot()
         if self.totalpot is None:
             raise FpdbParseError("Pot calculation did not produce a total")
@@ -1877,6 +1878,26 @@ class Hand:
         if current < 0 or stored >= 0 or stored + self.pot.common.get(name, Decimal(0)) < 0:
             return
         self.addUncalled("BLINDSANTES", name, str(current - stored))
+
+    def _restore_pacific_ante_return(self, player_rows) -> None:
+        """Restore only a heads-up Pacific refund proven by stored common money."""
+        if (
+            self.sitename.split(".", 1)[0] != "PacificPoker"
+            or self.gametype.get("type") != "tour"
+            or self.sb is None or self.bb is None or Decimal(str(self.sb)) or Decimal(str(self.bb))
+            or len(player_rows) != 2 or self.pot.returned
+            or len(set(self.pot.antes.values())) != 2
+            or any(self.stacks[row["name"]] != 0 for row in player_rows)
+            or any(self.actions.get(street) for street in self.actionStreets if street != "BLINDSANTES")
+        ):
+            return
+        matched = min(self.pot.antes.values())
+        if matched <= 0 or any(row.get("common_cents") != matched * 100 for row in player_rows):
+            return
+        high = max(self.pot.antes, key=self.pot.antes.get)
+        refund = self.pot.antes[high] - matched
+        self.addUncalledAnte(high, refund)
+        self.pacific_ante_return = (high, refund)
 
     def addUncalledAnte(self, player, amount) -> None:
         """Give back the part of an ante that no other ante covered.
