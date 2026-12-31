@@ -116,6 +116,12 @@ def test_a_decision_opens_a_research_window_bound_to_its_past(qtbot, open_replay
     for label in (browser.historical_label, browser.summary_label, replayer.hud_status_label):
         assert label.textFormat() == Qt.TextFormat.PlainText
     assert browser.historical_label.toolTip().startswith("<qt>")
+    # Side by side, the banner stays one line: the spare height goes to the panes.
+    browser.resize(1600, 900)
+    qtbot.waitUntil(lambda: not browser.splitter.is_stacked())
+    qtbot.wait(50)
+    assert browser.historical_banner.height() <= 2 * browser.replay_return_button.sizeHint().height()
+    assert browser.splitter.height() > browser.height() // 2
 
 
 def test_presets_views_and_filters_never_widen_the_bound(qtbot, open_replayer, hands) -> None:

@@ -71,6 +71,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QStackedWidget,
     QTableWidget,
     QTableWidgetItem,
@@ -1099,6 +1100,8 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         """The bound a Replayer handoff puts on every question, and the way back (#987)."""
         self.historical_banner = QWidget()
         self.historical_banner.setObjectName("researchHistoricalBound")
+        # One line of text: side by side, the panes' layout must not hand it the spare height.
+        self.historical_banner.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         banner_layout = QHBoxLayout(self.historical_banner)
         banner_layout.setContentsMargins(0, 0, 0, 6)
         self.historical_label = QLabel("")
