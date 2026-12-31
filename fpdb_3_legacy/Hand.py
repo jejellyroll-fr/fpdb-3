@@ -1897,6 +1897,7 @@ class Hand:
         high = max(self.pot.antes, key=self.pot.antes.get)
         refund = self.pot.antes[high] - matched
         self.addUncalledAnte(high, refund)
+        self.pot.returned[high] = refund
         self.pacific_ante_return = (high, refund)
 
     def addUncalledAnte(self, player, amount) -> None:

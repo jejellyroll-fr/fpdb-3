@@ -757,10 +757,12 @@ class PacificPoker(HandHistoryConverter):
             raise FpdbHandPartial("Pacific all-in ante awards do not match the contested pot")
         by_player = {player: sum((amount for name, amount in awards if name == player), Decimal(0))
                      for player in antes}
-        if all(by_player.values()) and abs(by_player[high] - by_player[low]) > 1:
+        high_low = hand.gametype.get("category") in {"omahahilo", "5_omaha8", "6_omaha8", "studhilo", "sstudhilo"}
+        if not high_low and all(by_player.values()) and abs(by_player[high] - by_player[low]) > 1:
             raise FpdbHandPartial("Ambiguous Pacific split of the contested pot")
         if refund:
             hand.addUncalledAnte(high, refund)
+            hand.pot.returned[high] = hand.pot.returned.get(high, Decimal(0)) + refund
             hand.pacific_ante_return = (high, refund)
         return awards
 

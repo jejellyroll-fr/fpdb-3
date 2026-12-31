@@ -2,13 +2,12 @@
 
 import os
 import tempfile
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial
 from fpdb_3_legacy.PacificPokerToFpdb import PacificPoker
 
@@ -40,8 +39,8 @@ Short shows [ {small_cards} ]
 """
 
 
-def parse(text):
-    parser = PacificPoker(config=Config(), in_path="synthetic.txt", autostart=False)
+def parse(text, config):
+    parser = PacificPoker(config=config, in_path="synthetic.txt", autostart=False)
     parser.setFileType("", "utf8")
     parser.whole_file = text
     return parser.processHand(text)
@@ -52,11 +51,12 @@ def parse(text):
     ([("Short", 5800), ("Big", 9900)], ("Big", 9900)),
     ([("Short", 5800), ("Big", 9900)], None),
 ])
-def test_unmatched_ante_is_returned_once(awards, returned):
-    hand = parse(history(awards=awards, returned=returned))
+def test_unmatched_ante_is_returned_once(awards, returned, legacy_config):
+    hand = parse(history(awards=awards, returned=returned), legacy_config)
     hand.totalPot()
     assert hand.pacific_raw_ante_awards == tuple((p, Decimal(n)) for p, n in awards)
     assert hand.pacific_ante_return == ("Big", Decimal(9900))
+    assert hand.pot.returned == {"Big": Decimal(9900)}
     assert hand.pot.common == {"Big": Decimal(2900), "Short": Decimal(2900)}
     assert hand.stacks == {"Big": Decimal(9900), "Short": Decimal(0)}
     assert hand.totalpot == 5800 and hand.rake == 0
@@ -66,8 +66,8 @@ def test_unmatched_ante_is_returned_once(awards, returned):
     assert hand.handsplayers["Short"]["totalProfit"] == 290000
 
 
-def test_same_seat_can_win_the_pot_and_receive_a_refund():
-    hand = parse(history(awards=[("Big", 15700)], returned=("Big", 9900)))
+def test_same_seat_can_win_the_pot_and_receive_a_refund(legacy_config):
+    hand = parse(history(awards=[("Big", 15700)], returned=("Big", 9900)), legacy_config)
     assert dict(hand.collectees) == {"Big": Decimal(5800)}
     assert hand.stacks["Big"] == 9900
     assert hand.totalpot == 5800
@@ -76,11 +76,26 @@ def test_same_seat_can_win_the_pot_and_receive_a_refund():
     assert hand.handsplayers["Short"]["totalProfit"] == -290000
 
 
-def test_equal_antes_remain_unchanged():
-    hand = parse(history(big=2900))
+def test_equal_antes_remain_unchanged(legacy_config):
+    hand = parse(history(big=2900), legacy_config)
     assert hand.totalpot == 5800
     assert hand.pot.common == {"Big": Decimal(2900), "Short": Decimal(2900)}
     assert not hasattr(hand, "pacific_ante_return")
+
+
+def test_high_low_quartering_is_a_valid_contested_award(legacy_config):
+    from types import SimpleNamespace
+
+    parser = PacificPoker(config=legacy_config, in_path="synthetic.txt", autostart=False)
+    refunds = []
+    hand = SimpleNamespace(gametype={"type": "tour", "category": "omahahilo"}, sb=0, bb=0,
+                           pot=SimpleNamespace(antes={"Big": Decimal(15700), "Short": Decimal(5800)}, returned={}),
+                           stacks={"Big": 0, "Short": 0}, actions={}, actionStreets=[], handText="",
+                           addUncalledAnte=lambda player, amount: refunds.append((player, amount)))
+    awards = [("Big", Decimal(4350)), ("Short", Decimal(7250))]
+    assert parser._settle_allin_antes(hand, awards) == awards
+    assert refunds == [("Big", Decimal(9900))]
+    assert hand.pot.returned == {"Big": Decimal(9900)}
 
 
 @pytest.mark.parametrize("awards,returned", [
@@ -90,12 +105,12 @@ def test_equal_antes_remain_unchanged():
     ([("Short", 5800)], ("Short", 9900)),
     ([("Big", 10000), ("Short", 5700)], None),
 ])
-def test_contradictory_evidence_is_refused(awards, returned):
+def test_contradictory_evidence_is_refused(awards, returned, legacy_config):
     with pytest.raises(FpdbHandPartial, match="Pacific"):
-        parse(history(awards=awards, returned=returned))
+        parse(history(awards=awards, returned=returned), legacy_config)
 
 
-def test_genuine_side_pot_is_not_treated_as_an_ante_refund():
+def test_genuine_side_pot_is_not_treated_as_an_ante_refund(legacy_config):
     source = history(big=100, small=100, awards=[("Big", 3000), ("Third", 2000)])
     source = source.replace("2 Max", "3 Max").replace("Big ( 100", "Big ( 1000")
     source = source.replace("Short ( 100", "Short ( 2000")
@@ -103,7 +118,7 @@ def test_genuine_side_pot_is_not_treated_as_an_ante_refund():
     source = source.replace("** Dealing down cards **", "Third posts ante [ 100 ]\n** Dealing down cards **")
     source = source.replace("** Dealing flop **", "Big bets [ 900 ]\nShort raises [ 1900 ]\nThird calls [ 1900 ]\n** Dealing flop **")
     source = source.replace("Big shows", "Third shows [ 4h, 5d ]\nBig shows")
-    hand = parse(source)
+    hand = parse(source, legacy_config)
     hand.totalPot()
     assert not hasattr(hand, "pacific_ante_return")
     assert hand.totalpot == 5000
@@ -113,7 +128,7 @@ def test_genuine_side_pot_is_not_treated_as_an_ante_refund():
 
 
 @pytest.mark.parametrize("mutation", ["omit", "double"])
-def test_refund_oracle_kills_mutations(monkeypatch, mutation):
+def test_refund_oracle_kills_mutations(monkeypatch, mutation, legacy_config):
     from fpdb_3_legacy.Hand import Hand
 
     original = Hand.addUncalledAnte
@@ -123,7 +138,7 @@ def test_refund_oracle_kills_mutations(monkeypatch, mutation):
             original(self, player, 2 * amount)
 
     monkeypatch.setattr(Hand, "addUncalledAnte", mutated)
-    hand = parse(history())
+    hand = parse(history(), legacy_config)
     with pytest.raises(AssertionError):
         assert hand.pot.common["Big"] == 2900
         assert hand.stacks["Big"] == 9900
@@ -142,8 +157,10 @@ def disposable_database(config, backend):
         finally:
             db.disconnect()
         return
-    with tempfile.TemporaryDirectory(prefix="fpdb-pacific-", dir="/tmp" if os.name == "posix" else None) as temporary, \
-            _server(backend, Path(temporary), os.environ.get("FPDB_PACIFIC_2207_MYSQL_BINARY")) as params:
+    with ExitStack() as stack:
+        temporary = stack.enter_context(tempfile.TemporaryDirectory(
+            prefix="fpdb-pacific-", dir="/tmp" if os.name == "posix" else None))
+        params = stack.enter_context(_server(backend, Path(temporary), os.environ.get("FPDB_PACIFIC_2207_MYSQL_BINARY")))
         config.get_db_parameters().update(params)
         db = Database(config)
         try:
