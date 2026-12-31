@@ -66,6 +66,37 @@ def _clubgg_bomb_header(text: str):
         return match
     return None
 
+
+def _clubgg_bomb_evidence_matches(text: str, currency: str) -> bool:
+    """Compare explicit source currencies and awards before shared parsing."""
+    body, _, summary = text.partition("*** SUMMARY ***")
+    money = r"\d+(?:,\d{3})*(?:\.\d+)?"
+    symbols = r"[¥$€£]"
+    action = re.compile(r"\b(?:posts|calls|bets|raises|collected|won)\b|^Total pot\b|^Uncalled bet\b")
+    for line in text.splitlines()[1:]:
+        marker = action.search(line)
+        if marker and any(symbol != currency for symbol in re.findall(r"([¥$€£])(?=\d)", line[marker.end() :])):
+            return False
+
+    seats = {
+        int(seat): name for seat, name in re.findall(r"^Seat (\d+): (.+?) \([^\n]*? in chips\)", body, re.MULTILINE)
+    }
+    awards: dict[str, Decimal] = {}
+    for name, amount in re.findall(rf"^(.+?) collected {symbols}({money}) from ", body, re.MULTILINE):
+        awards[name] = awards.get(name, Decimal(0)) + Decimal(amount.replace(",", ""))
+    summaries = re.findall(rf"^Seat (\d+): (.+?) collected \({symbols}({money})\)", summary, re.MULTILINE)
+    if not awards or not summaries or not seats:
+        return True
+    if not set(awards).issubset(seats.values()):
+        return False
+    expected: dict[str, Decimal] = {}
+    for seat, name, amount in summaries:
+        player = seats.get(int(seat))
+        if player is None or (name != player and not name.startswith(player + " (")):
+            return False
+        expected[player] = expected.get(player, Decimal(0)) + Decimal(amount.replace(",", ""))
+    return awards == expected
+
 # Site ID constants
 SITE_POKERSTARS_COM = 32
 SITE_POKERSTARS_FR = 33
@@ -1591,6 +1622,8 @@ class PokerStars(HandHistoryConverter):
 
     def processHand(self, handText):
         bomb = _clubgg_bomb_header(handText)
+        if bomb and not _clubgg_bomb_evidence_matches(handText, bomb["c"]):
+            raise FpdbHandPartial("ClubGG bomb pot source currency or awards conflict")
         self.hand_provenance = None
         declared_room = self.source_declaration.room if self.source_declaration else None
         self._evenbet_generic = handText.startswith("Poker Hand #")
