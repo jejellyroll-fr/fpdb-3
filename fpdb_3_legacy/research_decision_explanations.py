@@ -182,6 +182,11 @@ def _validate_preflop(rows: Any, selected: set[tuple[str, int]], preflop: Any, o
 def _nlhe_filters(filters: Mapping[str, Any]) -> dict[str, Any]:
     if any(filters.get(key) is not None for key in _DRAW_EVIDENCE_FILTERS):
         raise ValueError("Explained NLHE rates do not support draw filters")
+    # These fields depend on the response or later outcome. Applying them
+    # before reconstruction can remove unknown and excluded opportunities.
+    outcome_filters = {"action_taken", "response", "enum_response", "all_in", "showdown_seen", "showdown_win"}
+    if any(filters.get(key) is not None for key in outcome_filters):
+        raise ValueError("Explained NLHE rates do not support outcome filters")
     effective = dict(filters)
     for key, value in (("game", "holdem"), ("limit", "nl"), ("street", "preflop")):
         supplied = effective.get(key)

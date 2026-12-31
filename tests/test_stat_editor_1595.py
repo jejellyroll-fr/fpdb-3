@@ -209,6 +209,67 @@ def test_legal_preview_rejects_mixed_or_unavailable_population(filters):
         explanations._nlhe_filters(filters)
 
 
+@pytest.mark.parametrize("key", [
+    "action_taken", "response", "enum_response", "all_in", "showdown_seen", "showdown_win",
+])
+def test_legal_preview_rejects_outcome_filtered_populations(key):
+    from fpdb_3_legacy import research_decision_explanations as explanations
+
+    with pytest.raises(ValueError, match="outcome filters"):
+        explanations._nlhe_filters({key: ["folds"]})
+
+
+@pytest.mark.parametrize("state", ["unknown", "unsupported"])
+def test_legal_preview_preserves_source_bound_noneligible_states(
+    importer, fresh_db, legacy_config, tmp_path, monkeypatch, state,
+):
+    import shutil
+    from dataclasses import replace
+
+    from fpdb_3_legacy import research_decision_explanations as explanations
+    from fpdb_3_legacy.Hand import hand_factory
+    from fpdb_3_legacy.raise_eligibility import HandDecisionTimeline
+    from tests.test_wave3_preflop_decisions import FIXTURES
+
+    path = tmp_path / "99000000005.txt"
+    shutil.copyfile(FIXTURES / path.name, path)
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
+    assert importer.runImport()[0] > 0
+    timeline = explanations.hand_decision_timeline
+
+    def incomplete(hand):
+        result = timeline(hand)
+        if state == "unsupported":
+            return HandDecisionTimeline(None, "unsupported_betting_structure")
+        decisions = {
+            key: replace(decision, actions=replace(decision.actions, can_raise=None))
+            for key, decision in result.decisions.items()
+        }
+        return replace(result, decisions=decisions)
+
+    monkeypatch.setattr(explanations, "hand_decision_timeline", incomplete)
+    definition = editor.draft_definition(draft(filters={}, display={"label": "Test", "min_sample": 1}))
+    handle = explanations.ExplanationHandle(fresh_db, {}, explanations.OPENER_FOUR_BET)
+    try:
+        rows = handle.page()
+        assert len(rows) == 1 and rows[0]["state"] == state
+        row = rows[0]
+        hand = hand_factory(row["database_hand_id"], legacy_config, fresh_db)
+        direct, = explanations.explain_hand(
+            hand, row["database_hand_id"], {(row["player"], row["action_no"])},
+            explanations.OPENER_FOUR_BET, handle.snapshot,
+        )
+        preview = editor.legal_preview(fresh_db, definition, explanations.OPENER_FOUR_BET)
+        assert (direct.state, direct.reason, direct.numerator) == (state, row["reason"], False)
+        assert preview["decisions"] == [
+            ((row["database_hand_id"], row["player"], row["action_no"]), state, direct.reason)
+        ]
+        assert preview[state] == 1 and preview["eligible"] == preview["numerator"] == 0
+        assert preview["rate"] is None
+    finally:
+        handle.close()
+
+
 def test_builtin_clone_and_pack_preserve_preview_decision_ids(importer, fresh_db, tmp_path):
     import shutil
 
