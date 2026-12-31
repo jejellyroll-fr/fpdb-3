@@ -150,6 +150,28 @@ def _stored_source_actions(db):
     return result
 
 
+def _check_reloaded_actions(db, config, expected):
+    from fpdb_3_legacy.Hand import hand_factory
+
+    cursor = db.get_cursor()
+    cursor.execute("SELECT id, siteHandNo FROM Hands")
+    hands = cursor.fetchall()
+    assert len(hands) == len(expected)
+    streets = {"PREFLOP": 0, "FLOP": 1, "TURN": 2, "RIVER": 3}
+    verbs = {"folds": 10, "checks": 11, "calls": 6, "raises": 7, "bets": 8}
+    for db_id, source_id in hands:
+        hand = hand_factory(db_id, config, db)
+        assert hand is not None
+        seats = {name: seat for seat, name, *_ in hand.players}
+        actual = [
+            (streets[street], verbs[action[1]], seats[action[0]], action[0])
+            for street in hand.actionStreets
+            if street in streets
+            for action in hand.actions.get(street, ())
+        ]
+        assert actual == [row[1:] for row in expected[str(source_id)]], f"Reload mismatch for hand {source_id}"
+
+
 def _check_persisted_mutations(db, expected):
     cursor = db.get_cursor()
     cursor.execute(
@@ -219,5 +241,6 @@ def test_persisted_source_action_identity(importer, fresh_db, legacy_config, tmp
         assert retry.runImport()[:3] == (0, 78, 0)
         assert _stored_source_actions(reopened) == expected
         _check_persisted_mutations(reopened, expected)
+        _check_reloaded_actions(reopened, legacy_config, expected)
     finally:
         reopened.disconnect()
