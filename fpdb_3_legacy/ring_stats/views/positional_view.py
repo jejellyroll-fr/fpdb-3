@@ -184,8 +184,8 @@ class PositionalTab(QWidget):
         current = self.metric_combo.currentData()
         self.metric_combo.blockSignals(True)
         self.metric_combo.clear()
-        for label, key in [("bb/100", ("bb_per_100", "")), ("VPIP", ("vpip", "")), ("PFR", ("pfr", ""))]:
-            self.metric_combo.addItem(_(label), key)
+        for label, key in [(_("bb/100"), ("bb_per_100", "")), (_("VPIP"), ("vpip", "")), (_("PFR"), ("pfr", ""))]:
+            self.metric_combo.addItem(label, key)
         currencies = sorted({c for row in self.position_stats.values() for c in row["net_by_currency"]})
         for currency in currencies:
             self.metric_combo.addItem(f'{_("Net")} · {currency or _("Unknown currency")}', ("net", currency))
@@ -351,7 +351,8 @@ class PositionalTab(QWidget):
         self.comparison.setColumnHidden(2, compact)
         self.body.setDirection(QBoxLayout.Direction.LeftToRight if width >= 1050 else QBoxLayout.Direction.TopToBottom)
 
-    def resizeEvent(self, event) -> None:
+    # pylint: disable-next=invalid-name
+    def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         self._adapt()
 
