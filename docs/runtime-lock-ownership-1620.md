@@ -17,3 +17,8 @@ The focused tests use disposable lock names and owner files or mocked databases.
 lock lifecycle is covered by `test_native_posix_lock_lifecycle.py`. A full
 Cross-platform shutdown checks and the wider CLI/headless inventory remain open under #1620. No PT4 campaign paths
 were exercised.
+
+`test_delayed_auto_stop_cannot_release_a_later_acquisition` drives the actual
+deferred stop handler after the shared lock has been acquired for a second
+session. The old lease cannot release the new owner, its owner note remains
+intact, and an independent contender is refused until the new lease ends.
