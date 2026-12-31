@@ -18,8 +18,11 @@ from decimal import Decimal
 from fpdb_3_legacy import phenom_stud
 from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
+from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
 from fpdb_3_legacy.phenom_hand_id import phenom_hand_id_to_legacy
+
+log = get_logger("phenom")
 
 _HEADER = re.compile(r"^Phenom Poker Hand #(?P<id>[0-9a-f]{12}):", re.MULTILINE)
 _CASH = re.compile(
@@ -30,6 +33,12 @@ _STUD_CASH = re.compile(
     r"^Phenom Poker Hand #[0-9a-f]+: (?P<game>7 Card Stud Hi/Lo|7 Card Stud|2-7 Razz|Razz) Limit "
     r"\(\$(?P<small>[\d.]+)/\$(?P<big>[\d.]+) USD\) - "
 )
+_DRAW_CASH = re.compile(
+    r"^Phenom Poker Hand #[0-9a-f]+: (?P<game>Badugi Limit|Badeucy Limit|2-7 Single Draw No Limit) "
+    r"\(\$(?P<small>[\d.]+)/\$(?P<big>[\d.]+) USD\) - "
+)
+_DRAW_CATEGORIES = {"Badugi Limit": ("badugi", "fl"), "Badeucy Limit": ("badeucey", "fl"),
+                    "2-7 Single Draw No Limit": ("27_1draw", "nl")}
 _ANTE = re.compile(r"^(?P<name>.+?): posts (?:the )?ante \$?(?P<amount>[\d.,]+)\s*$", re.MULTILINE)
 _BRINGIN = re.compile(r"^(?P<name>.+?): brings[ -]in(?: low)? for \$?(?P<amount>[\d.,]+)\s*$", re.MULTILINE)
 _COMPLETE = re.compile(r"completes(?: to)? \$?(?P<amount>[\d.,]+)(?: and is all-in)?\s*$")
@@ -82,7 +91,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
     _players: re.Pattern[str] | None = None
 
     def readSupportedGames(self):
-        return [["ring", "draw", "fl"], ["ring", "stud", "fl"]]
+        return [["ring", "draw", "fl"], ["ring", "draw", "nl"], ["ring", "stud", "fl"]]
 
     def parseHeader(self, handText: str, whole_file: str) -> dict[str, object]:
         """Return the same game type as the ordinary per-hand header parser."""
@@ -100,15 +109,27 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         committed = sum(hand.pot.committed.values()) + sum(hand.pot.common.values()) + hand.pot.stp
         returned = sum(hand.pot.returned.values())
         # The observed export includes the uncalled wager in its summary.
-        if total != committed + returned or hand.totalcollected + rake != committed:
+        totals = {committed + returned}
+        if hand.gametype["base"] == "stud" or hand.gametype["category"] in {"badugi", "badeucey", "27_1draw"}:
+            totals.add(committed)
+        if total not in totals or hand.totalcollected + rake != committed:
             raise FpdbHandPartial(
                 f"Phenom hand {int(hand.handid):012x} pot, payout and rake do not reconcile: "
                 f"summary={total}, committed={committed}, "
                 f"returned={returned}, collected={hand.totalcollected}, rake={rake}"
             )
+        if total == committed and returned:
+            log.warning("Phenom summary excludes an uncalled return of %s", returned)
         return hand
 
     def determineGameType(self, handText):
+        draw = _DRAW_CASH.match(handText)
+        if draw:
+            stakes = {side: self._decimal(draw[side]) for side in ("small", "big")}
+            self._validate_posts(handText, stakes)
+            category, limit = _DRAW_CATEGORIES[draw["game"]]
+            return {"type": "ring", "base": "draw", "category": category, "limitType": limit,
+                    "sb": str(stakes["small"]), "bb": str(stakes["big"]), "currency": "USD"}
         stud = _STUD_CASH.match(handText)
         if stud:
             stakes = {side: self._decimal(stud[side]) for side in ("small", "big")}
@@ -217,6 +238,8 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         hand.streets["DEAL"] = parts[0]
         street_names = {"FIRST DRAW": "DRAWONE", "SECOND DRAW": "DRAWTWO", "THIRD DRAW": "DRAWTHREE"}
         expected = ["FIRST DRAW", "SECOND DRAW", "THIRD DRAW"]
+        if hand.gametype["category"] == "27_1draw":
+            expected = expected[:1]
         for marker, text in zip(parts[1::2], parts[2::2], strict=True):
             if marker in {"SHOW DOWN", "SUMMARY"}:
                 break
@@ -234,7 +257,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         pass
 
     def readAntes(self, hand):
-        if hand.gametype["base"] == "stud":
+        if hand.gametype["base"] == "stud" or hand.gametype["category"] in {"badugi", "badeucey", "27_1draw"}:
             for ante in _ANTE.finditer(hand.handText):
                 hand.addAnte(ante["name"], self._money(hand, ante["amount"]))
 
@@ -251,21 +274,28 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             return
         deals = list(re.finditer(r"^Dealt to (.+?) (\[[^\]]+\])\s*$", hand.handText, re.MULTILINE))
         first_draw = _MARKER.search(hand.handText)
+        if hand.gametype["category"] in {"badugi", "badeucey", "27_1draw"}:
+            deals = [deal for deal in deals if not first_draw or deal.start() < first_draw.start()]
         if len(deals) > 1 or (deals and first_draw and deals[0].start() > first_draw.start()):
             raise FpdbHandPartial("Duplicate or late Phenom deal")
         for dealt in deals:
             cards = _CARDS.fullmatch(dealt[2])
-            if not cards or len(cards[1].split()) != 5 or len(set(cards[1].split())) != 5:
+            size = self._hand_size(hand)
+            if not cards or len(cards[1].split()) != size or len(set(cards[1].split())) != size:
                 raise FpdbHandPartial("Invalid Phenom dealt cards")
             hand.hero = dealt[1]
             hand.addHoleCards("DEAL", dealt[1], closed=cards[1].split(), dealt=True)
 
-    def readAction(self, hand, street):
+    def readAction(self, hand, street):  # noqa: C901
         if self._players is None:
             raise FpdbHandPartial("Phenom player patterns have not been compiled")
         drawn: set[str] = set()
         discarded: dict[str, tuple[int, list[str]]] = {}
         for line in hand.streets[street].splitlines():
+            if line.startswith("Dealt to ") and hand.gametype["category"] in {"badugi", "badeucey", "27_1draw"}:
+                if street != "DEAL":
+                    self._read_draw_deal(hand, street, line, drawn)
+                continue
             player_line = self._players.fullmatch(line)
             if not player_line:
                 if ": " in line:
@@ -286,6 +316,41 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             if hand.gametype["base"] == "stud" and match["verb"] in ("stands pat", "discards", "draws"):
                 raise FpdbHandPartial("Unexpected Phenom Stud draw")
             self._apply_action(hand, street, player, match, drawn, discarded)
+
+    def _read_draw_deal(self, hand, street, line, drawn):
+        match = re.fullmatch(r"Dealt to (.+?) (\[[^\]]+\])", line)
+        cards = _CARDS.fullmatch(match[2]) if match else None
+        if not match or not cards or match[1] not in drawn:
+            raise FpdbHandPartial("Unpaired Phenom draw deal")
+        player, current = match[1], cards[1].split()
+        if len(current) != self._hand_size(hand) or len(set(current)) != len(current):
+            raise FpdbHandPartial("Invalid Phenom draw deal")
+        existing = hand.holecards.get(street, {}).get(player)
+        previous = self._previous_cards(hand, street, player)
+        discards = [a for a in hand.actions[street] if a[0] == player and a[1] == "discards"]
+        if len(discards) != 1:
+            raise FpdbHandPartial("Unpaired Phenom draw deal")
+        count = int(discards[0][2])
+        explicit = set(discards[0][3].split()) if len(discards[0]) > 3 and discards[0][3] else set()
+        current_set = set(current)
+        if previous is not None:
+            previous_set = set(previous)
+            if len(current_set - previous_set) > count or (explicit and not (previous_set - explicit) <= current_set):
+                raise FpdbHandPartial("Phenom draw deal differs from count or discard")
+        if existing:
+            known = {card for group in existing for card in group if card != "0x"}
+            if not known <= current_set:
+                raise FpdbHandPartial("Conflicting Phenom draw deal")
+            if all(card != "0x" for group in existing for card in group):
+                return
+            replacements = [card for card in existing[0] if card != "0x"]
+            hand.addHoleCards(street, player, open=replacements, closed=[c for c in current if c not in replacements])
+            return
+        if previous is not None and len(current_set - set(previous)) == count:
+            hand.addHoleCards(street, player, closed=[c for c in current if c in previous],
+                              open=[c for c in current if c not in previous])
+        else:
+            hand.addHoleCards(street, player, closed=current)
 
     def _read_stud_post(self, hand, street, player, action, line):
         if _BRINGIN.fullmatch(line) or _ANTE.fullmatch(line):
@@ -340,7 +405,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         if player in drawn and player not in discarded:
             raise FpdbHandPartial("Duplicate Phenom replacement")
         if player not in drawn:
-            if amount is None or not amount.isdigit() or not 1 <= int(amount) <= 5:
+            if amount is None or not amount.isdigit() or not 1 <= int(amount) <= self._hand_size(hand):
                 raise FpdbHandPartial("Phenom draw lacks a valid count")
             hand.addDiscard(street, player, amount)
             drawn.add(player)
@@ -358,7 +423,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         try:
             exchange = reconstruct_exchange(
                 DrawExchangeKey(str(hand.handid), hand.gametype["category"], player, street),
-                count=len(replacement), hand_size=5,
+                count=len(replacement), hand_size=self._hand_size(hand),
                 previous=tuple(previous) if previous is not None else None,
                 discarded=tuple(prior_cards), replacements=tuple(replacement),
                 source_actions=tuple(
@@ -372,7 +437,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         hand.addHoleCards(street, player, closed=list(exchange.kept), open=list(exchange.replacements), dealt=False)
 
     def _read_discard(self, hand, street, player, amount, cards, drawn, discarded):
-        if player in drawn or amount is None or not amount.isdigit() or not 1 <= int(amount) <= 5:
+        if player in drawn or amount is None or not amount.isdigit() or not 1 <= int(amount) <= self._hand_size(hand):
             raise FpdbHandPartial("Invalid Phenom discard")
         drawn.add(player)
         visible = cards[0].split() if cards else []
@@ -380,10 +445,14 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             raise FpdbHandPartial("Phenom discard count differs from cards")
         if visible:
             constraints = self._shown_constraints(hand, street, player)
-            if any(len(set(visible) - known) > 5 - minimum for known, minimum in constraints):
+            if any(len(set(visible) - known) > self._hand_size(hand) - minimum for known, minimum in constraints):
                 raise FpdbHandPartial("Phenom discarded cards were not in the previous hand")
         discarded[player] = (int(amount), visible)
         hand.addDiscard(street, player, amount, cards[0] if cards else None)
+
+    @staticmethod
+    def _hand_size(hand):
+        return 4 if hand.gametype["category"] == "badugi" else 5
 
     @staticmethod
     def _previous_cards(hand, street, player):
@@ -417,8 +486,8 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             constraints = self._shown_constraints(hand, street, player)
             if (
                 not _CARDS.fullmatch(f"[{match[2]}]")
-                or len(cards) != 5
-                or len(set(cards)) != 5
+                or len(cards) != self._hand_size(hand)
+                or len(set(cards)) != self._hand_size(hand)
                 or any(len(known.intersection(cards)) < minimum for known, minimum in constraints)
             ):
                 raise FpdbHandPartial("Phenom shown cards conflict with the recorded draw")

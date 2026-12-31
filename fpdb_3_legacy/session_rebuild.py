@@ -87,16 +87,22 @@ def delete_orphan_periods(db: Any) -> None:
 
 
 def _first_hands(db: Any, batch: int) -> list[Any]:
+    from fpdb_3_legacy.hand_provenance import statistics_eligibility_sql
+
     cursor = db.get_cursor()
-    cursor.execute(SESSION_REBUILD_FIRST_HANDS.replace("%s", db.sql.query["placeholder"]), (batch,))
+    query = SESSION_REBUILD_FIRST_HANDS.replace("<eligible>", statistics_eligibility_sql(db))
+    cursor.execute(query.replace("%s", db.sql.query["placeholder"]), (batch,))
     return cursor.fetchall()
 
 
 def _next_hands(db: Any, last: Sequence[Any], batch: int) -> list[Any]:
     """The batch after ``last``, in (startTime, id) order."""
+    from fpdb_3_legacy.hand_provenance import statistics_eligibility_sql
+
     cursor = db.get_cursor()
+    query = SESSION_REBUILD_NEXT_HANDS.replace("<eligible>", statistics_eligibility_sql(db))
     cursor.execute(
-        SESSION_REBUILD_NEXT_HANDS.replace("%s", db.sql.query["placeholder"]), (last[1], last[1], last[0], batch)
+        query.replace("%s", db.sql.query["placeholder"]), (last[1], last[1], last[0], batch)
     )
     return cursor.fetchall()
 

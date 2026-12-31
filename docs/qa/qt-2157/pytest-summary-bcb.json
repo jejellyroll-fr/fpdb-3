@@ -1,0 +1,11 @@
+{
+  "base": "bcb705616997b3ec7bad477e665a3e702a00165c",
+  "integration": "366bacc5370409f26460b4a5fddf348bdf502213",
+  "passed": 258,
+  "xfailed": 1,
+  "failed": 0,
+  "errors": 0,
+  "deadline_mutants_killed": 6,
+  "desktop_mutants_killed": 12,
+  "survived": 0
+}

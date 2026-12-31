@@ -158,16 +158,30 @@ def test_a_monitor_that_never_ran_reports_no_stall() -> None:
     assert monitor.stalls_over() == ()
 
 
-def test_the_first_tick_is_never_counted_as_a_stall() -> None:
-    """Nothing to measure against before the first tick sets a baseline."""
+def test_an_inactive_monitor_ignores_ticks() -> None:
     monitor = UiStallMonitor()
-    monitor._expected = None
-
     monitor._on_tick()
-
-    assert monitor.ticks == 1
+    assert monitor.ticks == 0
     assert monitor.stalls == ()
-    assert monitor._expected is not None
+    assert monitor._expected is None
+
+
+@pytest.mark.qt
+def test_the_first_armed_tick_has_a_deadline(monkeypatch, qapp) -> None:
+    assert qapp is not None
+    from fpdb_3_legacy import ui_instrumentation as ui
+
+    clock = [0.0]
+    monkeypatch.setattr(ui.time, "perf_counter", lambda: clock[0])
+    monitor = UiStallMonitor()
+    monitor.start()
+    try:
+        clock[0] = monitor._interval_ms / 1000
+        monitor._on_tick()
+        assert monitor.ticks == 1
+        assert monitor.stalls == (0.0,)
+    finally:
+        monitor.stop()
 
 
 def test_a_tick_that_arrives_early_is_not_a_negative_stall() -> None:
