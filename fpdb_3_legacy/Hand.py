@@ -2540,6 +2540,19 @@ class Hand:
             table_string = table_string + f" Seat #{self.buttonpos} is the button"
         return table_string
 
+    def _export_pot_summary(self) -> str:
+        """Render the recorded total, including layers only when they reconcile."""
+        if self.totalpot is None:
+            return str(self.pot)
+        result = f"Total pot {self.sym}{self.totalpot:.2f}"
+        layers = self.pot.pots
+        if len(layers) > 1:
+            common = sum(self.pot.common.values(), Decimal(0)) + self.pot.stp
+            if sum((amount for amount, _ in layers), common) == self.totalpot:
+                result += f" Main pot {self.sym}{layers[0][0] + common:.2f}."
+                result += "".join(f" Side pot {self.sym}{amount:.2f}." for amount, _ in layers[1:])
+        return result
+
     @staticmethod
     def _output_stream(fh: TextIO | None) -> TextIO:
         """Return the requested text stream or the current redirected stdout."""
@@ -2960,7 +2973,7 @@ class HoldemOmahaHand(Hand):
         if self.cashOutAmounts or (self.gametype["type"] == "tour" and self.totalpot is not None):
             fh.write(f"Total pot {self.sym}{self.totalpot:.2f} | Rake {self.sym}{self.rake:.2f}\n")
         else:
-            fh.write(f"{self.pot} | Rake {self.sym}{self.rake:.2f}\n")
+            fh.write(f"{self._export_pot_summary()} | Rake {self.sym}{self.rake:.2f}\n")
 
         runs = sorted(
             {
