@@ -141,6 +141,31 @@ def test_call_then_pat_retains_bettors_last_observed_final_action():
     assert {(g["bettor_final_action"], g["decisions"]) for g in groups} == {("calls", 1), (None, 1)}
 
 
+def test_multiway_missing_bettor_draw_does_not_replace_callers_draw():
+    events = [
+        event(1, 2, "A", "discards", 2), event(2, 2, "B", "stands pat"),
+        event(3, 2, "C", "discards", 1), event(4, 2, "B", "bets", price=0),
+        event(5, 2, "C", "calls", price=2), event(6, 2, "A", "calls", price=2),
+        event(7, 3, "B", "discards", 1), event(8, 3, "C", "stands pat"),
+        event(9, 3, "A", "stands pat"), event(10, 3, "B", "checks", price=0),
+    ]
+
+    def caller(rows):
+        return next(r for r in transitions(rows, {5: False, 6: True})
+                    if r.kind == "call_then_pat" and r.player_id == "A")
+
+    clean = caller(events)
+    assert (clean.bettor, clean.bettor_next_count, clean.next_action_no, clean.outcome) == ("B", 1, 9, "pat")
+    assert clean.evidence.bettor_final_action_no == 10
+    for incomplete in ([e for e in events if e.action_no != 7],
+                       [*events, event(11, 3, "B", "discards", 2)]):
+        row = caller(incomplete)
+        assert (row.bettor, row.bettor_next_count, row.next_action_no, row.outcome) == ("B", None, 9, "pat")
+        assert row.evidence.bettor_final_action_no is None
+    missing_caller = caller([e for e in events if e.action_no != 9])
+    assert (missing_caller.next_action_no, missing_caller.outcome) == (None, "unknown")
+
+
 def test_call_then_pat_uses_last_qualifying_call_per_actor_round():
     rows = transitions(
         [
