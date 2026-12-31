@@ -1473,12 +1473,20 @@ msgid "Custom dates"
 msgstr "Pagal nuožiūrą"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Diagram"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Filters changed. Analyze the selection to update the report."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Flow"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1507,7 +1515,7 @@ msgid "Hands"
 msgstr "Rankos"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up net transfers"
+msgid "Heads-up duels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1537,20 +1545,20 @@ msgstr ""
 msgid "No heads-up net transfers"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "No resolved flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
-msgid "Player net changes"
-msgstr "Naudotojo vardas"
+msgid "Player balance"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Pot"
 msgstr "Prievadas:"
@@ -1595,7 +1603,7 @@ msgstr "Turnyrai"
 msgid "Tournaments"
 msgstr "Turnyrai"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Use the table to inspect these flows."
 msgstr "Dukart spustelėkite eilutę, kad įkeltumėte jos rankas."
@@ -6319,6 +6327,10 @@ msgstr "SwC Poker - fiksavimo konsolė ir grotuvas"
 msgid "TOP :"
 msgstr "VIRŠUS:"
 
+#: fpdb_3_legacy/chip_flow_sankey.py
+msgid "Flow diagram"
+msgstr ""
+
 #: fpdb_3_legacy/database_health_dialog.py
 #, fuzzy
 msgid "Access to the database was denied."
@@ -8371,25 +8383,6 @@ msgid " weeks earlier"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d hands"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d rejected"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d skipped"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid " · Validated"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
@@ -8404,17 +8397,6 @@ msgstr "Pažymėti visus"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Accept all proposed names or review each file."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_catalog.py
-#, fuzzy
-msgid "Add"
-msgstr "Pridėti"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Add files or folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8441,10 +8423,6 @@ msgid "Anonymize Hand Histories"
 msgstr "Kelias iki rankų istorijų failų"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Back to preview"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Build preview"
 msgstr "Įrašyti rankos peržiūrą"
@@ -8462,16 +8440,6 @@ msgstr "Atšaukti"
 #, fuzzy
 msgid "Cards"
 msgstr "Turimos kortos"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Check the output names, destination and retained information before "
-"approving. Distinctive play can still identify a hand."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
-msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8493,10 +8461,6 @@ msgstr "Pasirinkti rankas…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose files or folders to begin."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Choose hand histories"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8542,10 +8506,6 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Developer fixtures retain IDs and timestamps. Keep them private."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Developer fixtures retain original IDs and timestamps. Keep them private."
 msgstr ""
@@ -8569,10 +8529,6 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Files and settings"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
 msgstr ""
 
@@ -8583,10 +8539,6 @@ msgstr "Rankos"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Highlight masked fields"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "History files"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8655,13 +8607,16 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
+msgid "Preview hand"
+msgstr "Įrašyti ranką"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
 msgid "Preview hand number"
 msgstr "Betkoks skaičius"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Preview has blocking checks. Open the privacy report to review affected "
-"files."
+msgid "Preview has blocking checks."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8679,10 +8634,6 @@ msgstr "Ankstesnis veiksmas"
 #, fuzzy
 msgid "Privacy fields"
 msgstr "Kopijuoti ataskaitą"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Privacy profile"
-msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8717,6 +8668,11 @@ msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Profile"
+msgstr "HUD profilis"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
 msgstr ""
 
@@ -8726,20 +8682,14 @@ msgid "Rebuild preview"
 msgstr "Įrašyti rankos peržiūrą"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Refresh preview"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Rejected"
 msgstr "Pasirinkta klasių: {}"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
-msgid "Remove"
-msgstr "Pašalinti"
+msgid "Remove selected"
+msgstr "Atnaujinti pasirinktą"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8766,10 +8716,6 @@ msgstr "Iš naujo įkelti konfigūraciją"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Review and export"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8858,6 +8804,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The provisional preview is unavailable. Wait for full validation."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -10208,6 +10158,12 @@ msgid "Active Profile:"
 msgstr "Aktyvus profilis:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Add"
+msgstr "Pridėti"
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Pridėti bloką"
@@ -10991,6 +10947,12 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+#, fuzzy
+msgid "Remove"
+msgstr "Pašalinti"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -13062,7 +13024,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:46+0100\n"
+"POT-Creation-Date: 2026-12-31 08:38+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -17961,6 +17923,81 @@ msgid ""
 "Check for updates automatically?"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Heads-up net transfers"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d rejected"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid " · Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Add files or folders"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Back to preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose hand histories"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Files and settings"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "History files"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy profile"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Refresh preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review and export"
+msgstr ""
+
 #, fuzzy
 #~ msgid ""
 #~ "\n"
@@ -18503,6 +18540,10 @@ msgstr ""
 #~ "'%s' - '%s'"
 #~ msgstr "Nepavyksta atpažinti žaidimo rūšies iš: '%s'"
 
+#, fuzzy
+#~ msgid "Player net changes"
+#~ msgstr "Naudotojo vardas"
+
 #~ msgid "Please check that the MySQL service has been started"
 #~ msgstr "Patikrikinte ar MySQL įjungtas"
 
@@ -18523,16 +18564,8 @@ msgstr ""
 #~ msgid "Press ENTER to continue."
 #~ msgstr "Norėdami tęsti spauskite ENTER"
 
-#, fuzzy
-#~ msgid "Preview hand"
-#~ msgstr "Įrašyti ranką"
-
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Spausdinimo Pradžia/Pabaiga info"
-
-#, fuzzy
-#~ msgid "Profile"
-#~ msgstr "HUD profilis"
 
 #~ msgid "RAKE"
 #~ msgstr "MOKESTIS"
@@ -18559,10 +18592,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Refresh interfaces"
 #~ msgstr "Atnaujinti sąsajas"
-
-#, fuzzy
-#~ msgid "Remove selected"
-#~ msgstr "Atnaujinti pasirinktą"
 
 #, fuzzy
 #~ msgid "Removing text < 50 characters & resetting index"

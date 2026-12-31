@@ -1380,6 +1380,10 @@ msgid "Custom dates"
 msgstr "Dates personnalisées"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Diagram"
+msgstr "Diagramme"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr "Mains examinées {total} · Réconciliées {resolved} · Exclues {excluded}"
@@ -1388,6 +1392,10 @@ msgstr "Mains examinées {total} · Réconciliées {resolved} · Exclues {exclud
 msgid "Filters changed. Analyze the selection to update the report."
 msgstr ""
 "Les filtres ont changé. Analysez la sélection pour actualiser le rapport."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Flow"
+msgstr "Flux"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
@@ -1413,8 +1421,8 @@ msgid "Hands"
 msgstr "Mains"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up net transfers"
-msgstr "Transferts nets en heads-up"
+msgid "Heads-up duels"
+msgstr "Duels en heads-up"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Last 30 days"
@@ -1441,19 +1449,20 @@ msgstr "Aucune main ne correspond à l’échantillon sélectionné."
 msgid "No heads-up net transfers"
 msgstr "Aucun transfert net en heads-up"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "No resolved flows"
 msgstr "Aucun flux réconcilié"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Player net changes"
-msgstr "Variations nettes par joueur"
+msgid "Player balance"
+msgstr "Solde du joueur"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr "Flux de jetons après session"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Pot"
 msgstr "Pot"
 
@@ -1495,7 +1504,7 @@ msgstr "Tournoi"
 msgid "Tournaments"
 msgstr "Tournois"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "Use the table to inspect these flows."
 msgstr "Consultez le tableau pour examiner ces flux."
 
@@ -5788,6 +5797,10 @@ msgstr "SwC Poker - Console de capture et rejoueur"
 msgid "TOP :"
 msgstr "TOP :"
 
+#: fpdb_3_legacy/chip_flow_sankey.py
+msgid "Flow diagram"
+msgstr "Diagramme des flux"
+
 # --- Vague 2: fpdb-3 UI (menus & database panel) ---
 #: fpdb_3_legacy/database_health_dialog.py
 msgid "Access to the database was denied."
@@ -7686,25 +7699,6 @@ msgid " weeks earlier"
 msgstr " semaines plus tôt"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d hands"
-msgstr " · %d mains"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d rejected"
-msgstr " · %d refusés"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d skipped"
-msgstr " · %d ignorés"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid " · Validated"
-msgstr " · Validé"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 "Un nouvel aperçu est nécessaire après modification des sources ou du profil."
@@ -7720,16 +7714,6 @@ msgstr "Tout accepter"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Accept all proposed names or review each file."
 msgstr "Acceptez tous les noms proposés ou vérifiez chaque fichier."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_catalog.py
-msgid "Add"
-msgstr "Ajouter"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Add files or folders"
-msgstr "Ajouter des fichiers ou dossiers"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Add files…"
@@ -7754,10 +7738,6 @@ msgid "Anonymize Hand Histories"
 msgstr "Anonymiser les historiques de mains"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Back to preview"
-msgstr "Retour à l’aperçu"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Build preview"
 msgstr "Créer l’aperçu"
 
@@ -7772,20 +7752,6 @@ msgstr "Annulation…"
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/replay_range_dialog.py
 msgid "Cards"
 msgstr "Cartes"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Check the output names, destination and retained information before "
-"approving. Distinctive play can still identify a hand."
-msgstr ""
-"Vérifiez les noms de sortie, la destination et les informations conservées "
-"avant d’approuver. Un jeu distinctif peut encore permettre d’identifier une "
-"main."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
-msgstr ""
-"Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a history folder"
@@ -7806,10 +7772,6 @@ msgstr "Choisir le dossier parent de sortie"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose files or folders to begin."
 msgstr "Choisissez des fichiers ou des dossiers pour commencer."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Choose hand histories"
-msgstr "Choisir des historiques de mains"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose history files"
@@ -7850,12 +7812,6 @@ msgid "Developer fixture — identifiers retained"
 msgstr "Données de test développeur — identifiants conservés"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Developer fixtures retain IDs and timestamps. Keep them private."
-msgstr ""
-"Les données de test développeur conservent les identifiants et horodatages. "
-"Gardez-les privés."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Developer fixtures retain original IDs and timestamps. Keep them private."
 msgstr ""
@@ -7882,10 +7838,6 @@ msgid "File %d · provisional"
 msgstr "Fichier %d · provisoire"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Files and settings"
-msgstr "Fichiers et réglages"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
 msgstr "Salle des données de test"
 
@@ -7896,10 +7848,6 @@ msgstr "Identifiants des mains"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Highlight masked fields"
 msgstr "Mettre en évidence les champs masqués"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "History files"
-msgstr "Fichiers d’historiques"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
@@ -7968,16 +7916,16 @@ msgid "Permission denied. Choose another output folder."
 msgstr "Permission refusée. Choisissez un autre dossier de sortie."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Preview hand"
+msgstr "Aperçu de la main"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview hand number"
 msgstr "Numéro de la main à prévisualiser"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Preview has blocking checks. Open the privacy report to review affected "
-"files."
-msgstr ""
-"Des contrôles bloquent l’aperçu. Ouvrez le rapport de confidentialité pour "
-"examiner les fichiers concernés."
+msgid "Preview has blocking checks."
+msgstr "Des vérifications bloquent l’aperçu."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
@@ -7992,10 +7940,6 @@ msgstr "Page précédente"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Privacy fields"
 msgstr "Champs de confidentialité"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Privacy profile"
-msgstr "Profil de confidentialité"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Privacy report"
@@ -8027,6 +7971,10 @@ msgid "Processing locally…"
 msgstr "Traitement local…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Profile"
+msgstr "Profil"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
 msgstr ""
 "Aperçu provisoire. Une validation complète du lot est requise avant "
@@ -8037,18 +7985,12 @@ msgid "Rebuild preview"
 msgstr "Reconstruire l’aperçu"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Refresh preview"
-msgstr "Actualiser l’aperçu"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Rejected"
 msgstr "Refusé"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Remove"
-msgstr "Retirer"
+msgid "Remove selected"
+msgstr "Retirer la sélection"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Removed lines"
@@ -8073,10 +8015,6 @@ msgstr "Informations conservées"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
 msgstr "Afficher l’original localement"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Review and export"
-msgstr "Vérifier et exporter"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Review each"
@@ -8160,6 +8098,10 @@ msgstr "Le dossier de sortie existe déjà. Choisissez un nouveau dossier."
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The provisional preview is unavailable. Wait for full validation."
 msgstr "L’aperçu provisoire est indisponible. Attendez la validation complète."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Time shift"
+msgstr "Décalage temporel"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Tournament IDs"
@@ -9422,6 +9364,11 @@ msgid "Active Profile:"
 msgstr "Profil actif :"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Add"
+msgstr "Ajouter"
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Add Block"
 msgstr "Ajouter un bloc"
 
@@ -10146,6 +10093,11 @@ msgstr "Rétablir"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr "Rétablir la modification annulée (Ctrl+Maj+Z)"
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Remove"
+msgstr "Retirer"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Rename"
@@ -12087,7 +12039,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:46+0100\n"
+"POT-Creation-Date: 2026-12-31 08:38+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -16737,6 +16689,89 @@ msgstr ""
 "\n"
 "Rechercher les mises à jour automatiquement ?"
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Heads-up net transfers"
+msgstr "Transferts nets en heads-up"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr " · %d mains"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d rejected"
+msgstr " · %d refusés"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr " · %d ignorés"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid " · Validated"
+msgstr " · Validé"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Add files or folders"
+msgstr "Ajouter des fichiers ou dossiers"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Back to preview"
+msgstr "Retour à l’aperçu"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+"Vérifiez les noms de sortie, la destination et les informations conservées "
+"avant d’approuver. Un jeu distinctif peut encore permettre d’identifier une "
+"main."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
+"Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose hand histories"
+msgstr "Choisir des historiques de mains"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
+msgstr ""
+"Les données de test développeur conservent les identifiants et horodatages. "
+"Gardez-les privés."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Files and settings"
+msgstr "Fichiers et réglages"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "History files"
+msgstr "Fichiers d’historiques"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
+msgstr ""
+"Des contrôles bloquent l’aperçu. Ouvrez le rapport de confidentialité pour "
+"examiner les fichiers concernés."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy profile"
+msgstr "Profil de confidentialité"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Refresh preview"
+msgstr "Actualiser l’aperçu"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review and export"
+msgstr "Vérifier et exporter"
+
 #~ msgid ""
 #~ "\n"
 #~ "SwC Native Live HUD tailing thread started."
@@ -18259,6 +18294,9 @@ msgstr ""
 #~ msgid "Player finishing stats unreadable : %s"
 #~ msgstr "Statistiques finales du joueur illisibles : %s"
 
+#~ msgid "Player net changes"
+#~ msgstr "Variations nettes par joueur"
+
 #~ msgid "Player1:"
 #~ msgstr "Joueur1:"
 
@@ -18372,12 +18410,6 @@ msgstr ""
 #~ msgid "Press ENTER to continue."
 #~ msgstr "Appuyez sur ENTRÉE pour continuer."
 
-#~ msgid "Preview hand"
-#~ msgstr "Aperçu de la main"
-
-#~ msgid "Preview has blocking checks."
-#~ msgstr "Des vérifications bloquent l’aperçu."
-
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Afficher Infos de Départ/Arrêt"
 
@@ -18386,9 +18418,6 @@ msgstr ""
 
 #~ msgid "Print version information and exit."
 #~ msgstr "Imprimer les infos de version et quitter."
-
-#~ msgid "Profile"
-#~ msgstr "Profil"
 
 #~ msgid "Profit graph for ring games"
 #~ msgstr "Graphique des Gains en cash game "
@@ -18443,9 +18472,6 @@ msgstr ""
 
 #~ msgid "Refresh interfaces"
 #~ msgstr "Rafraîchir les interfaces"
-
-#~ msgid "Remove selected"
-#~ msgstr "Retirer la sélection"
 
 #, fuzzy
 #~ msgid "Removing text < 50 characters & resetting index"
@@ -18777,9 +18803,6 @@ msgstr ""
 
 #~ msgid "Time between imports in seconds:"
 #~ msgstr "Temps entre les importations en secondes"
-
-#~ msgid "Time shift"
-#~ msgstr "Décalage temporel"
 
 #~ msgid "To cancel just close this tab."
 #~ msgstr "Pour annuler, fermer cette fenêtre"

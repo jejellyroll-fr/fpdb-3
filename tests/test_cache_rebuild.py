@@ -22,6 +22,7 @@ from fpdb_3_legacy.action_enum_stats import CACHE_KEYS as ACTION_ENUM_CACHE_KEYS
 from fpdb_3_legacy.cache_rebuild import rebuild_stat_columns, stat_expressions
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.database_caches import CACHE_KEYS, HUDCACHE_EXTRA_KEYS, SESSION_CACHE_KEYS
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.stats_preflop import open_limp as open_limp_stat
 from tests.helpers import analytics_golden as golden
@@ -88,6 +89,13 @@ FILES = (
     REPO / "regression-test-files/cash/Stars/Flop/5-Card-PLO-6max-USD-3.00-6.00-201303.txt",
     REPO / "tests/fixtures/hands/ipoker/twister/twister_sng.txt",
 )
+NATIVE_STARS = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+
+
+def _add_fixture(importer, path, site="auto"):
+    # These regression fixtures are explicitly treated as native for cache tests.
+    declaration = NATIVE_STARS if path in (*FILES[:2], OPEN_LIMP_FILE, SQUEEZE_BACKRAISE_FILE) else None
+    importer.addImportFile(str(path), site, source_declaration=declaration)
 
 SELECT_ROWS = {
     "HudCache": "SELECT * FROM HudCache",
@@ -129,7 +137,7 @@ def imported(tmp_path_factory) -> Path:
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = Database(config)
     for path in FILES:
-        importer.addImportFile(str(path), "auto")
+        _add_fixture(importer, path)
     importer.runImport()
     return directory
 
@@ -148,7 +156,7 @@ def open_limp_imported(tmp_path_factory) -> Path:
     Database(config).recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = Database(config)
-    importer.addImportFile(str(OPEN_LIMP_FILE), "auto")
+    _add_fixture(importer, OPEN_LIMP_FILE)
     importer.runImport()
     return directory
 
@@ -346,7 +354,7 @@ def test_fold_after_squeeze_backraise_persists_as_a_four_bet_response(tmp_path: 
     database.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
-    importer.addImportFile(str(SQUEEZE_BACKRAISE_FILE), "PokerStars")
+    _add_fixture(importer, SQUEEZE_BACKRAISE_FILE, "PokerStars")
     importer.runImport()
 
     cursor = database.get_cursor()
@@ -438,7 +446,7 @@ def test_squeeze_and_four_bet_responses_match_hud_cache_after_rebuild(tmp_path: 
         database.recreate_tables()
         importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
         importer.database = database
-        importer.addImportFile(str(hand_path), "PokerStars")
+        importer.addImportFile(str(hand_path), "PokerStars", source_declaration=NATIVE_STARS)
         importer.runImport()
 
         cursor = database.get_cursor()
@@ -569,7 +577,7 @@ def test_a_rebuild_puts_each_hand_in_the_import_s_day_across_seasons(tmp_path, m
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
     for path in FILES:
-        importer.addImportFile(str(path), "auto")
+        _add_fixture(importer, path)
     importer.runImport()
     database = Database(config)
     imported = _rows(database, "HudCache")

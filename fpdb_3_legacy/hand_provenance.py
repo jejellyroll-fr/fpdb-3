@@ -188,10 +188,7 @@ def store_hand_provenance(db, hands):
         record = json.dumps(decision.to_record(), ensure_ascii=True, separators=(",", ":"), sort_keys=True)
         if len(record) > 16384:
             raise ValueError("Hand provenance exceeds the storage limit")
-        # Format-compatible imports retain legacy statistics until a declaration
-        # workflow is available. The stored provenance remains unresolved.
-        resolved = None if decision.reason == SourceReason.COMPATIBILITY else decision.resolved
-        rows.append((record, resolved, hand.dbid_hands))
+        rows.append((record, decision.resolved, hand.dbid_hands))
     if not rows:
         return
     if not _storage_available(db):
@@ -207,9 +204,9 @@ def store_hand_provenance(db, hands):
 
 
 def eligible_for_statistics(hand):
-    """Preserve legacy adapters while excluding decisions that remain provisional."""
+    """Keep unknown historical adapters compatible and exclude unresolved decisions."""
     decision = getattr(hand, "source_provenance", None)
-    return decision is None or decision.resolved or decision.reason == SourceReason.COMPATIBILITY
+    return decision is None or decision.resolved
 
 
 def statistics_eligibility_sql(db, alias="h"):
@@ -217,9 +214,9 @@ def statistics_eligibility_sql(db, alias="h"):
     if not _storage_available(db):
         return "1=1"
     if alias == "h":
-        return "(h.sourceResolved IS NULL OR h.sourceResolved = TRUE)"
+        return "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
     if alias == "h2":
-        return "(h2.sourceResolved IS NULL OR h2.sourceResolved = TRUE)"
+        return "(h2.sourceResolved = TRUE OR (h2.sourceResolved IS NULL AND h2.sourceProvenance IS NULL))"
     raise ValueError("Unsupported hand alias")
 
 
@@ -250,7 +247,10 @@ def adapt_queries_for_provenance(db):
     import re
     from copy import copy
 
-    pattern = re.compile(r"\(h\.sourceResolved IS NULL OR h\.sourceResolved = TRUE\)", re.IGNORECASE)
+    pattern = re.compile(
+        r"\(h\.sourceResolved = TRUE OR \(h\.sourceResolved IS NULL AND h\.sourceProvenance IS NULL\)\)",
+        re.IGNORECASE,
+    )
     db.sql = copy(db.sql)
     db.sql.query = {
         key: pattern.sub("1=1", value) if isinstance(value, str) else value
