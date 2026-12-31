@@ -304,7 +304,7 @@ class ReplayScenePainter:
         # Gather the board as one or more runs (run-it-twice/three stacks).
         runs = []
         single = []
-        for street in ("FLOP", "TURN", "RIVER"):
+        for street in ("FLOPET", "FLOP", "TURN", "RIVER"):
             if street in frame.render_board and frame.board.get(street):
                 single.extend(frame.board[street])
         if frame.base == "stud" and "SEVENTH" in frame.render_board and frame.board.get("SEVENTH"):

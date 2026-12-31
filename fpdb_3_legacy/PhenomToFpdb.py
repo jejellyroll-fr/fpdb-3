@@ -15,6 +15,7 @@ import datetime
 import re
 from decimal import Decimal
 
+from fpdb_3_legacy import phenom_stud
 from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
@@ -25,6 +26,13 @@ _CASH = re.compile(
     r"^Phenom Poker Hand #[0-9a-f]+: (?P<game>2-7|A-5) Triple Draw Limit "
     r"\(\$(?P<small>[\d.]+)/\$(?P<big>[\d.]+) USD\) - "
 )
+_STUD_CASH = re.compile(
+    r"^Phenom Poker Hand #[0-9a-f]+: (?P<game>7 Card Stud Hi/Lo|7 Card Stud|2-7 Razz|Razz) Limit "
+    r"\(\$(?P<small>[\d.]+)/\$(?P<big>[\d.]+) USD\) - "
+)
+_ANTE = re.compile(r"^(?P<name>.+?): posts (?:the )?ante \$?(?P<amount>[\d.,]+)\s*$", re.MULTILINE)
+_BRINGIN = re.compile(r"^(?P<name>.+?): brings[ -]in(?: low)? for \$?(?P<amount>[\d.,]+)\s*$", re.MULTILINE)
+_COMPLETE = re.compile(r"completes(?: to)? \$?(?P<amount>[\d.,]+)(?: and is all-in)?\s*$")
 _TOUR = re.compile(
     r"^Phenom Poker Hand #[0-9a-f]+: Tournament #(?P<tour>[\w-]+), "
     r"(?P<game>2-7|A-5) Triple Draw Limit - Level (?P<level>\d+) "
@@ -74,7 +82,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
     _players: re.Pattern[str] | None = None
 
     def readSupportedGames(self):
-        return [["ring", "draw", "fl"]]
+        return [["ring", "draw", "fl"], ["ring", "stud", "fl"]]
 
     def parseHeader(self, handText: str, whole_file: str) -> dict[str, object]:
         """Return the same game type as the ordinary per-hand header parser."""
@@ -101,6 +109,15 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         return hand
 
     def determineGameType(self, handText):
+        stud = _STUD_CASH.match(handText)
+        if stud:
+            stakes = {side: self._decimal(stud[side]) for side in ("small", "big")}
+            if not 0 < stakes["small"] <= stakes["big"]:
+                raise FpdbHandPartial("Invalid Phenom Stud stakes")
+            return {
+                "type": "ring", "base": "stud", "category": phenom_stud.STUD_GAMES[stud["game"]],
+                "limitType": "fl", "sb": str(stakes["small"]), "bb": str(stakes["big"]), "currency": "USD",
+            }
         cash = _CASH.match(handText)
         tour = _TOUR.match(handText)
         match = cash or tour
@@ -190,6 +207,9 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         self._players = re.compile(r"^(?P<name>" + "|".join(map(re.escape, names)) + r"): (?P<action>.+)$")
 
     def markStreets(self, hand):
+        if hand.gametype["base"] == "stud":
+            phenom_stud.mark_streets(hand)
+            return
         if "*** DEALING HANDS ***" not in hand.handText:
             raise FpdbHandPartial("Phenom hand lacks a dealing marker")
         body = hand.handText.split("*** DEALING HANDS ***", 1)[1]
@@ -205,13 +225,30 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             hand.streets[street_names[marker]] = text
 
     def readBlinds(self, hand):
+        if hand.gametype["base"] == "stud":
+            return
         for post in _POST.finditer(hand.handText):
             hand.addBlind(post["name"], post["blind"] + " blind", self._money(hand, post["amount"]))
 
     def readButton(self, hand):
         pass
 
+    def readAntes(self, hand):
+        if hand.gametype["base"] == "stud":
+            for ante in _ANTE.finditer(hand.handText):
+                hand.addAnte(ante["name"], self._money(hand, ante["amount"]))
+
+    def readBringIn(self, hand):
+        if hand.gametype["base"] == "stud":
+            bringins = list(_BRINGIN.finditer(hand.handText))
+            if len(bringins) != 1:
+                raise FpdbHandPartial("Phenom Stud requires one explicit bring-in")
+            hand.addBringIn(bringins[0]["name"], self._money(hand, bringins[0]["amount"]))
+
     def readHoleCards(self, hand):
+        if hand.gametype["base"] == "stud":
+            phenom_stud.read_cards(hand)
+            return
         deals = list(re.finditer(r"^Dealt to (.+?) (\[[^\]]+\])\s*$", hand.handText, re.MULTILINE))
         first_draw = _MARKER.search(hand.handText)
         if len(deals) > 1 or (deals and first_draw and deals[0].start() > first_draw.start()):
@@ -235,6 +272,8 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
                     raise FpdbHandPartial("Unknown Phenom player")
                 continue
             player, action = player_line["name"], player_line["action"]
+            if hand.gametype["base"] == "stud" and self._read_stud_post(hand, street, player, action, line):
+                continue
             if ("[" in action or "]" in action) and (
                 action.count("[") != 1 or action.count("]") != 1 or len(_CARDS.findall(action)) != 1
             ):
@@ -244,7 +283,18 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
                 if _POST.fullmatch(line) or action.startswith(("shows ", "mucks ")):
                     continue
                 raise FpdbHandPartial("Unrecognized Phenom action")
+            if hand.gametype["base"] == "stud" and match["verb"] in ("stands pat", "discards", "draws"):
+                raise FpdbHandPartial("Unexpected Phenom Stud draw")
             self._apply_action(hand, street, player, match, drawn, discarded)
+
+    def _read_stud_post(self, hand, street, player, action, line):
+        if _BRINGIN.fullmatch(line) or _ANTE.fullmatch(line):
+            return True
+        complete = _COMPLETE.fullmatch(action)
+        if complete:
+            hand.addComplete(street, player, self._money(hand, complete["amount"]))
+            return True
+        return False
 
     def _apply_action(self, hand, street, player, match, drawn, discarded):
         verb, amount, to = match["verb"], match["amount"], match["to"]
@@ -358,6 +408,9 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         hand.adjustCollected = False
 
     def readShownCards(self, hand):
+        if hand.gametype["base"] == "stud":
+            phenom_stud.read_shows(hand)
+            return
         for match in re.finditer(r"^(.+?): shows \[([^\]]+)\]", hand.handText, re.MULTILINE):
             player, cards = match[1], match[2].split()
             street = next((s for s in reversed(hand.actionStreets) if hand.actions.get(s)), "DEAL")

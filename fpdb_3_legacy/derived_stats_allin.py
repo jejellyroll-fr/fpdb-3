@@ -341,6 +341,19 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
         if engine is None:
             return
         category = hand.gametype["category"]
+        phenom_holdings = None
+        if hand.sitename == "Phenom" and hand.gametype["base"] == "stud":
+            from fpdb_3_legacy.phenom_stud import showdown_cards
+
+            phenom_holdings = {
+                p[1]: showdown_cards(hand, p[1])
+                for p in hand.players
+                if self.handsplayers[p[1]]["sawShowdown"]
+            }
+            # Without all contenders' cards, the reported payouts remain authoritative.
+            # Do not reset the reported rake or award the pot to a single known hand.
+            if any(cards is None for cards in phenom_holdings.values()):
+                return
         positions: list[Any] = []
         players_pots: dict[str, list[Any]] = {}
         pot_found: dict[str, list[Any]] = {}
@@ -424,7 +437,10 @@ class DerivedStatsAllInMixin(DerivedStatsBase):
                         # with less than he collected, and his rake comes out negative.
                         if not self.handsplayers[p]["sawShowdown"]:
                             continue
-                        hcs = hand.join_holecards(p, asList=True)
+                        hcs = (phenom_holdings[p] if phenom_holdings is not None
+                               else hand.join_holecards(p, asList=True))
+                        if hcs is None:
+                            continue
                         holes = [
                             str(c)
                             for c in hcs[hrange[-1][0] : hrange[-1][1]]

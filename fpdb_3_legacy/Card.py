@@ -423,6 +423,14 @@ games = {  # base, category
         "SEVENTH",
         [(0, 3), (0, 4), (0, 5), (0, 6), (0, 7)],
     ),
+    "sstudhilo": (
+        "stud",
+        None,  # Selection rules and split eligibility remain unverified.
+        "s",
+        {"THIRD": 0, "FOURTH": 1, "FIFTH": 2, "SIXTH": 3, "SEVENTH": 4},
+        "SEVENTH",
+        [(0, 3), (0, 4), (0, 5), (0, 6), (0, 7)],
+    ),
     "studhilo": (
         "stud",
         "7stud8",
@@ -498,6 +506,14 @@ games = {  # base, category
     "badeucey": (
         "draw",
         None,
+        "s",
+        {"DEAL": 0, "DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3},
+        "DRAWTHREE",
+        [(0, 5), (5, 10), (10, 15), (15, 20)],
+    ),
+    "ari": (
+        "draw",
+        None,  # KingsClub ranking and betting rights remain unverified.
         "s",
         {"DEAL": 0, "DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3},
         "DRAWTHREE",
