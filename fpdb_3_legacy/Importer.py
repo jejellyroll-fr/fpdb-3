@@ -26,7 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from time import process_time, time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import zmq as _zmq
 from PySide6.QtCore import QCoreApplication, QTimer
@@ -50,6 +50,9 @@ from fpdb_3_legacy.phh_import import PHH_SITE_NAME, PHHImportResult, is_phh_path
 from fpdb_3_legacy.phh_import import import_file as import_phh_file
 from fpdb_3_legacy.storage_faults import FpdbStorageFaultError, is_storage_fault, preserve_database_files
 from fpdb_3_legacy.work_priority import BackgroundWorkCancelled, background_checkpoint, background_work
+
+if TYPE_CHECKING:
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration
 
 zmq: Any = _zmq
 
@@ -432,7 +435,7 @@ class Importer:
         self.review_batch: ImportReviewBatch | None = None
         self.failed_files = FailureCache()
         self.dirlist: dict[Any, list[Any]] = {}
-        self.dir_source_declarations = {}
+        self.dir_source_declarations: dict[tuple[str, str], SourceDeclaration] = {}
         self.refused_dirs: set[str] = set()  # watched folders the system refused to list
         self.removeFromFileList: dict[str, bool] = {}  # to remove deleted files
         self.monitor = False
