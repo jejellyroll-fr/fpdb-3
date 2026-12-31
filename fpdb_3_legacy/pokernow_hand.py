@@ -113,6 +113,11 @@ def build_pokernow_hand(config, block: PokerNowBlock, identities: PlayerIdentiti
         if cards:
             hand.setCommunityCards(street, [card.translate(_SUITS) for card in cards])
     _populate_actions(hand, ledger, names)
+    for player, cards in ledger.shown.items():
+        if cards:
+            hand.addShownCards(list(cards), names[player])
+        else:
+            hand.shown.add(names[player])
     hand.totalPot()
     hand.calculate_net_collected()
     if any(hand.net_collected.get(names[p], Decimal(0)) != amount for p, amount in ledger.net.items()):
