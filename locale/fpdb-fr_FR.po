@@ -1652,6 +1652,7 @@ msgstr "Tournois"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
 #: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -5201,6 +5202,7 @@ msgid "Tourneys"
 msgstr "Tournois"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 msgid "Unknown date"
 msgstr "Date inconnue"
 
@@ -6331,9 +6333,10 @@ msgstr ""
 "{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite "
 "{cap}"
 
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
-#: fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Hand"
 msgstr "Main"
 
@@ -9302,6 +9305,7 @@ msgid "Stakes vary within a period."
 msgstr "Les limites varient au sein d’une période."
 
 #: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "hands"
@@ -9310,6 +9314,58 @@ msgstr "mains"
 #: fpdb_3_legacy/longitudinal_curves.py
 msgid "A big blind is missing in this or an earlier session."
 msgstr "Une grosse blind manque dans cette session ou une session précédente."
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Deepest excursion per bucket"
+msgstr "Baisse la plus profonde par intervalle"
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown by hand in big blinds"
+msgstr "Baisse par main en grosses blinds"
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown period"
+msgstr "Période de baisse"
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown unavailable. No hands have a usable big blind."
+msgstr "Baisse indisponible. Aucune main ne possède de grosse blind utilisable."
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Maximum drawdown"
+msgstr "Baisse maximale"
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "No decline recorded"
+msgstr "Aucune baisse enregistrée"
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Not recovered in this period"
+msgstr "Non récupéré pendant cette période"
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Peak"
+msgstr "Sommet"
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Recovery"
+msgstr "Récupération"
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Start · 0 bb"
+msgstr "Début · 0 bb"
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Trough"
+msgstr "Creux"
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands from peak to trough"
+msgstr "mains du sommet au creux"
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands without a usable big blind are excluded"
+msgstr "mains sans grosse blind utilisable sont exclues"
 
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py
@@ -12936,7 +12992,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:23+0100\n"
+"POT-Creation-Date: 2026-12-31 15:26+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
