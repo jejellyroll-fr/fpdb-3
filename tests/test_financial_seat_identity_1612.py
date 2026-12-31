@@ -43,3 +43,24 @@ def test_native_string_seats_match_stored_integer_seats(public):
 @pytest.mark.parametrize("seats", [("0", 0), ("bad", 1), (True, 1), (None, 1), ("01", 2)])
 def test_invalid_or_ambiguous_seats_are_conflicts(seats):
     assert classify_hands([hand(seats)], []) == ([], 0, 1)
+
+
+def test_betonline_unknown_player_is_a_valid_distinct_seat(legacy_config):
+    from pathlib import Path
+
+    from fpdb_3_legacy.BetOnlineToFpdb import BetOnline
+
+    fixture = Path(__file__).resolve().parents[1] / "regression-test-files/cash/BetOnline/Flop/NLHE-10max-0.25-0.50-201203.unknown.player.wins.txt"
+    parsed = BetOnline(config=legacy_config, in_path="synthetic.txt", autostart=False).processHand(fixture.read_text())
+    assert (-1, "Unknown player") in [(int(seat), name) for seat, name, *_ in parsed.players]
+    assert classify_hands([parsed], []) == ([parsed], 0, 0)
+    row = (int(parsed.handid), parsed.siteId, None, *_facts(parsed))
+    assert classify_hands([parsed], [row]) == ([], 1, 0)
+
+
+def test_negative_seats_are_reserved_for_known_placeholders():
+    invalid = hand((-1, 2))
+    assert classify_hands([invalid], []) == ([], 0, 1)
+    valid = hand(("-1", 2))
+    valid.players[0] = ("-1", "Unknown player")
+    assert classify_hands([valid], []) == ([valid], 0, 0)
