@@ -143,6 +143,44 @@ def test_bulk_import_explains_room_restrictions(bulk_import_widget):
 
 
 @pytest.mark.qt
+def test_native_declaration_requires_one_file_and_explicit_room(bulk_import_widget, tmp_path, monkeypatch):
+    from fpdb_3_legacy import GuiBulkImport
+
+    widget, lock = bulk_import_widget
+    assert not widget.declare_native.isChecked()
+    assert not widget.declared_room.isEnabled()
+    widget.declare_native.setChecked(True)
+    assert widget.declared_room.isEnabled()
+    widget.importDir.setText(str(tmp_path))
+    warnings = []
+    monkeypatch.setattr(GuiBulkImport.QMessageBox, "warning", lambda *args: warnings.append(args))
+    widget.load_clicked()
+    assert warnings and not lock.acquired
+    path = tmp_path / "synthetic.txt"
+    path.write_text("synthetic")
+    widget.importDir.setText(str(path))
+    assert not widget._valid_declared_file()
+    widget.declared_room.setCurrentIndex(widget.declared_room.findData("PokerStars.FR"))
+    assert widget._valid_declared_file()
+
+
+@pytest.mark.qt
+def test_worker_forwards_only_explicit_declaration(qtbot):
+    from unittest.mock import Mock
+
+    from fpdb_3_legacy.GuiBulkImport import BulkImportThread
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+
+    importer = Mock()
+    importer.filelist = {"synthetic.txt": True}
+    declaration = SourceDeclaration("PokerStars.FR", SourceKind.NATIVE)
+    worker = BulkImportThread(importer, [("synthetic.txt", "auto")], ("synthetic.txt", declaration))
+    worker.run()
+    importer.addImportFile.assert_called_once_with("synthetic.txt", site="auto", source_declaration=declaration)
+    importer.addBulkImportImportFileOrDir.assert_not_called()
+
+
+@pytest.mark.qt
 def test_import_button_triggers_use_case(qtbot, bulk_import_widget, tmp_path):
     widget, lock = bulk_import_widget
     widget.importDir.setText(str(tmp_path))
