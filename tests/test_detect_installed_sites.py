@@ -384,10 +384,10 @@ def test_a_protected_macos_container_is_a_warning_not_a_traceback(config, tmp_pa
     ):
         assert detector._detect_skin("PMU Poker") == NOT_DETECTED
 
-    [record] = [r for r in caplog.records if str(container) in r.getMessage()]
+    [record] = [r for r in caplog.records if "PMU Poker" in r.getMessage()]
     assert record.levelname == "WARNING"
     assert record.exc_info is None
-    assert "Full Disk Access" in record.getMessage()
+    assert "list" in record.getMessage() and str(container) not in record.getMessage()
 
 
 def bwin_fr_container(root: Path) -> Path:
@@ -428,8 +428,11 @@ def test_a_protected_bwin_container_is_found_by_the_configured_screen_name(confi
     assert result["listing_denied"] is True
     assert result["has_hands"] is False
     # The importer lists that folder too: say so, or the hands silently never arrive.
-    [record] = [r for r in caplog.records if "alice" in r.getMessage()]
-    assert "Full Disk Access" in record.getMessage()
+    [record] = [r for r in caplog.records if "Bwin.fr Poker" in r.getMessage()]
+    assert "list" in record.getMessage()
+    assert "alice" not in record.getMessage()
+    assert str(hero) not in record.getMessage()
+    assert record.exc_info is None
 
 
 def test_the_screen_name_typed_in_the_preferences_is_tried_first(config, tmp_path) -> None:
@@ -490,7 +493,9 @@ def test_a_listable_bwin_container_still_finds_any_player(config, tmp_path) -> N
         result = detector._detect_skin("Bwin.fr Poker")
 
     assert result["heroname"] == "alice"
-    assert result["has_hands"] is True
+    assert result["has_files"] is True
+    assert result["has_hands"] is False
+    assert result["listing_status"] == "files"
     assert "listing_denied" not in result
     assert detector.protected_skins == {}
 
@@ -556,7 +561,9 @@ def test_a_listable_championpoker_container_finds_any_player(config, tmp_path) -
         result = detector._detect_skin("ChampionPoker")
 
     assert result["heroname"] == "alice"
-    assert result["has_hands"] is True
+    assert result["has_files"] is True
+    assert result["has_hands"] is False
+    assert result["listing_status"] == "files"
     assert detector.protected_skins == {}
 
 
@@ -1174,3 +1181,72 @@ def test_the_menu_reports_a_detector_that_will_not_start(capsys) -> None:
 def test_the_interactive_flag_opens_the_menu(stub_detector) -> None:
     with answers("5"):
         assert detect_module.main(["--interactive"]) == 0
+
+
+@pytest.mark.parametrize(("skin", "container_factory"), [
+    ("PMU Poker", lambda root: tree(root, "Library", "Containers", "fr.pmu.poker.macos",
+                                   "Data", "Library", "Application Support", "PMU PLAY")),
+    ("Bwin.fr Poker", bwin_fr_container),
+    ("ChampionPoker", championpoker_container),
+])
+@pytest.mark.parametrize("scenario", ["empty", "tables_denied", "parent_denied", "file"])
+def test_ipoker_listing_states_do_not_claim_imports(config, tmp_path, caplog, skin, container_factory, scenario):
+    container = container_factory(tmp_path)
+    tables = tree(container, "private-alias", "History", "Data", "Tables")
+    config.supported_sites = {skin: SimpleNamespace(hero_aliases=["private-alias"])}
+    detector = iPokerDetector(config)
+    detector.platform = "Darwin"
+    if scenario == "file":
+        (tables / "notes.txt").write_text("not a hand")
+    real_listdir = os.listdir
+
+    def listing(path):
+        if (scenario == "tables_denied" and Path(path) == tables) or (
+            scenario == "parent_denied" and Path(path) in (container, tables)
+        ):
+            raise PermissionError("private-alias " + str(tables))
+        return real_listdir(path)
+
+    with on_platform("Darwin", tmp_path), patch.object(Path, "home", return_value=tmp_path):
+        with patch("os.listdir", side_effect=listing), caplog.at_level("WARNING"):
+            result = detector._detect_skin(skin)
+            detector._detect_skin(skin)
+    assert result["detected"] and result["skin"] == skin
+    assert result["has_hands"] is False
+    expected = {"empty": "empty", "file": "files", "tables_denied": "access_required",
+                "parent_denied": "access_required"}[scenario]
+    assert result["listing_status"] == expected
+    assert result["has_files"] is (scenario == "file")
+    records = [r for r in caplog.records if skin in r.getMessage()]
+    if "denied" in scenario:
+        [record] = records
+        assert record.exc_info is None
+        assert "private-alias" not in record.getMessage()
+        assert str(tmp_path) not in record.getMessage()
+    else:
+        assert not records
+
+
+def test_protected_then_granted_then_revoked_keeps_each_pass_independent(config, tmp_path):
+    container = bwin_fr_container(tmp_path)
+    tables = tree(container, "private-alias", "History", "Data", "Tables")
+    config.supported_sites = {"Bwin.fr Poker": SimpleNamespace(hero_aliases=["private-alias"])}
+    detector = iPokerDetector(config)
+    detector.platform = "Darwin"
+    real_listdir = os.listdir
+
+    def deny_tables(path):
+        if Path(path) == tables:
+            raise PermissionError("denied")
+        return real_listdir(path)
+
+    with on_platform("Darwin", tmp_path), patch.object(Path, "home", return_value=tmp_path):
+        with patch("os.listdir", side_effect=deny_tables):
+            detector.detect()
+            assert detector.get_all_detected_skins()[0]["listing_denied"]
+        detector.detect()
+        assert not detector.protected_skins
+        assert detector.get_all_detected_skins()[0]["listing_status"] == "empty"
+        with patch("os.listdir", side_effect=deny_tables):
+            detector.detect()
+            assert detector.get_all_detected_skins()[0]["listing_denied"]

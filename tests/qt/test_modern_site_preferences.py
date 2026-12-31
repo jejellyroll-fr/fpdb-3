@@ -181,8 +181,8 @@ def test_a_bwin_fr_folder_found_behind_macos_protection_fills_the_card_and_says_
     assert card.hh_path_input.text() == hhpath
     # Import lists that folder too, so the player must hear about Full Disk Access.
     [warning] = warnings
-    assert hhpath in warning
-    assert "Full Disk Access" in warning
+    assert hhpath not in warning
+    assert "readable" in warning and "retry" in warning
 
 
 @pytest.mark.qt
@@ -193,7 +193,16 @@ def test_a_protected_bwin_fr_folder_does_not_take_another_skins_paths(qtbot, mon
 
     assert card.hh_path_input.text() == ""
     [warning] = warnings
-    assert BWIN_FR in warning
+    assert BWIN_FR not in warning
+    assert "readable" in warning
+
+
+@pytest.mark.qt
+def test_detection_never_applies_another_ipoker_skin(qtbot, monkeypatch):
+    pmu = {"detected": True, "skin": "PMU Poker", "heroname": "bob", "hhpath": "/pmu/bob", "tspath": ""}
+    card, _given, warnings = _bwin_card_detecting(qtbot, monkeypatch, [pmu], {})
+    assert card.hh_path_input.text() == ""
+    assert not warnings
 
 
 CHAMPION = "/Containers/com.championpoker.poker/Data/Library/Application Support/Championpoker Poker"

@@ -645,6 +645,7 @@ class iPokerDetector(SiteDetector):  # noqa: N801
         self.hero_names = [name for name in hero_names if name]
         # Skins whose data folder exists but that macOS refused to list, with that folder.
         self.protected_skins: dict[str, str] = {}
+        self._warned_protected: set[str] = set()
 
     def detect(self) -> dict[str, Any]:
         """Detect iPoker installations."""
@@ -751,6 +752,7 @@ class iPokerDetector(SiteDetector):  # noqa: N801
         # Detect all iPoker skins
         self.all_detected_skins = []
         self.protected_skins = {}
+        self._warned_protected = set()
 
         # First try individual skin folders
         for skin in ipoker_skins:
@@ -916,15 +918,9 @@ class iPokerDetector(SiteDetector):  # noqa: N801
                 result = self._probe_known_heroes(skin, base_path)
                 if result:
                     return self._found(skin, base_path, result)
-                log.warning(
-                    "Cannot read the %s folder %s: permission denied. On macOS, allow the app that "
-                    "launches fpdb (your terminal, or fpdb itself) in System Settings > Privacy & "
-                    "Security > Full Disk Access, then detect the sites again.",
-                    skin,
-                    base_path,
-                )
+                self._warn_access(skin)
             except OSError:
-                log.exception("Error detecting iPoker (%s)", skin)
+                log.warning("Cannot inspect the %s history folder. Choose a folder or retry.", skin)
 
         return {"detected": False, "hhpath": "", "heroname": "", "tspath": ""}
 
@@ -966,50 +962,49 @@ class iPokerDetector(SiteDetector):  # noqa: N801
             candidates.append(str(Path(paths["app_support"]) / name))
         return self._check_path_exists(*routed_to(skin, candidates))
 
+    def _warn_access(self, skin: str) -> None:
+        """Warn once per detection pass without exposing local account details."""
+        if skin not in self._warned_protected:
+            self._warned_protected.add(skin)
+            log.warning("Cannot list the %s history folder. Grant access to the app running FPDB, choose a readable folder, or retry.", skin)
+
     def _found(self, skin: str, base_path: str, result: dict[str, Any]) -> dict[str, Any]:
-        """Return a detected hero folder, recording ``skin`` as protected if its hands cannot be listed."""
+        """Keep the local path for editing while reporting only the room in logs."""
         if result.get("listing_denied"):
             self.protected_skins[skin] = base_path
-            log.warning(
-                "Found the %s hands of %s in %s, but macOS does not let fpdb list that folder, so "
-                "it cannot import them yet: allow the app that launches fpdb (your terminal, or "
-                "fpdb itself) in System Settings > Privacy & Security > Full Disk Access.",
-                skin,
-                result["heroname"],
-                result["hhpath"],
-            )
+            self._warn_access(skin)
         return result
 
     def _player_folder_result(self, skin: str, folder: Path) -> dict[str, Any] | None:
-        """Describe ``folder`` as the hero folder of ``skin``, or None if it is not one.
-
-        The result says ``listing_denied`` when its Tables folder exists but
-        cannot be listed: the importer lists it too, so it will not read those
-        hands until access is given.
-        """
-        if not folder.is_dir():
-            return None
+        """Describe a discovered folder without treating entries as imported hands."""
         hhpath = folder / "History" / "Data" / "Tables"
         tspath = folder / "History" / "Data" / "Tournaments"
-        # Detected even if Tables folder doesn't exist yet
-        # but that the History/Data structure exists
-        if not hhpath.parent.exists():
+        try:
+            if not folder.is_dir() or not hhpath.parent.exists():
+                return None
+            summaries = str(tspath) if tspath.exists() else ""
+        except OSError:
             return None
         result = {
             "detected": True,
             "hhpath": str(hhpath),
             "heroname": folder.name,
-            "tspath": str(tspath) if tspath.exists() else "",
+            "tspath": summaries,
             "skin": skin,
             "has_hands": False,
+            "has_files": False,
+            "listing_status": "missing",
         }
         try:
-            result["has_hands"] = len(os.listdir(hhpath)) > 0
+            result["has_files"] = bool(os.listdir(hhpath))
+            result["listing_status"] = "files" if result["has_files"] else "empty"
         except PermissionError:
-            # A folder macOS lets fpdb stat but not list.
             result["listing_denied"] = True
+            result["listing_status"] = "access_required"
+        except FileNotFoundError:
+            pass
         except OSError:
-            pass  # Not created yet: the client makes it with the first hand.
+            result["listing_status"] = "unavailable"
         return result
 
     def _probe_known_heroes(self, skin: str, base_path: str) -> dict[str, Any] | None:
