@@ -267,6 +267,35 @@ def test_chip_conservation() -> None:
     assert _check(_hand(rake=Decimal("-0.01"), totalpot=Decimal("0.03")), "chip conservation").status == "fail"
 
 
+def test_chip_conservation_excludes_cashout_insurance() -> None:
+    hand = _hand(
+        collectees={"alice": Decimal("0.07"), "bob": Decimal("0.02")},
+        cashOutAmounts={"alice": Decimal("0.03"), "bob": Decimal("0.02")},
+    )
+    assert _check(hand, "chip conservation").status == "pass"
+    hand.totalpot = Decimal("0.20")
+    assert _check(hand, "chip conservation").status == "fail"
+
+
+def test_stars_cashout_history_conserves_the_pot() -> None:
+    from pathlib import Path
+
+    from fpdb_3_legacy.parser_debug import debug_parse_file
+
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "regression-test-files/cash/Stars/Flop/2025-NL-6max-USD-0.05-0.10.cashout.txt"
+    )
+    report = debug_parse_file(path, Config(), trace_lines=False)
+    assert report.hands and all(hand.ok for hand in report.hands)
+    assert all(
+        check["status"] == "pass"
+        for hand in report.hands
+        for check in hand.checks
+        if check["name"] == "chip conservation"
+    )
+
+
 def test_a_card_dealt_twice_fails() -> None:
     hand = _hand(board={"FLOP": ["As", "3d", "4h"], "TURN": [], "RIVER": []})
 
