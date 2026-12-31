@@ -21,6 +21,7 @@ Design notes:
 
 from __future__ import annotations
 
+import atexit
 import os
 import threading
 import time
@@ -31,6 +32,7 @@ from typing import Any
 
 from fpdb_3_legacy import latency_profile
 from fpdb_3_legacy.action_enum_stats import derive_counters as derive_action_enum_counters
+from fpdb_3_legacy.hud_room_policy import WPN_SITE_IDS
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("local_first_sync")
@@ -91,6 +93,10 @@ RECONCILE_MYSQL = (
 # on the unique index, or, with the indexes dropped, insert every hand twice.
 _shared_workers: dict[str, LocalFirstSync] = {}
 _shared_workers_lock = threading.Lock()
+# Captures can arrive individually without an Importer owning the worker.
+# Keep one reference for the capture session until it is explicitly closed.
+_capture_workers: dict[str, LocalFirstSync] = {}
+_capture_workers_lock = threading.Lock()
 
 
 class LocalFirstSync:
@@ -124,6 +130,7 @@ class LocalFirstSync:
             self._own_conn.execute("PRAGMA busy_timeout=60000")
         self._id_maps: dict[str, dict[Any, int]] = {}
         self._tourney_types: dict[int, int] = {}  # server tourney id -> server type id
+        self._batch_hero_ids: set[int] | None = None
         self._ensure_outbox()
         self._users = 0
         self._shared_key = ""
@@ -264,6 +271,7 @@ class LocalFirstSync:
             return 0
         pushed = 0
         done: list[tuple[int, int | None]] = []
+        self._batch_hero_ids = None
         try:
             server = self.server_db_factory()
             sph = server.sql.query["placeholder"]
@@ -491,7 +499,26 @@ class LocalFirstSync:
         the server's own: HudCache rows are never copied, since another machine
         may be adding to the same ones. ``hand`` has its server ids already.
         """
+        # Match hand_provenance.STATISTICS_ELIGIBILITY_H used by cache
+        # rebuilds. Copy the hand for replay, but never count unresolved
+        # provenance in the HUD merely because it arrived through sync.
+        resolved = hand.get("sourceResolved")
+        if resolved != 1 and not (resolved is None and hand.get("sourceProvenance") is None):
+            return
         lc = self._local_conn().cursor()
+        lc.execute(
+            "SELECT g.siteId FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId WHERE h.id = ?",
+            (local_id,),
+        )
+        site = lc.fetchone()
+        if site and self._server_id("Sites", site[0]) in WPN_SITE_IDS:
+            # Resolve configured names in the destination database, where
+            # player IDs may differ from the local IDs. Resolve once per batch.
+            if self._batch_hero_ids is None:
+                self._batch_hero_ids = set(server.hero_hands_only_user_ids())
+            hero_ids = self._batch_hero_ids
+        else:
+            hero_ids = None
         lc.execute(f"SELECT * FROM HandsPlayers WHERE handId = {self._ph()}", (local_id,))  # nosec B608  # nosemgrep
         cols = [d[0] for d in lc.description]
         pdata, pids = {}, {}
@@ -515,6 +542,8 @@ class LocalFirstSync:
             pdata[player] = stats
             pids[player] = self._server_id("Players", player)
         lc.close()
+        if hero_ids is not None and not hero_ids.intersection(pids.values()):
+            return
         start = hand["startTime"]
         start = datetime.fromisoformat(start) if isinstance(start, str) else start
         server.storeHudCache(hand["gametypeId"], None, pids, start, pdata)
@@ -635,3 +664,43 @@ class ServerConfigView:
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._config, name)
+
+
+@contextmanager
+def capture_sync(db: Any) -> Iterator[LocalFirstSync | None]:
+    """Keep the local-first worker alive while a capture writes a hand.
+
+    Acquire before the import so the reconciliation floor precedes the first
+    captured hand, including in the standalone capture console.
+    """
+    config = getattr(db, "config", None)
+    if config is None or config.get_db_parameters().get("db-local-first") != "1":
+        yield None
+        return
+    from fpdb_3_legacy.Database import Database  # noqa: PLC0415
+
+    if db.backend != Database.SQLITE or not db.db_path or db.db_path == ":memory:":
+        raise ValueError("Local-first capture requires a file-backed SQLite database")
+    key = os.path.abspath(db.db_path)
+    with _capture_workers_lock:
+        sync = _capture_workers.get(key)
+        if sync is None:
+            sync = LocalFirstSync.shared(db, lambda: Database(ServerConfigView(config)), db.db_path)
+            _capture_workers[key] = sync
+    yield sync
+
+
+def close_capture_sync(local_db_path: str | None = None) -> None:
+    """Release capture-owned workers at session shutdown."""
+    with _capture_workers_lock:
+        if local_db_path is None:
+            workers = list(_capture_workers.values())
+            _capture_workers.clear()
+        else:
+            worker = _capture_workers.pop(os.path.abspath(local_db_path), None)
+            workers = [worker] if worker is not None else []
+    for worker in workers:
+        worker.release()
+
+
+atexit.register(close_capture_sync)
