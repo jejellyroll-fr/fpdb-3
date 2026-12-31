@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from PySide6.QtCore import QEvent, QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPen
@@ -178,7 +178,7 @@ class PositionalTab(QWidget):
     def detect_table_size(self, position_stats: dict[str, dict]) -> int:
         sizes = {v.get("position_seats") for v in position_stats.values()}
         size = next(iter(sizes), 0)
-        return size if len(sizes) == 1 and isinstance(size, int) and size in range(2, 11) else 0
+        return cast(int, size) if len(sizes) == 1 and size in range(2, 11) else 0
 
     def map_positions_to_layout(self, position_stats: dict[str, dict], table_size: int) -> dict[str, dict]:
         return dict(position_stats)
