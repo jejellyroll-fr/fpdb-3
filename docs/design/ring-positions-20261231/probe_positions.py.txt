@@ -1,0 +1,69 @@
+"""Read-only, isolated regression probe. Usage: python probe_positions.py <trusted repo root>"""
+from pathlib import Path
+import ast, sys, sqlite3, re, math
+root=Path(sys.argv[1])/'fpdb_3_legacy'
+def pick(path, names):
+    path=root/path
+    tree=ast.parse(path.read_text(encoding="utf-8"))
+    funcs=[x for x in ast.walk(tree) if isinstance(x,ast.FunctionDef) and x.name in names]
+    assert len(funcs)==len(names)
+    for x in funcs:
+        x.decorator_list=[]
+        exec(compile('from __future__ import annotations\n'+ast.unparse(x),str(path),'exec'),globals())
+NO_CURRENCY=''
+pick('ring_stats/money.py', {'add_by_currency','single_currency'})
+pick('ring_stats/controller.py', {'_aggregate_positions'})
+pick('ring_stats/views/positional_view.py', {'detect_table_size','map_positions_to_layout'})
+pick('sql_queries_player_detailed.py', {'player_detailed_report_queries'})
+sql=player_detailed_report_queries("sqlite")["playerDetailedStats"]
+projection=re.search(r',count\(1\)\s+AS n\s*,(.*?end\s+AS pfr)\s*,',sql,re.S|re.I).group(1).replace('<signed>','')
+db=sqlite3.connect(':memory:')
+db.execute("create table hp(g,street0VPIChance,street0VPI,street0AggrChance,street0Aggr)")
+cols=['plposition','n','vpip','pfr','currency','net']
+def rates(groups):
+    db.execute('delete from hp')
+    for g,rows in enumerate(groups):
+        db.executemany("insert into hp values(?,?,?,?,?)",[(g,*x) for x in rows])
+    rows=db.execute("select 'S',count(1),"+projection+",'EUR',0 from hp group by g order by g").fetchall()
+    return _aggregate_positions(rows,cols)['SB'],[(x[1],x[2],x[3]) for x in rows]
+bad=0
+def check(case,observed,expected):
+    global bad
+    ok=observed==expected or (isinstance(observed,float) and isinstance(expected,(int,float)) and math.isclose(observed,expected))
+    bad+=int(not ok)
+    print('PASS' if ok else 'FAIL',case,repr(observed),'expected',repr(expected))
+z=(0,0,0,0)
+a=(1,1,1,1)
+f=(1,0,1,0)
+d,rows=rates([[z]*10])
+print('no opportunities SQL (hands, VPIP, PFR)',rows)
+check('unavailable VPIP',d['vpip'],None)
+check('unavailable PFR',d['pfr'],None)
+d,rows=rates([[f]*10])
+check('real zero VPIP',d['vpip'],0)
+check('real zero PFR',d['pfr'],0)
+d,rows=rates([[a]+[z]*9,[f]*9+[z]])
+print('split SQL',rows)
+check('split VPIP 1/10',d['vpip'],10)
+check('split PFR 1/10',d['pfr'],10)
+d,rows=rates([[a]+[z]*9+[f]*9+[z]])
+check('unsplit VPIP 1/10',d['vpip'],10)
+d,rows=rates([[(1,1,0,0)]*4,[a]+[f]*3])
+print('different bases SQL',rows)
+check('independent VPIP 5/8',d['vpip'],62.5)
+check('independent PFR 1/4',d['pfr'],25)
+for k in (6,9):
+    raw=['S','B']+list(map(str,range(k-2)))
+    source=_aggregate_positions([(x,1,100,0,'EUR',j+1) for j,x in enumerate(raw)],cols)
+    size=detect_table_size(None,source)
+    layout=map_positions_to_layout(None,source,size)
+    print('layout',k,{x:d['net'] for x,d in layout.items()})
+    check(str(k)+'-max hands',sum(x['n'] for x in layout.values()),k)
+    check(str(k)+'-max CO source net',layout['CO']['net'],4)
+    check(str(k)+'-max net',sum(x['net'] for x in layout.values()),k*(k+1)/2)
+mix=_aggregate_positions([('S',1,20,10,'EUR',5),('SB',1,30,20,'USD',7)],cols)['SB']
+check('no cross-currency sum',mix['net'],None)
+check('separate currencies',mix['net_by_currency'],{'EUR':5.,'USD':7.})
+print('SQLite',sqlite3.sqlite_version,'failures',bad)
+db.close()
+sys.exit(bool(bad))

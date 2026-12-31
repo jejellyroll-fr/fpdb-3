@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'">
+<title>FPDB 3 · Positions et étude des mains</title>
+<style>html{color-scheme:light dark}body{max-width:1240px;margin:0 auto;padding:clamp(0px,calc(5vw - 20px),26px);background:light-dark(#e8e9f1,#12121a)}</style>
+</head><body><div id="fpdb-pos-proposal" lang="fr">
+<style>
+#fpdb-pos-proposal {
+  --bg:light-dark(#f4f4f9,#191922); --surface:light-dark(#fff,#22222e); --chrome:light-dark(#eeeef5,#2b2b38);
+  --line:light-dark(#dedeea,#393947); --txt:light-dark(#212237,#f6f5ff); --dim:light-dark(#61637b,#b3b3c9);
+  --purple:light-dark(#6f3cc5,#d6afff); --pv:light-dark(#8858dd,#c79afa); --pf:light-dark(#da7709,#ffac44);
+  --soft:light-dark(#f2ecff,#3c304e); --softline:light-dark(#dac9fb,#65517e);
+  --gain:light-dark(#006a51,#6fe6bf); --loss:light-dark(#b22e49,#ff91a4);
+  --tintg:light-dark(#63e4b7,#056851); --tintr:light-dark(#ff8da0,#8c3549); --tintv:light-dark(#bc97ff,#7044a5); --tintp:light-dark(#ffbc66,#965517);
+  --s-key:light-dark(#f0f0f6,#343442); --rail:light-dark(#434357,#393951); --felt:light-dark(#38344c,#2b2840);
+  --edge:light-dark(#ffffff,#252533); --ink:light-dark(#352054,#e9d8ff); --shadow:light-dark(#2123430f,#0a081542);
+  --act:light-dark(#7340c7,#d1abfc); --act-ink:light-dark(#fff,#261337);
+  font:14px/1.4 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,Arial,sans-serif;
+  text-align:left;color:var(--txt);font-variant-numeric:tabular-nums;container:fpdb / inline-size;
+  -webkit-font-smoothing:antialiased;isolation:isolate;width:100%;min-width:0;
+}
+#fpdb-pos-proposal *{box-sizing:border-box}
+#fpdb-pos-proposal [hidden]{display:none!important}
+#fpdb-pos-proposal :is(button,input,select){font:inherit;color:inherit;margin:0;box-shadow:none}
+#fpdb-pos-proposal :is(button,select){background:transparent;text-transform:none;white-space:nowrap;letter-spacing:normal;border:0;border-radius:0;padding:0;min-width:0;min-height:0;line-height:1.35}
+#fpdb-pos-proposal :is(button,select):not(:disabled){cursor:pointer}
+#fpdb-pos-proposal :is(button,select):disabled{cursor:default;opacity:.48}
+#fpdb-pos-proposal :is(button,select):focus-visible{outline:2px solid var(--purple);outline-offset:2px;z-index:6}
+#fpdb-pos-proposal svg{height:16px;width:16px;flex-shrink:0;vertical-align:middle;stroke-width:1.8}
+#fpdb-pos-proposal .shell{background:var(--bg);border-radius:14px;border:1px solid var(--line);overflow:hidden}
+#fpdb-pos-proposal .bar{position:relative;display:flex;align-items:center;justify-content:center;min-height:37px;background:var(--chrome);font-size:12px;letter-spacing:.05px;font-weight:600;color:var(--dim);border-bottom:1px solid var(--line)}
+#fpdb-pos-proposal .lamps{position:absolute;display:flex;align-items:center;gap:7px;left:15px}
+#fpdb-pos-proposal .lamps span{width:11px;height:11px;background:#ff6358;border-radius:50%;box-shadow:inset 0 0 1px #0003}
+#fpdb-pos-proposal .lamps span:nth-child(2){background:#ffbf43}
+#fpdb-pos-proposal .lamps span:nth-child(3){background:#2bcb57}
+#fpdb-pos-proposal .toolbar,#fpdb-pos-proposal .person,#fpdb-pos-proposal .options,#fpdb-pos-proposal .filterbar,#fpdb-pos-proposal .legend,#fpdb-pos-proposal .subtop,#fpdb-pos-proposal .btnx,#fpdb-pos-proposal .dt-id,#fpdb-pos-proposal .pagenav,#fpdb-pos-proposal .fgroup{display:flex;align-items:center;gap:9px}
+#fpdb-pos-proposal .toolbar{justify-content:space-between;flex-wrap:wrap;padding:12px 18px;min-height:58px;background:var(--surface);border-bottom:1px solid var(--line);font-size:13px}
+#fpdb-pos-proposal .person{gap:8px;white-space:nowrap}
+#fpdb-pos-proposal .ps{height:30px;width:30px;display:grid;place-items:center;background:light-dark(#ffedf0,#4a2b3a);color:light-dark(#d22d48,#ff647f);border-radius:50%;font:24px/1 Georgia,serif;padding-bottom:2px}
+#fpdb-pos-proposal .person strong{font-size:14px}
+#fpdb-pos-proposal .quiet{color:var(--dim)}
+#fpdb-pos-proposal .context{color:var(--dim);border-left:1px solid var(--line);padding-left:14px;margin-left:6px;display:flex;gap:9px;align-items:center}
+#fpdb-pos-proposal .options{gap:10px}
+#fpdb-pos-proposal .btnx,#fpdb-pos-proposal .pick select{border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:var(--surface);min-height:34px;font-size:12.5px;font-weight:550;justify-content:center}
+#fpdb-pos-proposal .btnx{gap:7px}
+#fpdb-pos-proposal .pick{display:inline-flex;position:relative;align-items:center;gap:9px;font-size:13px}
+#fpdb-pos-proposal .pick select{appearance:none;padding:7px 31px 7px 11px;background:var(--surface);color:var(--txt);width:auto}
+#fpdb-pos-proposal .pick svg{width:14px;position:absolute;right:10px;pointer-events:none}
+#fpdb-pos-proposal .pick.source select{color:var(--dim);background:var(--bg);border-color:transparent;font-size:12px}
+#fpdb-pos-proposal .pick.source{color:var(--dim)}
+#fpdb-pos-proposal .btnx:enabled:hover,#fpdb-pos-proposal .pick select:hover,#fpdb-pos-proposal .btnx[aria-expanded=true]{border-color:var(--softline);background:var(--soft);color:var(--purple)}
+#fpdb-pos-proposal .filterbar{padding:10px 18px;justify-content:space-between;flex-wrap:wrap;background:var(--surface);border-bottom:1px solid var(--line)}
+#fpdb-pos-proposal .fgroup{gap:17px;flex-wrap:wrap}
+#fpdb-pos-proposal .filterbar label{font-size:12px;font-weight:500;color:var(--dim)}
+#fpdb-pos-proposal .content{padding:14px;display:grid;grid-template-columns:minmax(0,1.43fr) minmax(295px,1fr);gap:12px}
+#fpdb-pos-proposal .block{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;position:relative}
+#fpdb-pos-proposal .map,#fpdb-pos-proposal .compare{display:flex;flex-direction:column;padding:15px 16px 13px}
+#fpdb-pos-proposal .subtop{justify-content:space-between;gap:6px;flex-wrap:wrap;min-height:34px}
+#fpdb-pos-proposal .headline{font:650 17px/1.22 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,Arial,sans-serif;color:var(--txt);letter-spacing:-.4px;margin:0;padding:0}
+#fpdb-pos-proposal .switcher{display:flex;gap:1px;padding:3px;border-radius:9px;background:var(--s-key)}
+#fpdb-pos-proposal .switcher button{color:var(--dim);font-size:12px;padding:6px 11px;font-weight:600;min-height:28px;border-radius:6px}
+#fpdb-pos-proposal .switcher button:enabled:hover{color:var(--txt)}
+#fpdb-pos-proposal .switcher button[aria-pressed=true]{color:var(--purple);background:var(--surface);box-shadow:0 1px 5px var(--shadow)}
+#fpdb-pos-proposal .room{flex:1;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(3,1fr);position:relative;isolation:isolate;margin:16px 0 12px;align-items:center;justify-items:center;min-height:clamp(285px,32cqw,345px);container:room / inline-size}
+#fpdb-pos-proposal .felt{inset:12% 6.5%;border-radius:50% / 52%;position:absolute;z-index:-1;background:var(--rail);border:1px solid light-dark(#525369,#575571);box-shadow:0 6px 12px var(--shadow),inset 0 2px 3px #ffffff18,inset 0 -3px 4px #0e0a1c60;display:grid;place-items:center;color:#fff}
+#fpdb-pos-proposal .felt:before,#fpdb-pos-proposal .felt:after{content:"";position:absolute;border-radius:inherit;pointer-events:none}
+#fpdb-pos-proposal .felt:before{inset:8px;background:radial-gradient(ellipse at center,#a68bd723,transparent 71%),radial-gradient(#ffffff08 .7px, transparent .8px) 0 0 / 3px 3px,var(--felt);box-shadow:0 0 0 1px #100f2177,inset 0 2px 9px #0f09267a}
+#fpdb-pos-proposal .felt:after{inset:19px;border:1px solid #d5c9ff30}
+#fpdb-pos-proposal .summary{text-align:center;position:relative;display:grid;justify-items:center;gap:3px;white-space:nowrap}
+#fpdb-pos-proposal .summary-name{font-size:11.5px;letter-spacing:.15px;color:#d4cce8;font-weight:500}
+#fpdb-pos-proposal .summary-main{font-size:26px;font-weight:650;letter-spacing:-.6px;line-height:1.2}
+#fpdb-pos-proposal .summary-main small{font-size:14px;font-weight:550;letter-spacing:0}
+#fpdb-pos-proposal .summary-sub{font-size:12px;color:#ddd5f7}
+#fpdb-pos-proposal .seat{display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;gap:3px;width:clamp(90px,24.5cqw,133px);max-width:100%;min-height:clamp(78px,17cqw,96px);border:1px solid color-mix(in srgb,var(--tone,var(--line)) 37%,var(--line));border-radius:11px;background:color-mix(in srgb, var(--tone,var(--surface)) var(--strength,0%),var(--edge));box-shadow:0 3px 6px var(--shadow);color:var(--txt);transition:box-shadow .12s,background-color .18s}
+#fpdb-pos-proposal .seat[aria-pressed=true]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--pv),0 4px 10px var(--shadow)}
+#fpdb-pos-proposal .seat[data-over]{border-color:var(--purple);box-shadow:0 0 0 2px var(--purple)}
+#fpdb-pos-proposal .seat .abbr{font-size:13px;font-weight:700;letter-spacing:.35px}
+#fpdb-pos-proposal .seat .amount{font-size:clamp(17px,4.1cqw,22px);font-weight:680;line-height:1.2;letter-spacing:-.5px}
+#fpdb-pos-proposal .amount small{font-size:.77em;font-weight:550}
+#fpdb-pos-proposal .pos{color:var(--gain)}
+#fpdb-pos-proposal .neg{color:var(--loss)}
+#fpdb-pos-proposal .seat .volume{font-size:11.5px;color:color-mix(in srgb,var(--txt) 77%,transparent);line-height:1.4}
+#fpdb-pos-proposal .seat[data-empty]{border-style:dashed;color:var(--dim);background:var(--chrome)}
+#fpdb-pos-proposal .seat[data-empty] .volume{color:var(--dim)}
+#fpdb-pos-proposal .seat[data-i="0"]{grid-area:1/2/2/4;transform:translateX(10%)}
+#fpdb-pos-proposal .seat[data-i="1"]{grid-area:1/6/2/8;transform:translateX(-10%)}
+#fpdb-pos-proposal .seat[data-i="2"]{grid-area:2/7/3/9;justify-self:end;margin-right:5px}
+#fpdb-pos-proposal .seat[data-i="3"]{grid-area:3/6/4/8;transform:translateX(-10%)}
+#fpdb-pos-proposal .seat[data-i="4"]{grid-area:3/2/4/4;transform:translateX(10%)}
+#fpdb-pos-proposal .seat[data-i="5"]{grid-area:2/1/3/3;justify-self:start;margin-left:5px}
+#fpdb-pos-proposal .dealer{position:absolute;left:0;top:0;transform:translate(-39%,-32%);width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:#faf9f4;color:#2d293c;box-shadow:0 1px 3px #09062151,inset 0 0 0 2px #faf9f4,inset 0 0 0 3px #a5a4a9;font-size:12px;font-weight:750}
+#fpdb-pos-proposal .legend{min-height:22px;gap:8px;justify-content:center;color:var(--dim);font-size:11.5px;white-space:nowrap}
+#fpdb-pos-proposal .legend .ramp{width:min(27%,104px);border-radius:3px;height:7px;flex-shrink:1}
+#fpdb-pos-proposal .cmprinfo{display:flex;align-items:center;gap:5px}
+#fpdb-pos-proposal .info{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;color:var(--dim)}
+#fpdb-pos-proposal .info:hover,#fpdb-pos-proposal .info[aria-expanded=true]{background:var(--soft);color:var(--purple)}
+#fpdb-pos-proposal .infotext{font-size:12px;line-height:1.55;border:1px solid var(--line);box-shadow:0 7px 20px var(--shadow);background:var(--surface);border-radius:10px;position:absolute;z-index:5;left:12px;right:12px;top:50px;padding:12px;color:var(--dim)}
+#fpdb-pos-proposal .infotext b{color:var(--txt)}
+#fpdb-pos-proposal .infotext div+div{margin-top:7px}
+#fpdb-pos-proposal .cmp-head,#fpdb-pos-proposal .prow{display:grid;grid-template-columns:33px minmax(0,1fr) 52px 52px;align-items:center;gap:8px;text-align:right;width:100%;padding:0 9px;flex:1;position:relative}
+#fpdb-pos-proposal .cmp-head{color:var(--dim);font-size:11px;margin:13px 0 4px;flex:0 0 22px}
+#fpdb-pos-proposal .cmp-head .num-key{display:flex;gap:5px;align-items:center;justify-content:end;font-size:12px;font-weight:550;color:var(--txt)}
+#fpdb-pos-proposal .num-key:before{content:"";width:9px;height:9px;border-radius:3px;background:var(--pv)}
+#fpdb-pos-proposal .num-key.pfr:before{background:var(--pf)}
+#fpdb-pos-proposal .scale{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--dim)}
+#fpdb-pos-proposal .prerows{flex:1;display:flex;flex-direction:column;gap:0;min-height:288px}
+#fpdb-pos-proposal .prow{min-height:46px;font-size:13px;border-radius:7px;color:var(--txt)}
+#fpdb-pos-proposal .prow .pp{font-weight:650;text-align:left;font-size:12.5px}
+#fpdb-pos-proposal .prow .pair{display:flex;flex-direction:column;justify-content:center;gap:5px;height:100%;position:relative;background:linear-gradient(to right,var(--line) 1px,transparent 1px) left center/50% 100%;box-shadow:inset -1px 0 var(--line)}
+#fpdb-pos-proposal .pair span{display:block;height:7px;width:0%;background:var(--pv);border-radius:0 3px 3px 0;transition:width .2s ease-out}
+#fpdb-pos-proposal .pair span+span{background:var(--pf)}
+#fpdb-pos-proposal .prow[data-empty] .pair{font-size:11px;color:var(--dim);text-align:left;padding-left:5px;white-space:normal}
+#fpdb-pos-proposal .prow[data-empty]{color:var(--dim)}
+#fpdb-pos-proposal .prow[aria-pressed=true]{background:var(--soft);box-shadow:inset 3px 0 var(--pv);font-weight:600}
+#fpdb-pos-proposal .prow[aria-pressed=true] .pp{color:var(--purple)}
+#fpdb-pos-proposal .prow[data-over]{background:var(--soft)}
+#fpdb-pos-proposal .avg{border-top:1px solid var(--line);border-radius:0;flex:0 0 38px;min-height:0;color:var(--txt);font-weight:600;margin-top:5px;padding-top:5px;font-size:12.5px}
+#fpdb-pos-proposal .avg .pp{grid-column:span 2;color:var(--dim);font-weight:500}
+#fpdb-pos-proposal .detail,#fpdb-pos-proposal .records,#fpdb-pos-proposal .notice{grid-column:1/-1}
+#fpdb-pos-proposal .detail{padding:16px 19px;display:grid;grid-template-columns:1.45fr 1fr 1.15fr auto;gap:12px;align-items:center}
+#fpdb-pos-proposal .dt-id{gap:12px}
+#fpdb-pos-proposal .token{display:grid;place-items:center;border-radius:10px;min-width:44px;height:44px;padding:0 7px;background:var(--soft);color:var(--purple);font-weight:700;font-size:15px}
+#fpdb-pos-proposal .d-name{font-weight:650;letter-spacing:-.1px;font-size:15px}
+#fpdb-pos-proposal .d-fact{padding:0 0 0 18px;border-left:1px solid var(--line)}
+#fpdb-pos-proposal .caption{color:var(--dim);font-size:12px;line-height:1.55}
+#fpdb-pos-proposal .d-val{line-height:1.45;font-weight:650;font-size:16px;white-space:nowrap}
+#fpdb-pos-proposal .btnx.mainact{background:var(--act);color:var(--act-ink);padding:10px 15px;border-color:transparent;font-weight:600;gap:10px;border-radius:8px}
+#fpdb-pos-proposal .btnx.mainact:enabled:hover{background:color-mix(in srgb,var(--act) 92%,var(--act-ink));color:var(--act-ink)}
+#fpdb-pos-proposal .notice{font-size:12px;color:var(--dim);padding:0 3px;display:flex;gap:8px;align-items:center}
+#fpdb-pos-proposal .records{padding:15px 17px}
+#fpdb-pos-proposal .rhead{font-size:14px;font-weight:600}
+#fpdb-pos-proposal .records .subtop{margin-bottom:10px;gap:8px}
+#fpdb-pos-proposal .rec{display:grid;align-items:center;grid-template-columns:1fr 1.2fr 1.2fr 1fr;min-height:39px;border-top:1px solid var(--line);font-size:13px;gap:4px}
+#fpdb-pos-proposal .rec span:last-child{text-align:right}
+#fpdb-pos-proposal #fp-counts{margin-bottom:9px}
+#fpdb-pos-proposal .rec.hd{font-size:12px;color:var(--dim);min-height:31px}
+#fpdb-pos-proposal .hc{display:inline-block;background:light-dark(#f8f8fc,#f2f1f5);text-align:center;border-radius:4px;border:1px solid #d7d6df;padding:3px 4px;margin-right:4px;font-size:13px;letter-spacing:-.2px;font-style:normal;font-weight:650}
+#fpdb-pos-proposal .pagenav{justify-content:end;color:var(--dim);font-size:12px;margin-top:9px}
+#fpdb-pos-proposal .pagenav button{padding:5px 8px;min-height:28px}
+#fpdb-pos-proposal .pagenav span{margin-right:auto}
+#fpdb-pos-proposal .audible{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@container fpdb (max-width:884px){
+#fpdb-pos-proposal .content{padding:10px;gap:10px;grid-template-columns:minmax(0,1.34fr) minmax(280px,1fr)}
+#fpdb-pos-proposal .map,#fpdb-pos-proposal .compare{padding:12px}
+#fpdb-pos-proposal .cmp-head,#fpdb-pos-proposal .prow{grid-template-columns:29px minmax(0,1fr) 46px 46px;gap:6px;padding-left:7px;padding-right:7px;font-size:12px}
+#fpdb-pos-proposal .switcher button{padding:6px 9px}
+#fpdb-pos-proposal .detail{gap:10px;padding:14px}
+#fpdb-pos-proposal .d-fact{padding-left:12px}
+#fpdb-pos-proposal .dt-id{gap:8px}
+#fpdb-pos-proposal .headline{font-size:16px}
+#fpdb-pos-proposal .seat .volume{font-size:11px}
+}
+@container fpdb (max-width:739px){
+#fpdb-pos-proposal .cmp-head,#fpdb-pos-proposal .prow{gap:4px;padding-left:6px;padding-right:6px}
+#fpdb-pos-proposal .detail{grid-template-columns:1.35fr 1fr 1fr auto;gap:8px;padding:13px 10px}
+#fpdb-pos-proposal .token{min-width:34px;height:36px;font-size:13px}
+#fpdb-pos-proposal .d-name,#fpdb-pos-proposal .d-val{font-size:14px}
+#fpdb-pos-proposal .caption{font-size:11.5px}
+#fpdb-pos-proposal .btnx.mainact{padding:10px;gap:6px}
+#fpdb-pos-proposal .switcher button{padding:5px 7px}
+#fpdb-pos-proposal .legend{gap:5px;font-size:11px}
+#fpdb-pos-proposal .map,#fpdb-pos-proposal .compare{padding:11px 9px}
+#fpdb-pos-proposal .toolbar{padding:10px 13px}
+}
+@container fpdb (max-width:664px){
+#fpdb-pos-proposal .content{grid-template-columns:1fr}
+#fpdb-pos-proposal .detail{grid-template-columns:auto 1fr 1fr;gap:12px}
+#fpdb-pos-proposal .btnx.mainact{grid-column:1/-1}
+#fpdb-pos-proposal .room{min-height:clamp(263px,60cqw,318px);margin:12px 0}
+#fpdb-pos-proposal .prerows{min-height:0}
+#fpdb-pos-proposal .prow{min-height:37px}
+#fpdb-pos-proposal .cmp-head{margin:4px 0}
+#fpdb-pos-proposal .avg{flex-basis:32px;min-height:32px}
+#fpdb-pos-proposal .cmp-head,#fpdb-pos-proposal .prow{grid-template-columns:33px minmax(0,1fr) 49px 49px;gap:8px}
+#fpdb-pos-proposal .options{gap:7px}
+#fpdb-pos-proposal .context{margin-left:2px;padding-left:10px;gap:5px}
+#fpdb-pos-proposal .toolbar{gap:8px}
+#fpdb-pos-proposal .map,#fpdb-pos-proposal .compare{padding:11px 13px}
+}
+@container fpdb (max-width:579px){
+#fpdb-pos-proposal .options,#fpdb-pos-proposal .person{width:100%}
+#fpdb-pos-proposal .context{margin-left:auto;border:0;padding:0;font-size:12px}
+#fpdb-pos-proposal .options{justify-content:space-between}
+#fpdb-pos-proposal .detail{grid-template-columns:1fr 1fr;gap:11px;padding:13px}
+#fpdb-pos-proposal .dt-id{grid-column:1/-1}
+#fpdb-pos-proposal .d-fact:nth-child(2){border:0;padding:0}
+#fpdb-pos-proposal .filterbar{padding:10px 12px}
+#fpdb-pos-proposal .fgroup{gap:10px}
+#fpdb-pos-proposal .headline{font-size:16px}
+}
+@container fpdb (max-width:419px){
+#fpdb-pos-proposal .content{padding:7px;gap:8px}
+#fpdb-pos-proposal .bar{justify-content:flex-start;padding:0 12px;min-height:33px}
+#fpdb-pos-proposal .lamps{display:none}
+#fpdb-pos-proposal .person,#fpdb-pos-proposal .person strong{font-size:12px;gap:5px}
+#fpdb-pos-proposal .person .ps{height:25px;width:25px;font-size:20px}
+#fpdb-pos-proposal .map,#fpdb-pos-proposal .compare{padding:10px 8px}
+#fpdb-pos-proposal .switcher button{font-size:11.5px;padding:5px 6px}
+#fpdb-pos-proposal .switcher{padding:2px}
+#fpdb-pos-proposal .cmp-head,#fpdb-pos-proposal .prow{grid-template-columns:29px minmax(0,1fr) 47px 47px;gap:5px}
+#fpdb-pos-proposal .records{padding:11px}
+#fpdb-pos-proposal .rec{font-size:12px;grid-template-columns:.75fr 1.1fr 1fr 1fr}
+#fpdb-pos-proposal .hc{font-size:12px;padding:3px;margin-right:2px}
+#fpdb-pos-proposal .toolbar{padding:9px}
+#fpdb-pos-proposal .pick.source select{font-size:12px}
+}
+@container room (max-width:410px){
+#fpdb-pos-proposal .summary-main{font-size:20px}
+#fpdb-pos-proposal .summary-main small{font-size:12px}
+#fpdb-pos-proposal .summary-name,#fpdb-pos-proposal .summary-sub{font-size:11px}
+#fpdb-pos-proposal .seat{width:26cqw;max-width:105%;min-height:75px}
+#fpdb-pos-proposal .seat .amount{font-size:16px}
+#fpdb-pos-proposal .seat .abbr{font-size:12px}
+#fpdb-pos-proposal .felt{inset:12% 3%}
+#fpdb-pos-proposal .dealer{width:20px;height:20px;font-size:11px}
+}
+@container room (max-width:335px){
+#fpdb-pos-proposal .seat{max-width:118%;width:29cqw;min-height:72px}
+#fpdb-pos-proposal .seat .amount{font-size:15px}
+#fpdb-pos-proposal .seat .volume{font-size:11px;letter-spacing:-.3px}
+#fpdb-pos-proposal .summary-main{font-size:17px}
+#fpdb-pos-proposal .summary-name{letter-spacing:-.4px}
+#fpdb-pos-proposal .summary-sub{font-size:11px}
+#fpdb-pos-proposal .seat[data-i="2"]{margin-right:3px}
+#fpdb-pos-proposal .seat[data-i="5"]{margin-left:3px}
+}
+@media (pointer:coarse){
+#fpdb-pos-proposal .btnx,#fpdb-pos-proposal .pick select,#fpdb-pos-proposal .switcher button,#fpdb-pos-proposal .prow:not(.avg),#fpdb-pos-proposal .info{min-height:44px}
+#fpdb-pos-proposal .info{width:44px}
+}
+@media(prefers-reduced-motion:reduce){#fpdb-pos-proposal *{transition:none!important}}
+
+#fpdb-pos-proposal .actionpair{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+#fpdb-pos-proposal .actionpair .btnx{min-height:38px;padding:8px 11px}
+#fpdb-pos-proposal .rec{grid-template-columns:1fr 1.1fr 1fr 1fr 92px}
+#fpdb-pos-proposal .rec span:nth-child(4){text-align:right}
+#fpdb-pos-proposal .replayx{font-size:12px;padding:4px 9px;min-height:29px;justify-self:end}
+#fpdb-pos-proposal dialog{max-width:min(400px,90%);border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--txt);padding:23px}
+#fpdb-pos-proposal dialog::backdrop{background:#0b0c1aab}
+#fpdb-pos-proposal dialog>*+*{margin:12px 0 0}
+#fpdb-pos-proposal dialog .headline{margin-top:7px}
+#fpdb-pos-proposal dialog .hc{font-size:21px;padding:9px}
+@container fpdb (max-width:875px){
+#fpdb-pos-proposal .detail{grid-template-columns:auto 1fr 1fr}
+#fpdb-pos-proposal .actionpair{grid-column:1/-1}
+#fpdb-pos-proposal .actionpair button{flex:1}
+}
+@container fpdb (max-width:570px){
+#fpdb-pos-proposal .detail{grid-template-columns:1fr 1fr}
+#fpdb-pos-proposal .rec{grid-template-columns:.84fr 1fr .93fr 1fr 59px;font-size:11.5px;gap:2px}
+#fpdb-pos-proposal .replayx{padding:5px;font-size:11px}
+#fpdb-pos-proposal .rec .hc{font-size:11px;margin-right:2px;padding:3px 2px}
+#fpdb-pos-proposal .actionpair .btnx{padding:7px 6px;font-size:12px}
+}
+</style>
+<div class="shell">
+  <div class="bar"><span class="lamps" aria-hidden="true"><span></span><span></span><span></span></span>Free Poker DB 3 &nbsp;·&nbsp; Statistiques cash game</div>
+  <div class="toolbar">
+    <div class="person"><span class="ps" aria-hidden="true">♠</span><strong>Hero</strong><span class="quiet">Room A</span><span class="context" id="fp-scope"></span></div>
+    <div class="options">
+      <label class="pick source"><select aria-label="Source des chiffres" id="fp-sample"><option value="demo">Données simulées</option><option value="photo">Exemple incomplet</option></select><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"></path></svg></label>
+      <button type="button" class="btnx" id="fp-filters" aria-expanded="false" aria-controls="fp-filterbar"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="sliders-horizontal" aria-hidden="true" class="lucide lucide-sliders-horizontal"><path d="M10 5H3"></path><path d="M12 19H3"></path><path d="M14 3v4"></path><path d="M16 17v4"></path><path d="M21 12h-9"></path><path d="M21 19h-5"></path><path d="M21 5h-7"></path><path d="M8 10v4"></path><path d="M8 12H3"></path></svg>Filtres</button>
+    </div>
+  </div>
+  <div class="filterbar" id="fp-filterbar" hidden>
+    <div class="fgroup">
+      <label class="pick">Période<select id="fp-period"><option value="30">30 derniers jours</option><option value="7">7 derniers jours</option><option value="1">Dernière session</option></select><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"></path></svg></label>
+      <label class="pick">Limite<select id="fp-stake"><option value="10">NL10</option><option value="5">NL5</option></select><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"></path></svg></label>
+    </div>
+    <button type="button" class="btnx" id="fp-clear">Réinitialiser</button>
+  </div>
+  <div class="content">
+    <section class="block map" aria-label="Table 6-max">
+      <div class="subtop">
+        <h2 class="headline">Positions</h2>
+        <div class="switcher" role="group" aria-label="Statistique de la table">
+          <button type="button" data-m="bb" aria-label="Grosses blindes pour 100 mains">bb/100</button>
+          <button type="button" data-m="net">Net €</button>
+          <button type="button" data-m="v">VPIP</button>
+          <button type="button" data-m="p">PFR</button>
+        </div>
+      </div>
+      <div class="room" id="fp-room" role="group" aria-label="Sélection par siège">
+        <div class="felt">
+          <div class="summary" id="fp-summary"></div>
+        </div>
+      </div>
+      <div class="legend" id="fp-key"></div>
+    </section>
+    <section class="block compare" aria-label="Comparaison du jeu préflop">
+      <div class="subtop">
+        <h2 class="headline">Jeu préflop</h2>
+        <button type="button" class="info" id="fp-help" aria-controls="fp-dict" aria-label="Définitions et conventions" aria-expanded="false"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="info" aria-hidden="true" class="lucide lucide-info"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg></button>
+      </div>
+      <div class="infotext" id="fp-dict" hidden>
+        <div><b>VPIP</b> · Part des mains où le joueur investit volontairement préflop. Les blindes forcées seules ne comptent pas.</div>
+        <div><b>PFR</b> · Part des mains où le joueur relance préflop.</div>
+        <div><b>Écart</b> · Différence en points de pourcentage. Les deux taux de la simulation utilisent les mêmes mains. Le calcul précède l’arrondi.</div>
+        <div><b>bb/100</b> · Résultat en grosses blindes pour 100 mains. Le signe indique un gain ou une perte. Une perte en blinde ne suffit pas à diagnostiquer une erreur.</div>
+        <div><b>Volume</b> · Les teintes sont masquées sous 100 mains par siège ou si le volume est inconnu. Ce seuil est illustratif.</div>
+      </div>
+      <div class="cmp-head"><div></div><div class="scale" id="fp-scale"></div><div class="num-key">VPIP</div><div class="num-key pfr">PFR</div></div>
+      <div class="prerows" id="fp-rows" role="group" aria-label="Sélection par ligne"></div>
+      <div class="prow avg" id="fp-all"></div>
+    </section>
+    <div class="notice" id="fp-note" hidden><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="info" aria-hidden="true" class="lucide lucide-info"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg><span id="fp-why"></span></div>
+    <section class="block detail" aria-label="Position sélectionnée">
+      <div class="dt-id"><span class="token" id="fp-code"></span><div><div class="d-name" id="fp-long"></div><div class="caption" id="fp-n"></div></div></div>
+      <div class="d-fact"><div class="caption" id="fp-net-label">Gains nets</div><div class="d-val" id="fp-net"></div></div>
+      <div class="d-fact"><div class="caption">Écart VPIP − PFR</div><div class="d-val" id="fp-diff"></div></div>
+      <div class="actionpair"><button type="button" class="btnx" id="fp-study" aria-controls="fp-list">Study Explorer</button><button type="button" class="btnx mainact" id="fp-hands" aria-controls="fp-list" aria-expanded="false"><span id="fp-action">Voir les mains</span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="arrow-down" aria-hidden="true" class="lucide lucide-arrow-down"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg></button></div>
+    </section>
+    <section class="block records" id="fp-list" hidden aria-label="Mains simulées">
+      <div class="subtop"><div><div class="caption" id="fp-path"></div><div class="rhead" id="fp-records"></div></div><label class="pick"><select id="fp-kind" aria-label="Filtrer les mains simulées"><option value="all">Toutes les mains</option><option value="call">VPIP sans relance</option><option value="raise">Relances préflop</option></select><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-down" aria-hidden="true" class="lucide lucide-chevron-down"><path d="m6 9 6 6 6-6"></path></svg></label></div>
+      <div class="caption" id="fp-counts"></div>
+      <div class="rec hd"><span>Nº</span><span>Cartes</span><span>Préflop</span><span>Net</span><span>Replayer</span></div><div id="fp-examples"></div>
+      <div class="pagenav"><span id="fp-pages"></span><button type="button" class="btnx" aria-label="Page précédente" id="fp-prev"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-left" aria-hidden="true" class="lucide lucide-chevron-left"><path d="m15 18-6-6 6-6"></path></svg></button><button type="button" class="btnx" aria-label="Page suivante" id="fp-next"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-lucide="chevron-right" aria-hidden="true" class="lucide lucide-chevron-right"><path d="m9 18 6-6-6-6"></path></svg></button></div>
+    </section>
+    <dialog id="fp-replay"><div class="caption">Replayer · Aperçu de la transmission</div><h2 class="headline" id="fp-which"></h2><div id="fp-preview"></div><div id="fp-label"></div><div class="caption">Simulation sans historique complet. En production, cette sélection ouvre la main au début. Le saut à une décision exige un identifiant d’action vérifié.</div><form method="dialog"><button class="btnx mainact" type="submit" id="fp-back">Retour aux mains</button></form></dialog><div aria-live="polite" class="audible" id="fp-live"></div>
+  </div>
+</div>
+<script>
+(()=>{
+const ui=document.getElementById('fpdb-pos-proposal');
+const get=id=>ui.querySelector('#fp-'+id);
+const short=['UTG','MP','CO','BTN','SB','BB'];
+const long=['Under the gun','Milieu de parole','Cut-off','Bouton','Petite blinde','Grosse blinde'];
+const label={bb:'bb/100',net:'Gains nets',v:'VPIP',p:'PFR'};
+const spec10=[[1948,322,288,1617],[1977,391,348,2194],[1994,518,432,3509],[2013,784,626,6562],[2024,672,438,-2672],[2044,620,186,-6684]];
+const spec5=[[864,151,131,410],[877,173,149,516],[889,228,192,665],[912,337,275,1388],[924,293,211,-805],[934,259,92,-1362]];
+const captured=[[0,null,null,null],[0,null,null,null],[null,0,0,0],[null,0,0,0],[null,100,50,14],[null,50,0,0]];
+const fmt=(n,d=0)=>n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sign=(n,d)=>!Number(n.toFixed(d))?fmt(0,d):(n>0?'+':'−')+fmt(Math.abs(n),d);
+const pct=x=>x==null?'—':fmt(x,Number.isInteger(x)?0:1)+' %';
+const money=c=>c==null?'—':sign(c/100,2)+' €';
+const numHands=n=>n==null?'Volume inconnu':n===0?'Aucune main':fmt(n)+(n===1?' main':' mains');
+const col=n=>n>0?'pos':n<0?'neg':'';
+const rate=(a,b)=>b?a*100/b:null;
+const units=(x,m)=>x==null?'—':m==='net'?money(x):m==='bb'?sign(x,1):pct(x);
+const slots=[],rows=[];
+let study=false,selected=4,metric='bb',demo=true,page=0,stats=[],total,filtered=[],hover=null;
+const buttons=Array.from(ui.querySelectorAll('[data-m]'));
+function simulate(spec,stake){
+  let seed=5482+stake;
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const all=spec.map(([n,v,p,net],s)=>{
+    const entries=[];
+    for(let i=0;i<n;i++){
+      const move=i<p?'raise':i<v?'call':s===5&&rand()<.22?'check':'fold';
+      const pick=()=>Math.floor(52*rand());
+      let a=pick(),b=pick();
+      while(a===b)b=pick();
+      let cards=[a,b].sort((a,b)=>b-a);
+      let forced=s===5?stake:s===4?Math.floor(stake/2):0;
+      const amount=(Math.floor(rand()*10)+2)*stake;
+      const cents=move==='fold'?-forced:move==='check'?(rand()<.35?stake:-stake):rand()<(move==='call'?.43:.55)?amount:-amount;
+      entries.push({move,cards,cents,s});
+    }
+    const winners=entries.filter(x=>x.cents>0);
+    let adjust=net-entries.reduce((a,x)=>a+x.cents,0);
+    const pool=adjust>0?winners:entries.filter(x=>x.cents<0&&['call','raise'].includes(x.move));
+    pool.forEach((x,j)=>{const c=Math.trunc(adjust/(pool.length-j));x.cents+=c;adjust-=c});
+    return shuffle(entries);
+  });
+  const sequence=all.flat();
+  shuffle(sequence).forEach((x,i)=>x.id=i+1);
+  return all.map(a=>a.sort((x,y)=>y.id-x.id));
+}
+const data={10:simulate(spec10,10),5:simulate(spec5,5)};
+function agg(hands,stake){
+  const n=hands.length,V=hands.filter(x=>x.move==='call'||x.move==='raise').length,P=hands.filter(x=>x.move==='raise').length;
+  const net=n?hands.reduce((s,x)=>s+x.cents,0):null;
+  return {n,v:rate(V,n),p:rate(P,n),bb:n?net*100/(stake*n):null,net,V,P,hands}
+}
+function toggle(id,visible,trigger){get(id).hidden=!visible;get(trigger).setAttribute('aria-expanded',String(visible))}
+function setHover(i){hover=i;[slots,rows].forEach(a=>a.forEach((x,j)=>x.toggleAttribute('data-over',j===i&&i!==selected)))}
+function register(i,box,cls,arr){
+  const b=document.createElement('button');b.type='button';b.className=cls;b.dataset.i=i;
+  get(box).appendChild(b);arr.push(b);
+  b.addEventListener('click',()=>{selected=i;page=0;updateSelection()});
+  b.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')setHover(i)});
+  b.addEventListener('pointerleave',()=>setHover(null));
+  b.addEventListener('keydown',e=>{
+    if(!['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.key))return;
+    e.preventDefault();const step=['ArrowDown','ArrowRight'].includes(e.key)?1:-1;
+    selected=(i+step+6)%6;page=0;updateSelection();arr[selected].focus();
+  });
+}
+short.forEach((_,i)=>{register(i,'room','seat',slots);register(i,'rows','prow',rows)});
+function apply(){
+  demo=get('sample').value==='demo';
+  const stake=Number(get('stake').value),days=Number(get('period').value);
+  get('filters').hidden=!demo;
+  if(demo){
+    const pack=data[stake];
+    const count=pack.reduce((n,x)=>n+x.length,0);
+    const limit=days===1?48:Math.round(count*days/30);
+    stats=pack.map(h=>agg(h.filter(x=>x.id>count-limit),stake));
+    total=agg(stats.flatMap(x=>x.hands),stake);
+    get('scope').textContent='NL'+stake+'  ·  6-max  ·  '+(days===1?'Session':days+' j');
+  }else{
+    toggle('filterbar',false,'filters');
+    stats=captured.map(([n,v,p,net])=>({n,v,p,net,bb:null}));
+    total={n:null,net:stats.reduce((a,x)=>a+(x.net||0),0),bb:null,v:null,p:null};
+    get('scope').textContent='6-max';
+    toggle('list',false,'hands');
+    if(metric==='bb')metric='v';
+  }
+  if(!stats[selected].n && stats[selected].n!==null)selected=4;
+  buttons[0].disabled=!demo;
+  const small=stats.some(d=>d.n>0&&d.n<100);
+  get('note').hidden=demo&&!small;
+  get('why').textContent=!demo?'Le nombre de mains et la valeur de la grosse blinde manquent dans cet exemple. Impossible de calculer les taux globaux et les bb/100.':small?'Moins de 100 mains par siège. Les couleurs de la table sont masquées pour cette courte session.':'';
+  const max=stats.some(d=>d.v>50||d.p>50)?100:50;
+  get('scale').innerHTML='<span>0</span><span>'+max/2+'</span><span>'+max+' %</span>';
+  stats.forEach((d,i)=>{
+    const b=rows[i];
+    b.toggleAttribute('data-empty',d.n===0);
+    b.innerHTML='<span class="pp">'+short[i]+'</span><span class="pair" aria-hidden="true">'+(d.n===0?'Aucune main':'<span style="width:'+d.v*100/max+'%"></span><span style="width:'+d.p*100/max+'%"></span>')+'</span><span>'+pct(d.v)+'</span><span>'+pct(d.p)+'</span>';
+    b.setAttribute('aria-label',short[i]+', '+numHands(d.n)+(d.n===0?'':', VPIP '+pct(d.v)+', PFR '+pct(d.p)));
+  });
+  get('all').innerHTML='<span class="pp">Toutes positions</span><span>'+pct(total.v)+'</span><span>'+pct(total.p)+'</span>';
+  page=0;renderMap();updateSelection()
+}
+function renderMap(){
+  const signed=['net','bb'].includes(metric);
+  const maxVal=Math.max(...stats.map(d=>Math.abs(d[metric]||0)));
+  const cap=metric==='bb'?Math.max(40,Math.ceil(maxVal/10)*10):metric==='net'?Math.max(100,Math.ceil(maxVal/500)*500):(maxVal>50?100:50);
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===metric)));
+  const t=total[metric],all=units(t,metric);
+  const center=t==null?money(total.net):all+(metric==='bb'?' <small>bb/100</small>':'');
+  get('summary').innerHTML='<span class="summary-name">Toutes positions</span><span class="summary-main">'+center+'</span><span class="summary-sub">'+(demo?numHands(total.n):'Gains nets')+'</span>';
+  const colors=signed?['--tintr','--tintg']:['--surface',metric==='v'?'--tintv':'--tintp'];
+  stats.forEach((d,i)=>{
+    const b=slots[i],x=d[metric],val=units(x,metric);
+    const tint=d.n>=100;
+    const strength=tint?Math.round(Math.min(1,Math.abs(x)/cap)*65):0;
+    b.toggleAttribute('data-empty',d.n===0);
+    b.style.setProperty('--tone',tint&&x!==0?'var('+colors[x<0?0:1]+')':'var(--line)');
+    b.style.setProperty('--strength',strength+'%');
+    const cnt=d.n==null?'N inconnu':numHands(d.n);
+    b.innerHTML='<span class="abbr">'+short[i]+'</span><span class="amount '+(signed&&tint?col(x):'')+'">'+val.replace(' %','<small> %</small>').replace(' €','<small> €</small>')+'</span><span class="volume">'+cnt+'</span>'+(i===3?'<span class="dealer" aria-hidden="true">D</span>':'');
+    b.setAttribute('aria-label',long[i]+', '+numHands(d.n)+(x===null?'':', '+label[metric]+' '+val));
+  });
+  const key=get('key'),end=metric==='net'?fmt(cap/100)+' €':metric==='bb'?fmt(cap):fmt(cap)+' %';
+  const ramp=(a,b)=>'<span class="ramp" style="background:linear-gradient(90deg,color-mix(in srgb,var('+a+') 78%,var(--edge)),color-mix(in srgb,var('+b+') 78%,var(--edge)))"></span>';
+  key.innerHTML=!stats.some(d=>d.n>=100)?'Teinte désactivée · '+(demo?'faible volume':'volume inconnu'):signed?'<span>−'+end+'</span>'+ramp(colors[0],'--s-key')+'<span>0</span>'+ramp('--s-key',colors[1])+'<span>+'+end+(metric==='bb'?' bb/100':'')+'</span>':'<span>0 %</span>'+ramp('--s-key',colors[1])+'<span>'+end+' · '+label[metric]+'</span>';
+}
+function updateSelection(){
+  const d=stats[selected];
+  [slots,rows].forEach(a=>a.forEach((x,i)=>x.setAttribute('aria-pressed',String(i===selected))));
+  setHover(hover);
+  get('code').textContent=short[selected];get('long').textContent=long[selected];get('n').textContent=numHands(d.n);
+  const showBB=metric==='net'&&demo;
+  get('net-label').textContent=showBB?'bb/100':'Gains nets';
+  get('net').textContent=showBB?units(d.bb,'bb'):money(d.net);
+  get('net').className='d-val '+(d.n>=100?col(d.net):'');
+  const diff=d.v==null?null:d.v-d.p;
+  get('diff').textContent=diff==null?'—':fmt(diff,Number.isInteger(diff)?0:1)+(diff>1?' pts':' pt');
+  get('hands').disabled=get('study').disabled=!demo||!d.n;
+  get('study').hidden=get('hands').disabled;
+  get('study').textContent=get('list').hidden||!study?'Study Explorer':'Retour aux positions';
+  if(get('hands').disabled)toggle('list',false,'hands');
+  get('action').textContent=!demo?'Mains indisponibles':!d.n?'Aucune main':get('list').hidden?'Voir les mains':'Masquer les mains';
+  get('hands').querySelector('svg,i')?.style.setProperty('transform',get('list').hidden?'':'rotate(180deg)');
+  get('live').textContent=slots[selected].getAttribute('aria-label')+', '+get('diff').textContent+' d’écart.';
+  if(!get('list').hidden)renderList();
+}
+const ranks='23456789TJQKA',suits='♠♥♦♣',inks=['#272934','#b32246','#1755b6','#087046'];
+function cards(ids){return ids.map(id=>'<i class="hc" style="color:'+inks[id%4]+'">'+ranks[Math.floor(id/4)]+suits[id%4]+'</i>').join('')}
+function renderList(){
+  const kind=get('kind').value, d=stats[selected],size=5;
+  filtered=d.hands.filter(x=>kind==='all'||x.move===kind);
+  const n=filtered.length,from=page*size;
+  get('path').textContent=(study?'Study Explorer · Hero · ':'Mains sources · Hero · ')+get('scope').textContent;
+  get('records').textContent=short[selected]+' · '+numHands(n)+' · Simulation';
+  get('counts').textContent='VPIP '+fmt(d.V)+' / '+fmt(d.n)+'　·　PFR '+fmt(d.P)+' / '+fmt(d.n)+'　·　VPIP sans relance '+fmt(d.V-d.P)+' / '+fmt(d.n);
+  get('examples').innerHTML=filtered.slice(from,from+size).map(x=>'<div class="rec"><span>'+fmt(x.id)+'</span><span>'+cards(x.cards)+'</span><span>'+({call:'Suit',raise:'Relance',fold:'Passe',check:'Check'})[x.move]+'</span><span class="'+col(x.cents)+'">'+money(x.cents)+'</span><button type="button" class="btnx replayx" data-hand="'+x.id+'" aria-label="Rejouer la main simulée '+x.id+'">Rejouer</button></div>').join('')||'<div class="caption">Aucune main pour ce filtre.</div>';
+  get('prev').disabled=!page;get('next').disabled=from+size>=n;
+  get('pages').textContent=n?(from+1)+'–'+Math.min(n,from+size)+' sur '+fmt(n):'';
+  get('live').textContent=get('records').textContent+' '+get('pages').textContent;
+}
+get('sample').onchange=()=>{metric=demo?'v':'bb';apply()};
+get('filters').onclick=()=>toggle('filterbar',get('filterbar').hidden,'filters');
+get('clear').onclick=()=>{get('period').value='30';get('stake').value='10';apply()};
+get('period').onchange=apply;get('stake').onchange=apply;
+get('help').onclick=()=>toggle('dict',get('dict').hidden,'help');
+ui.addEventListener('click',e=>{if(!e.target.closest('#fp-help,#fp-dict'))toggle('dict',false,'help')});
+ui.addEventListener('keydown',e=>{if(e.key==='Escape'&&!get('replay').open){if(!get('dict').hidden){toggle('dict',false,'help');get('help').focus()}else if(!get('filterbar').hidden){toggle('filterbar',false,'filters');get('filters').focus()}else if(!get('list').hidden){toggle('list',false,'hands');updateSelection();get('hands').focus()}}});
+buttons.forEach(b=>b.onclick=()=>{metric=b.dataset.m;renderMap();updateSelection()});
+function openHands(toStudy){
+  if(!get('list').hidden&&(!toStudy||study)){
+    toggle('list',false,'hands');study=false;updateSelection();return;
+  }
+  if(get('list').hidden){get('kind').value='all';page=0}
+  study=toStudy;toggle('list',true,'hands');updateSelection();
+  get('kind').focus({preventScroll:true});get('list').scrollIntoView({block:'nearest'});
+}
+get('hands').onclick=()=>openHands(false);
+get('study').onclick=()=>openHands(true);
+get('examples').onclick=e=>{
+  const origin=e.target.closest('button[data-hand]');
+  if(!origin)return;
+  const h=filtered.find(x=>x.id===Number(origin.dataset.hand));
+  if(!h)return;
+  get('which').textContent='Main nº '+fmt(h.id)+' · '+short[h.s];
+  get('preview').innerHTML=cards(h.cards);
+  get('label').textContent='Hero · '+get('scope').textContent+' · '+({call:'Suit',raise:'Relance',fold:'Passe',check:'Check'})[h.move];
+  get('back').textContent=study?'Retour à Study Explorer':'Retour aux mains';
+  get('replay').showModal()
+};
+get('kind').onchange=()=>{page=0;renderList()};
+get('prev').onclick=()=>{if(page>0)page--;renderList()};
+get('next').onclick=()=>{if((page+1)*5<filtered.length)page++;renderList()};
+apply();
+})();
+</script>
+</div><!--
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+***
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--></body></html>

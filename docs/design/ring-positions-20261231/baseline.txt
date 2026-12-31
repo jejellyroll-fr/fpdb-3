@@ -1,0 +1,23 @@
+no opportunities SQL (hands, VPIP, PFR) [(10, -999, -999)]
+FAIL unavailable VPIP 0.0 expected None
+FAIL unavailable PFR 0.0 expected None
+PASS real zero VPIP 0.0 expected 0
+PASS real zero PFR 0.0 expected 0
+split SQL [(10, 100.0, 100.0), (10, 0.0, 0.0)]
+FAIL split VPIP 1/10 50.0 expected 10
+FAIL split PFR 1/10 50.0 expected 10
+PASS unsplit VPIP 1/10 10.0 expected 10
+different bases SQL [(4, 100.0, -999), (4, 25.0, 25.0)]
+PASS independent VPIP 5/8 62.5 expected 62.5
+FAIL independent PFR 1/4 12.5 expected 25
+layout 6 {'SB': 1.0, 'BB': 2.0, 'Btn': 3.0, 'CO': 4.0, 'MP': 5.0, 'UTG': 6.0}
+PASS 6-max hands 6 expected 6
+PASS 6-max CO source net 4.0 expected 4
+PASS 6-max net 21.0 expected 21.0
+layout 9 {'SB': 1.0, 'BB': 2.0, 'Btn': 3.0, 'CO': 5.0, 'HJ': 6.0, 'MP+1': 7.0, 'MP': 8.0, 'UTG+1': 9.0}
+FAIL 9-max hands 8 expected 9
+FAIL 9-max CO source net 5.0 expected 4
+FAIL 9-max net 41.0 expected 45.0
+PASS no cross-currency sum None expected None
+PASS separate currencies {'EUR': 5.0, 'USD': 7.0} expected {'EUR': 5.0, 'USD': 7.0}
+SQLite 3.55.0 failures 8
