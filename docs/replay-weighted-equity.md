@@ -62,8 +62,7 @@ every legal assignment. Larger ranges are refused with an explanation.
 
 ## Native river comparisons
 
-The native evaluator was exercised on macOS ARM64 with
-. The tests use independently known outcomes for a
+The native evaluator was exercised on macOS ARM64 with pypoker-eval 1.3.6. The tests use independently known outcomes for a
 ten-high straight facing a lower hand, a tied straight and a higher
 straight, and for a royal flush on the board. Both cases include a blocked
 holding and verify invariance under weight rescaling. The expected shares
