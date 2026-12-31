@@ -31,6 +31,6 @@ copy. This tool performs no repair, reassignment, deletion, or publication.
 An explicit Full Tilt header in Stars-format text selects the legacy Full Tilt
 room for compatibility. The header alone does not establish a native source or
 an ID namespace. The parser counts this as explicit, unresolved evidence.
-Until provenance and eligibility are persisted under #1613, legacy statistics
-and HUD ownership use the selected room. Use the read-only audit and independent
-evidence before treating such attribution as verified.
+The provenance storage change excludes unresolved hands from statistics and
+live HUD publication. Use the read-only audit and independent evidence before
+treating such attribution as verified.

@@ -34,7 +34,8 @@ SESSIONS = """SELECT s.id, s.sessionStart, s.sessionEnd, w.weekStart, m.monthSta
             FROM Sessions s
             INNER JOIN Weeks w ON (s.weekId = w.id)
             INNER JOIN Months m ON (s.monthId = m.id)"""
-HAND_SESSIONS = "SELECT id, sessionId FROM Hands"
+# Provisional hands are stored without a statistical session.
+HAND_SESSIONS = "SELECT id, sessionId FROM Hands WHERE sourceResolved IS NULL OR sourceResolved = TRUE"
 TOURNEY_SESSIONS = "SELECT id, sessionId FROM Tourneys"
 SESSIONS_CACHE = "SELECT * FROM SessionsCache"
 TOURNEYS_CACHE = "SELECT * FROM TourneysCache"

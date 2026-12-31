@@ -12,16 +12,20 @@ kind is unknown. A path or currency may influence legacy skin selection but
 cannot establish provenance. No converter is inferred from a header or
 filename. The parser exposes reason counts without paths or hand text.
 
-The versioned JSON record is the proposed storage interface for #1613.
+The versioned JSON record is stored in `Hands.sourceProvenance` alongside
+`sourceResolved`. Both columns are nullable and added by the schema migration.
 Historical rows have unknown provenance unless independently evidenced.
 Declared conversions are refused by the PokerStars adapter until the storage
 and identifier namespace contract can be applied atomically.
 
 The current integration attaches decisions to parsed PokerStars-format hands
-and aggregates reason counts in the importer. Persistence, report and HUD
-eligibility for provisional records, other adapters, and the manual declaration
-workflow remain open under #2164 and #2168. Existing compatibility imports still
-use their legacy statistics behavior until that work lands.
+and aggregates reason counts in the importer. Provisional hands remain stored
+for review and are excluded from import-time statistical caches, cache rebuilds,
+HUD notifications and the cash-profit and detailed-player reports. Historical
+rows with null provenance retain their existing statistics behavior. Other
+report paths, other adapters and the manual declaration workflow remain open
+under #2164 and #2168. Resolving a provisional hand requires rebuilding its
+derived statistics. No automatic historical relabelling is performed.
 
 Explicit header markers and unknown-kind declarations do not establish native
 origin. The adapter rejects unverified declarations, unsupported or
