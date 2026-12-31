@@ -99,7 +99,10 @@ def test_old_schema_and_missing_inputs_fail_safely(tmp_path):
 def test_cli_refusal_does_not_disclose_inputs(tmp_path):
     script = Path(__file__).resolve().parents[1] / "tools" / "audit_hand_provenance.py"
     missing = tmp_path / "sensitive.sqlite"
-    result = subprocess.run([sys.executable, str(script), "--database", str(missing)], capture_output=True, text=True)
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+    result = subprocess.run(
+        [sys.executable, str(script), "--database", str(missing)], capture_output=True, text=True, check=False
+    )
     assert result.returncode == 1
     assert str(missing) not in result.stderr
     assert not missing.exists()
@@ -152,9 +155,10 @@ def test_invalid_evidence_has_safe_actionable_error(tmp_path, record):
     evidence = tmp_path / "secret.jsonl"
     evidence.write_text(record)
     script = Path(__file__).resolve().parents[1] / "tools" / "audit_hand_provenance.py"
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
     result = subprocess.run(
         [sys.executable, str(script), "--database", str(path), "--evidence", str(evidence)],
-        capture_output=True, text=True,
+        capture_output=True, text=True, check=False,
     )
     assert result.returncode == 1
     assert "Invalid or repeated evidence" in result.stderr
@@ -175,7 +179,6 @@ def test_symlink_loop_and_journal_are_safe(tmp_path):
 
 def test_audit_has_no_network_or_publisher_imports(tmp_path, monkeypatch):
     import socket
-    import sys
 
     def forbidden(*args, **kwargs):
         raise AssertionError("Network access is forbidden")

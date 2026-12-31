@@ -24,9 +24,9 @@ def _snapshot_state(path):
 def _columns(db):
     tables = {}
     for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'"):
-        # Table names come from SQLite itself and are quoted as identifiers.
-        quoted = '"' + name.replace('"', '""') + '"'
-        tables[name.casefold()] = {row[1].casefold() for row in db.execute(f"PRAGMA table_info({quoted})")}
+        tables[name.casefold()] = {
+            row[0].casefold() for row in db.execute("SELECT name FROM pragma_table_info(?)", (name,))
+        }
     return tables
 
 
@@ -41,6 +41,8 @@ def _checks(db, tables):
         if not _available(tables, required):
             checks[name] = {"coverage": "unavailable", "confidence": confidence, "count": None}
             return
+        # SQL is supplied exclusively by the fixed queries below.
+        # nosemgrep
         checks[name] = {"coverage": "complete", "confidence": confidence, "count": db.execute(sql).fetchone()[0]}
 
     count("hands", {"hands": "id"}, "SELECT COUNT(*) FROM Hands", "coverage")
@@ -58,14 +60,20 @@ def _checks(db, tables):
         "WHERE g.siteId IS NOT NULL AND s.id IS NULL",
         "relationship_conflict",
     )
-    for key, table in (("handid", "Hands"), ("playerid", "Players")):
-        count(
-            "missing_hand_player_" + key,
-            {"handsplayers": key, table.casefold(): "id"},
-            f"SELECT COUNT(*) FROM HandsPlayers hp LEFT JOIN {table} t ON t.id=hp.{key} "
-            f"WHERE hp.{key} IS NOT NULL AND t.id IS NULL",
-            "relationship_conflict",
-        )
+    count(
+        "missing_hand_player_handid",
+        {"handsplayers": "handid", "hands": "id"},
+        "SELECT COUNT(*) FROM HandsPlayers hp LEFT JOIN Hands h ON h.id=hp.handId "
+        "WHERE hp.handId IS NOT NULL AND h.id IS NULL",
+        "relationship_conflict",
+    )
+    count(
+        "missing_hand_player_playerid",
+        {"handsplayers": "playerid", "players": "id"},
+        "SELECT COUNT(*) FROM HandsPlayers hp LEFT JOIN Players p ON p.id=hp.playerId "
+        "WHERE hp.playerId IS NOT NULL AND p.id IS NULL",
+        "relationship_conflict",
+    )
     count(
         "player_site_mismatch",
         {"handsplayers": "handid playerid", "hands": "id gametypeid", "gametypes": "id siteid", "players": "id siteid"},
@@ -136,7 +144,7 @@ def _evidence_record(line, seen):
     try:
         item = json.loads(line)
         hand_id = item["hand_id"]
-        if type(hand_id) is not int or not -(2**63) <= hand_id < 2**63 or hand_id in seen:
+        if not isinstance(hand_id, int) or isinstance(hand_id, bool) or not -(2**63) <= hand_id < 2**63 or hand_id in seen:
             raise ValueError
         room = item.get("room")
         confidence = item.get("confidence", "candidate")
@@ -145,7 +153,7 @@ def _evidence_record(line, seen):
             raise ValueError
         if room is not None and not room.strip():
             raise ValueError
-        if expected is not None and type(expected) not in (str, int):
+        if expected is not None and (not isinstance(expected, (str, int)) or isinstance(expected, bool)):
             raise ValueError
         seen.add(hand_id)
         return hand_id, room, confidence, expected
