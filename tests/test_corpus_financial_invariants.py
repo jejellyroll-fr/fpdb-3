@@ -89,12 +89,15 @@ def test_doubled_return_is_detected_as_commitment_mismatch():
     h = hand()
     h.actions["RIVER"].append(("B", "raises", D(".10"), D(".30"), D(0)))
     h.pot.returned = {"B": D(".10")}
+    h.pot.committed = {"A": D(".05"), "B": D(".30"), "C": D(".30")}
+    h.pot.common = {}
     assert financial_checks(h)["status"] == "pass"
 
     h.pot.returned["B"] += D(".10")
     result = financial_checks(h)
     assert result["status"] == "fail"
     assert "commitments_minus_returns" in reasons(result)
+    assert any(issue["reason"] == "actor_commitment" and issue["seat"] == 2 for issue in result["issues"])
 
 
 def test_single_missing_action_is_detected_at_source_street():
@@ -103,7 +106,10 @@ def test_single_missing_action_is_detected_at_source_street():
     h.actions["RIVER"].pop()
     result = financial_checks(h, SOURCE)
     assert result["status"] == "fail"
-    assert any(issue["reason"] == "river_source_order" and issue["street"] == "RIVER" for issue in result["issues"])
+    assert any(
+        issue["reason"] == "river_source_order" and issue["street"] == "RIVER" and issue["action"] == "sequence"
+        for issue in result["issues"]
+    )
 
 
 def test_unavailable_and_external_money_are_explicit():
