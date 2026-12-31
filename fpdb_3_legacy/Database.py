@@ -843,7 +843,7 @@ class Database(
             # starting stacks match. Absence of saved actions stays unknown.
             # The replacement contains only validated parameter markers.
             action_query = (
-                "SELECT a.handId,a.street,p.name,a.actionId,a.amount,a.raiseTo,a.amountCalled,a.numDiscarded "
+                "SELECT a.handId,a.street,p.name,a.actionId,a.amount,a.raiseTo,a.amountCalled,a.numDiscarded "  # nosec B608 - validated placeholders, bound IDs
                 "FROM HandsActions a JOIN Players p ON p.id=a.playerId "
                 "JOIN Hands h ON h.id=a.handId "
                 "WHERE h.siteHandNo IN ({slots}) ORDER BY a.handId,a.actionNo"
