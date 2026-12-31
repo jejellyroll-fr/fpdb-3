@@ -156,7 +156,8 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         if tour:
             summary = self.re_TotalPot.search(hand.handText)
             if (
-                hand.totalpot != _money(summary["POT"])
+                summary is None
+                or hand.totalpot != _money(summary["POT"])
                 or sum(hand.collectees.values(), Decimal(0)) + rake != hand.totalpot
             ):
                 raise FpdbHandPartial("CoinPoker tournament pot and payouts do not reconcile")
