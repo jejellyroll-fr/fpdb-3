@@ -17,6 +17,8 @@ class SourceReason(StrEnum):
     CONFLICT = "conflicting_evidence"
     MISSING = "missing_evidence"
     UNSUPPORTED = "unsupported_room"
+    REFUSED = "conversion_requires_storage"
+    UNVERIFIED = "unverified_declaration"
 
 
 @dataclass(frozen=True)
@@ -25,10 +27,11 @@ class SourceDeclaration:
     kind: SourceKind
     network: str | None = None
     producer: str | None = None
+    id_namespace: str | None = None
 
 
 @dataclass(frozen=True)
-class HandProvenance:
+class HandProvenance:  # pylint: disable=too-many-instance-attributes
     room: str | None
     network: str | None
     id_namespace: str | None
@@ -41,7 +44,7 @@ class HandProvenance:
 
     @property
     def resolved(self) -> bool:
-        return self.reason in (SourceReason.DECLARED, SourceReason.EXPLICIT)
+        return self.reason == SourceReason.DECLARED and self.kind != SourceKind.UNKNOWN
 
     def to_record(self) -> dict:
         """Return a versioned, JSON-compatible storage contract."""
@@ -99,14 +102,14 @@ def resolve_provenance(
         if present
     )
     if declaration:
-        if not declaration.room or (not generic_header and header_room.casefold() != declaration.room.casefold()):
+        if not declaration.room or (header_room is not None and not generic_header and header_room.casefold() != declaration.room.casefold()):
             return HandProvenance(
                 None, None, None, text_format, format_version, None, SourceKind.UNKNOWN, SourceReason.CONFLICT, evidence
             )
         return HandProvenance(
             declaration.room,
             declaration.network,
-            declaration.room,
+            declaration.id_namespace,
             text_format,
             format_version,
             declaration.producer,
@@ -118,7 +121,7 @@ def resolve_provenance(
         return HandProvenance(
             header_room,
             None,
-            header_room,
+            None,
             text_format,
             format_version,
             None,
