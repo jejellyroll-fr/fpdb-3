@@ -1,4 +1,4 @@
-"""Tests for issue #1186: unclipped deck previews and immediate deck switching.
+"""Tests for issues #1186 and #1820: unclipped deck previews and immediate deck switching.
 
 The replayer's deck preview used to scale each face/back into a hardcoded
 28x36 and paint from y=2 into a 70x34 canvas: a full-height result extends
@@ -12,19 +12,25 @@ old deck until the next seek, and the choice was never remembered for the
 next reopening. A switch now repaints the canvas immediately, paused or
 playing, updates board, private cards, preview and back together, and
 survives reopening.
+
+Since #1820 the switch is made in Configure → Cards and table, whose previews
+are drawn by ``render_deck_preview``, and reaches the Replayer through
+``appearance_changed``: the guarantees are pinned on those two paths.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from PySide6.QtGui import QColor, QImage
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication
 
-from fpdb_3_legacy import Card, Deck
+from fpdb_3_legacy import Card, Deck, appearance_settings, deck_preferences
+from fpdb_3_legacy.cards_table_dialog import CardsTableDialog, choice_data
+from fpdb_3_legacy.deck_picker import CARD_H, CARD_W, GAP, MARGIN, ROW_GAP, render_deck_preview
 from fpdb_3_legacy.GuiReplayer import CARD_HEIGHT, CARD_WIDTH, GuiReplayer
 
 pytestmark = pytest.mark.qt
@@ -154,84 +160,42 @@ def _marker_counts(image: QImage) -> dict[str, int]:
     return {name: _count_near(image, color) for name, color in MARKERS}
 
 
-class _PreviewFake:
-    """A minimal stand-in carrying only what _update_deck_preview touches."""
-
-    # pylint: disable=invalid-name  # attribute names mirror GuiReplayer's; the borrowed methods require them
-
-    _update_deck_preview = GuiReplayer._update_deck_preview
-
-    def __init__(self, gfx: Path, deck_type: str = "marked", size: tuple[int, int] = (72, 38)) -> None:
-        self.conf = _config(gfx)
-        self.deck_inst = Deck.Deck(self.conf, deck_type=deck_type, height=CARD_HEIGHT, width=CARD_WIDTH)
-        self.deckPreview = QLabel()
-        self.deckPreview.setFixedSize(*size)
-        self._replayer_panel_color = PANEL
+#: The preview strip's logical size: five faces and the back over a six-card hand.
+PREVIEW_SIZE = (MARGIN * 2 + 6 * CARD_W + 5 * GAP, MARGIN * 2 + 2 * CARD_H + ROW_GAP)
 
 
 class TestPreviewBounds:
-    def test_canvas_derives_from_the_label_size(self, qapp, gfx_marked) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
-        fake = _PreviewFake(gfx_marked)
-        fake._update_deck_preview()
-        pixmap = fake.deckPreview.pixmap()
-        assert pixmap is not None
-        assert (pixmap.width(), pixmap.height()) == (72, 38)
+    """The deck preview of Cards and table: each card aspect-fitted, never clipped (#1186)."""
+
+    def test_canvas_is_the_strip_at_logical_size(self, qapp, gfx_marked) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        pixmap = render_deck_preview(_config(gfx_marked), "marked", "back04")
+        assert (pixmap.width(), pixmap.height()) == PREVIEW_SIZE
         assert pixmap.devicePixelRatio() == pytest.approx(1.0)
 
     def test_tall_face_keeps_all_four_edges_and_corners(self, qapp, gfx_marked) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
         """The bottom of a tall face is not cut off: every marker survives, symmetric."""
-        fake = _PreviewFake(gfx_marked)
-        fake._update_deck_preview()
-        counts = _marker_counts(fake.deckPreview.pixmap().toImage())
+        counts = _marker_counts(render_deck_preview(_config(gfx_marked), "marked", "back04").toImage())
         assert all(count > 0 for count in counts.values()), counts
-        # opposite markers are painted at the same scale, so a clipped bottom
-        # or side shows up as a lopsided ratio
         assert counts["bottom"] >= 0.6 * counts["top"], counts
         assert counts["right"] >= 0.6 * counts["left"], counts
         assert counts["corner_bl"] >= 0.6 * counts["corner_tl"], counts
         assert counts["corner_br"] >= 0.6 * counts["corner_tr"], counts
 
-    def test_narrow_label_keeps_both_items_inside(self, qapp, gfx_marked) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
-        fake = _PreviewFake(gfx_marked, size=(48, 38))
-        fake._update_deck_preview()
-        pixmap = fake.deckPreview.pixmap()
-        assert (pixmap.width(), pixmap.height()) == (48, 38)
-        image = pixmap.toImage()
-        counts = _marker_counts(image)
-        assert counts["top"] > 0 and counts["bottom"] > 0
-        assert _count_near(image, BACK_COLOR) > 0  # the back still has its slot
-        # the gap between the two slots stays panel-coloured
-        gap_column = [image.pixelColor(24, y) for y in range(2, 36)]
-        assert all(abs(pixel.red() - QColor(PANEL).red()) <= 10 for pixel in gap_column)
+    def test_the_back_has_its_own_slot(self, qapp, gfx_marked) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        image = render_deck_preview(_config(gfx_marked), "marked", "back04").toImage()
+        back_slot = image.copy(MARGIN + 5 * (CARD_W + GAP), MARGIN, CARD_W, CARD_H)
+        assert _count_near(back_slot, BACK_COLOR) > 0
+        assert _count_near(back_slot, "#ff0000") == 0  # no face bleeds into it
 
     def test_missing_back_still_previews(self, qapp, gfx_no_backs) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
-        fake = _PreviewFake(gfx_no_backs)
-        fake._update_deck_preview()  # must not raise
-        pixmap = fake.deckPreview.pixmap()
-        assert (pixmap.width(), pixmap.height()) == (72, 38)
-        image = pixmap.toImage()
+        image = render_deck_preview(_config(gfx_no_backs), "marked", "back04").toImage()  # must not raise
         assert _count_near(image, Deck.FACE_DOWN_FILL) > 0  # the explicit face-down placeholder
         assert _count_near(image, "#ff0000") > 0  # the face still paints
 
-    def test_dpr_two_renders_at_physical_resolution(self, qapp, gfx_marked, monkeypatch) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
-        fake = _PreviewFake(gfx_marked)
-        monkeypatch.setattr(fake.deckPreview, "devicePixelRatioF", lambda: 2.0)
-        # QLabel's pixmap() getter flattens the DPR, so capture the canvas
-        # the preview code hands to the label
-        canvases: list = []
-        real_set_pixmap = fake.deckPreview.setPixmap
-
-        def spy(pixmap) -> None:
-            canvases.append(pixmap)
-            real_set_pixmap(pixmap)
-
-        monkeypatch.setattr(fake.deckPreview, "setPixmap", spy)
-        fake._update_deck_preview()
-        assert len(canvases) == 1
-        canvas = canvases[0]
+    def test_dpr_two_renders_at_physical_resolution(self, qapp, gfx_marked) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+        canvas = render_deck_preview(_config(gfx_marked), "marked", "back04", dpr=2.0)
         assert canvas.devicePixelRatio() == pytest.approx(2.0)
-        assert (canvas.width(), canvas.height()) == (144, 76)
-        # the logical layout is unchanged: the markers stay symmetric at 2x
+        assert (canvas.width(), canvas.height()) == (PREVIEW_SIZE[0] * 2, PREVIEW_SIZE[1] * 2)
         counts = _marker_counts(canvas.toImage())
         assert counts["bottom"] >= 0.6 * counts["top"], counts
         assert counts["corner_bl"] >= 0.6 * counts["corner_tl"], counts
@@ -240,33 +204,22 @@ class TestPreviewBounds:
 class _SwitchFake:
     """A minimal stand-in carrying only what the switch and the paint path touch."""
 
-    # pylint: disable=invalid-name,too-many-instance-attributes  # names mirror GuiReplayer's (borrowed methods require them); the stand-in carries exactly what those methods touch
+    # pylint: disable=invalid-name,too-many-instance-attributes  # names mirror GuiReplayer's (borrowed methods require them)
 
-    _deck_type_changed = GuiReplayer._deck_type_changed
-    _persist_deck_choice = GuiReplayer._persist_deck_choice
+    appearance_changed = GuiReplayer.appearance_changed
     _apply_deck_choice = GuiReplayer._apply_deck_choice
-    _update_deck_preview = GuiReplayer._update_deck_preview
     _ensure_replayer_assets = GuiReplayer._ensure_replayer_assets
 
     def __init__(self, gfx: Path, deck_type: str) -> None:
-        self.conf = _config(gfx)
-        self.conf.ui = SimpleNamespace(deck_type=deck_type)
-        self.saved_decks: list[str] = []
-
-        def set_deck_type(deck: str) -> None:
-            self.conf.ui.deck_type = deck
-            self.saved_decks.append(deck)
-
-        self.conf.set_deck_type = set_deck_type
+        self.conf = SimpleNamespace(graphics_path=str(gfx), general={})
         self.deckType = deck_type
+        self.deckBack = "back04"
         self.deck_inst = Deck.Deck(self.conf, deck_type=deck_type, height=CARD_HEIGHT, width=CARD_WIDTH)
-        self.deckPreview = QLabel()
-        self.deckPreview.setFixedSize(72, 38)
-        self._replayer_panel_color = PANEL
         self.cardImages: list | None = None
         self.canvas_updates = 0
         self.canvas = SimpleNamespace(update=self._count_canvas_update)
         self.window_updates = 0
+        self.resized = 0
 
     def _count_canvas_update(self) -> None:
         self.canvas_updates += 1
@@ -274,13 +227,25 @@ class _SwitchFake:
     def update(self) -> None:
         self.window_updates += 1
 
+    def canvas_resized(self) -> None:
+        self.resized += 1
+
+    def switch(self, face: str, back: str | None = None) -> None:
+        """What an Apply does: the configuration holds the choice, then the change is announced."""
+        self.conf.general["replayer_deck_type"] = face
+        if back:
+            self.conf.general["replayer_card_back"] = back
+        self.appearance_changed(
+            appearance_settings.AppearanceChange(
+                general={}, hud_ui={}, screens=(deck_preferences.REPLAYER,), source=self.conf
+            )
+        )
+
 
 class TestDeckSwitch:
     def test_switch_while_paused_repaints_the_table_immediately(self, qapp, gfx_two_decks) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
         fake = _SwitchFake(gfx_two_decks, "alpha")
-        fake._update_deck_preview()
-        before = fake.deckPreview.pixmap().toImage()
-        fake._deck_type_changed("beta")
+        fake.switch("beta")
         # the table is a child widget: the switch must request its repaint
         # itself, not wait for a seek or the play loop
         assert fake.canvas_updates == 1
@@ -288,50 +253,42 @@ class TestDeckSwitch:
         assert fake.cardImages is None
         assert fake.deckType == "beta"
         assert fake.deck_inst.deck_type == "beta"
-        assert fake.deckPreview.pixmap().toImage() != before
+        assert fake.resized == 0  # cards only: the felt and its seats are left alone
 
     def test_switch_while_playing_repaints_without_waiting_for_the_next_frame(self, qapp, gfx_two_decks) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
         fake = _SwitchFake(gfx_two_decks, "alpha")
         fake._ensure_replayer_assets()  # mid-play: the frame loop already rendered
         assert fake.cardImages is not None
-        fake._deck_type_changed("beta")
+        fake.switch("beta")
         assert fake.canvas_updates == 1  # the switch itself asked, no frame tick simulated
         assert fake.cardImages is None
 
-    def test_switch_updates_board_private_cards_preview_and_back_together(self, qapp, gfx_two_decks) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+    def test_switch_updates_board_private_cards_and_back_together(self, qapp, gfx_two_decks) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
         fake = _SwitchFake(gfx_two_decks, "alpha")
         fake._ensure_replayer_assets()
         images = fake.cardImages
-        assert images is not None  # the asset pass populated them
+        assert images is not None
         old_face = images[Card.cardFromValueSuit(14, "s")]
-        fake._deck_type_changed("beta")
+        fake.switch("beta", BACK_BETA_NAME)
         fake._ensure_replayer_assets()  # what the paint path does with cardImages None
         images = fake.cardImages
-        assert images is not None  # re-populated for the new deck
+        assert images is not None
         ace = images[Card.cardFromValueSuit(14, "s")]
         assert _count_near(ace.toImage(), FACE_BETA) > 0  # board and private cards: new deck
         assert _count_near(old_face.toImage(), FACE_ALPHA) > 0  # the old pixmap was the old deck
-        back = images[0]
-        # Artwork, not object identity: the switch path resolves the default
-        # back04 for both decks (the replayer has no per-deck back preference
-        # yet; #1187 phase 2 wires the back as an independent preference
-        # aspect), and the bounded render cache (#1185) legitimately returns
-        # the same QPixmap object when the back is re-sourced, so
-        # "is not old_back" cannot hold here.
-        assert _count_near(back.toImage(), BACK_COLOR) > 0  # the back artwork is the default back
-        assert back is fake.deck_inst.back()  # the back is re-sourced through the current deck
-        preview = fake.deckPreview.pixmap().toImage()
-        assert _count_near(preview, FACE_BETA) > 0  # the preview followed
-        assert fake.canvas_updates == 1
+        assert _count_near(images[0].toImage(), BACK_BETA_COLOR) > 0  # the new back
+        assert images[0] is fake.deck_inst.back()
 
-    def test_switch_is_remembered_for_the_next_reopening(self, qapp, gfx_two_decks) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
+    def test_a_change_for_another_screen_leaves_the_replayer_alone(self, qapp, gfx_two_decks) -> None:  # pylint: disable=unused-argument  # a pixmap needs an application
         fake = _SwitchFake(gfx_two_decks, "alpha")
-        fake._deck_type_changed("beta")
-        assert fake.saved_decks == ["beta"]
-        assert fake.conf.ui.deck_type == "beta"
-        # reopening reads the remembered preference, as GuiReplayer does at construction
-        reopened = _SwitchFake(gfx_two_decks, getattr(fake.conf.ui, "deck_type", "simple"))
-        assert reopened.deck_inst.deck_type == "beta"
+        fake.conf.general["hand_viewer_deck_type"] = "beta"
+        fake.appearance_changed(
+            appearance_settings.AppearanceChange(
+                general={}, hud_ui={}, screens=(deck_preferences.HAND_VIEWER,), source=fake.conf
+            )
+        )
+        assert fake.deckType == "alpha"
+        assert fake.canvas_updates == 0
 
 
 class TestDistinctDeckBacks:
@@ -366,7 +323,7 @@ class TestDistinctDeckBacks:
 def make_replayer(qtbot, importer, fresh_db, legacy_config, tmp_path):
     """A real offscreen replayer on one imported hand, as the other replay tests build it."""
 
-    def build() -> GuiReplayer:
+    def build(config=None) -> GuiReplayer:
         source = FIXTURES / CASH_HAND
         copy = tmp_path / "cash_nl_6max.txt"
         copy.write_bytes(source.read_bytes())
@@ -375,7 +332,7 @@ def make_replayer(qtbot, importer, fresh_db, legacy_config, tmp_path):
         cursor = fresh_db.get_cursor()
         cursor.execute("SELECT MAX(id) FROM Hands")
         hand_id = int(cursor.fetchone()[0])
-        widget = GuiReplayer(legacy_config, fresh_db.sql, MagicMock(), [hand_id], db=fresh_db)
+        widget = GuiReplayer(config or legacy_config, fresh_db.sql, MagicMock(), [hand_id], db=fresh_db)
         qtbot.addWidget(widget)
         widget.play_hand(0)
         return widget
@@ -383,42 +340,61 @@ def make_replayer(qtbot, importer, fresh_db, legacy_config, tmp_path):
     yield build
 
 
+@pytest.fixture
+def saved_config(legacy_config, tmp_path):
+    """The shared configuration, saved to a copy: these tests write it."""
+    import shutil
+
+    copy = tmp_path / "HUD_config.xml"
+    shutil.copyfile(legacy_config.file, copy)
+    legacy_config.file = str(copy)
+    legacy_config._loaded_file_fingerprint = None
+    legacy_config.save()
+    return legacy_config
+
+
 class TestRealReplayerSwitch:
     def test_paused_switch_repaints_the_canvas_and_survives_reopening(
-        self, qtbot, make_replayer, legacy_config, fresh_db, monkeypatch
+        self, qtbot, make_replayer, saved_config, fresh_db, monkeypatch
     ) -> None:
-        monkeypatch.setattr(legacy_config, "save", lambda *args, **kwargs: None)  # never write the real file
         replayer = make_replayer()
         replayer.show()
+        replayer.select_frame(3)
         QApplication.processEvents()
-        decks = replayer._available_deck_types()
-        assert len(decks) >= 2, decks
+        decks = Deck.available_deck_types(replayer._deck_inventory)
         other = next(deck for deck in decks if deck != replayer.deckType)
         canvas_updates: list[int] = []
         monkeypatch.setattr(replayer.canvas, "update", lambda: canvas_updates.append(1))
-        frame_before = replayer.frame_index
         hand_before = replayer.shared_hand
-        preview_before = replayer.deckPreview.pixmap().cacheKey()
 
-        # the user's click, while paused — the combo shows localized names,
-        # so the pick goes through the raw id held in userData (#1187)
-        index = replayer.deckTypeCombo.findData(other)
-        assert index >= 0
-        replayer.deckTypeCombo.setCurrentIndex(index)
+        def pick(dialog: CardsTableDialog) -> int:
+            assert dialog.current_section() == deck_preferences.REPLAYER
+            combo = dialog.editors[deck_preferences.REPLAYER].combos[deck_preferences.FACE]
+            combo.setCurrentIndex(combo.findData(choice_data(deck_preferences.MODE_CUSTOM, other)))
+            dialog.apply_button.click()
+            return dialog.result()
+
+        with patch.object(CardsTableDialog, "exec", pick):
+            replayer.cardsTableButton.click()
         QApplication.processEvents()
 
         assert canvas_updates, "the paused table was not asked to repaint"
         assert replayer.deck_inst.deck_type == other
-        assert replayer.frame_index == frame_before  # no seek
+        assert replayer._frame_on_screen() == 3  # no seek
         assert replayer.shared_hand is hand_before  # no hand change
-        assert replayer.deckPreview.pixmap().cacheKey() != preview_before
-        # the repaint rebuilt the table's images from the new deck
+        replayer.canvas.repaint()
         ace = Card.cardFromValueSuit(14, "s")
-        assert replayer.cardImages is not None
+        replayer._ensure_replayer_assets()
         assert replayer.cardImages[ace] is replayer.deck_inst.card("s", 14)
 
-        # reopening the replayer on the same configuration keeps the choice
-        hand_id = replayer.shared_hand.handid
-        reopened = GuiReplayer(legacy_config, fresh_db.sql, MagicMock(), [hand_id], db=fresh_db)
-        qtbot.addWidget(reopened)
+        # reopening the replayer on the same file keeps the choice
+        from fpdb_3_legacy import Configuration
+
+        reopened = make_replayer(Configuration.Config(file=saved_config.file))
         assert reopened.deckType == other
+
+    def test_a_stale_face_starts_on_the_deck_actually_loaded(self, make_replayer, saved_config) -> None:
+        saved_config.set_deck_override(deck_preferences.REPLAYER, face="deck_that_is_gone")
+        replayer = make_replayer()
+        assert replayer.deckType in Deck.available_deck_types(replayer._deck_inventory)
+        assert replayer.deck_inst.deck_type == replayer.deckType

@@ -186,8 +186,6 @@ FRENCH_PINNED: Final[dict[str, str]] = {
     "{total} ({buyin} + {fee})": "{total} ({buyin} + {fee} de frais)",
     # #1187 deck picker / preferences strings (phase 2 + embedding): the wordings
     # this epic owns, pinned so a drift fails the gate until the pin is updated.
-    "Apply to all screens": "Appliquer à tous les écrans",
-    "Write the choice to the shared card deck setting instead of this screen only": "Écrire le choix dans le réglage partagé du jeu de cartes, au lieu de cet écran seulement",
     "Back 03": "Dos 03",
     "Back 03 (old)": "Dos 03 (ancien)",
     "Back 04": "Dos 04",
@@ -225,8 +223,23 @@ FRENCH_PINNED: Final[dict[str, str]] = {
     "Kyoto 4C": "Kyoto 4C",
     "Vitrail 4C": "Vitrail 4C",
     "Rodeo 4C": "Rodeo 4C",
-    "Deck preferences…": "Préférences du jeu de cartes…",
     "Reset": "Réinitialiser",
+    # #1820 Configure → Cards and table: replaces the Replayer's deck combo, share box and
+    # deck/skin buttons, whose strings left the source with them.
+    "Cards and table…": "Cartes et table…",
+    "Cards and table": "Cartes et table",
+    "Common deck": "Jeu commun",
+    "Cash hands": "Mains cash game",
+    "Tournament hands": "Mains de tournoi",
+    "Use the common deck": "Reprendre le jeu commun",
+    "Common deck · {name}": "Jeu commun · {name}",
+    "Current behaviour · {name}": "Comportement actuel · {name}",
+    "Apply changes: {screens}": "Changements à appliquer : {screens}",
+    "No changes": "Aucun changement",
+    "Faces: {face_source}. Back: {back_source}.": "Faces : {face_source}. Dos : {back_source}.",
+    "Faces and back: {source}.": "Faces et dos : {source}.",
+    "Open HUD tables keep their cards until the HUD restarts; new HUD tables use the new cards.": "Les tables HUD ouvertes gardent leurs cartes jusqu’au redémarrage du HUD ; les nouvelles tables HUD utilisent les nouvelles cartes.",
+    "The changes were not saved:\n{error}\n\nThey are still here; you can try again.": "Les changements n’ont pas été enregistrés :\n{error}\n\nIls sont toujours là ; vous pouvez réessayer.",
     # #1118 HandShareDialog decision export: the wordings this change owns,
     # pinned so a drift fails the gate until the pin is updated.
     "Copy decision": "Copier la décision",

@@ -50,6 +50,7 @@ from fpdb_3_legacy import (
     Filters,
     GuiReplayer,
     Hand,
+    appearance_bus,
     deck_preferences,
     gui_empty_state,
 )
@@ -168,6 +169,8 @@ class TourHandViewer(QSplitter):
             self.config, **deck_preferences.deck_kwargs(self.config, deck_preferences.TOUR_HAND_VIEWER, 30, 42)
         )
         self.cardImages = self.init_card_images()
+        # Configure → Cards and table redraws this list and its preview in place (#1820).
+        appearance_bus.subscribe(self.appearance_changed)
 
         # !Dict of colnames and their column idx in the model/ListStore
         self.colnum = {
@@ -1088,6 +1091,22 @@ class TourHandViewer(QSplitter):
         if h.hero is None:
             log.warning(f"No hero found for site {h.sitename}")
         return h
+
+    def appearance_changed(self, change) -> None:
+        """Redraw the list and its preview with the cards just saved (#1820)."""
+        from fpdb_3_legacy.hand_preview import follow_appearance  # noqa: PLC0415  # hand_preview imports GuiReplayer
+
+        follow_appearance(self, deck_preferences.TOUR_HAND_VIEWER, change)
+
+    def rerender_card_cells(self) -> None:
+        """Draw every card cell again with ``cardImages``, in place: rows, sort and selection stay."""
+        for row in range(self.model.rowCount()):
+            for column in (self.colnum["Street0"], self.colnum["Street1-4"]):
+                item = self.model.item(row, column)
+                if item is not None:
+                    item.setData(
+                        self.render_cards(item.data(Qt.ItemDataRole.UserRole + 1)), Qt.ItemDataRole.DecorationRole
+                    )
 
     def render_cards(self, cardstring):
         card_width = 30

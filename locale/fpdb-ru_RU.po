@@ -2903,7 +2903,8 @@ msgstr "Тип поля"
 msgid "General"
 msgstr "Общие"
 
-#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/pack_gallery_dialog.py
+#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/pack_gallery_dialog.py
 #, fuzzy
 msgid "HUD"
 msgstr "HUD"
@@ -3005,43 +3006,24 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Apply to all screens"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Автосохранение изменений"
 
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Card deck"
-msgstr "Колода карт"
-
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Choose how the table is drawn"
+msgid "Card decks and table skin"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Cards and table…"
+msgstr "Борд выложен"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr ""
 "Скопировать или сохранить эту раздачу как текст, Markdown или код форума"
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Current card deck preview"
-msgstr "Предпросмотр текущей колоды"
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Deck preferences…"
-msgstr "Параметры HUD"
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Deck:"
-msgstr "Колода:"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3262,11 +3244,6 @@ msgid "Start of the hand"
 msgstr "Имя пользователя"
 
 #: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Table skin…"
-msgstr "Размер стола"
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy, python-brace-format
 msgid "The HUD's statistics could not be read: {reason}"
 msgstr ""
@@ -3304,11 +3281,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "While playing, go on to the next hand once this one is over"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Write the choice to the shared card deck setting instead of this screen only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
@@ -4543,8 +4515,9 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/database_health_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -5038,8 +5011,8 @@ msgstr "Сохранить раздачу"
 msgid "Replace this layout with the study defaults?"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/replay_skin_picker.py
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/cards_table_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
 msgstr "Предыдущее действие"
@@ -5419,7 +5392,7 @@ msgstr ""
 msgid "Tournament #"
 msgstr "Турниры"
 
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/cards_table_dialog.py
 #, fuzzy
 msgid "Tournament hands"
 msgstr "Турниры"
@@ -6365,6 +6338,252 @@ msgstr "SwC Poker - Консоль захвата и проигрыватель"
 msgid "TOP :"
 msgstr "TOP:"
 
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/session_guard_dialog.py
+#, fuzzy
+msgid "Apply"
+msgstr "Применить"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Apply changes: {screens}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Apply saves the new setup; no screen changes what it shows."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Artwork by {artist}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card back"
+msgstr "Колода карт"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy, python-brace-format
+msgid "Card back of {screen}"
+msgstr "Колода карт"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card deck"
+msgstr "Колода карт"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Card faces"
+msgstr "Колода карт"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Card faces of {screen}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Cards and table"
+msgstr "Борд выложен"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Cash hands"
+msgstr "сколько раздач"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Change the felt and the cards independently. The hand stays on the same "
+"action."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Choose the faces and the back used by the screens that follow the common "
+"deck."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Common deck"
+msgstr "Колода карт"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Common deck · {name}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Current behaviour · {name}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Current card deck preview"
+msgstr "Предпросмотр текущей колоды"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Custom choices are kept. PNG and GIF exports keep their own appearance "
+"options."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces and back: {source}."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces: {face_source}. Back: {back_source}."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Follow the HUD"
+msgstr "Показывать HUD героя"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Follow the common deck for both the faces and the back"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Keep the HUD's cards as they are"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Mucked cards"
+msgstr "Сброшенные карты"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Mucked cards follow the HUD's deck."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "No changes"
+msgstr "Нижний диапазон:"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Open HUD tables keep the cards they started with. The HUD uses this choice "
+"the next time it starts; nothing is restarted for you."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Open HUD tables keep their cards until the HUD restarts; new HUD tables use "
+"the new cards."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Replayer"
+msgstr "Проигрыватель FPDB"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Replayer table"
+msgstr "Имя пользователя"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Return this section to its defaults: the current behaviour for a screen, the "
+"built-in table, the saved common deck. Nothing is saved until you apply."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Save the HUD's current faces and back as its own choice"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Sections"
+msgstr "Действие"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Table skin"
+msgstr "Размер стола"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The cards of the hand list and of its preview. The preview's table uses the "
+"Replayer's felt."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "The cards the HUD shows at the tables."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid ""
+"The changes were not saved:\n"
+"{error}\n"
+"\n"
+"They are still here; you can try again."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The skin is also shown in the hand list previews. Their cards stay each "
+"list's own."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use by screen"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use the common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"What this screen used before the common deck existed. Kept until you choose "
+"otherwise."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, built-in default"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "custom"
+msgstr "Свои правила"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({face_source}; {back_source})"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({source})"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{name} (missing, {fallback} is shown)"
+msgstr ""
+
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr ""
@@ -6513,11 +6732,6 @@ msgid "Carbon 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Card back"
-msgstr "Колода карт"
-
-#: fpdb_3_legacy/deck_picker.py
 msgid "Circuit 4C"
 msgstr ""
 
@@ -6528,10 +6742,6 @@ msgstr "Раскрасить по:"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Eclipse 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -7195,6 +7405,11 @@ msgid ""
 msgstr ""
 "Не удается открыть окно обслуживания базы данных, потому что другие окна "
 "были открыты. Перезагрузите fpdb для использования этой опции."
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Cards and table settings saved"
+msgstr "Настройка"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
@@ -8425,6 +8640,25 @@ msgid " weeks earlier"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d rejected"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid " · Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
@@ -8439,6 +8673,16 @@ msgstr "Выбрать все"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Accept all proposed names or review each file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Add"
+msgstr "Добавить"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Add files or folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8465,6 +8709,10 @@ msgid "Anonymize Hand Histories"
 msgstr "Путь к историям раздач"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Back to preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Build preview"
 msgstr "Сохранить разбор раздачи"
@@ -8483,6 +8731,16 @@ msgstr "Отмена"
 #, fuzzy
 msgid "Cards"
 msgstr "Карманные карты"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8504,6 +8762,10 @@ msgstr "Выбрать руки…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose files or folders to begin."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose hand histories"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8549,6 +8811,10 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Developer fixtures retain original IDs and timestamps. Keep them private."
 msgstr ""
@@ -8572,6 +8838,10 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Files and settings"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
 msgstr ""
 
@@ -8582,6 +8852,10 @@ msgstr "Руки"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "History files"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8650,16 +8924,13 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Preview hand"
-msgstr "Сохранить раздачу"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Preview hand number"
 msgstr "Вьюверы"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Preview has blocking checks."
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8677,6 +8948,10 @@ msgstr "Предыдущее действие"
 #, fuzzy
 msgid "Privacy fields"
 msgstr "Копировать отчёт"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy profile"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8711,11 +8986,6 @@ msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Profile"
-msgstr "Профиль HUD"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
 msgstr ""
 
@@ -8725,14 +8995,20 @@ msgid "Rebuild preview"
 msgstr "Сохранить разбор раздачи"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Refresh preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Rejected"
 msgstr "Выбрано классов: {}"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
-msgid "Remove selected"
-msgstr "Обновить выбранное"
+msgid "Remove"
+msgstr "Удалить"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8759,6 +9035,10 @@ msgstr "Перезагрузить конфигурацию"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review and export"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8846,10 +9126,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The provisional preview is unavailable. Wait for full validation."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -9308,6 +9584,10 @@ msgstr "фишки"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the blinds, seats and period that new HUD tables start with"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Choose the card decks of each screen and the Replayer's table skin"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -10188,11 +10468,6 @@ msgid "Active Profile:"
 msgstr "Активный профиль:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_catalog.py
-msgid "Add"
-msgstr "Добавить"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Добавить блок"
@@ -10977,12 +11252,6 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Remove"
-msgstr "Удалить"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -13060,7 +13329,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:27+0100\n"
+"POT-Creation-Date: 2026-12-31 11:34+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -13333,11 +13602,6 @@ msgstr "Копировать историю раздачи"
 #, fuzzy
 msgid "Preview"
 msgstr "Предпросмотр HUD"
-
-#: fpdb_3_legacy/replay_skin_picker.py
-#, fuzzy
-msgid "Table skin"
-msgstr "Размер стола"
 
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "The table fpdb draws itself."
@@ -16288,11 +16552,6 @@ msgstr ""
 
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
-msgid "Apply"
-msgstr "Применить"
-
-#: fpdb_3_legacy/session_guard_dialog.py
-#, fuzzy
 msgid "Choose at least one limit to watch."
 msgstr "Выберите хотя бы один лимит для отслеживания."
 
@@ -17968,81 +18227,6 @@ msgid ""
 "Check for updates automatically?"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up net transfers"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d hands"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d rejected"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d skipped"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid " · Validated"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Add files or folders"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Back to preview"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Check the output names, destination and retained information before "
-"approving. Distinctive play can still identify a hand."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Choose hand histories"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Developer fixtures retain IDs and timestamps. Keep them private."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Files and settings"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "History files"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Preview has blocking checks. Open the privacy report to review affected "
-"files."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Privacy profile"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Refresh preview"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Review and export"
-msgstr ""
-
 #~ msgid ""
 #~ "\n"
 #~ "Auto Import aborted - global lock not available"
@@ -18317,6 +18501,14 @@ msgstr ""
 #~| msgid "eMail Import"
 #~ msgid "Debug failed import"
 #~ msgstr "eMail импорт"
+
+#, fuzzy
+#~ msgid "Deck preferences…"
+#~ msgstr "Параметры HUD"
+
+#, fuzzy
+#~ msgid "Deck:"
+#~ msgstr "Колода:"
 
 #, fuzzy
 #~ msgid "Default game:"
@@ -18920,8 +19112,16 @@ msgstr ""
 #~ msgid "Press ENTER to continue."
 #~ msgstr "Нажмите ENTER для продолжения"
 
+#, fuzzy
+#~ msgid "Preview hand"
+#~ msgstr "Сохранить раздачу"
+
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Вывести информацию Start/Stop"
+
+#, fuzzy
+#~ msgid "Profile"
+#~ msgstr "Профиль HUD"
 
 #~ msgid "Profit graph for ring games"
 #~ msgstr "График доходности для кэш игр"
@@ -18975,6 +19175,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Refresh interfaces"
 #~ msgstr "Обновить интерфейсы"
+
+#, fuzzy
+#~ msgid "Remove selected"
+#~ msgstr "Обновить выбранное"
 
 #, fuzzy
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."
@@ -19103,6 +19307,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Table name %s not found, skipping."
 #~ msgstr "Ошибка базы данных %s в руке %d. Пропуск.\n"
+
+#, fuzzy
+#~ msgid "Table skin…"
+#~ msgstr "Размер стола"
 
 #~ msgid "Tailing '%s'"
 #~ msgstr "Tailing '%s'"

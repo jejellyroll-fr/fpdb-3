@@ -2913,7 +2913,8 @@ msgstr "Lauko tipas"
 msgid "General"
 msgstr "Bendra"
 
-#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/pack_gallery_dialog.py
+#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/pack_gallery_dialog.py
 #, fuzzy
 msgid "HUD"
 msgstr "HUD"
@@ -3017,42 +3018,23 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Apply to all screens"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Automatiškai įrašyti pakeitimus"
 
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Card deck"
-msgstr "Kortų kaladė"
-
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Choose how the table is drawn"
+msgid "Card decks and table skin"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Cards and table…"
+msgstr "Bordas išdalytas"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr "Kopijuoti arba įrašyti šią ranką kaip tekstą, Markdown ar forumo kodą"
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Current card deck preview"
-msgstr "Dabartinės kaladės peržiūra"
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Deck preferences…"
-msgstr "HUD nuostatos"
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Deck:"
-msgstr "Kaladė:"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3273,11 +3255,6 @@ msgid "Start of the hand"
 msgstr "Naudotojo vardas"
 
 #: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Table skin…"
-msgstr "Stalo dydis"
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy, python-brace-format
 msgid "The HUD's statistics could not be read: {reason}"
 msgstr ""
@@ -3315,11 +3292,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "While playing, go on to the next hand once this one is over"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Write the choice to the shared card deck setting instead of this screen only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
@@ -4558,8 +4530,9 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/database_health_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -5054,8 +5027,8 @@ msgstr "Išsaugoti HUD išdėstymą"
 msgid "Replace this layout with the study defaults?"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/replay_skin_picker.py
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/cards_table_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
 msgstr "Ankstesnis veiksmas"
@@ -5436,7 +5409,7 @@ msgstr ""
 msgid "Tournament #"
 msgstr "Turnyrai"
 
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/cards_table_dialog.py
 #, fuzzy
 msgid "Tournament hands"
 msgstr "Turnyrai"
@@ -6382,6 +6355,252 @@ msgstr "SwC Poker - fiksavimo konsolė ir grotuvas"
 msgid "TOP :"
 msgstr "VIRŠUS:"
 
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/session_guard_dialog.py
+#, fuzzy
+msgid "Apply"
+msgstr "Taikyti"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Apply changes: {screens}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Apply saves the new setup; no screen changes what it shows."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Artwork by {artist}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card back"
+msgstr "Kortų kaladė"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy, python-brace-format
+msgid "Card back of {screen}"
+msgstr "Kortų kaladė"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card deck"
+msgstr "Kortų kaladė"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Card faces"
+msgstr "Kortų kaladė"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Card faces of {screen}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Cards and table"
+msgstr "Bordas išdalytas"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Cash hands"
+msgstr "kiek rankų"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Change the felt and the cards independently. The hand stays on the same "
+"action."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Choose the faces and the back used by the screens that follow the common "
+"deck."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Common deck"
+msgstr "Kortų kaladė"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Common deck · {name}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Current behaviour · {name}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Current card deck preview"
+msgstr "Dabartinės kaladės peržiūra"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Custom choices are kept. PNG and GIF exports keep their own appearance "
+"options."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces and back: {source}."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces: {face_source}. Back: {back_source}."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Follow the HUD"
+msgstr "Užbaigti šį HUD"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Follow the common deck for both the faces and the back"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Keep the HUD's cards as they are"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Mucked cards"
+msgstr "Numestos kortos"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Mucked cards follow the HUD's deck."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "No changes"
+msgstr "Žemas intervalas:"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Open HUD tables keep the cards they started with. The HUD uses this choice "
+"the next time it starts; nothing is restarted for you."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Open HUD tables keep their cards until the HUD restarts; new HUD tables use "
+"the new cards."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Replayer"
+msgstr "FPDB rankų grotuvas"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Replayer table"
+msgstr "Naudotojo vardas"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Return this section to its defaults: the current behaviour for a screen, the "
+"built-in table, the saved common deck. Nothing is saved until you apply."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Save the HUD's current faces and back as its own choice"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Sections"
+msgstr "Veiksmas"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Table skin"
+msgstr "Stalo dydis"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The cards of the hand list and of its preview. The preview's table uses the "
+"Replayer's felt."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "The cards the HUD shows at the tables."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid ""
+"The changes were not saved:\n"
+"{error}\n"
+"\n"
+"They are still here; you can try again."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The skin is also shown in the hand list previews. Their cards stay each "
+"list's own."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use by screen"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use the common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"What this screen used before the common deck existed. Kept until you choose "
+"otherwise."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, built-in default"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "custom"
+msgstr "Pagal nuožiūrą"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({face_source}; {back_source})"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({source})"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{name} (missing, {fallback} is shown)"
+msgstr ""
+
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr ""
@@ -6528,11 +6747,6 @@ msgid "Carbon 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Card back"
-msgstr "Kortų kaladė"
-
-#: fpdb_3_legacy/deck_picker.py
 msgid "Circuit 4C"
 msgstr ""
 
@@ -6543,10 +6757,6 @@ msgstr "Spalvinti pagal:"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Eclipse 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -7204,6 +7414,11 @@ msgid ""
 "Cannot open Database Maintenance window because other windows have been "
 "opened. Re-start fpdb to use this option."
 msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Cards and table settings saved"
+msgstr "Nustatymai"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
@@ -8438,6 +8653,25 @@ msgid " weeks earlier"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d rejected"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid " · Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
@@ -8452,6 +8686,17 @@ msgstr "Pažymėti visus"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Accept all proposed names or review each file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Add"
+msgstr "Pridėti"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Add files or folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8478,6 +8723,10 @@ msgid "Anonymize Hand Histories"
 msgstr "Kelias iki rankų istorijų failų"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Back to preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Build preview"
 msgstr "Įrašyti rankos peržiūrą"
@@ -8495,6 +8744,16 @@ msgstr "Atšaukti"
 #, fuzzy
 msgid "Cards"
 msgstr "Turimos kortos"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8516,6 +8775,10 @@ msgstr "Pasirinkti rankas…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose files or folders to begin."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose hand histories"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8561,6 +8824,10 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Developer fixtures retain original IDs and timestamps. Keep them private."
 msgstr ""
@@ -8584,6 +8851,10 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Files and settings"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
 msgstr ""
 
@@ -8594,6 +8865,10 @@ msgstr "Rankos"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "History files"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8662,16 +8937,13 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Preview hand"
-msgstr "Įrašyti ranką"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Preview hand number"
 msgstr "Betkoks skaičius"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Preview has blocking checks."
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8689,6 +8961,10 @@ msgstr "Ankstesnis veiksmas"
 #, fuzzy
 msgid "Privacy fields"
 msgstr "Kopijuoti ataskaitą"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy profile"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8723,11 +8999,6 @@ msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Profile"
-msgstr "HUD profilis"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
 msgstr ""
 
@@ -8737,14 +9008,20 @@ msgid "Rebuild preview"
 msgstr "Įrašyti rankos peržiūrą"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Refresh preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Rejected"
 msgstr "Pasirinkta klasių: {}"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
-msgid "Remove selected"
-msgstr "Atnaujinti pasirinktą"
+msgid "Remove"
+msgstr "Pašalinti"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8771,6 +9048,10 @@ msgstr "Iš naujo įkelti konfigūraciją"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review and export"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8859,10 +9140,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The provisional preview is unavailable. Wait for full validation."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -9322,6 +9599,10 @@ msgstr "žetonai"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the blinds, seats and period that new HUD tables start with"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Choose the card decks of each screen and the Replayer's table skin"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -10208,12 +10489,6 @@ msgid "Active Profile:"
 msgstr "Aktyvus profilis:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_catalog.py
-#, fuzzy
-msgid "Add"
-msgstr "Pridėti"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Pridėti bloką"
@@ -10997,12 +11272,6 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Remove"
-msgstr "Pašalinti"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -13074,7 +13343,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:27+0100\n"
+"POT-Creation-Date: 2026-12-31 11:34+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -13347,11 +13616,6 @@ msgstr "Kopijuoti rankos istoriją"
 #, fuzzy
 msgid "Preview"
 msgstr "HUD peržiūra"
-
-#: fpdb_3_legacy/replay_skin_picker.py
-#, fuzzy
-msgid "Table skin"
-msgstr "Stalo dydis"
 
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "The table fpdb draws itself."
@@ -16299,11 +16563,6 @@ msgstr ""
 
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
-msgid "Apply"
-msgstr "Taikyti"
-
-#: fpdb_3_legacy/session_guard_dialog.py
-#, fuzzy
 msgid "Choose at least one limit to watch."
 msgstr "Pasirinkite bent vieną stebimą limitą."
 
@@ -17973,81 +18232,6 @@ msgid ""
 "Check for updates automatically?"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up net transfers"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d hands"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d rejected"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
-msgid " · %d skipped"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid " · Validated"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Add files or folders"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Back to preview"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Check the output names, destination and retained information before "
-"approving. Distinctive play can still identify a hand."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Choose hand histories"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Developer fixtures retain IDs and timestamps. Keep them private."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Files and settings"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "History files"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Preview has blocking checks. Open the privacy report to review affected "
-"files."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Privacy profile"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Refresh preview"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Review and export"
-msgstr ""
-
 #, fuzzy
 #~ msgid ""
 #~ "\n"
@@ -18257,6 +18441,14 @@ msgstr ""
 
 #~ msgid "DISCARDS"
 #~ msgstr "NUMESTOS KORTOS"
+
+#, fuzzy
+#~ msgid "Deck preferences…"
+#~ msgstr "HUD nuostatos"
+
+#, fuzzy
+#~ msgid "Deck:"
+#~ msgstr "Kaladė:"
 
 #, fuzzy
 #~ msgid "Default game:"
@@ -18614,8 +18806,16 @@ msgstr ""
 #~ msgid "Press ENTER to continue."
 #~ msgstr "Norėdami tęsti spauskite ENTER"
 
+#, fuzzy
+#~ msgid "Preview hand"
+#~ msgstr "Įrašyti ranką"
+
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Spausdinimo Pradžia/Pabaiga info"
+
+#, fuzzy
+#~ msgid "Profile"
+#~ msgstr "HUD profilis"
 
 #~ msgid "RAKE"
 #~ msgstr "MOKESTIS"
@@ -18642,6 +18842,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Refresh interfaces"
 #~ msgstr "Atnaujinti sąsajas"
+
+#, fuzzy
+#~ msgid "Remove selected"
+#~ msgstr "Atnaujinti pasirinktą"
 
 #, fuzzy
 #~ msgid "Removing text < 50 characters & resetting index"
@@ -18779,6 +18983,10 @@ msgstr ""
 
 #~ msgid "TOURNEYS PLAYER IDS"
 #~ msgstr "TURNYRO ŽAIDĖJŲ ID"
+
+#, fuzzy
+#~ msgid "Table skin…"
+#~ msgstr "Stalo dydis"
 
 #, fuzzy
 #~ msgid "Text label (header / caption) — not a stat"

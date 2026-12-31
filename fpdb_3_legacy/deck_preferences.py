@@ -139,17 +139,99 @@ class DeckChoice:
     back: str
 
 
-def _resolve_aspect(config: Any, screen: str, aspect: str) -> str:
-    """One aspect of one screen through the three precedence levels."""
+#: Where an effective aspect comes from (#1820): the three precedence levels.
+SOURCE_OVERRIDE = "override"
+SOURCE_SHARED = "shared"
+SOURCE_CURRENT = "current"
+
+#: How a screen is set up for one aspect (#1820). Each maps to one level:
+#: following the common deck is the opt-in token, a custom choice is the
+#: per-screen override, and the current behaviour is neither.
+MODE_COMMON = "common"
+MODE_CURRENT = "current"
+MODE_CUSTOM = "custom"
+MODES = (MODE_COMMON, MODE_CURRENT, MODE_CUSTOM)
+
+
+@dataclass(frozen=True)
+class AspectResolution:
+    """One effective aspect and the precedence level that supplied it."""
+
+    value: str
+    source: str
+
+
+def resolve_aspect(config: Any, screen: str, aspect: str) -> AspectResolution:
+    """One aspect of one screen through the three levels, with its provenance (#1820).
+
+    The source is the level that supplied the value, never inferred from a
+    comparison of values: a screen whose current behaviour happens to show
+    the common deck still reports ``current``.
+    """
+    if screen not in SCREENS:
+        raise ValueError(f"unknown screen {screen!r}; expected one of {SCREENS}")
+    if aspect not in (FACE, BACK):
+        raise ValueError(f"unknown aspect {aspect!r}; expected {FACE!r} or {BACK!r}")
     face_override, back_override = parse_override(_general(config), screen)
     override = face_override if aspect == FACE else back_override
     if override:
-        return override
+        return AspectResolution(override, SOURCE_OVERRIDE)
     if _shares(config, screen, aspect):
         shared = _shared(config, aspect)
         if shared:
-            return shared
-    return _current(config, screen, aspect)
+            return AspectResolution(shared, SOURCE_SHARED)
+    return AspectResolution(_current(config, screen, aspect), SOURCE_CURRENT)
+
+
+def current_reads_shared(screen: str, aspect: str) -> bool:
+    """Whether the current behaviour of ``screen`` already reads the common deck for ``aspect``.
+
+    True for the HUD (both aspects) and the Replayer's faces: those change
+    when the common deck changes even without opting in, which the
+    preferences must show before applying (#1820).
+    """
+    return screen == HUD or (screen == REPLAYER and aspect == FACE)
+
+
+def aspect_mode(config: Any, screen: str, aspect: str) -> str:
+    """The configured mode of one aspect: custom, common or current (#1820).
+
+    Read from the stored attributes, not from the effective value: a token
+    with no shared value to inherit still says the screen follows the
+    common deck.
+    """
+    face_override, back_override = parse_override(_general(config), screen)
+    if face_override if aspect == FACE else back_override:
+        return MODE_CUSTOM
+    if _shares(config, screen, aspect):
+        return MODE_COMMON
+    return MODE_CURRENT
+
+
+def with_share_token(tokens: frozenset[str], screen: str, aspect: str, *, enabled: bool) -> frozenset[str]:
+    """``tokens`` with ``screen`` opted in or out of the shared ``aspect`` (#1820).
+
+    A ``<screen>.all`` token is split into its two aspects first, so taking
+    one aspect out keeps the other one opted in. Tokens of other screens and
+    unknown tokens are kept as they are.
+    """
+    if screen not in SCREENS:
+        raise ValueError(f"unknown screen {screen!r}; expected one of {SCREENS}")
+    result = set(tokens)
+    if f"{screen}.all" in result:
+        result.discard(f"{screen}.all")
+        result.update({f"{screen}.{FACE}", f"{screen}.{BACK}"})
+    token = f"{screen}.{aspect}"
+    if enabled:
+        result.add(token)
+    else:
+        result.discard(token)
+    return frozenset(result)
+
+
+def _resolve_aspect(config: Any, screen: str, aspect: str) -> str:
+    """One aspect of one screen through the three precedence levels."""
+    return resolve_aspect(config, screen, aspect).value
 
 
 def resolve_deck_choice(config: Any, screen: str) -> DeckChoice:

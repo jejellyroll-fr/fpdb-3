@@ -134,6 +134,12 @@ def menu_layout() -> tuple[Menu, ...]:
                 ),
                 MenuItem(N_("Manage HUD Sites"), "dia_manage_hud_sites"),
                 MenuItem(
+                    N_("Cards and table…"),
+                    "dia_cards_table",
+                    tip=N_("Choose the card decks of each screen and the Replayer's table skin"),
+                    separator_before=True,
+                ),
+                MenuItem(
                     N_("Auto Note Rules"),
                     "dia_auto_note_rules",
                     tip=N_("Edit automatic player-note rules"),

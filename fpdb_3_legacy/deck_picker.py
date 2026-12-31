@@ -262,40 +262,49 @@ class DeckPickerWidget(QWidget):
 
     def _render_preview(self, face: str, back: str) -> QPixmap:
         """The preview strip at physical resolution, painted in logical coords."""
-        dpr = self.devicePixelRatioF()
-        deck = Deck.Deck(
-            self._config,
-            deck_type=face or Deck.DEFAULT_DECK_TYPE,
-            card_back=back or Deck.DEFAULT_CARD_BACK,
-            width=CARD_W,
-            height=CARD_H,
-            dpr=dpr,
-        )
-        row1 = [deck.card(suit, rank) for suit, rank in PREVIEW_CARDS] + [deck.back()]
-        row2 = [deck.card(suit, rank) for suit, rank in PLO_CARDS]
+        return render_deck_preview(self._config, face, back, self.devicePixelRatioF())
 
-        row1_w = len(row1) * CARD_W + (len(row1) - 1) * GAP
-        row2_w = CARD_W + (len(row2) - 1) * OVERLAP_STEP
-        logical_w = MARGIN * 2 + max(row1_w, row2_w)
-        logical_h = MARGIN * 2 + CARD_H * 2 + ROW_GAP
 
-        canvas = QPixmap(max(1, round(logical_w * dpr)), max(1, round(logical_h * dpr)))
-        canvas.setDevicePixelRatio(dpr)
-        canvas.fill(QColor(Qt.GlobalColor.transparent))
-        painter = QPainter(canvas)
-        try:
-            x = float(MARGIN)
-            for pixmap in row1:
-                painter.drawPixmap(QPointF(x, MARGIN), pixmap)
-                x += CARD_W + GAP
-            x = float(MARGIN)
-            y = float(MARGIN + CARD_H + ROW_GAP)
-            for pixmap in row2:
-                painter.drawPixmap(QPointF(x, y), pixmap)
-                x += OVERLAP_STEP
-        finally:
-            painter.end()
-        return canvas
+def render_deck_preview(config: Any, face: str, back: str, dpr: float = 1.0) -> QPixmap:
+    """A, K, Q, J, the ten and the back at the 30x42 list size, over a six-card PLO hand.
+
+    Shared by the picker and the Cards and table preferences (#1820), so every
+    preview of a deck is drawn the same way. The canvas is DPR-tagged and
+    painted in logical coordinates (#1204).
+    """
+    deck = Deck.Deck(
+        config,
+        deck_type=face or Deck.DEFAULT_DECK_TYPE,
+        card_back=back or Deck.DEFAULT_CARD_BACK,
+        width=CARD_W,
+        height=CARD_H,
+        dpr=dpr,
+    )
+    row1 = [deck.card(suit, rank) for suit, rank in PREVIEW_CARDS] + [deck.back()]
+    row2 = [deck.card(suit, rank) for suit, rank in PLO_CARDS]
+
+    row1_w = len(row1) * CARD_W + (len(row1) - 1) * GAP
+    row2_w = CARD_W + (len(row2) - 1) * OVERLAP_STEP
+    logical_w = MARGIN * 2 + max(row1_w, row2_w)
+    logical_h = MARGIN * 2 + CARD_H * 2 + ROW_GAP
+
+    canvas = QPixmap(max(1, round(logical_w * dpr)), max(1, round(logical_h * dpr)))
+    canvas.setDevicePixelRatio(dpr)
+    canvas.fill(QColor(Qt.GlobalColor.transparent))
+    painter = QPainter(canvas)
+    try:
+        x = float(MARGIN)
+        for pixmap in row1:
+            painter.drawPixmap(QPointF(x, MARGIN), pixmap)
+            x += CARD_W + GAP
+        x = float(MARGIN)
+        y = float(MARGIN + CARD_H + ROW_GAP)
+        for pixmap in row2:
+            painter.drawPixmap(QPointF(x, y), pixmap)
+            x += OVERLAP_STEP
+    finally:
+        painter.end()
+    return canvas
 
 
 class DeckPickerDialog(QDialog):

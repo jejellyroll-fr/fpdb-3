@@ -436,6 +436,110 @@ class ConfigGuiMixin(ConfigBase):
                 cx.del_attr(general_node, attr)
         self.save()
 
+    def apply_appearance(
+        self,
+        general: dict[str, str | None],
+        hud_ui: dict[str, str],
+        *,
+        save: bool = True,
+    ) -> None:
+        """Write several card and table settings, then save once (#1820).
+
+        ``general`` maps ``<general>`` attributes to a value or None to remove
+        it; ``hud_ui`` maps the shared deck attributes (``deck_type``,
+        ``card_back``) to a value. Only the keys given are touched, so every
+        other setting stays as it is. When the save fails the memory and the
+        document are put back as they were and the error is raised: a later,
+        unrelated save must not write a change the user was told had failed.
+        ``save=False`` updates another open copy of the configuration without
+        writing the file, so its own next save keeps the new values.
+        """
+        unknown = set(hud_ui) - {"deck_type", "card_back"}
+        if unknown:
+            raise ValueError(f"not a card setting of hud_ui: {sorted(unknown)}")
+        if not general and not hud_ui:
+            return
+        snapshot = self._appearance_snapshot(general, hud_ui)
+        try:
+            for name, value in general.items():
+                self._write_general_attr(name, value)
+            if hud_ui:
+                self._write_hud_ui_cards(hud_ui)
+            if save:
+                self.save()
+        except BaseException:
+            self._restore_appearance(snapshot)
+            raise
+
+    def _write_general_attr(self, name: str, value: str | None) -> None:
+        if value is None:
+            self.general.pop(name, None)
+        else:
+            self.general[name] = value
+        for general_node in cx.find_all(self.doc, "general"):
+            if value is None:
+                cx.del_attr(general_node, name)
+            else:
+                cx.set_attr(general_node, name, value)
+
+    def _write_hud_ui_cards(self, hud_ui: dict[str, str]) -> None:
+        setter = getattr(self, "set_hud_ui_parameters", None)
+        if callable(setter):
+            setter(dict(hud_ui))  # the DOM and the in-memory ui object
+            return
+        for node in cx.find_all(self.doc, "hud_ui")[:1]:
+            for name, value in hud_ui.items():
+                cx.set_attr(node, name, value)
+
+    def _appearance_snapshot(self, general: dict[str, str | None], hud_ui: dict[str, str]) -> dict[str, Any]:
+        """What :meth:`apply_appearance` may change, to put it back after a failure."""
+        missing = object()
+        nodes = cx.find_all(self.doc, "hud_ui")
+        hud_node = nodes[0] if nodes else None
+        ui = getattr(self, "ui", None)
+        return {
+            "missing": missing,
+            "general": {name: self.general.get(name, missing) for name in general},
+            "general_nodes": [
+                (node, {name: cx.attr(node, name) if cx.has_attr(node, name) else None for name in general})
+                for node in cx.find_all(self.doc, "general")
+            ],
+            "hud_node": hud_node,
+            "hud_attrs": {
+                name: (cx.attr(hud_node, name) if hud_node is not None and cx.has_attr(hud_node, name) else None)
+                for name in hud_ui
+            },
+            "ui": {name: getattr(ui, name, missing) for name in hud_ui} if ui is not None else {},
+        }
+
+    @staticmethod
+    def _restore_attrs(node: Any, attrs: dict[str, str | None]) -> None:
+        for name, value in attrs.items():
+            if value is None:
+                cx.del_attr(node, name)
+            else:
+                cx.set_attr(node, name, value)
+
+    def _restore_appearance(self, snapshot: dict[str, Any]) -> None:
+        missing = snapshot["missing"]
+        for name, value in snapshot["general"].items():
+            if value is missing:
+                self.general.pop(name, None)
+            else:
+                self.general[name] = value
+        for node, attrs in snapshot["general_nodes"]:
+            self._restore_attrs(node, attrs)
+        nodes = cx.find_all(self.doc, "hud_ui")
+        hud_node = snapshot["hud_node"] or (nodes[0] if nodes else None)
+        if hud_node is not None:
+            self._restore_attrs(hud_node, snapshot["hud_attrs"])
+        ui = getattr(self, "ui", None)
+        for name, value in snapshot["ui"].items():
+            if value is not missing:
+                setattr(ui, name, value)
+            elif name in getattr(ui, "__dict__", {}):
+                delattr(ui, name)
+
     def get_filter_density(self) -> str:
         """The filter sidebar density (#951), the default when unset or unknown."""
         return normalize_density(self.general.get("filter_density"))
