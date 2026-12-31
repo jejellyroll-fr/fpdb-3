@@ -190,7 +190,7 @@ def test_the_status_lists_the_screens_a_change_reaches_before_apply(make_dialog)
 
     assert dialog.status_label.text() == "Apply changes: HUD, Replayer"
     assert not dialog.hud_effect_label.isHidden()
-    assert "until the HUD restarts" in dialog.hud_effect_label.text()
+    assert "the next time it starts" in dialog.hud_effect_label.text()
     assert "Rodeo 4C" in dialog.usage_labels[prefs.HUD].text()
     assert "Simple" in dialog.usage_labels[prefs.HAND_VIEWER].text(), "the lists keep their current behaviour"
     assert dialog.usage_labels[prefs.HAND_VIEWER].text() == "Simple · Back 04 (current behaviour, built-in default)"
@@ -259,8 +259,16 @@ def test_the_obsidian_artist_is_credited(make_dialog, config) -> None:
 
     assert dialog.skin_credit.text() == "Artwork by Beezus Fuffoon"
     assert skin_credit(None) == ""
+    assert dialog.skin_credit.textFormat() == Qt.TextFormat.PlainText
     dialog.skin_picker.select(None)
     assert dialog.skin_credit.isHidden()
+
+
+def test_a_local_credit_is_one_short_line_of_plain_text(tmp_path) -> None:
+    (tmp_path / "README.md").write_text("**Drawn by <img src=x>.**\n**Drawn by Ann\nBob.**\n", encoding="utf-8")
+    assert skin_credit(tmp_path) == ""
+    (tmp_path / "README.md").write_text("**Drawn by " + "x" * 200 + ".**", encoding="utf-8")
+    assert skin_credit(tmp_path) == ""
 
 
 def test_the_local_folder_and_the_developer_override_are_kept(make_dialog, monkeypatch, tmp_path) -> None:

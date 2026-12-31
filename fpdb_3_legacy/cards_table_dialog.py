@@ -99,8 +99,17 @@ def skin_credit(folder: Path | None) -> str:
         text = readme.read_text(encoding="utf-8")
     except OSError:
         return ""
-    match = re.search(r"\*\*Drawn by ([^*]+?)\.?\*\*", text)
+    # A local folder's README is anyone's text: one short line, shown as plain text.
+    match = re.search(r"\*\*Drawn by ([^*<>\n]{1,80}?)\.?\*\*", text)
     return _("Artwork by {artist}").format(artist=match.group(1).strip()) if match else ""
+
+
+def hud_timing() -> str:
+    """When a HUD change shows: the HUD builds its deck once, when it starts."""
+    return _(
+        "The HUD uses the new cards the next time it starts. Until then, its open tables keep "
+        "their cards; nothing is restarted for you."
+    )
 
 
 def choice_data(mode: str, name: str | None = None) -> str:
@@ -167,6 +176,7 @@ def _subheading(text: str) -> QLabel:
 
 def _note(text: str) -> QLabel:
     label = QLabel(text)
+    label.setTextFormat(Qt.TextFormat.PlainText)
     label.setWordWrap(True)
     label.setObjectName("cardsTableNote")
     label.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
@@ -412,14 +422,7 @@ class CardsTableDialog(QDialog):  # pylint: disable=too-many-instance-attributes
             layout.addWidget(editor)
             if name == prefs.HUD:
                 layout.addWidget(_note(_("Mucked cards follow the HUD's deck.")))
-                layout.addWidget(
-                    _note(
-                        _(
-                            "Open HUD tables keep the cards they started with. The HUD uses this choice "
-                            "the next time it starts; nothing is restarted for you."
-                        )
-                    )
-                )
+                layout.addWidget(_note(hud_timing()))
         layout.addStretch(1)
         return page
 
@@ -590,11 +593,7 @@ class CardsTableDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         else:
             self.status_label.setText(_("No changes"))
         hud_affected = prefs.HUD in affected
-        self.hud_effect_label.setText(
-            _("Open HUD tables keep their cards until the HUD restarts; new HUD tables use the new cards.")
-            if hud_affected
-            else ""
-        )
+        self.hud_effect_label.setText(hud_timing() if hud_affected else "")
         self.hud_effect_label.setVisible(hud_affected)
 
     def _hud_kept(self) -> bool:

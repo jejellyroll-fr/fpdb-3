@@ -238,7 +238,7 @@ FRENCH_PINNED: Final[dict[str, str]] = {
     "No changes": "Aucun changement",
     "Faces: {face_source}. Back: {back_source}.": "Faces : {face_source}. Dos : {back_source}.",
     "Faces and back: {source}.": "Faces et dos : {source}.",
-    "Open HUD tables keep their cards until the HUD restarts; new HUD tables use the new cards.": "Les tables HUD ouvertes gardent leurs cartes jusqu’au redémarrage du HUD ; les nouvelles tables HUD utilisent les nouvelles cartes.",
+    "The HUD uses the new cards the next time it starts. Until then, its open tables keep their cards; nothing is restarted for you.": "Le HUD utilise les nouvelles cartes à son prochain démarrage. D’ici là, ses tables ouvertes gardent leurs cartes ; rien n’est redémarré à votre place.",
     "The changes were not saved:\n{error}\n\nThey are still here; you can try again.": "Les changements n’ont pas été enregistrés :\n{error}\n\nIls sont toujours là ; vous pouvez réessayer.",
     # #1118 HandShareDialog decision export: the wordings this change owns,
     # pinned so a drift fails the gate until the pin is updated.
