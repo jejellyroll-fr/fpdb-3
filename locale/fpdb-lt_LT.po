@@ -1437,11 +1437,10 @@ msgstr "Visą laiką"
 msgid "Amount"
 msgstr "Sumos"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Board"
-msgstr "Bordas"
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Board {id}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
@@ -1459,10 +1458,6 @@ msgid "Chord"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Contributing hands · double-click to replay"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Currency or tournament"
 msgstr "Turnyrai"
@@ -1471,6 +1466,13 @@ msgstr "Turnyrai"
 #, fuzzy
 msgid "Custom dates"
 msgstr "Pagal nuožiūrą"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#, fuzzy
+#| msgid "Date:"
+msgid "Date"
+msgstr "Data:"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Diagram"
@@ -1498,6 +1500,11 @@ msgstr "Iškarpinė nepasiekiama"
 #, fuzzy
 msgid "Game type"
 msgstr "Limito tipas"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Hand Viewer"
+msgstr "Rankų filtrai:"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
@@ -1568,6 +1575,15 @@ msgid "Pot contributions and collections"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Pot {id}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Replay"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy, python-brace-format
 msgid "Replay unavailable: {message}"
 msgstr "Atnaujinti peržiūrą"
@@ -1576,9 +1592,17 @@ msgstr "Atnaujinti peržiūrą"
 msgid "Sample period"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Source"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "The exact selection could not be opened in Hand Viewer."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1620,6 +1644,16 @@ msgstr "žetonai"
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "{date} calendar"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{player} · Net {net} · Gains {gains} · Losses {losses} · {hands} hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{source} → {target} · {amount} · {hands} hands"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -2256,6 +2290,12 @@ msgstr "Statymas"
 msgid "Bet / raise sizing"
 msgstr "Statymo / pakėlimo dydis"
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Board"
+msgstr "Bordas"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Broadway"
@@ -2300,12 +2340,6 @@ msgstr "Tęstinis statymas"
 #, fuzzy
 msgid "Copy hand history"
 msgstr "Kopijuoti rankos istoriją"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#, fuzzy
-#| msgid "Date:"
-msgid "Date"
-msgstr "Data:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -9460,11 +9494,6 @@ msgstr "HUD ir automatinis importas"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
-msgid "Hand Viewer"
-msgstr "Rankų filtrai:"
-
-#: fpdb_3_legacy/menu_layout.py
-#, fuzzy
 msgid "Help Tab"
 msgstr "Pagalbos skirtukas"
 
@@ -13118,7 +13147,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:52+0100\n"
+"POT-Creation-Date: 2026-12-31 09:55+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"

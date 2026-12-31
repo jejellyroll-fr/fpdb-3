@@ -1348,10 +1348,10 @@ msgstr "Toutes les parties"
 msgid "Amount"
 msgstr "Montant"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
-msgid "Board"
-msgstr "Board"
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Board {id}"
+msgstr "Tableau {id}"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
@@ -1368,16 +1368,17 @@ msgid "Chord"
 msgstr "Diagramme"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Contributing hands · double-click to replay"
-msgstr "Mains concernées · double-cliquez pour rejouer"
-
-#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Currency or tournament"
 msgstr "Devise ou tournoi"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_presentation.py
 msgid "Custom dates"
 msgstr "Dates personnalisées"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+msgid "Date"
+msgstr "Date"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Diagram"
@@ -1405,6 +1406,10 @@ msgstr "Flux indisponibles : {message}"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Game type"
 msgstr "Type de partie"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/menu_layout.py
+msgid "Hand Viewer"
+msgstr "Visionneuse de mains"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Hand limit"
@@ -1472,6 +1477,15 @@ msgstr "Contributions et gains des pots"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
+msgid "Pot {id}"
+msgstr "Pot {id}"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Replay"
+msgstr "Rejouer"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
 msgid "Replay unavailable: {message}"
 msgstr "Replay indisponible : {message}"
 
@@ -1479,10 +1493,19 @@ msgstr "Replay indisponible : {message}"
 msgid "Sample period"
 msgstr "Période de l’échantillon"
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Source"
+msgstr "Source"
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
 msgstr "Table"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "The exact selection could not be opened in Hand Viewer."
+msgstr ""
+"La sélection exacte n’a pas pu être ouverte dans le visualiseur de mains."
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Through"
@@ -1520,6 +1543,16 @@ msgstr "jetons"
 #, python-brace-format
 msgid "{date} calendar"
 msgstr "Calendrier {date}"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{player} · Net {net} · Gains {gains} · Losses {losses} · {hands} hands"
+msgstr "{player} · Net {net} · Gains {gains} · Pertes {losses} · {hands} mains"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{source} → {target} · {amount} · {hands} hands"
+msgstr "{source} → {target} · {amount} · {hands} mains"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
@@ -2054,6 +2087,11 @@ msgstr "Mise"
 msgid "Bet / raise sizing"
 msgstr "Taille de mise / relance"
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+msgid "Board"
+msgstr "Board"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Broadway"
 msgstr "Broadway"
@@ -2089,10 +2127,6 @@ msgstr "Mise de continuation"
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Copy hand history"
 msgstr "Copier l'historique de la main"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Date"
-msgstr "Date"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Did not VPIP"
@@ -7699,17 +7733,14 @@ msgid " weeks earlier"
 msgstr " semaines plus tôt"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
 msgid " · %d hands"
 msgstr " · %d mains"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
 msgid " · %d rejected"
 msgstr " · %d refusés"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, python-format
 msgid " · %d skipped"
 msgstr " · %d ignorés"
 
@@ -7794,10 +7825,7 @@ msgstr "Vérifiez les permissions ou choisissez une copie lisible, puis réessay
 msgid ""
 "Check the output names, destination and retained information before "
 "approving. Distinctive play can still identify a hand."
-msgstr ""
-"Vérifiez les noms de sortie, la destination et les informations conservées "
-"avant d’approuver. Un jeu distinctif peut encore permettre d’identifier une "
-"main."
+msgstr "Vérifiez les noms de sortie, la destination et les informations conservées avant d’approuver. Un jeu distinctif peut encore permettre d’identifier une main."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a file containing complete hands, then retry."
@@ -7875,9 +7903,7 @@ msgstr "Données de test développeur — identifiants conservés"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixtures retain IDs and timestamps. Keep them private."
-msgstr ""
-"Les données de test développeur conservent les identifiants et horodatages. "
-"Gardez-les privés."
+msgstr "Les données de test développeur conservent les identifiants et horodatages. Gardez-les privés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
@@ -7999,9 +8025,7 @@ msgstr "Numéro de la main à prévisualiser"
 msgid ""
 "Preview has blocking checks. Open the privacy report to review affected "
 "files."
-msgstr ""
-"Des contrôles bloquent l’aperçu. Ouvrez le rapport de confidentialité pour "
-"examiner les fichiers concernés."
+msgstr "Des contrôles bloquent l’aperçu. Ouvrez le rapport de confidentialité pour examiner les fichiers concernés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
@@ -8740,10 +8764,6 @@ msgstr "Préférences du HUD"
 #: fpdb_3_legacy/menu_layout.py
 msgid "HUD and Auto Import"
 msgstr "HUD et auto-importation"
-
-#: fpdb_3_legacy/menu_layout.py
-msgid "Hand Viewer"
-msgstr "Visionneuse de mains"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Help Tab"
@@ -12129,7 +12149,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:52+0100\n"
+"POT-Creation-Date: 2026-12-31 09:55+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -17241,10 +17261,6 @@ msgstr ""
 #~ msgid "Cat."
 #~ msgstr "Cat."
 
-#~ msgid "Check this file's format and completeness, then rebuild the preview."
-#~ msgstr ""
-#~ "Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
-
 #~ msgid "Choose the hand-history file to inspect:"
 #~ msgstr "Choisissez le fichier d’historique à examiner :"
 
@@ -17307,6 +17323,9 @@ msgstr ""
 
 #~ msgid "Connecting to SQLite: %s"
 #~ msgstr "Se connecte à SQLite: %s"
+
+#~ msgid "Contributing hands · double-click to replay"
+#~ msgstr "Mains concernées · double-cliquez pour rejouer"
 
 #~ msgid "Converting %s"
 #~ msgstr "Conversion %s"

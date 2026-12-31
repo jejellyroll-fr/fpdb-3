@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import re
 import sys
 from decimal import Decimal
 from typing import Any
@@ -547,18 +548,20 @@ class RingStatsController(QObject):
         tables comes back as two rows -- and the blinds and button come back under several
         codes (``B``, ``9``, ``8`` are all the big blind). Each row used to replace the one
         before it under the same label, which dropped every row but the last. VPIP and PFR
-        are weighted by hands; the net is kept per currency, never added across them.
+        use their own known opportunities. Percentage-only results cannot recover
+        counters and are therefore reported as unavailable.
         """
         def column(name: str) -> int:
             return colnames.index(name) if name in colnames else -1
 
-        vpip_idx, pfr_idx, net_idx = column("vpip"), column("pfr"), column("net")
+        net_idx = column("net")
         currency_idx, pos_idx, hands_idx = column("currency"), column("plposition"), column("n")
         if pos_idx == -1:
             return {}
 
-        def percent(row: Any, idx: int) -> float:
-            return float(row[idx]) if idx != -1 and row[idx] is not None and row[idx] != -999 else 0.0
+        def value(row: Any, name: str) -> Any:
+            idx = column(name)
+            return row[idx] if 0 <= idx < len(row) else None
 
         totals: dict[str, dict[str, Any]] = {}
         for row in result:
@@ -567,10 +570,23 @@ class RingStatsController(QObject):
             # mais uniformiser les blinds et le bouton.
             pos_label = {"S": "SB", "B": "BB", "9": "BB", "8": "BB", "0": "Btn"}.get(db_pos, db_pos)
             hands = int(row[hands_idx]) if hands_idx != -1 and row[hands_idx] is not None else 1
-            entry = totals.setdefault(pos_label, {"n": 0, "vpip_sum": 0.0, "pfr_sum": 0.0, "net_by_currency": {}})
+            entry = totals.setdefault(pos_label, {
+                "n": 0, "net_by_currency": {}, "vpip_hits": 0, "vpip_chances": 0,
+                "vpip_covered": 0, "pfr_hits": 0, "pfr_chances": 0, "pfr_covered": 0,
+                "dashboard_bb_sum": 0.0, "dashboard_bb_hands": 0,
+            })
             entry["n"] += hands
-            entry["vpip_sum"] += percent(row, vpip_idx) * hands
-            entry["pfr_sum"] += percent(row, pfr_idx) * hands
+            for metric in ("vpip", "pfr"):
+                hits, chances, covered = (value(row, f"{metric}_{part}") for part in ("hits", "chances", "covered"))
+                if hits is None or chances is None or covered is None or not 0 <= hits <= chances <= covered <= hands:
+                    continue
+                entry[f"{metric}_hits"] += int(hits)
+                entry[f"{metric}_chances"] += int(chances)
+                entry[f"{metric}_covered"] += int(covered)
+            bb_sum, bb_hands = value(row, "dashboard_bb_sum"), value(row, "dashboard_bb_hands")
+            if bb_hands is not None and bb_hands >= 0 and (not bb_hands or bb_sum is not None):
+                entry["dashboard_bb_sum"] += float(bb_sum or 0)
+                entry["dashboard_bb_hands"] += int(bb_hands)
             if net_idx != -1:
                 add_by_currency(entry["net_by_currency"], row[currency_idx] if currency_idx != -1 else None, row[net_idx])
 
@@ -581,8 +597,14 @@ class RingStatsController(QObject):
             currency = single_currency(by_currency)
             position_stats[label] = {
                 "n": hands,
-                "vpip": entry["vpip_sum"] / hands if hands else 0.0,
-                "pfr": entry["pfr_sum"] / hands if hands else 0.0,
+                **{f"{metric}_{part}": entry[f"{metric}_{part}"]
+                   for metric in ("vpip", "pfr") for part in ("hits", "chances", "covered")},
+                **{metric: 100.0 * entry[f"{metric}_hits"] / entry[f"{metric}_chances"]
+                   if entry[f"{metric}_chances"] else None for metric in ("vpip", "pfr")},
+                "dashboard_bb_sum": entry["dashboard_bb_sum"] if entry["dashboard_bb_hands"] else None,
+                "dashboard_bb_hands": entry["dashboard_bb_hands"],
+                "bb_per_100": bb_per_100([(entry["dashboard_bb_sum"], entry["dashboard_bb_hands"])],
+                                         ["dashboard_bb_sum", "dashboard_bb_hands"]),
                 # A single total only where it means something: one currency.
                 "net": by_currency[currency] if currency is not None else None,
                 "currency": currency or "",
@@ -728,6 +750,21 @@ class RingStatsController(QObject):
         self._last_groups = groups
 
         tmp = self.sql.query[query]
+        if force_position and query == "playerDetailedStats":
+            # Keep the existing report columns intact. Pair each flag with its
+            # opportunity so NULL or invalid facts cannot become a fold.
+            projection = []
+            for metric, hit, chance in (
+                ("vpip", "street0VPI", "street0VPIChance"),
+                ("pfr", "street0Aggr", "street0AggrChance"),
+            ):
+                h = f"cast(hp.{hit} as <signed>integer)"
+                c = f"cast(hp.{chance} as <signed>integer)"
+                valid = f"{h} in (0,1) and {c} in (0,1) and {h} <= {c}"
+                for suffix, expression in (("hits", h), ("chances", c), ("covered", "1")):
+                    projection.append(f",sum(case when {valid} then {expression} else null end) AS {metric}_{suffix}")
+            tmp = re.sub(r"(count\(1\)\s+AS n\b)", lambda match: match.group(1) + "\n" + "\n".join(projection),
+                         tmp, count=1, flags=re.IGNORECASE)
         having = ""
         colshow = colshowsumm
         if "posn" in groups or force_position:
