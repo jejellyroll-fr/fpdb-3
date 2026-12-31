@@ -127,27 +127,42 @@ def _cancel(source):
 
 def _private_mapping(folder, source):
     """Exercise creation and reuse of a private mapping in the frozen worker."""
+    from unittest.mock import patch
+
     from fpdb_3_legacy.hh_batch.contracts import BatchOptions
     from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+    from fpdb_3_legacy.hh_batch.staging import staging_root
 
     mapping = folder / "private-map.json"
-    names = []
-    for index in range(2):
-        job = QtBatchJob.start_preview([source], BatchOptions(mapping_path=mapping))
-        private = job._session.job.path
-        try:
-            _wait(job)
-            preview = job.result()
-            if not preview.report.ready:
-                raise AssertionError("private mapping preview did not validate")
-            names.append(dict(preview.mapping["names"]))
-            job.save(folder / f"mapping-output-{index}")
-        finally:
-            job.close()
-        if not mapping.is_file() or private.exists():
-            raise AssertionError("private mapping or worker cleanup failed")
-    if not names[0] or names[0] != names[1]:
-        raise AssertionError("private mapping was not reused")
+    with tempfile.TemporaryDirectory(dir=folder) as temporary:
+        env = dict.fromkeys(("TMPDIR", "TEMP", "TMP"), temporary)
+        with patch.dict(os.environ, env), patch.object(tempfile, "tempdir", temporary):
+            root = staging_root()
+            witness = None
+            for index in range(2):
+                job = QtBatchJob.start_preview([source], BatchOptions(mapping_path=mapping))
+                try:
+                    _wait(job)
+                    preview = job.result()
+                    if not preview.report.ready:
+                        raise AssertionError("private mapping preview did not validate")
+                    names = preview.mapping.get("names", {})
+                    if not names or (witness is not None and names.get(witness[0]) != witness[1]):
+                        raise AssertionError("private mapping was not reused")
+                    job.save(folder / f"mapping-output-{index}")
+                finally:
+                    job.close()
+                if not mapping.is_file() or list(root.glob("job-*")):
+                    raise AssertionError("private mapping or worker cleanup failed")
+                if index == 0:
+                    # A unique saved alias cannot be produced by normal generation.
+                    data = json.loads(mapping.read_text(encoding="utf-8"))
+                    source_name = next((name for name, alias in data["names"].items() if alias != "Hero"), None)
+                    if source_name is None:
+                        raise AssertionError("no opponent mapping to verify")
+                    witness = (source_name, "Player9876")
+                    data["names"][source_name] = witness[1]
+                    mapping.write_text(json.dumps(data), encoding="utf-8")
 
 
 def _publish_checked(job, count, target, hero, expected_names):
