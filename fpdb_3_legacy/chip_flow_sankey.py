@@ -1,7 +1,5 @@
 """Native, keyboard-selectable flow bands for the Chip Flows report."""
 
-from decimal import Decimal
-
 from PySide6.QtCore import QPointF, Qt, Signal
 from PySide6.QtGui import QPainter, QPainterPath, QPainterPathStroker, QPen
 from PySide6.QtWidgets import QWidget
@@ -36,7 +34,7 @@ class FlowSankey(QWidget):
 
     def _description(self, key) -> str:
         item = self.items[self.keys.index(key)]
-        amount = Decimal(item.edge.amount).scaleb(-2)
+        amount = float(item.edge.amount) / 100
         return f"{self._label(key.source)} → {self._label(key.target)} · {amount:.2f}"
 
     def _choose(self, key) -> None:
@@ -80,7 +78,7 @@ class FlowSankey(QWidget):
             self.paths.append((key, path))
             color = self.palette().highlight().color()
             color.setAlpha(255 if key == self.current else 150)
-            painter.setPen(QPen(color, max(1.0, 18 * item.edge.amount / maximum)))
+            painter.setPen(QPen(color, max(1.0, float(18 * item.edge.amount / maximum))))
             painter.drawPath(path)
             painter.setPen(self.palette().text().color())
             player = key.source if outgoing else key.target

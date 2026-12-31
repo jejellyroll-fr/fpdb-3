@@ -221,6 +221,11 @@ class FlowFilter:
     date_to: str = ""
     kind: str = "all"
     limit: int = 1000
+    variant: str | None = None
+    limit_type: str | None = None
+    big_blind: int | None = None
+    player_id: int | None = None
+    position: str | None = None
 
     def __post_init__(self) -> None:
         from datetime import date
@@ -234,6 +239,12 @@ class FlowFilter:
             raise ValueError("Start date must precede end date")
         if self.date_to == "9999-12-31":
             raise ValueError("End date is outside the supported range")
+        if self.position is not None and (not self.player_id or not self.position):
+            raise ValueError("A position requires a reference player")
+        if self.player_id is not None and (not _units(self.player_id) or not self.player_id):
+            raise ValueError("Invalid reference player")
+        if self.big_blind is not None and (not _units(self.big_blind) or not self.big_blind):
+            raise ValueError("Invalid big blind")
 
 
 def _stored_ledger(hand_id: int, rows: list, names: dict[int, str]) -> HandLedger:
@@ -262,7 +273,11 @@ def _stored_ledger(hand_id: int, rows: list, names: dict[int, str]) -> HandLedge
 def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]]:
     """Read a bounded sample using stored integer columns and portable SQL."""
     placeholder = db.sql.query["placeholder"]
-    conditions, params = [], []
+    from .chip_flow_units import sample_predicates
+    from .hand_provenance import statistics_eligibility_sql
+
+    conditions, params = [statistics_eligibility_sql(db)], []
+    extra, values = sample_predicates(filters, placeholder)
     if filters.date_from:
         conditions.append(f"h.startTime >= {placeholder}")
         params.append(filters.date_from)
@@ -275,6 +290,8 @@ def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]
     if filters.kind != "all":
         conditions.append(f"g.type = {placeholder}")
         params.append("ring" if filters.kind == "cash" else "tour")
+    conditions.extend(extra)
+    params.extend(values)
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
     cursor = db.get_cursor()
     cursor.execute(

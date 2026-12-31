@@ -3,14 +3,19 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any
 
 from PySide6.QtCore import QDate, QPointF, Qt, QThread, Signal
 from PySide6.QtGui import QPainter, QPainterPath, QPainterPathStroker, QPen, QPolygonF
 from PySide6.QtWidgets import (
     QCalendarWidget,
+    QCheckBox,
     QComboBox,
+    QDoubleSpinBox,
+    QFormLayout,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -35,15 +40,17 @@ from PySide6.QtWidgets import (
 from .chip_flow_inspector import inspect_hands, load_metadata
 from .chip_flow_presentation import FlowSelection, balance_edges, selection_key
 from .chip_flow_sankey import FlowSankey
+from .chip_flow_units import load_blinds, normalized_amount
 from .chip_flow_viewer import open_exact_viewer
 from .chip_flows import AggregateEdge, FlowFilter, FlowReport, load_flows
 from .i18n import gettext as _
 from .research_worker_db import worker_database
 
 
-def _amount(value: int) -> str:
+def _amount(value: int | Fraction) -> str:
     # Both cash and tournament amounts are stored in hundredths.
-    return f"{Decimal(value).scaleb(-2):.2f}"
+    number = Decimal(value.numerator) / Decimal(value.denominator) if isinstance(value, Fraction) else Decimal(value)
+    return f"{number.scaleb(-2):.2f}"
 
 
 def _signed(value: int) -> str:
@@ -96,7 +103,7 @@ class FlowChord(QWidget):
                                 math.sin(2 * math.pi * i / len(nodes) - math.pi / 2) * radius)
             for i, n in enumerate(nodes)
         }
-        largest = max(item.edge.amount for item in self.edges)
+        largest = max(item.edge.amount for item in self.edges) or 1
         for i, item in enumerate(self.edges):
             start, end = points[item.edge.source], points[item.edge.target]
             path = QPainterPath(start)
@@ -107,7 +114,7 @@ class FlowChord(QWidget):
             self.paths.append((i, path))
             color = self.palette().highlight().color()
             color.setAlpha(255 if i == self.selected else 155)
-            painter.setPen(QPen(color, 2 + 5 * item.edge.amount / largest))
+            painter.setPen(QPen(color, float(2 + 5 * item.edge.amount / largest)))
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawPath(path)
             tip = path.pointAtPercent(0.82)
@@ -156,6 +163,11 @@ class _FlowWorker(QThread):
                         metadata = load_metadata(db, ids, self.config)
                     except Exception:  # noqa: BLE001 - optional metadata must not hide amounts.
                         pass
+                    try:
+                        blinds = load_blinds(db, ids)
+                    except Exception:  # noqa: BLE001 - unknown blinds remain unavailable.
+                        blinds = {}
+                    metadata = (*metadata, blinds)
             self.ready.emit(report, names, metadata)
         except Exception as exc:  # noqa: BLE001 - report the worker failure to the UI.
             self.failed.emit(str(exc))
@@ -177,6 +189,7 @@ class GuiChipFlows(QWidget):
         self.edges: tuple[AggregateEdge, ...] = ()
         self.selection: FlowSelection | None = None
         self.dates, self.cards = {}, {}
+        self.blinds = {}
         self._replayers: list[Any] = []
         root = QVBoxLayout(self)
         root.addWidget(QLabel(_("Post-session chip flows")))
@@ -224,6 +237,7 @@ class GuiChipFlows(QWidget):
         self.limit.setAccessibleName(_("Hand limit"))
         self.controls.append(self.limit)
         root.addLayout(form)
+        self._build_study_filters(root)
         self.run_button = QPushButton(_("Load flows"))
         self.run_button.clicked.connect(self.load)
         self.controls.append(self.run_button)
@@ -245,6 +259,9 @@ class GuiChipFlows(QWidget):
         self.mode.addItem(_("Pot contributions and collections"), "pot")
         self.mode.currentIndexChanged.connect(self.render)
         row.addWidget(self.mode)
+        self.bb = QCheckBox(_("Big blinds"))
+        self.bb.toggled.connect(self.render)
+        row.addWidget(self.bb)
         root.addLayout(row)
         self.split = QSplitter(Qt.Orientation.Horizontal)
         self.views = QTabWidget()
@@ -310,6 +327,39 @@ class GuiChipFlows(QWidget):
         for index, control in enumerate(self.controls):
             self.form.addWidget(control, index // columns, index % columns)
 
+    def _build_study_filters(self, root: QVBoxLayout) -> None:
+        from .Card import games  # noqa: PLC0415
+
+        self.extra_toggle = QToolButton()
+        self.extra_toggle.setText(_("Poker filters"))
+        self.extra_toggle.setCheckable(True)
+        root.addWidget(self.extra_toggle)
+        self.extra_panel = QWidget()
+        form = QFormLayout(self.extra_panel)
+        self.variant, self.limit_type, self.reference, self.position = (QComboBox() for _ in range(4))
+        for combo in (self.variant, self.limit_type, self.reference, self.position):
+            combo.addItem(_("Any"), None)
+        for game in sorted(games):
+            self.variant.addItem(game, game)
+        for code in ("nl", "pl", "fl", "cn", "cp", "cf"):
+            self.limit_type.addItem(code.upper(), code)
+        for code in ("B", "S", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"):
+            self.position.addItem(code, code)
+        self.stake = QDoubleSpinBox()
+        self.stake.setDecimals(2)
+        self.stake.setRange(0, 100000000)
+        self.stake.setSpecialValueText(_("Any"))
+        for label, control in ((_("Variant"), self.variant), (_("Limit type"), self.limit_type),
+                               (_("Big blind stake"), self.stake), (_("Reference player"), self.reference),
+                               (_("Position"), self.position)):
+            form.addRow(label, control)
+        root.addWidget(self.extra_panel)
+        self.extra_panel.hide()
+        self.extra_toggle.toggled.connect(self.extra_panel.setVisible)
+        for signal in (self.variant.currentIndexChanged, self.limit_type.currentIndexChanged,
+                       self.reference.currentIndexChanged, self.position.currentIndexChanged, self.stake.valueChanged):
+            signal.connect(self._filters_changed)
+
     def apply_period(self, period: str) -> None:
         if period == "custom":
             return
@@ -365,7 +415,9 @@ class GuiChipFlows(QWidget):
     def load(self) -> None:
         try:
             filters = FlowFilter(self.start.text().strip(), self.end.text().strip(),
-                                 self.kind.currentData(), self.limit.value())
+                                 self.kind.currentData(), self.limit.value(), variant=self.variant.currentData(),
+                                 limit_type=self.limit_type.currentData(), big_blind=round(self.stake.value() * 100) or None,
+                                 player_id=self.reference.currentData(), position=self.position.currentData())
         except ValueError as exc:
             self.status.setText(str(exc))
             return
@@ -403,7 +455,19 @@ class GuiChipFlows(QWidget):
 
     def loaded(self, report: FlowReport, names: dict[int, str], metadata=None) -> None:
         self.report, self.names = report, names
-        self.dates, self.cards = metadata or ({}, {})
+        self.dates, self.cards = (metadata or ({}, {}))[:2]
+        self.blinds = metadata[2] if metadata and len(metadata) > 2 else {}
+        self.reference.blockSignals(True)
+        selected_player = self.reference.currentData()
+        self.reference.clear()
+        self.reference.addItem(_("Any"), None)
+        players = dict(self.names)
+        if selected_player is not None:
+            players.setdefault(selected_player, str(selected_player))
+        for player, name in sorted(players.items(), key=lambda pair: (pair[1], pair[0])):
+            self.reference.addItem(name, player)
+        self.reference.setCurrentIndex(max(0, self.reference.findData(selected_player)))
+        self.reference.blockSignals(False)
         self.unit.blockSignals(True)
         self.unit.clear()
         for group in report.groups:
@@ -433,6 +497,17 @@ class GuiChipFlows(QWidget):
     def _name(self, player: int | None) -> str:
         return _("Pot") if player is None else self.names.get(player, str(player))
 
+    def _edge_value(self, item: AggregateEdge):
+        if not self.bb.isChecked():
+            return item.edge.amount
+        value = normalized_amount(((s.hand_id, s.amount) for s in item.sources), self.blinds)
+        return abs(value * 100) if value is not None else None
+
+    def _display_amount(self, value) -> str:
+        if value is None:
+            return _("Unavailable")
+        return _amount(value) + (" BB" if self.bb.isChecked() else "")
+
     def render(self) -> None:
         if self.report is None:
             return
@@ -447,6 +522,11 @@ class GuiChipFlows(QWidget):
                 resolved=group.resolved, heads=group.heads_up, charge=charge))
             if mode == "net" and not group.heads_up:
                 self.group_status.setText(self.group_status.text() + " · " + _("No heads-up net transfers"))
+            if self.bb.isChecked():
+                hands = {h for edge in group.edges for h in edge.hand_ids}
+                known = len(hands.intersection(self.blinds))
+                self.group_status.setText(self.group_status.text() + " · " +
+                                          _("Verified blinds {known}/{total} hands").format(known=known, total=len(hands)))
         kinds = {"net": {"net"}, "pot": {"contribution", "collection"}}
         if group and mode == "change":
             self.edges = balance_edges(group)
@@ -455,28 +535,37 @@ class GuiChipFlows(QWidget):
         keys = tuple(selection_key(group.unit, mode, e) for e in self.edges) if group else ()
         if self.selection not in keys:
             self.selection = None
-        self.table.blockSignals(True)
-        self.table.setSortingEnabled(False)
-        self.table.setRowCount(len(self.edges))
-        for row, item in enumerate(self.edges):
-            edge = item.edge
-            amount = _amount(edge.amount)
-            for col, value in enumerate((self._name(edge.source), self._name(edge.target), amount, str(len(item.hand_ids)))):
-                cell = (_NumericItem(edge.amount, value) if col == 2 else
-                        _NumericItem(len(item.hand_ids), value) if col == 3 else QTableWidgetItem(value))
-                cell.setData(Qt.ItemDataRole.UserRole, keys[row])
-                self.table.setItem(row, col, cell)
-        self.table.setSortingEnabled(True)
-        self.table.resizeColumnsToContents()
-        self.table.blockSignals(False)
-        self.chord.set_edges(self.edges, self.names)
-        self.sankey.set_flows(group.unit if group else None, mode, self.edges, self.names, self.selection)
+        self._populate_table(keys)
+        display = tuple(replace(item, edge=replace(item.edge, amount=self._edge_value(item))) for item in self.edges)
+        complete = all(item.edge.amount is not None for item in display)
+        self.chord.set_edges(display if complete else (), self.names)
+        self.sankey.set_flows(group.unit if group else None, mode, display if complete else (), self.names, self.selection)
+        self.views.setEnabled(complete)
+        if not complete and self._compact:
+            self.tabs.setCurrentWidget(self.table)
         self.hands.clear()
         if self.edges:
             self._select_key(self.selection or keys[0])
         else:
             self._selected_item = None
             self._refresh_hands()
+
+    def _populate_table(self, keys) -> None:
+        self.table.blockSignals(True)
+        self.table.setSortingEnabled(False)
+        self.table.setRowCount(len(self.edges))
+        for row, item in enumerate(self.edges):
+            edge = item.edge
+            value = self._edge_value(item)
+            amount = self._display_amount(value)
+            for col, value in enumerate((self._name(edge.source), self._name(edge.target), amount, str(len(item.hand_ids)))):
+                cell = (_NumericItem(self._edge_value(item) if self._edge_value(item) is not None else -1, value) if col == 2 else
+                        _NumericItem(len(item.hand_ids), value) if col == 3 else QTableWidgetItem(value))
+                cell.setData(Qt.ItemDataRole.UserRole, keys[row])
+                self.table.setItem(row, col, cell)
+        self.table.setSortingEnabled(True)
+        self.table.resizeColumnsToContents()
+        self.table.blockSignals(False)
 
     def select_edge(self, row: int) -> None:
         cell = self.table.item(row, 0) if row >= 0 else None
@@ -521,20 +610,31 @@ class GuiChipFlows(QWidget):
         balance = self.mode.currentData() == "change"
         rows = inspect_hands(item, balance=balance, dates=self.dates, cards=self.cards,
                              order=self.hand_order.currentData())
+        if self.bb.isChecked() and self.hand_order.currentData() == "amount":
+            def bb_order(row):
+                amount = normalized_amount([(row.hand_id, row.amount)], self.blinds)
+                return (amount is None, -abs(amount or 0), row.hand_id)
+            rows = tuple(sorted(rows, key=bb_order))
         if balance:
             player = item.edge.source if item.edge.source is not None else item.edge.target
             related = [e for e in self.edges if player in (e.edge.source, e.edge.target)]
-            gains = sum(e.edge.amount for e in related if e.edge.target == player)
-            losses = sum(e.edge.amount for e in related if e.edge.source == player)
+            gains = self._sum_display(e for e in related if e.edge.target == player)
+            losses = self._sum_display(e for e in related if e.edge.source == player)
             self.inspector_status.setText(_("{player} · Net {net} · Gains {gains} · Losses {losses} · {hands} hands").format(
-                player=self._name(player), net=_signed(gains - losses), gains=_amount(gains),
-                losses=_amount(losses), hands=len(rows)))
+                player=self._name(player), net=(_signed(gains - losses) if gains is not None and losses is not None
+                                                else _("Unavailable")),
+                gains=self._display_amount(gains), losses=self._display_amount(losses), hands=len(rows)))
         else:
             self.inspector_status.setText(_("{source} → {target} · {amount} · {hands} hands").format(
                 source=self._name(item.edge.source), target=self._name(item.edge.target),
-                amount=_amount(item.edge.amount), hands=len(rows)))
+                amount=self._display_amount(self._edge_value(item)), hands=len(rows)))
         for row in rows:
-            label = " · ".join(str(value) for value in (row.hand_id, _signed(row.amount) if balance else _amount(row.amount),
+            value = row.amount
+            if self.bb.isChecked():
+                value = normalized_amount([(row.hand_id, row.amount)], self.blinds)
+                value = value * 100 if value is not None else None
+            amount = (_signed(value) + (" BB" if self.bb.isChecked() else "")) if balance and value is not None else self._display_amount(value)
+            label = " · ".join(str(value) for value in (row.hand_id, amount,
                                                        row.date, row.cards) if value != "")
             entry = QListWidgetItem(label)
             entry.setData(Qt.ItemDataRole.UserRole, row.hand_id)
@@ -543,6 +643,10 @@ class GuiChipFlows(QWidget):
         self.viewer_button.setEnabled(bool(rows))
         if rows:
             self.hands.setCurrentRow(0)
+
+    def _sum_display(self, items):
+        values = [self._edge_value(item) for item in items]
+        return None if any(value is None for value in values) else sum(values)
 
     def _show_sources(self, current, _previous) -> None:
         self.sources.clear()
@@ -556,7 +660,12 @@ class GuiChipFlows(QWidget):
             if source.board_id is not None:
                 labels.append(_("Board {id}").format(id=source.board_id))
             if labels:
-                self.sources.addTopLevelItem(QTreeWidgetItem([" · ".join(labels), _signed(source.amount)]))
+                value = source.amount
+                if self.bb.isChecked():
+                    value = normalized_amount([(source.hand_id, value)], self.blinds)
+                    value = value * 100 if value is not None else None
+                amount = (_signed(value) if value is not None else _("Unavailable"))
+                self.sources.addTopLevelItem(QTreeWidgetItem([" · ".join(labels), amount]))
 
     def _replay_selected(self) -> None:
         item = self.hands.currentItem()
