@@ -27,7 +27,8 @@ LAYOUT_SUFFIX = ".fpdbstudy"
 MAX_LAYOUT_BYTES = 64 * 1024
 CHART_TYPES = ("native", "table")
 _PRIVATE_DEFINITION_FILTERS = frozenset({
-    "hero", "player", "favorite", "review_status", "hand_tag_any", "hand_tag_all", "hand_id", "hand_ids",
+    "hero", "player", "players", "player_id", "identity", "favorite", "review_status",
+    "hand_tag_any", "hand_tag_all", "hand_id", "hand_ids",
 })
 # Only closed vocabularies may cross the sharing boundary. In particular,
 # player names, dates, hand IDs, review tags and local cohorts are never saved.
@@ -183,7 +184,8 @@ def _definition_reference(layout: StudyLayout, registry: StudyRegistry) -> dict[
         panels.append({"id": selected.id, "kind": panel.kind, "metric": asdict(metric),
                        "filters": filters, "numerator": numerator, "group_by": selected.grouping,
                        "dimension": selected.dimension or panel.dimension, "requires": panel.requires,
-                       "adapter": panel.adapter})
+                       "adapter": panel.adapter,
+                       "min_sample": layout.min_sample if layout.min_sample is not None else panel.min_sample})
     return {"pack": study.pack or None, "sha256": content_hash({"study_id": study.id, "panels": panels})}
 
 

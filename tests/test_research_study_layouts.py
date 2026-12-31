@@ -159,3 +159,17 @@ def test_nlhe_and_plo4_linked_sizing_matches_underlying_queries(corpus):
             assert set(run_hand_ids(db, source)) <= original_ids[hero]
         model.clear_cross_filters()
         assert "sizing_bucket" not in model.drill_context("hands").query.filters
+
+
+def test_layout_pins_effective_sample_threshold():
+    registry = builtin_studies()
+    layout = layout_from_model(model_for(), "Threshold")
+    study = registry.get(layout.study_id)
+    panel = study.panels[0]
+    changed = replace(study, panels=(replace(panel, min_sample=study.panel(panel.id).min_sample + 1),
+                                     *study.panels[1:]))
+    installed = StudyRegistry(tuple(changed if s.id == study.id else s for s in registry.studies))
+    with pytest.raises(ValueError, match="dependency has changed"):
+        decode_layout(encode_layout(layout, registry), installed)
+    fixed = replace(layout, min_sample=42)
+    assert decode_layout(encode_layout(fixed, registry), installed) == fixed
