@@ -14,6 +14,9 @@ from fpdb_3_legacy.GuiReplayer import GuiReplayer
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.replay_context import STEP_ACTION
 from fpdb_3_legacy.replay_render import RenderOptions, render_frame_image
+from tests.qt import test_replayer_draw_rotation
+
+rotation = test_replayer_draw_rotation.rotation
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -165,9 +168,6 @@ def test_a_seek_shows_drawn_cards_already_in_place(replayer):
 
 
 # -- second slice: the synthetic 2-7 rotation of #1642 (D13, M02) -----------------------------------------------------
-
-from tests.qt.test_replayer_draw_rotation import rotation  # noqa: E402,F401  # the fixture, reused as it is
-
 
 def _step_of(widget, actor, action, street):
     return next(
