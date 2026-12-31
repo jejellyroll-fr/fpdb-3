@@ -764,16 +764,11 @@ class PartyPoker(HandHistoryConverter):
     def _cash_blind_evidence(self, hand_text, currency):
         """Use a complete pair of live blinds when both seats can cover them."""
         opening = re.split(r"(?im)^\*\* Dealing down cards \*\*", hand_text, maxsplit=1)[0]
-        seats = {}
-        for line in opening.splitlines():
-            if match := self.re_PlayerInfo.match(line):
-                name = match.group("PNAME")
-                if name in seats:
-                    return None
-                try:
-                    seats[name] = Decimal(self.clearMoneyString(match.group("CASH")))
-                except PARTYPOKER_DECIMAL_ERRORS:
-                    return None
+        seat_matches = [match for line in opening.splitlines() if (match := self.re_PlayerInfo.match(line))]
+        try:
+            seats = {match.group("PNAME"): Decimal(self.clearMoneyString(match.group("CASH"))) for match in seat_matches}
+        except PARTYPOKER_DECIMAL_ERRORS:
+            return None
         posts = {"small": [], "big": []}
         pattern = re.compile(
             r"(?P<name>.+) posts (?P<kind>small|big) blind "
@@ -793,7 +788,7 @@ class PartyPoker(HandHistoryConverter):
             except PARTYPOKER_DECIMAL_ERRORS:
                 return None
             posts[match["kind"]].append((match["name"], amount))
-        if len(posts["small"]) != 1 or len(posts["big"]) != 1:
+        if len(seats) != len(seat_matches) or len(posts["small"]) != 1 or len(posts["big"]) != 1:
             return None
         (small, sb), (big, bb) = posts["small"][0], posts["big"][0]
         if small == big or sb <= 0 or bb != 2 * sb or seats[small] <= sb or seats[big] <= bb:
