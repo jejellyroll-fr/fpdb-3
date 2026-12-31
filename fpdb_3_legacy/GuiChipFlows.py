@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from decimal import Decimal
 from typing import Any
@@ -25,13 +26,17 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
     QTabWidget,
     QToolButton,
+    QTreeWidget,
+    QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
     QWidgetAction,
 )
 
+from .chip_flow_inspector import balance_summary, inspect_hands, load_metadata
 from .chip_flow_presentation import FlowSelection, balance_edges, selection_key
 from .chip_flow_sankey import FlowSankey
+from .chip_flow_viewer import open_exact_viewer
 from .chip_flows import AggregateEdge, FlowFilter, FlowReport, load_flows
 from .i18n import gettext as _
 from .research_worker_db import worker_database
@@ -40,6 +45,10 @@ from .research_worker_db import worker_database
 def _amount(value: int) -> str:
     # Both cash and tournament amounts are stored in hundredths.
     return f"{Decimal(value).scaleb(-2):.2f}"
+
+
+def _signed(value: int) -> str:
+    return ("+" if value > 0 else "") + _amount(value)
 
 
 class _NumericItem(QTableWidgetItem):
@@ -129,18 +138,27 @@ class FlowChord(QWidget):
 
 
 class _FlowWorker(QThread):
-    ready = Signal(object, object)
+    ready = Signal(object, object, object)
     failed = Signal(str)
 
-    def __init__(self, db: Any, filters: FlowFilter, parent: QWidget) -> None:
+    def __init__(self, db: Any, filters: FlowFilter, parent: QWidget, config=None) -> None:
         super().__init__(parent)
         self.db, self.filters = db, filters
+        self.config = config
 
     def run(self) -> None:
         try:
             with worker_database(self.db) as db:
                 report, names = load_flows(db, self.filters)
-            self.ready.emit(report, names)
+                metadata = ({}, {})
+                if self.config is not None:
+                    ids = sorted({hand for group in report.groups for edge in group.edges for hand in edge.hand_ids})
+                    try:
+                        metadata = load_metadata(db, ids, self.config)
+                    except Exception:  # noqa: BLE001 - optional metadata must not hide amounts.
+                        metadata = None
+                        logging.getLogger(__name__).warning("Hand metadata unavailable", exc_info=True)
+            self.ready.emit(report, names, metadata)
         except Exception as exc:  # noqa: BLE001 - report the worker failure to the UI.
             self.failed.emit(str(exc))
 
@@ -162,6 +180,7 @@ class GuiChipFlows(QWidget):
         self.names: dict[int, str] = {}
         self.edges: tuple[AggregateEdge, ...] = ()
         self.selection: FlowSelection | None = None
+        self.dates, self.cards = {}, {}
         self._replayers: list[Any] = []
         root = QVBoxLayout(self)
         root.addWidget(QLabel(_("Post-session chip flows")))
@@ -260,11 +279,34 @@ class GuiChipFlows(QWidget):
         self._compact = False
         root.addWidget(self.split, 1)
         root.addWidget(self.tabs, 1)
-        root.addWidget(QLabel(_("Contributing hands · double-click to replay")))
+        self.inspector_status = QLabel()
+        self.inspector_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.inspector_status.setWordWrap(True)
+        root.addWidget(self.inspector_status)
+        inspector_controls = QHBoxLayout()
+        self.hand_order = QComboBox()
+        self.hand_order.addItem(_("Amount"), "amount")
+        self.hand_order.addItem(_("Date"), "date")
+        self.hand_order.currentIndexChanged.connect(self._refresh_hands)
+        inspector_controls.addWidget(self.hand_order)
+        self.replay_button = QPushButton(_("Replay"))
+        self.replay_button.clicked.connect(self._replay_selected)
+        inspector_controls.addWidget(self.replay_button)
+        self.viewer_button = QPushButton(_("Hand Viewer"))
+        self.viewer_button.clicked.connect(self._open_viewer)
+        inspector_controls.addWidget(self.viewer_button)
+        root.addLayout(inspector_controls)
         self.hands = QListWidget()
         self.hands.setMaximumHeight(120)
-        self.hands.itemDoubleClicked.connect(lambda item: self.open_hand(item.data(Qt.ItemDataRole.UserRole)))
+        self.hands.itemDoubleClicked.connect(lambda _item: self._replay_selected())
+        self.hands.currentItemChanged.connect(self._show_sources)
         root.addWidget(self.hands)
+        self.sources = QTreeWidget()
+        self.sources.setHeaderLabels([_("Source"), _("Amount")])
+        self.sources.setMaximumHeight(90)
+        root.addWidget(self.sources)
+        self._selected_item: AggregateEdge | None = None
+        self._refresh_hands()
         for field in (self.start, self.end):
             field.textChanged.connect(self._date_changed)
         for signal in (self.kind.currentIndexChanged, self.limit.valueChanged):
@@ -310,6 +352,8 @@ class GuiChipFlows(QWidget):
         self.report = None
         self.edges = ()
         self.selection = None
+        self._selected_item = None
+        self._refresh_hands()
         self.table.setRowCount(0)
         self.hands.clear()
         self.chord.set_edges((), {})
@@ -356,6 +400,8 @@ class GuiChipFlows(QWidget):
         self.report = None
         self.edges = ()
         self.selection = None
+        self._selected_item = None
+        self._refresh_hands()
         self.table.setRowCount(0)
         self.hands.clear()
         self.group_status.clear()
@@ -370,10 +416,11 @@ class GuiChipFlows(QWidget):
         self._start_worker(filters, generation)
 
     def _start_worker(self, filters: FlowFilter, generation: int) -> None:
-        self.worker = _FlowWorker(self.db, filters, self)
+        self.worker = _FlowWorker(self.db, filters, self, self.config)
         worker = self.worker
         self._workers.add(worker)
-        worker.ready.connect(lambda report, names: self.loaded(report, names) if generation == self._generation else None)
+        worker.ready.connect(lambda report, names, metadata: self.loaded(report, names, metadata)
+                             if generation == self._generation else None)
         worker.failed.connect(lambda message: self.failed(message) if generation == self._generation else None)
         worker.finished.connect(lambda: self._worker_finished(worker, generation))
         self.worker.start()
@@ -389,8 +436,9 @@ class GuiChipFlows(QWidget):
         elif generation == self._generation:
             self.run_button.setEnabled(True)
 
-    def loaded(self, report: FlowReport, names: dict[int, str]) -> None:
+    def loaded(self, report: FlowReport, names: dict[int, str], metadata=None) -> None:
         self.report, self.names = report, names
+        self.dates, self.cards = metadata or ({}, {})
         self.unit.blockSignals(True)
         self.unit.clear()
         for group in report.groups:
@@ -459,6 +507,9 @@ class GuiChipFlows(QWidget):
         self.hands.clear()
         if self.edges:
             self._select_key(self.selection or keys[0])
+        else:
+            self._selected_item = None
+            self._refresh_hands()
 
     def select_edge(self, row: int) -> None:
         cell = self.table.item(row, 0) if row >= 0 else None
@@ -488,17 +539,70 @@ class GuiChipFlows(QWidget):
                     self.table.selectRow(row)
                     self.table.blockSignals(False)
                 break
+        self.replay_status.clear()
+        self._selected_item = self.edges[index]
+        self._refresh_hands()
+
+    def _refresh_hands(self, *_args) -> None:
+        current = self.hands.currentItem()
+        previous_id = current.data(Qt.ItemDataRole.UserRole) if current else None
         self.hands.clear()
-        for source in self.edges[index].sources:
-            label = str(source.hand_id)
-            pot, board = _("Pot"), _("Board")
+        self.sources.clear()
+        self.replay_button.setEnabled(False)
+        self.viewer_button.setEnabled(False)
+        item = self._selected_item
+        if item is None:
+            self.inspector_status.clear()
+            return
+        balance = self.mode.currentData() == "change"
+        rows = inspect_hands(item, balance=balance, dates=self.dates, cards=self.cards,
+                             order=self.hand_order.currentData())
+        if balance:
+            player = item.edge.source if item.edge.source is not None else item.edge.target
+            net, gains, losses, count = balance_summary(rows)
+            self.inspector_status.setText(_("{player} · Net {net} · Gains {gains} · Losses {losses} · {hands} hands").format(
+                player=self._name(player), net=_signed(net), gains=_amount(gains),
+                losses=_amount(losses), hands=count))
+        else:
+            self.inspector_status.setText(_("{source} → {target} · {amount} · {hands} hands").format(
+                source=self._name(item.edge.source), target=self._name(item.edge.target),
+                amount=_amount(item.edge.amount), hands=len(rows)))
+        for row in rows:
+            label = " · ".join(str(value) for value in (row.hand_id, _signed(row.amount) if balance else _amount(row.amount),
+                                                       row.date, row.cards) if value != "")
+            entry = QListWidgetItem(label)
+            entry.setData(Qt.ItemDataRole.UserRole, row.hand_id)
+            entry.setData(Qt.ItemDataRole.UserRole + 1, row.sources)
+            self.hands.addItem(entry)
+        self.viewer_button.setEnabled(bool(rows))
+        if rows:
+            selected = next((i for i, row in enumerate(rows) if row.hand_id == previous_id), 0)
+            self.hands.setCurrentRow(selected)
+
+    def _show_sources(self, current, _previous) -> None:
+        self.sources.clear()
+        self.replay_button.setEnabled(current is not None)
+        if current is None:
+            return
+        for source in current.data(Qt.ItemDataRole.UserRole + 1) or ():
+            labels = []
             if source.pot_id is not None:
-                label += f" · {pot} {source.pot_id}"
+                labels.append(_("Pot {id}").format(id=source.pot_id))
             if source.board_id is not None:
-                label += f" · {board} {source.board_id}"
-            item = QListWidgetItem(label)
-            item.setData(Qt.ItemDataRole.UserRole, source.hand_id)
-            self.hands.addItem(item)
+                labels.append(_("Board {id}").format(id=source.board_id))
+            if labels:
+                self.sources.addTopLevelItem(QTreeWidgetItem([" · ".join(labels), _signed(source.amount)]))
+
+    def _replay_selected(self) -> None:
+        item = self.hands.currentItem()
+        if item is not None:
+            self.open_hand(item.data(Qt.ItemDataRole.UserRole))
+
+    def _open_viewer(self) -> None:
+        self.replay_status.clear()
+        ids = [self.hands.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.hands.count())]
+        if ids and not open_exact_viewer(self.mainwin, ids):
+            self.replay_status.setText(_("The exact selection could not be opened in Hand Viewer."))
 
     def open_hand(self, hand_id: int) -> None:
         from .GuiReplayer import GuiReplayer  # noqa: PLC0415
