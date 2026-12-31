@@ -73,7 +73,8 @@ class MavensIdentityPlanner:
         self.reserved: dict[tuple[str, int], ExternalIdentity] = {}
         cursor = store.connection.cursor()
         try:
-            cursor.execute(f"SELECT name FROM Sites WHERE id={store.placeholder}", (site_id,))  # nosec B608
+            query = "SELECT name FROM Sites WHERE id=?" if store.placeholder == "?" else "SELECT name FROM Sites WHERE id=%s"
+            cursor.execute(query, (site_id,))
             row = cursor.fetchone()
         finally:
             cursor.close()
