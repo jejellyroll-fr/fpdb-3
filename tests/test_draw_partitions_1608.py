@@ -17,6 +17,15 @@ def test_partition_rejects_empty_research_even_when_identity_is_present(monkeypa
     })
     with pytest.raises(RuntimeError, match="not selected and analyzed in full"):
         benchmark.run_partition(0, 3, 920)
+
+
+def test_partition_retains_each_measured_sample_after_warmup():
+    from tools.benchmark_draw_partitions import run_partition
+
+    result = run_partition(0, 3, 920, runs=2, warmups=1)
+    assert len(result["timing_samples"]) == 2
+    assert all(set(sample) == set(TIMING_METRICS) for sample in result["timing_samples"])
+    assert result["bounded"]["coverage"]["selected_hands"] == 3
 from tools.draw_benchmark_population import FIRST_HAND, expected_identity, generate_population, identity_digest
 
 
