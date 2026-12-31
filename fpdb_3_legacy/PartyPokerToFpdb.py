@@ -1382,6 +1382,29 @@ class PartyPoker(HandHistoryConverter):
 
         log.info("Exiting readAntes method")
 
+    def _inferred_tournament_blind(self, hand, player, stack, nominal, posts, amount_group):
+        # Blinds are read before antes, so use the source posts to determine
+        # how many chips remain available for this seat's live blind.
+        def starts_line(match):
+            start = hand.handText.rfind("\n", 0, match.start()) + 1
+            return not hand.handText[start:match.start()].strip()
+
+        ante = sum(
+            (Decimal(self.clearMoneyString(m.group("ANTE"))) for m in self.re_Antes.finditer(hand.handText)
+             if m.group("PNAME") == player and starts_line(m)),
+            Decimal(0),
+        )
+        available = Decimal(str(stack)) - ante
+        if available < 0:
+            raise FpdbHandPartial("PartyPoker ante exceeds the starting stack")
+        amount = min(Decimal(str(nominal)), available)
+        seated = {seat[1] for seat in hand.players}
+        explicit = [post for post in posts.finditer(hand.handText) if post.group("PNAME") in seated and starts_line(post)]
+        if explicit and (len(explicit) != 1 or explicit[0].group("PNAME") != player
+                         or Decimal(self.clearMoneyString(explicit[0].group(amount_group))) != amount):
+            raise FpdbHandPartial("PartyPoker blind contradicts the inferred seat or available stack")
+        return str(amount)
+
     def readBlinds(self, hand) -> None:
         log.debug("Entering readBlinds method PartyPoker:readBlinds")
 
@@ -1454,8 +1477,6 @@ class PartyPoker(HandHistoryConverter):
                     startSeat += 1
                 return startSeat
 
-            smartMin = lambda A, B: A if Decimal(A) <= Decimal(B) else B
-
             if noSmallBlind:
                 hand.addBlind(None, None, None)
                 smallBlindSeat = int(hand.buttonpos)
@@ -1464,8 +1485,10 @@ class PartyPoker(HandHistoryConverter):
                 smallBlindSeat = (
                     int(hand.buttonpos) if len(hand.players) == 2 else findFirstNonEmptySeat(int(hand.buttonpos) + 1)
                 )
-                blind = smartMin(hand.sb, playersMap[smallBlindSeat][1])
                 player = playersMap[smallBlindSeat][0]
+                blind = self._inferred_tournament_blind(
+                    hand, player, playersMap[smallBlindSeat][1], hand.sb, self.re_PostSB, "SB"
+                )
                 hand.addBlind(player, "small blind", blind)
 
                 log.debug(
@@ -1474,18 +1497,26 @@ class PartyPoker(HandHistoryConverter):
 
             if hand.gametype["category"] == "6_holdem":
                 bigBlindSeat = findFirstNonEmptySeat(smallBlindSeat + 1)
-                blind = smartMin(hand.bb, playersMap[bigBlindSeat][1])
                 player = playersMap[bigBlindSeat][0]
+                blind = self._inferred_tournament_blind(
+                    hand, player, playersMap[bigBlindSeat][1], hand.bb, self.re_PostBUB, "BUB"
+                )
                 hand.addBlind(player, "button blind", blind)
+                street = hand.actionStreets[1]
+                hand.lastBet[street] = max(hand.lastBet[street], Decimal(str(hand.bb)))
 
                 log.debug(
                     f"Button blind posted - method: PartyPoker:readBlinds, player: {player}, amount: {blind}",
                 )
             else:
                 bigBlindSeat = findFirstNonEmptySeat(smallBlindSeat + 1)
-                blind = smartMin(hand.bb, playersMap[bigBlindSeat][1])
                 player = playersMap[bigBlindSeat][0]
+                blind = self._inferred_tournament_blind(
+                    hand, player, playersMap[bigBlindSeat][1], hand.bb, self.re_PostBB, "BB"
+                )
                 hand.addBlind(player, "big blind", blind)
+                street = hand.actionStreets[1]
+                hand.lastBet[street] = max(hand.lastBet[street], Decimal(str(hand.bb)))
 
                 log.debug(
                     f"Big blind posted - method: PartyPoker:readBlinds, player: {player}, amount: {blind}",
