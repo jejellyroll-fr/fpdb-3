@@ -8,7 +8,7 @@ import defusedxml.minidom
 import pytest
 
 from fpdb_3_legacy.config_migrations import upgrade_document
-from fpdb_3_legacy.Configuration import CONFIG_VERSION, Config
+from fpdb_3_legacy.Configuration import CONFIG_VERSION
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.IdentifySite import IdentifySite
 from fpdb_3_legacy.Importer import Importer
