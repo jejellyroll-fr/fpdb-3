@@ -12,7 +12,7 @@ def cash_profit_queries() -> dict[str, str]:
         INNER JOIN Players pl      ON  (pl.id = hp.playerId)
         INNER JOIN Hands h         ON  (h.id  = hp.handId)
         INNER JOIN Gametypes gt    ON  (gt.id = h.gametypeId)
-        WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+        WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
         AND pl.id in <player_test>
         AND   tt.siteId in <site_test>
         AND   h.startTime > '<startdate_test>'
@@ -39,7 +39,7 @@ def cash_profit_queries() -> dict[str, str]:
         INNER JOIN Players pl      ON  (pl.id = hp.playerId)
         INNER JOIN Hands h         ON  (h.id  = hp.handId)
         INNER JOIN Gametypes gt    ON  (gt.id = h.gametypeId)
-        WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+        WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
         AND pl.id in <player_test>
         AND   pl.siteId in <site_test>
         AND   h.startTime > '<startdate_test>'
@@ -61,7 +61,7 @@ def cash_profit_queries() -> dict[str, str]:
         INNER JOIN Players pl      ON  (pl.id = hp.playerId)
         INNER JOIN Hands h         ON  (h.id  = hp.handId)
         INNER JOIN Gametypes gt    ON  (gt.id = h.gametypeId)
-        WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+        WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
         AND pl.id in <player_test>
         AND   pl.siteId in <site_test>
         AND   h.startTime > '<startdate_test>'
@@ -93,7 +93,7 @@ def period_results_queries() -> dict[str, str]:
         FROM HandsPlayers hp
         INNER JOIN Hands h         ON  (h.id  = hp.handId)
         INNER JOIN Gametypes gt    ON  (gt.id = h.gametypeId)
-        WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+        WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
         AND hp.playerId in <player_test>
         AND   h.startTime >= '<startdate_test>'
         AND   h.startTime <= '<enddate_test>'
