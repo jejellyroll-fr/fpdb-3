@@ -36,7 +36,6 @@ from fpdb_3_legacy import Configuration, Database, IdentifySite, db_profile, imp
 from fpdb_3_legacy.disabled_sites import allows_live_use
 from fpdb_3_legacy.equity import load_poker_eval
 from fpdb_3_legacy.Exceptions import (
-    FpdbHandDuplicate,
     FpdbHandPartial,
     FpdbParseError,
     FpdbSummaryNotFound,
@@ -1908,14 +1907,28 @@ class Importer:
 
             # Initialize variables that are used later in the function
             (phands, ahands, ihands, to_hud) = ([], [], [], [])
+            duplicate_hands: list[Any] = []
 
             if stored > 0:
-                with self.database.transaction():
+                with self.database.hand_admission_guard(), self.database.transaction():
                     if self.caller:
                         self.progressNotify()
                     handlist = hhc.getProcessedHands()
                     self.pos_in_file[fpdbfile.path] = hhc.getLastCharacterRead()
                     self.database.resetBulkCache()
+
+                    # Check source identity before creating players, games or
+                    # tournaments. A duplicate must have no business side effects.
+                    from fpdb_3_legacy.hand_admission import classify_hands
+
+                    id = self.database.lock_hand_admission()
+                    existing = self.database.stored_hand_identities(handlist)
+                    handlist, early_duplicates, conflicts = classify_hands(handlist, existing, duplicate_hands)
+                    duplicates += early_duplicates
+                    partial += conflicts
+                    stored -= conflicts
+                    if conflicts:
+                        self.import_issues.append(f"[CONFLICT] {conflicts} hand identities require review")
 
                     with self.database.tourney_lookups_for_file():
                         for hand in handlist:
@@ -1929,8 +1942,6 @@ class Importer:
 
                     # Everything below runs inside the surrounding
                     # database.transaction() context manager above.
-                    backtrack = False
-                    id = self.database.nextHandId()
                     # After nextHandId, which waits for any other importer to commit:
                     # asked earlier, a hand it has just stored would still look absent.
                     self.database.preload_duplicate_check(phands)
@@ -1950,113 +1961,15 @@ class Importer:
                             hand.updatePositionsCache(self.database, None, doinsert)
                             hand.updateHudCache(self.database, doinsert)
                             hand.updateTourneyResults(self.database)
-                            self._note_tourney(hand.tourneyId)
                             ihands.append(hand)
                             to_hud.append(hand.dbid_hands)
                             log.info(f"Hand {hand.dbid_hands} added to HUD queue")
 
-                            # Report successful hand processing
-                            if self.hand_data_reporter:
-                                try:
-                                    log.debug(f"DEBUG: Calling report_hand_success for hand {hand.handid}")
-                                    self.hand_data_reporter.report_hand_success(fpdbfile.path, hand)
-                                    log.debug(f"DEBUG: report_hand_success completed for hand {hand.handid}")
-                                except (
-                                    Exception
-                                ) as e:  # intentional broad catch: reporter callback must not abort import.
-                                    log.exception(f"DEBUG: Exception in report_hand_success: {e}")
-
-                        except FpdbHandDuplicate as e:
-                            duplicates += 1
-                            log.info("Duplicate hand detected - not sending to HUD")
-                            if doinsert and ihands:
-                                backtrack = True
-
-                            # Report duplicate hand
-                            if self.hand_data_reporter:
-                                self.hand_data_reporter.report_hand_failure(
-                                    fpdbfile.path, e, hand.handText[:200] if hasattr(hand, "handText") else ""
-                                )
-
-                        except FpdbHandPartial as e:
-                            import traceback
-
-                            partial += 1
-                            hhc._capture_failed_hand(i + 1, hand.handText, "partial", str(e), e)
-                            self.import_issues.append(
-                                f"[PARTIAL] In {fpdbfile.path}: Hand starting with '{hand.handText[:30]}...' - {e}"
-                            )
-
-                            # Report partial hand with traceback
-                            if self.hand_data_reporter:
-                                # Capturer la stack trace pour les mains partielles aussi
-                                full_traceback = traceback.format_exc()
-                                enriched_error = Exception(
-                                    f"[PARTIAL] Hand starting with '{hand.handText[:30] if hasattr(hand, 'handText') else 'Unknown'}...': '{e}'"
-                                )
-                                enriched_error.full_traceback = full_traceback
-                                self.hand_data_reporter.report_hand_failure(
-                                    fpdbfile.path,
-                                    enriched_error,
-                                    hand.handText[:500] if hasattr(hand, "handText") else "",
-                                    hand,
-                                )
-
-                        except (
-                            Exception
-                        ) as e:  # intentional broad catch: per-hand import errors are counted and skipped.
-                            if is_storage_fault(e):
-                                # A damaged file is not a bad hand: stop, do not count it (#969).
-                                raise
-                            import traceback
-
-                            errors += 1
-                            hhc._capture_failed_hand(i + 1, hand.handText, "error", str(e), e)
-                            self.import_issues.append(
-                                f"[ERROR] In {fpdbfile.path}: Hand starting with '{hand.handText[:30]}...' - {e}"
-                            )
-                            log.exception(
-                                f"Importer._import_hh_file: '{fpdbfile.path}' Fatal error: '{e}'",
-                            )
-
-                            # Report error hand with full traceback
-                            if self.hand_data_reporter:
-                                # Capturer la stack trace ici où elle est disponible
-                                full_traceback = traceback.format_exc()
-                                # Créer un objet d'erreur enrichi avec la stack trace
-                                enriched_error = Exception(str(e))
-                                enriched_error.full_traceback = full_traceback
-                                self.hand_data_reporter.report_hand_failure(
-                                    fpdbfile.path,
-                                    enriched_error,
-                                    hand.handText[:500] if hasattr(hand, "handText") else "",
-                                )
-                            else:
-                                log.exception(f"'{hand.handText[0:200]}'")
-                            if doinsert and ihands:
-                                backtrack = True
-
-                        if backtrack:
-                            hand = ihands[-1]
-                            hp, hero = hand.handsplayers, hand.hero
-                            hand.hero, self.database.hbulk, hand.handsplayers = (
-                                0,
-                                self.database.hbulk[:-1],
-                                [],
-                            )  # making sure we don't insert data from this hand
-                            self.database.bbulk = [b for b in self.database.bbulk if hand.dbid_hands != b[0]]
-                            self.database.bfbulk = [b for b in self.database.bfbulk if hand.dbid_hands != b[0]]
-                            hand.updateSessionsCache(self.database, None, doinsert)
-                            hand.insertHands(
-                                self.database,
-                                fpdbfile.fileId,
-                                doinsert,
-                                self.settings["testData"],
-                            )
-                            hand.updateCardsCache(self.database, None, doinsert)
-                            hand.updatePositionsCache(self.database, None, doinsert)
-                            hand.updateHudCache(self.database, doinsert)
-                            hand.handsplayers, hand.hero = hp, hero
+                        except Exception:
+                            # Admission already reserved dependent rows. Any failure
+                            # here must roll back the whole transaction and caches.
+                            log.exception("Admitted hand failed; rolling back import transaction")
+                            raise
 
                     for i in range(len(ihands)):
                         doinsert = len(ihands) == i + 1
@@ -2095,6 +2008,17 @@ class Importer:
                         # each file's own converter instead of the last one.
                         self.cached_hhcs[fpdbfile.path] = hhc
 
+                # Report only after the transaction commits successfully.
+                if self.hand_data_reporter:
+                    for hand in ihands:
+                        try:
+                            self.hand_data_reporter.report_hand_success(fpdbfile.path, hand)
+                        except Exception:
+                            log.exception("Exception in report_hand_success")
+
+                for hand in ihands:
+                    self._note_tourney(hand.tourneyId)
+
                 # Notify the HUD only after the transaction above has committed.
                 # The HUD reads each hand on its own DB connection; sending while
                 # the write is still open lets that SELECT miss the uncommitted
@@ -2127,8 +2051,9 @@ class Importer:
         # Mark file for summary processing if it's a tournament with summary in file
         # Process even if stored=0 (duplicates) to ensure tournament summaries are processed
         # Use phands instead of ihands to include duplicates
-        if len(phands) > 0:
-            gametype = phands[0].gametype
+        summary_hands = phands or duplicate_hands
+        if summary_hands:
+            gametype = summary_hands[0].gametype
             log.debug("Checking summary conditions:")
             log.debug(f"  len(phands): {len(phands)}")
             log.debug(f"  gametype: {gametype}")
