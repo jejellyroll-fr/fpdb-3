@@ -324,10 +324,11 @@ def select_opportunity_page(
     when all are excluded. Separate calls observe the database as it exists
     at each read; callers requiring a stable population must hold a snapshot.
     """
-    if (
-        not isinstance(after, int) or isinstance(after, bool) or after < 0
-        or not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 500
-    ):
+    if not isinstance(after, int) or isinstance(after, bool):
+        raise ValueError("invalid opportunity page cursor or limit")
+    if not isinstance(limit, int) or isinstance(limit, bool):
+        raise ValueError("invalid opportunity page cursor or limit")
+    if after < 0 or not 1 <= limit <= 500:
         raise ValueError("invalid opportunity page cursor or limit")
     _check_spots(spots)
     _check_cancelled(cancelled)
