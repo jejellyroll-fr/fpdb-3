@@ -170,6 +170,7 @@ class GuiStudyExplorerList(QWidget):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self._rows: tuple[StudyListRow, ...] | None = None
         self.list_widget = _StudyRowsWidget(self)
         self.list_widget.setItemDelegate(_StudyRowDelegate(self.list_widget))
         self.list_widget.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -206,11 +207,14 @@ class GuiStudyExplorerList(QWidget):
 
     def set_rows(self, rows: Sequence[StudyListRow], selected_id: str | None = None) -> None:
         """Refresh rows without emitting selection changes or moving keyboard focus."""
+        snapshot = tuple(rows)
+        if snapshot == self._rows and (selected_id is None or selected_id == self.selected_id()):
+            return
         previous_id = selected_id if selected_id is not None else self.selected_id()
         scroll = self.list_widget.verticalScrollBar().value()
         with QSignalBlocker(self.list_widget):
             self.list_widget.clear()
-            for row in rows:
+            for row in snapshot:
                 item = QListWidgetItem(row.title)
                 item.setData(_ID, row.study_id)
                 item.setData(_CONTEXT, row.context)
@@ -224,12 +228,14 @@ class GuiStudyExplorerList(QWidget):
                 if self.list_widget.count():
                     self.list_widget.setCurrentRow(0)
             self.list_widget.verticalScrollBar().setValue(scroll)
+        self._rows = snapshot
 
     def set_favorite(self, study_id: str, favorite: bool) -> None:
         """Update the displayed state after the owner has saved the preference."""
         for index in range(self.list_widget.count()):
             item = self.list_widget.item(index)
             if item.data(_ID) == study_id:
+                self._rows = None
                 item.setData(_FAVORITE, favorite)
                 item.setData(
                     Qt.ItemDataRole.AccessibleDescriptionRole, _("Favorite") if favorite else _("Not a favorite")
