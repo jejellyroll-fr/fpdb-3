@@ -761,7 +761,43 @@ def test_withdrawal_preserves_a_concurrent_edit(tmp_path, monkeypatch):
 def test_restore_resumes_after_legacy_link_interruption(tmp_path):
     backup, mapping = tmp_path / "backup", tmp_path / "mapping"
     backup.write_text("old")
+    previous = staging._stamp(backup)
     os.link(backup, mapping)
-    assert staging._restore_displaced_mapping({"mapping_backup": str(backup), "mapping": str(mapping)})
+    assert staging._restore_displaced_mapping(
+        {"mapping_backup": str(backup), "mapping": str(mapping), "mapping_old": previous}
+    )
     assert mapping.read_text() == "old"
     assert not backup.exists()
+
+
+def test_restore_preserves_changed_linked_mapping(tmp_path):
+    backup, mapping = tmp_path / "backup", tmp_path / "mapping"
+    backup.write_text("old")
+    previous = staging._stamp(backup)
+    os.link(backup, mapping)
+    mapping.write_text("changed by another writer")
+    with pytest.raises(ValueError, match="restored mapping changed"):
+        staging._restore_displaced_mapping(
+            {"mapping_backup": str(backup), "mapping": str(mapping), "mapping_old": previous}
+        )
+    assert backup.read_text() == mapping.read_text() == "changed by another writer"
+
+
+def test_recovery_keeps_edits_to_an_already_withdrawn_output(tmp_path):
+    stage = tmp_path / "stage"
+    stage.mkdir()
+    partial = tmp_path / (staging.PARTIAL_PREFIX + "withdrawn")
+    partial.mkdir()
+    hand = partial / "hand.txt"
+    hand.write_text("original")
+    destination = tmp_path / "saved"
+    mapping = tmp_path / "mapping.json"
+    private = tmp_path / "private"
+    private.mkdir()
+    temporary = private / "new.json"
+    temporary.write_text("new")
+    staging._begin_transaction(stage, partial, destination, mapping, temporary, None)
+    hand.write_text("concurrent edit")
+    assert not staging._recover_transaction(stage)
+    assert hand.read_text() == "concurrent edit"
+    assert (stage / staging._TRANSACTION).exists()
