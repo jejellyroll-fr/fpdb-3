@@ -657,7 +657,8 @@ class HandHistoryBatchDialog(QDialog):
         self.review.setEnabled(not busy and self.inputs.count() > 0)
         self.progress.setVisible(busy)
         self.cancel.setVisible(busy)
-        self.review.setVisible(not exporting and not busy and self._preview is None and bool(self.inputs.count()))
+        self.review.setVisible(not exporting and not busy and bool(self.inputs.count())
+                               and (self._preview is None or not self._preview.report.ready))
         self.review.setText(_("Refresh preview") if self._preview is not None else _("Build preview"))
         self.review_export.setVisible(not exporting and self._preview is not None and self._preview.report.ready
                                       and not busy)

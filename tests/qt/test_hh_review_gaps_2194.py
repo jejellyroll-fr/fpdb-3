@@ -20,6 +20,18 @@ def ready_preview(profile=Profile.CONTRIBUTOR):
     return PreviewResult(BatchReport(profile, (FileResult(1, FileState.VALIDATED, "history.txt", 1),)))
 
 
+def test_rejected_preview_can_be_rebuilt(qtbot):
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.inputs.addItem("history.txt")
+    preview = ready_preview()
+    dialog._preview = replace(preview, report=replace(preview.report, cancelled=True))
+    dialog._update_controls()
+    assert not dialog.review.isHidden() and dialog.review.isEnabled()
+    assert dialog.review.text() == "Refresh preview"
+    assert not dialog.review_export.isEnabled()
+
+
 def test_cancelled_completion_cannot_authorize_review(qtbot):
     class Job(QObject):
         progressed = Signal()
