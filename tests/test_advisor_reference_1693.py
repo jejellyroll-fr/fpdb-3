@@ -85,7 +85,8 @@ def test_v2_round_trip_reordered_and_unmatched():
     assert result.exclusions == {"advisor_no_node": 1}
 
 
-@pytest.mark.parametrize("change", ["digest", "generation", "duplicate", "index", "counts", "sizing", "chosen"])
+@pytest.mark.parametrize("change", ["digest", "generation", "duplicate", "index", "bool_index", "eligibility",
+                                   "counts", "sizing", "chosen"])
 def test_reject_inconsistent_response(change):
     export, response = fixture()
     row = response["rows"][0]
@@ -97,6 +98,10 @@ def test_reject_inconsistent_response(change):
         response["rows"].append(deepcopy(row))
     elif change == "index":
         row["action_index"] += 1
+    elif change == "bool_index":
+        row["action_index"] = True
+    elif change == "eligibility":
+        row["frequency_eligible"] = 1
     elif change == "counts":
         response["counts"]["exact"] = 3
     elif change == "sizing":
