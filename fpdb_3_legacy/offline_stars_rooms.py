@@ -6,6 +6,8 @@ from fpdb_3_legacy.offline_club_rooms import OFFLINE_CLUB_SITES, canonical_club_
 EXPLICIT_STARS_SITES = {
     "MPLPoker": (166, "MP"),
     "SupremaPoker": (167, "SP"),
+    "888Poker": (169, "88"),
+    "Hive Poker": (170, "HP"),
 }
 OFFLINE_STARS_SITES = {**OFFLINE_CLUB_SITES, **EXPLICIT_STARS_SITES}
 _NAMES = {name.casefold(): name for name in EXPLICIT_STARS_SITES}

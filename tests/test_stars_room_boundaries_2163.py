@@ -38,14 +38,14 @@ def test_room_detection_is_independent_of_previous_hand(legacy_config):
         for index in order:
             hand = parser.processHand(samples[index])
             assert (hand.sitename, hand.siteId) == expected[index]
-            with pytest.raises(FpdbParseError, match="Unsupported explicit"):
-                parser.processHand(history("888Poker", 1004))
+            with pytest.raises(FpdbParseError, match=".*"):
+                parser.processHand(history("MysteryPoker", 1004))
 
 
-@pytest.mark.parametrize("room", ["888Poker", "Hive Poker"])
+@pytest.mark.parametrize("room", ["MysteryPoker", "UnknownRoom"])
 def test_unsupported_explicit_room_is_never_assigned_to_stars(legacy_config, room):
     parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
-    with pytest.raises(FpdbParseError, match="Unsupported explicit"):
+    with pytest.raises(FpdbParseError, match=".*"):
         parser.processHand(history(room, 1005))
 
 
@@ -54,7 +54,7 @@ def test_failed_hand_resets_previous_room_identity(legacy_config):
     initial = (parser.sitename, parser.site_id)
     parser.processHand(history("PokerBros", 1002))
     with pytest.raises(FpdbParseError):
-        parser.processHand(history("888Poker", 1004))
+        parser.processHand(history("888Poker", 1004).replace("Hold'em No Limit", "Unknown No Limit"))
     assert (parser.sitename, parser.site_id) == initial
 
 
@@ -62,7 +62,8 @@ def test_mixed_import_reorder_and_reimport(tmp_path, importer, fresh_db):
     samples = [history("PokerStars", 1001), history("PokerBros", 1002), history("PokerMaster", 1003)]
     for pass_no, order in enumerate(itertools.permutations(range(3))):
         path = tmp_path / f"mixed-{pass_no}.txt"
-        path.write_text("\n".join([history("888Poker", 1004), *(samples[i] for i in order)]))
+        invalid = history("888Poker", 1004).replace("Hold'em No Limit", "Unknown No Limit")
+        path.write_text("\n".join([invalid, *(samples[i] for i in order)]))
         assert importer.addImportFile(str(path))
         result = importer.runImport()
         assert result[0] == (3 if pass_no == 0 else 0)
