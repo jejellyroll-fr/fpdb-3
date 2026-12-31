@@ -39,6 +39,7 @@ _READS = {
         ORDER BY hp.handId, hp.seatno
     """,
     "singleHand": "SELECT h.id, h.* FROM Hands h WHERE h.id IN ({marks})",
+    "handProvenance": "SELECT id, sourceProvenance FROM Hands WHERE id IN ({marks})",
     "handActions": """
         SELECT h.id, ha.actionNo, ha.streetActionNo, ha.playerId, p.name,
                ha.street, ha.actionId, ha.allIn, round(ha.amount / 100.0, 2) AS bet,
