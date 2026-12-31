@@ -42,6 +42,14 @@ def test_ties_negative_first_and_missing_blinds_do_not_join_across_gap():
     assert curve_bounds(PairedCurves(samples, ())) == (-3, 0, 3)
 
 
+def test_stake_is_shown_only_when_established_for_every_hand():
+    samples = session_samples("A", [hand(1, 0), hand(2, 0, blind=200), hand(3, 1, blind=0), hand(4, 2)])
+    assert samples[0].stake_status == "mixed" and samples[0].stake_minor is None
+    assert samples[1].stake_status == "unknown" and samples[1].profit_bb is None
+    assert samples[2].stake_status == "known" and samples[2].stake_minor == 100
+    assert samples[2].display_quote.close_bb is None
+
+
 def test_series_share_authorized_reads_and_stake_filter(tmp_path, monkeypatch):
     import fpdb_3_legacy.research_longitudinal_paired as paired
 
