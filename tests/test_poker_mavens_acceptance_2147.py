@@ -227,8 +227,8 @@ def test_legacy_stud_routing_control_preserves_neighbours(tmp_path, importer, fr
         # Undeclared synthetic examples never count as native player sessions.
         cursor.execute("SELECT COUNT(*), SUM(sourceResolved) FROM Hands")
         assert cursor.fetchone() == (2, 0)
-        for table in ("HudCache", "SessionsCache"):
-            cursor.execute(f"SELECT COUNT(*) FROM {table}")
+        for query in ("SELECT COUNT(*) FROM HudCache", "SELECT COUNT(*) FROM SessionsCache"):
+            cursor.execute(query)
             assert cursor.fetchone() == (0,)
     finally:
         cursor.close()
