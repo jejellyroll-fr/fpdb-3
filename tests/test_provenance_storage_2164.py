@@ -214,7 +214,7 @@ def test_hud_session_query_filters_other_hands_on_all_backends():
     from fpdb_3_legacy.database_hud_stats import DatabaseHudStatsMixin
     from fpdb_3_legacy.SQL import Sql
 
-    for backend in ("sqlite", "mysql", "postgresql"):
+    def check_backend(backend):
         queries = Sql(db_server=backend).query
         seen = []
 
@@ -235,3 +235,6 @@ def test_hud_session_query_filters_other_hands_on_all_backends():
         )
         DatabaseHudStatsMixin.get_stats_from_hand_session(db, 1, {}, None, "A", 1, 10, "A", 1, 10)
         assert "AND (h2.sourceResolved IS NULL OR h2.sourceResolved = TRUE)" in seen[0]
+
+    for backend in ("sqlite", "mysql", "postgresql"):
+        check_backend(backend)
