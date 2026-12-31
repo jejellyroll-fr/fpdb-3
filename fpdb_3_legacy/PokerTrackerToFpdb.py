@@ -701,8 +701,8 @@ class PokerTracker(HandHistoryConverter):
             m = re.search(
                 r"\*\*\* HOLE CARDS \*\*\*(?P<PREFLOP>.+(?=\*\*\* FLOP \*\*\*)|.+)"
                 r"(\*\*\* FLOP \*\*\*(?P<FLOP> \[\S\S\S? \S\S\S? \S\S\S?\].+(?=\*\*\* TURN \*\*\*)|.+))?"
-                r"(\*\*\* TURN \*\*\* (?P<TURN>\[\S\S\S?\].+(?=\*\*\* RIVER \*\*\*)|.+))?"
-                r"(\*\*\* RIVER \*\*\* (?P<RIVER>\[\S\S\S?\].+))?",
+                r"(\*\*\* TURN \*\*\* (?P<TURN>\[[^\]\r\n]+\].+(?=\*\*\* RIVER \*\*\*)|.+))?"
+                r"(\*\*\* RIVER \*\*\* (?P<RIVER>\[[^\]\r\n]+\].+))?",
                 hand.handText,
                 re.DOTALL,
             )
@@ -732,6 +732,17 @@ class PokerTracker(HandHistoryConverter):
                     cards = [c[1:].replace("10", "T") + c[0].lower() for c in m.group("CARDS").split(" ")]
                 else:
                     cards = [c.replace("10", "T").strip() for c in m.group("CARDS").split(" ")]
+            # Some archives print the entire board on each street. Store only
+            # the newly dealt card after checking the shared prefix.
+            expected = {"TURN": 4, "RIVER": 5}.get(street)
+            if expected and len(cards) == expected:
+                previous = list(hand.board.get("FLOP") or [])
+                if street == "RIVER":
+                    previous += list(hand.board.get("TURN") or [])
+                normalized = [hand.card(card) for card in cards]
+                if normalized[:-1] != previous:
+                    raise FpdbParseError("Board prefix differs from previous street")
+                cards = cards[-1:]
             hand.setCommunityCards(street, cards)
 
     def readAntes(self, hand) -> None:
