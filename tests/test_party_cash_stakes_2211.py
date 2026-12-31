@@ -93,6 +93,18 @@ def test_dead_and_straddle_amounts_do_not_override_live_blinds(legacy_config):
     assert (Decimal(info["sb"]), Decimal(info["bb"])) == (50, 100)
 
 
+@pytest.mark.parametrize("mutation", ["buyin_only", "largest_post"])
+def test_stake_oracle_rejects_bad_inference(legacy_config, monkeypatch, mutation):
+    source = history(50, 100).replace("** Dealing down cards **", "Button posts straddle 400.\n** Dealing down cards **")
+    if mutation == "buyin_only":
+        monkeypatch.setattr(PartyPoker, "_cash_blind_evidence", lambda *_: None)
+    else:
+        monkeypatch.setattr(PartyPoker, "_cash_blind_evidence", lambda *_: (Decimal(200), Decimal(400)))
+    info = reader(legacy_config).determineGameType(source)
+    with pytest.raises(AssertionError):
+        assert (Decimal(info["sb"]), Decimal(info["bb"])) == (50, 100)
+
+
 def _certify(tmp_path, config, db):
     path = tmp_path / "party.txt"
 
