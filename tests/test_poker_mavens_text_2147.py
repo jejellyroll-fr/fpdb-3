@@ -56,7 +56,7 @@ def test_chip_movements_and_summary(refund, total, winner):
     text = example(refund)
     header = read_mavens_header(text)
     ledger = read_mavens_settlement(text, header)
-    assert header.identity == ("Example", "700-2")
+    assert header.identity == ("Example", "700-2", "42")
     assert header.buyin == 100 and header.fee == 5 and header.tournament == "42"
     assert sum(ledger.awards.values()) == total
     assert ledger.net["Aster"] == winner
@@ -123,3 +123,48 @@ def test_unknown_players_and_swapped_seats_are_rejected():
         read_mavens_settlement(text.replace("Seat 1: Aster (+7551)", "Seat 9: Aster (+7551)"), header)
     with pytest.raises(ValueError, match="seat settlement"):
         read_mavens_settlement(text + "\nSeat 9: unknown", header)
+
+
+def test_legacy_tournament_and_scope():
+    text = example().replace("Version: PM8.00\n", "").replace("Type: Tournament (#42)\n", "")
+    header = read_mavens_header(text, tournament="42")
+    assert header.version is None and header.supported
+    assert header.identity == ("Example", "700-2", "42")
+    assert header.identity != read_mavens_header(text, tournament="43").identity
+    assert read_mavens_settlement(text, header).net["Aster"] == 7551
+    assert read_mavens_header(text).supported
+    with pytest.raises(ValueError, match="signature"):
+        read_mavens_header(text.replace("(100+5)", "(400 - 2000)"))
+
+
+@pytest.mark.parametrize("buyin", ["($100+$5)", "(100 chips+5 chips)"])
+def test_decorated_buyin_and_informational_lines(buyin):
+    text = example().replace("(100+5)", buyin).replace(
+        "Cedar posts ante 25", "Cedar posts ante 25 (All-in)"
+    ).replace("Cedar (1000)", "Cedar (25)").replace(
+        "Aster wins Pot (15027)",
+        "Aster wins Pot (15027)\nAster wins 100 chips for Beryl bounty\n"
+        "Aster wins shootout table and advances to next round when remaining tables finish",
+    )
+    header = read_mavens_header(text)
+    assert header.buyin == 100 and header.fee == 5
+    assert read_mavens_settlement(text, header).net["Aster"] == 7551
+
+
+def test_inactive_seats_and_summary_validation():
+    text = example().replace("Table: Test", "Table: Test ** Summary **").replace(
+        "Seat 1: Aster", "Seat 6: Fox (1000) - sitting out\nSeat 1: Aster", 1
+    )
+    header = read_mavens_header(text)
+    assert header.inactive_seats == frozenset({6})
+    assert read_mavens_settlement(text, header).net["Aster"] == 7551
+    for invalid in (
+        text.replace("Elm (-25) Folded", "Elm (-25)"),
+        text.replace("Seat 1: Aster (+7551)", "Seat 2: Aster (+7551)"),
+        text.replace("Rake: 0", "Rake: 1"),
+        text + "\n** Summary **",
+    ):
+        with pytest.raises(ValueError):
+            read_mavens_settlement(invalid, header)
+    with pytest.raises(ValueError, match="header"):
+        read_mavens_settlement(text.replace("700-2", "700-3"), header)
