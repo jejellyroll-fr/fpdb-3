@@ -1,0 +1,6 @@
+drop_tail: killed (4 failed)
+only_without_ticks: killed (2 failed)
+use_elapsed: killed (8 failed)
+discard_previous: killed (5 failed)
+invent_tick: killed (4 failed)
+sample_twice: killed (8 failed)
