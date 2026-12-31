@@ -46,7 +46,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import Configuration, Database, Importer, interlocks
-from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, native_room_names
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.import_review import ImportReviewBatch
 from fpdb_3_legacy.localized_formats import format_number
@@ -197,7 +197,7 @@ class GuiBulkImport(QWidget):
         if self.declare_native.isChecked() and not self._valid_declared_file():
             QMessageBox.warning(
                 self, _("Bulk Import"),
-                _("Select one history file and a native PokerStars room. Unselect configured directories first."),
+                _("Select one history file and a native room. Unselect configured directories first."),
             )
             return
         # Does the lock acquisition need to be more sophisticated for multiple dirs?
@@ -601,13 +601,11 @@ class GuiBulkImport(QWidget):
         custom_dir_layout.addWidget(self.choose_file_button)
         self.main_layout.addLayout(custom_dir_layout)
 
-        from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
-
         declaration_layout = QHBoxLayout()
         self.declare_native = QCheckBox(_("I confirm this file is native to"))
         self.declared_room = QComboBox()
         self.declared_room.addItem(_("Select a room"), None)
-        for room in sorted(POKERSTARS_SKIN_IDS):
+        for room in sorted(native_room_names()):
             self.declared_room.addItem(room, room)
         self.declared_room.setEnabled(False)
         self.declare_native.toggled.connect(self.declared_room.setEnabled)
@@ -843,10 +841,8 @@ def _validate_cli_args(args, parser) -> int | None:
         log.error("Import path does not exist: %s", args.filename)
         return 2
     if args.declare_native_room:
-        from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
-
-        if args.declare_native_room not in POKERSTARS_SKIN_IDS:
-            log.error("Unsupported declared PokerStars skin")
+        if args.declare_native_room not in native_room_names():
+            log.error("Unsupported declared native room")
             return 2
     requirements = (
         (
@@ -929,7 +925,7 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--declare-native-room",
         metavar="ROOM",
-        help="explicitly declare the native PokerStars skin for this single file",
+        help="explicitly declare the native room for this single file",
     )
     parser.add_argument(
         "--recreate-tables",

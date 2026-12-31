@@ -1429,6 +1429,7 @@ msgid "Review errors ({count} entries)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Select a room"
 msgstr "Seleccionar todo"
@@ -1439,8 +1440,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
-"Select one history file and a native PokerStars room. Unselect configured "
-"directories first."
+"Select one history file and a native room. Unselect configured directories "
+"first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -2687,7 +2688,7 @@ msgid "Raised"
 msgstr "Subió"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
 msgid "Rake"
 msgstr "Rake"
@@ -10139,10 +10140,6 @@ msgid "seats"
 msgstr "asientos"
 
 #: fpdb_3_legacy/longitudinal_summary.py
-msgid "All-in adjusted EV"
-msgstr ""
-
-#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Hands with a big blind"
 msgstr ""
 
@@ -10155,23 +10152,11 @@ msgid "Maximum drop (money)"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
-msgid "Not recorded"
-msgstr ""
-
-#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Period comparison"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
-msgid "Priced hands with a usable blind"
-msgstr ""
-
-#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Realized bb/100"
-msgstr ""
-
-#: fpdb_3_legacy/longitudinal_summary.py
-msgid "Rewards / rakeback"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
@@ -10186,15 +10171,6 @@ msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Withheld"
-msgstr ""
-
-#: fpdb_3_legacy/longitudinal_summary.py
-msgid "Withheld (multiple currencies)"
-msgstr ""
-
-#: fpdb_3_legacy/longitudinal_summary.py
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "—"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -12289,6 +12265,10 @@ msgstr ""
 "juego"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "—"
+msgstr ""
+
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "● Unsaved changes"
 msgstr "Cambios sin guardar"
@@ -12997,6 +12977,10 @@ msgid "Debug parse"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Declare native room"
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Derived stats"
 msgstr "Buscar salas..."
@@ -13229,6 +13213,10 @@ msgstr "Guardar ajuste"
 #, fuzzy
 msgid "Save the report"
 msgstr "Guardar ajuste"
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Select the native room before debugging."
+msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
@@ -14072,7 +14060,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:42+0100\n"
+"POT-Creation-Date: 2026-12-31 16:03+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"

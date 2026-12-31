@@ -17,8 +17,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS
-from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, native_room_names
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.import_origin_preview import (
     MAX_PREVIEW_CHARACTERS,
@@ -26,7 +25,6 @@ from fpdb_3_legacy.import_origin_preview import (
     PreviewStatus,
     preview_stars_origins,
 )
-from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
 
 MAX_FILE_BYTES = 32 * 1024 * 1024
 
@@ -132,7 +130,7 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
         self.form.addRow(_("Origin mode"), self.mode)
         self.room = QComboBox()
         self.room.addItem(_("Select a room"), None)
-        for room in sorted((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, "GGPoker")):
+        for room in sorted(native_room_names()):
             self.room.addItem(room, room)
         self.form.addRow(_("Native room"), self.room)
         self.original_room = QLineEdit()

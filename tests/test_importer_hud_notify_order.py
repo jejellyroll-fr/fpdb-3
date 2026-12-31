@@ -42,6 +42,8 @@ class _Recorder:
 def _hand(dbid: int) -> MagicMock:
     hand = MagicMock(name=f"hand{dbid}")
     hand.dbid_hands = dbid
+    hand.source_provenance = None
+    hand.sitename = "PokerStars"
     hand.getHandId.return_value = dbid
     return hand
 
@@ -69,6 +71,8 @@ def importer(monkeypatch) -> Importer:
     imp.caller = None
     imp.callHud = True
     imp.zmq_sender = None
+    imp.hud_notification_guard = None
+    imp.hud_notification_token = None
     imp.hand_data_reporter = None
 
     recorder = _Recorder()
@@ -84,6 +88,11 @@ def importer(monkeypatch) -> Importer:
     sender = MagicMock(name="ZMQSender")
     sender.send_hand_id.side_effect = _record_send
     monkeypatch.setattr(ImporterModule, "ZMQSender", MagicMock(return_value=sender))
+    # Admission is covered separately. These mock hands have no room identity.
+    monkeypatch.setattr(
+        "fpdb_3_legacy.hand_admission.classify_hands",
+        lambda hands, _existing, _duplicates: (hands, 0, 0),
+    )
     return imp
 
 

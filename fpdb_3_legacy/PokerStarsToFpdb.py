@@ -285,7 +285,7 @@ class PokerStars(HandHistoryConverter):
     substitutions: ClassVar[dict[str, str]] = {
         "LEGAL_ISO": "USD|EUR|GBP|CAD|FPP|SC|INR|CNY|COP",  # legal ISO currency codes
         "LS": r"\$|\xe2\x82\xac|\u20ac|\£|\u20b9|\¥|Rs\.\s|",  # legal currency symbols - Euro(cp1252, utf-8)
-        "PLYR": r"\s?(?P<PNAME>.+?)",
+        "PLYR": r"[ \t]*(?P<PNAME>.+?)",
         "CUR": r"(\$|\xe2\x82\xac|\u20ac||\£|\u20b9|\¥|Rs\.\s|)",
         "LSC": r"\$\xe2\x82\xac\u20ac\£\u20b9\¥Rs\.",
         "BRKTS": (

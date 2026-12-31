@@ -75,6 +75,8 @@ class Detection:  # pylint: disable=too-many-instance-attributes  # a record of 
     archive_head: bool = False
     archive_divider: bool = False
     forced: bool = False
+    declared_room: str | None = None
+    declared_kind: str | None = None
     marker: str = ""
     marker_line: int | None = None
     unsupported_reason: str | None = None
@@ -248,6 +250,8 @@ def _render_detection(report: ParseDebugReport) -> list[str]:
         + ("   (forced)" if detection.forced else "")
         + f"   encoding: {detection.encoding or '-'}",
     ]
+    if detection.declared_room:
+        out.append(f"  declared room: {detection.declared_room} ({detection.declared_kind})")
     if detection.marker:
         out.append(f"  recognised by {detection.marker!r} on line {detection.marker_line}")
     out.append(
@@ -449,6 +453,8 @@ def bug_report(report: ParseDebugReport, hand: int | None = None) -> str:
         + (" (forced)" if detection.forced else ""),
         f"- Hands: {', '.join(f'{count} {status}' for status, count in report.counts().items() if count) or 'none'}",
     ]
+    if detection.declared_room:
+        lines.append(f"- Declared room: {detection.declared_room} ({detection.declared_kind})")
     if detection.closest:
         lines += ["- Closest converters:"] + [f"  - {item}" for item in detection.closest]
     problems = [diagnostic for diagnostic in report.diagnostics if diagnostic.severity != INFO]
