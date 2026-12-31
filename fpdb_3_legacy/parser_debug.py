@@ -41,7 +41,9 @@ from pathlib import Path
 from typing import Any, Final
 
 from fpdb_3_legacy import parser_contract
+from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
 from fpdb_3_legacy.Exceptions import FpdbHandPartial, FpdbHandSkipped
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.IdentifySite import FPDBFile, IdentifySite, Site
 from fpdb_3_legacy.iPoker.dispatcher import get_parser_class_for_path as get_ipoker_parser_class_for_path
 from fpdb_3_legacy.parser_debug_report import (
@@ -310,8 +312,12 @@ def _build_converter(fobj: FPDBFile, config: Any) -> Any:
         msg = f"Cannot parse unidentified file: {fobj.path}"
         raise ValueError(msg)
     parser_class = get_parser_class(site.filter_name)
+    declaration = getattr(fobj, "source_declaration", None)
+    if site.filter_name == "GGPoker" and declaration and canonical_evenbet_room(declaration.room):
+        parser_class = get_parser_class("PokerStars")
     if site.filter_name == "iPoker":
         parser_class = get_ipoker_parser_class_for_path(fobj.path)
+    source_options = {"source_declaration": declaration} if declaration is not None else {}
     return parser_class(
         config,
         in_path=fobj.path,
@@ -320,6 +326,7 @@ def _build_converter(fobj: FPDBFile, config: Any) -> Any:
         starsArchive=fobj.archive,
         ftpArchive=fobj.archive,
         sitename=site.name,
+        **source_options,
     )
 
 
@@ -1040,6 +1047,31 @@ def _hand_result(context: _Context, index: int, text: str, start_line: int, capt
     return result
 
 
+def _set_debug_source(
+    fobj: FPDBFile | None, detection: Detection, declaration: SourceDeclaration | None,
+) -> None:
+    """Apply the same explicit source options accepted by bulk import."""
+    if declaration is None:
+        return
+    if not isinstance(declaration, SourceDeclaration):
+        raise TypeError("Expected a SourceDeclaration")
+    if not isinstance(declaration.kind, SourceKind) or not declaration.room:
+        raise ValueError("Invalid source declaration")
+    detection.declared_room = declaration.room
+    detection.declared_kind = declaration.kind.value
+    if fobj is None:
+        return
+    if fobj.ftype != "hh":
+        raise ValueError("Source declarations require a hand-history-only file")
+    filter_name = fobj.site.filter_name
+    gg_declaration = filter_name == "GGPoker" and (
+        declaration.room == "GGPoker" or canonical_evenbet_room(declaration.room)
+    )
+    if filter_name != "PokerStars" and not gg_declaration:
+        raise ValueError("Source declaration is unsupported for this text format")
+    fobj.source_declaration = declaration
+
+
 def debug_parse_file(
     path: str | Path,
     config: Any,
@@ -1048,6 +1080,7 @@ def debug_parse_file(
     trace_lines: bool = True,
     derived: bool = False,
     source: str | None = None,
+    source_declaration: SourceDeclaration | None = None,
 ) -> ParseDebugReport:
     """Detect, parse and check every hand of ``path``, the way the importer would.
 
@@ -1059,6 +1092,7 @@ def debug_parse_file(
             coverage (costs a second parse).
         derived: add what fpdb would store for each hand (Hands / HandsPlayers).
         source: how to name the input in the report (defaults to the path).
+        source_declaration: explicit origin, passed to the converter as in bulk import.
     """
     started = time.perf_counter()
     path = str(path)
@@ -1066,6 +1100,7 @@ def debug_parse_file(
     report = ParseDebugReport(source=source or path, detection=detection)
     report.source_text = whole_file
     report.diagnostics += _detection_diagnostics(detection, fobj, whole_file)
+    _set_debug_source(fobj, detection, source_declaration)
     if fobj is None or fobj.ftype == "summary":
         report.file_kind = "summary" if fobj is not None else report.file_kind
         report.duration_ms = _elapsed(started)
@@ -1136,10 +1171,14 @@ def debug_parse_text(
     name: str = "pasted.txt",
     trace_lines: bool = True,
     derived: bool = False,
+    source_declaration: SourceDeclaration | None = None,
 ) -> ParseDebugReport:
     """:func:`debug_parse_file` on pasted text, through a temporary file the report does not name."""
     suffix = ".xml" if text.lstrip("﻿ \t\r\n").startswith("<") else Path(name).suffix or ".txt"
     with tempfile.TemporaryDirectory(prefix="fpdb-parser-debug-") as directory:
         path = Path(directory) / (Path(name).stem + suffix)
         path.write_text(text, encoding="utf-8")
-        return debug_parse_file(path, config, site, trace_lines=trace_lines, derived=derived, source="pasted text")
+        return debug_parse_file(
+            path, config, site, trace_lines=trace_lines, derived=derived, source="pasted text",
+            source_declaration=source_declaration,
+        )

@@ -61,6 +61,30 @@ def test_nothing_to_parse_says_so(dialog) -> None:
     assert dialog.report is None
 
 
+def test_native_room_declaration_is_explicit_and_reset_on_load(dialog, tmp_path) -> None:
+    from tests.test_stars_room_boundaries_2163 import history
+
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("Poker", 9001), encoding="utf-8")
+    dialog.load_file(path)
+    assert not dialog.native_check.isChecked()
+    dialog.native_check.setChecked(True)
+    dialog.run()
+    assert "Select the native room" in dialog.verdict_label.text()
+    dialog.native_room.setCurrentIndex(dialog.native_room.findData("GGPoker"))
+    dialog.trace_check.setChecked(False)
+    dialog.run()
+    assert dialog.report.detection.declared_room == "GGPoker"
+    assert dialog.report.hands[0].status == "ok"
+    dialog.load_file(path)
+    assert not dialog.native_check.isChecked()
+    assert dialog.native_room.currentData() is None
+    dialog.native_check.setChecked(True)
+    dialog.native_room.setCurrentIndex(dialog.native_room.findData("GGPoker"))
+    dialog.input.insertPlainText("changed")
+    assert not dialog.native_check.isChecked()
+
+
 def test_clear_button_clears_the_raw_hand_and_analysis(dialog) -> None:
     dialog.input.setPlainText("raw hand")
     dialog.loaded_path = STARS
