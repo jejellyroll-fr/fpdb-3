@@ -393,6 +393,10 @@ msgid "AoF Omaha"
 msgstr "AoF Omaha"
 
 #: fpdb_3_legacy/Filters.py
+msgid "Ari"
+msgstr ""
+
+#: fpdb_3_legacy/Filters.py
 msgid "Back to every value; nothing is loaded until you apply."
 msgstr ""
 
@@ -713,6 +717,10 @@ msgstr ""
 #, fuzzy
 msgid "Suited"
 msgstr "Suited"
+
+#: fpdb_3_legacy/Filters.py
+msgid "Super Stud Hi-Lo"
+msgstr ""
 
 #: fpdb_3_legacy/Filters.py
 #, fuzzy
@@ -12913,7 +12921,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 00:34+0100\n"
+"POT-Creation-Date: 2026-12-31 00:40+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"

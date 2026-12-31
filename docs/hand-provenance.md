@@ -22,3 +22,10 @@ and aggregates reason counts in the importer. Persistence, report and HUD
 eligibility for provisional records, other adapters, and the manual declaration
 workflow remain open under #2164 and #2168. Existing compatibility imports still
 use their legacy statistics behavior until that work lands.
+
+Explicit header markers and unknown-kind declarations do not establish native
+origin. The adapter rejects unverified declarations, unsupported or
+date-incompatible native declarations, and conversions without lossless
+storage. Identifier namespaces are recorded only when explicitly supplied.
+Reason counts are committed after a file attempt succeeds and exclude a
+trailing hand rewound for retry.

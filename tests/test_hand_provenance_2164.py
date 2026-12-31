@@ -35,7 +35,7 @@ def test_source_decisions_round_trip(header, compatible, declaration, reason):
     )
     assert decision.reason == reason
     assert HandProvenance.from_record(json.loads(json.dumps(decision.to_record()))) == decision
-    assert decision.resolved == (reason in (SourceReason.DECLARED, SourceReason.EXPLICIT))
+    assert decision.resolved == (reason == SourceReason.DECLARED)
 
 
 def test_compatibility_is_not_native_proof_and_paths_do_not_change_it(legacy_config):
@@ -83,3 +83,84 @@ def test_import_exposes_sanitized_reason_counts(tmp_path, importer):
     assert importer.addImportFile(str(path))
     assert importer.runImport()[0] == 1
     assert importer.provenance_counts == {"format_compatibility": 1, "unsupported_room": 1}
+
+@pytest.mark.parametrize(
+    "declaration,message,reason",
+    [
+        (SourceDeclaration("PokerBros", SourceKind.UNKNOWN), "conflicting", SourceReason.CONFLICT),
+        (SourceDeclaration("PokerStars.COM", SourceKind.UNKNOWN), "Unverified", SourceReason.UNVERIFIED),
+        (SourceDeclaration("PokerBros", SourceKind.NATIVE), "Unsupported", SourceReason.UNSUPPORTED),
+        (SourceDeclaration("PokerStars on Paddy Power", SourceKind.NATIVE), "not open", SourceReason.CONFLICT),
+    ],
+)
+def test_declaration_must_match_supported_storage(legacy_config, declaration, message, reason):
+    parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False, source_declaration=declaration)
+    with pytest.raises(FpdbParseError, match=message):
+        parser.processHand(history("PokerStars", 1001))
+    assert parser.provenance_counts == {reason.value: 1}
+
+
+def test_explicit_header_does_not_prove_native_or_namespace(legacy_config):
+    parser = PokerStars(legacy_config, in_path="PokerStars.FR/synthetic.txt", autostart=False)
+    hand = parser.processHand(history("Betfair", 1001).replace("Betfair Hand", "Betfair Game"))
+    assert hand.sitename == "PokerStars on Betfair"
+    assert hand.source_provenance.room == hand.sitename
+    assert hand.source_provenance.id_namespace is None
+    assert not hand.source_provenance.resolved
+
+
+def test_namespace_requires_explicit_evidence():
+    decision = resolve_provenance(
+        text_format="PokerStars", header_room="PokerStars",
+        declaration=SourceDeclaration("PokerStars.FR", SourceKind.NATIVE, id_namespace="stars-fr"),
+    )
+    assert decision.id_namespace == "stars-fr"
+    without = resolve_provenance(
+        text_format="PokerStars", header_room="PokerStars",
+        declaration=SourceDeclaration("PokerStars.FR", SourceKind.NATIVE),
+    )
+    assert without.id_namespace is None
+
+
+def test_live_rewind_removes_only_trailing_attempt(legacy_config, monkeypatch):
+    from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial
+
+    parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
+    samples = [history("PokerStars", 1001), history("PokerStars", 1002)]
+    original = parser.processHand
+
+    def parse_with_incomplete_tail(text):
+        hand = original(text)
+        if "#1002" in text:
+            raise FpdbHandPartial("incomplete")
+        return hand
+
+    monkeypatch.setattr(parser, "sanityCheck", lambda: True)
+    monkeypatch.setattr(parser, "allHandsAsList", samples.copy)
+    monkeypatch.setattr(parser, "processHand", parse_with_incomplete_tail)
+    monkeypatch.setattr(parser.error_handler, "should_reset_file_position", lambda *args: True)
+    parser.setAutoPop(True)
+    parser.start()
+    assert parser.provenance_counts == {"format_compatibility": 1}
+
+
+def test_storage_failure_does_not_commit_reason_counts(tmp_path, importer, monkeypatch):
+    import sqlite3
+
+    from fpdb_3_legacy import Hand
+
+    path = tmp_path / "retry.txt"
+    path.write_text(history("PokerStars", 1001))
+    original = Hand.Hand.assembleHand
+
+    def fail_write(self):
+        raise sqlite3.OperationalError("disk I/O error")
+
+    monkeypatch.setattr(Hand.Hand, "assembleHand", fail_write)
+    assert importer.addImportFile(str(path))
+    importer.runImport()
+    assert importer.provenance_counts == {}
+    monkeypatch.setattr(Hand.Hand, "assembleHand", original)
+    importer.storage_fault = None
+    assert importer.runImport()[0] == 1
+    assert importer.provenance_counts == {"format_compatibility": 1}

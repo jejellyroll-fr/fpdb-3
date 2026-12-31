@@ -1853,9 +1853,6 @@ class Importer:
             finally:
                 parsing = False
 
-            for reason, count in getattr(hhc, "provenance_counts", {}).items():
-                self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
-
             # Add parsing issues to the main importer's list
             for issue in hhc.parsing_issues:
                 self.import_issues.append(f"In {fpdbfile.path}: {issue}")
@@ -2047,6 +2044,8 @@ class Importer:
                         except OSError as e:
                             log.exception(f"Failed to send hand ID to HUD via socket: {e}")
         elif self.mode == "auto":
+            for reason, count in getattr(hhc, "provenance_counts", {}).items():
+                self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
             return (0, 0, partial, skipped, errors, time() - ttime, detected_sitename)
 
         stored -= duplicates
@@ -2092,6 +2091,8 @@ class Importer:
         if self.hand_data_reporter:
             self.hand_data_reporter.finish_file(fpdbfile.path)
 
+        for reason, count in getattr(hhc, "provenance_counts", {}).items():
+            self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
         return (stored, duplicates, partial, skipped, errors, ttime, detected_sitename)
 
     def autoSummaryGrab(self, force=False) -> None:
