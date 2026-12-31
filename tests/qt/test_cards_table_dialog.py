@@ -220,9 +220,12 @@ def test_keeping_the_hud_also_covers_later_common_deck_edits(make_dialog, config
     picker.back_list.setCurrentRow(picker._row_of(picker.back_list, "back03"))
 
     assert dialog.keep_hud_box.isChecked()
+    assert dialog.draft.shared_back == "back03"
+    assert dialog.draft.effective(prefs.HUD, prefs.BACK).value == hud_before.back
     assert dialog.status_label.text() == "Apply changes: Replayer"
     dialog.apply_button.click()
     assert prefs.resolve_deck_choice(config, prefs.HUD) == hud_before
+    assert config.get_hud_ui_parameters()["card_back"] == "back03"
 
 
 def test_unkeeping_the_hud_restores_only_what_keeping_pinned(make_dialog) -> None:
