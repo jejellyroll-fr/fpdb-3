@@ -121,6 +121,13 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         r"^Table '(?P<TABLE>[^']+)' (?P<MAX>\d+)-max Seat #(?P<BUTTON>\d+) is the button",
         re.MULTILINE,
     )
+    # Current exports put the tournament title and id on the table line,
+    # while the hand header contains only the stakes.
+    re_TournamentTable = re.compile(
+        r"^Tournament '(?P<DESCRIPTION>[^\n]+?)' '(?P<TOURNO>\d+)' (?P<MAX>\d+)-max Seat #(?P<BUTTON>\d+) is the button\s*$",
+        re.MULTILINE,
+    )
+    re_TournamentPotWithoutRake = re.compile(rf"^Total pot {_CUR}(?P<POT>{_AMT})[ \t]*$", re.MULTILINE)
     re_PlayerInfo = re.compile(
         rf"^Seat (?P<SEAT>\d+): (?P<PNAME>.+?) \({_CUR}(?P<CASH>{_AMT}) in chips\)",
         re.MULTILINE,
@@ -149,12 +156,15 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         the cash-out fee the room kept would then be booked as rake.
         """
         tour = self.re_TourGameInfo.search(handText)
-        if tour and not self.re_TotalPot.search(handText):
+        table_tour = None if tour else self.re_TournamentTable.search(handText)
+        summary = self.re_TotalPot.search(handText)
+        if table_tour and summary is None:
+            summary = self.re_TournamentPotWithoutRake.search(handText)
+        if (tour or table_tour) and summary is None:
             raise FpdbHandPartial("CoinPoker tournament lacks a supported pot and rake summary")
         hand = super().processHand(handText)
         rake = self._summary_rake(hand.handText)
-        if tour:
-            summary = self.re_TotalPot.search(hand.handText)
+        if tour or table_tour:
             if (
                 summary is None
                 or hand.totalpot != _money(summary["POT"])
@@ -215,20 +225,22 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
             log.error("CoinPoker: unsupported game %r in hand %s", m.group("GAME"), m.group("HID"))
             raise FpdbParseError
         base, category, limit = game
+        is_tournament = self.re_TournamentTable.search(handText) is not None
         return {
-            "type": "ring",
+            "type": "tour" if is_tournament else "ring",
             "base": base,
             "category": category,
             "limitType": limit,
-            "currency": "USD",
+            "currency": "T$" if is_tournament else "USD",
             "sb": str(_money(m.group("SB"))),
             "bb": str(_money(m.group("BB"))),
         }
 
     def readHandInfo(self, hand: Hand) -> None:
         tour = self.re_TourGameInfo.search(hand.handText)
+        table_tour = None if tour else self.re_TournamentTable.search(hand.handText)
         game = tour or self.re_GameInfo.search(hand.handText)
-        table = self.re_HandInfo.search(hand.handText)
+        table = table_tour or self.re_HandInfo.search(hand.handText)
         if game is None or table is None:
             log.error("CoinPokerToFpdb.readHandInfo: '%s'", hand.handText[:200])
             raise FpdbParseError
@@ -237,13 +249,19 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         hand.handid = game.group("HID")  # type: ignore[assignment]
         start = datetime.datetime.strptime(game.group("DATETIME"), "%Y/%m/%d %H:%M:%S")  # noqa: DTZ007
         hand.startTime = self._to_utc(start, game.group("TZ"))
-        hand.tablename = table.group("TABLE")
+        hand.tablename = table_tour["DESCRIPTION"] if table_tour else table.group("TABLE")
         hand.maxseats = int(table.group("MAX"))
         hand.gametype["maxSeats"] = hand.maxseats
         hand.buttonpos = int(table.group("BUTTON"))
-        if tour:
-            hand.tourNo = tour["TOURNO"]
-            buyin = re.match(rf"(?P<symbol>[₮$€])(?P<amount>{_AMT})(?:\+(?:[₮$€])?(?P<fee>{_AMT}))?(?=\s|$)", tour["DESCRIPTION"])
+        if tournament := tour or table_tour:
+            hand.tourNo = tournament["TOURNO"]
+            if table_tour:
+                hand.tourneyName = table_tour["DESCRIPTION"]
+            # A table-line title can start with a guarantee, so it does not
+            # establish a buy-in. Only the explicit hand header supplies one.
+            buyin = None
+            if tour:
+                buyin = re.match(rf"(?P<symbol>[₮$€])(?P<amount>{_AMT})(?:\+(?:[₮$€])?(?P<fee>{_AMT}))?(?=\s|$)", tour["DESCRIPTION"])
             if buyin:
                 hand.buyinCurrency = {"₮": "USD", "$": "USD", "€": "EUR"}[buyin["symbol"]]
                 hand.buyin = int(_money(buyin["amount"]) * 100)
@@ -261,7 +279,7 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         return (start - sign * delta).replace(tzinfo=datetime.UTC)
 
     def readButton(self, hand: Hand) -> None:
-        if m := self.re_HandInfo.search(hand.handText):
+        if m := self.re_TournamentTable.search(hand.handText) or self.re_HandInfo.search(hand.handText):
             hand.buttonpos = int(m.group("BUTTON"))
 
     def readPlayerStacks(self, hand: Hand) -> None:
