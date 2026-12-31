@@ -427,6 +427,7 @@ class Importer:
 
         self.import_issues: list[Any] = []
         self.provenance_counts: dict[str, int] = {}
+        self._last_provenance_counts: dict[str, int] = {}
         self.idsite = IdentifySite.IdentifySite(config)
 
         self.filelist: dict[str, IdentifySite.FPDBFile] = {}
@@ -1070,6 +1071,17 @@ class Importer:
                 if common == watched_prefix:
                     self.failed_files.discard(failed_path)
 
+    def provenance_report(self):
+        """Return aggregate source decisions recorded during the current import."""
+        from fpdb_3_legacy.hand_provenance import summarize_provenance_counts
+
+        return summarize_provenance_counts(self._last_provenance_counts)
+
+    def _record_provenance(self, counts) -> None:
+        for reason, count in counts.items():
+            self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
+            self._last_provenance_counts[reason] = self._last_provenance_counts.get(reason, 0) + count
+
     def runImport(self):
         """Run the import process for all files in the file list.
 
@@ -1254,6 +1266,7 @@ class Importer:
         Returns:
             tuple: A tuple containing the total number of stored, duplicate, partial, skipped, and error hands.
         """
+        self._last_provenance_counts = {}
         totstored = 0
         totdups = 0
         totpartial = 0
@@ -1642,6 +1655,7 @@ class Importer:
 
     def _run_updated_cycle(self) -> None:
         """One pass over the tracked directories and files."""
+        self._last_provenance_counts = {}
         for site, type in self.dirlist:
             self.addImportDirectory(
                 self.dirlist[(site, type)][0],
@@ -2100,8 +2114,7 @@ class Importer:
                         except OSError as e:
                             log.exception(f"Failed to send hand ID to HUD via socket: {e}")
         elif self.mode == "auto":
-            for reason, count in getattr(hhc, "provenance_counts", {}).items():
-                self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
+            self._record_provenance(getattr(hhc, "provenance_counts", {}))
             return (0, 0, partial, skipped, errors, time() - ttime, detected_sitename)
 
         stored -= duplicates
@@ -2148,8 +2161,7 @@ class Importer:
         if self.hand_data_reporter:
             self.hand_data_reporter.finish_file(fpdbfile.path)
 
-        for reason, count in getattr(hhc, "provenance_counts", {}).items():
-            self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
+        self._record_provenance(getattr(hhc, "provenance_counts", {}))
         return (stored, duplicates, partial, skipped, errors, ttime, detected_sitename)
 
     def autoSummaryGrab(self, force=False) -> None:

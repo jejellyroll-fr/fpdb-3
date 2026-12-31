@@ -52,3 +52,12 @@ Keep converted histories in a separate folder. Changing the configured path or
 introducing overlapping watched folders revokes the declaration. Restarting
 the application requires a new declaration. Tournament summaries and other
 text formats are not covered.
+
+The headless import accepts `--provenance-json` to print an additional JSON
+line containing a versioned `hand_provenance` summary. Its `by_reason` counts
+cover recorded source decisions for that run, including refused hands.
+`unresolved` counts decisions without a supported declaration. The summary
+contains no filenames, player names or hand text. Other adapters do not yet
+record these decisions, so the count can be lower than the number of hands
+encountered. The importer also exposes the same data through
+`provenance_report()`.
