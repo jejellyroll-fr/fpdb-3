@@ -129,6 +129,7 @@ def test_a_stopped_monitor_keeps_what_it_measured(qtbot) -> None:
     ],
 )
 def test_deadline_at_stop(monkeypatch, qapp, ticks, stop_ms, expected):
+    assert qapp is not None
     from fpdb_3_legacy import ui_instrumentation as ui
 
     clock = [0.0]
