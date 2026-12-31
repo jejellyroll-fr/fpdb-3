@@ -526,6 +526,8 @@ class GuiChipFlows(QWidget):
             self.split.addWidget(self.table)
             self.tabs.hide()
             self.split.show()
+            self.views.show()
+            self.table.show()
 
     def load(self) -> None:
         try:

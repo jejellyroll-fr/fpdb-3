@@ -32,3 +32,15 @@ def test_privacy_masks_visible_data_and_keeps_financial_selection(qtbot, monkeyp
     assert "SENTINEL_NAME" not in window.status.text()
     window.privacy.setChecked(False)
     assert window.selection == key
+
+
+def test_diagram_and_table_visible_after_compact_resize(qtbot):
+    window = GuiChipFlows(None, None, None, db=object())
+    qtbot.addWidget(window)
+    window.resize(640, 580)
+    window.show()
+    qtbot.wait(20)
+    window.resize(1366, 768)
+    qtbot.wait(20)
+    assert window.views.isVisible()
+    assert window.table.isVisible()
