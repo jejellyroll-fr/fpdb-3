@@ -19,6 +19,14 @@ RO = "PokerStars.RO"  # v105 (#990): every upgrade gains it
 CHIPZEN = "ChipZen"  # v106 (#284): every upgrade gains it
 PHENOM = "Phenom"  # v107: offline Triple Draw importer
 MAVENS = "PokerMavens"  # v109: offline Poker Mavens importer
+LEGACY_ROOM_ORDER = ["Entraction", "Microgaming", "Absolute", "Boss", "Enet", "Everest", "Everleaf",
+                     "Full Tilt Poker", "OnGame", "PKR"]  # v110: restored offline converters
+LEGACY_ROOMS = set(LEGACY_ROOM_ORDER)
+LEGACY_SUMMARIES = dict.fromkeys(LEGACY_ROOM_ORDER, "")
+LEGACY_CONVERTERS = dict(zip(LEGACY_ROOM_ORDER, (
+    "EntractionToFpdb", "MicrogamingToFpdb", "AbsoluteToFpdb", "BossToFpdb", "EnetToFpdb",
+    "EverestToFpdb", "EverleafToFpdb", "FulltiltToFpdb", "OnGameToFpdb", "PkrToFpdb",
+), strict=True))
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -273,7 +281,7 @@ def test_v89_gives_unibet_its_summary_importer():
         CHAMPION: "iPokerSummary",
         CHIPZEN: "",
         PHENOM: "",
-    }
+    } | LEGACY_SUMMARIES
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
 
 
@@ -293,7 +301,7 @@ def test_v89_leaves_a_room_on_another_converter_alone():
         CHAMPION: "iPokerSummary",
         CHIPZEN: "",
         PHENOM: "",
-    }
+    } | LEGACY_SUMMARIES
 
 
 def test_v90_adds_the_current_unibet_room():
@@ -329,7 +337,7 @@ def test_v90_adds_the_current_unibet_room():
         CHIPZEN,
         PHENOM,
         MAVENS,
-    }
+    } | LEGACY_ROOMS
     assert sites["Unibet"].getAttribute("network") == "Unibet"
     assert sites["Unibet"].getAttribute("enabled") == "False"
     assert "Unibet_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
@@ -371,7 +379,7 @@ def test_v91_adds_the_betclic_2025_room():
         CHIPZEN,
         PHENOM,
         MAVENS,
-    }
+    } | LEGACY_ROOMS
     assert sites["Betclic"].getAttribute("network") == "Betclic"
     assert sites["Betclic"].getAttribute("enabled") == "False"
     hhcs = {node.getAttribute("site"): node.getAttribute("converter") for node in updated.getElementsByTagName("hhc")}
@@ -385,7 +393,7 @@ def test_v91_adds_the_betclic_2025_room():
         CHAMPION: "iPokerToFpdb",
         CHIPZEN: "ChipZenToFpdb",
         PHENOM: "PhenomToFpdb",
-    }
+    } | LEGACY_CONVERTERS
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
 
@@ -421,7 +429,7 @@ def test_v94_adds_coinpoker_back_as_an_import_only_room():
         CHIPZEN,
         PHENOM,
         MAVENS,
-    }
+    } | LEGACY_ROOMS
     assert sites["CoinPoker"].getAttribute("enabled") == "False"
     assert sites["CoinPoker"].getAttribute("aux_enabled") == "False"
     hhcs = {node.getAttribute("site"): node.getAttribute("converter") for node in updated.getElementsByTagName("hhc")}
@@ -434,7 +442,7 @@ def test_v94_adds_coinpoker_back_as_an_import_only_room():
         CHAMPION: "iPokerToFpdb",
         CHIPZEN: "ChipZenToFpdb",
         PHENOM: "PhenomToFpdb",
-    }
+    } | LEGACY_CONVERTERS
     assert "default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
@@ -461,7 +469,7 @@ def test_v94_keeps_a_coinpoker_entry_the_configuration_still_has():
         CHAMPION,
         CHIPZEN,
         PHENOM,
-    ]
+    ] + LEGACY_ROOM_ORDER
 
 
 def test_v95_adds_betrivers_as_an_import_only_room():
@@ -493,7 +501,7 @@ def test_v95_adds_betrivers_as_an_import_only_room():
         CHIPZEN,
         PHENOM,
         MAVENS,
-    }
+    } | LEGACY_ROOMS
     assert sites["BetRivers"].getAttribute("enabled") == "False"
     assert sites["BetRivers"].getAttribute("aux_enabled") == "False"
     hhcs = {n.getAttribute("site"): n.getAttribute("converter") for n in updated.getElementsByTagName("hhc")}
@@ -505,7 +513,7 @@ def test_v95_adds_betrivers_as_an_import_only_room():
         CHAMPION: "iPokerToFpdb",
         CHIPZEN: "ChipZenToFpdb",
         PHENOM: "PhenomToFpdb",
-    }
+    } | LEGACY_CONVERTERS
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
 
@@ -537,7 +545,7 @@ def test_v99_adds_the_pokerstars_on_betfair_skin():
         CHIPZEN,
         PHENOM,
         MAVENS,
-    }
+    } | LEGACY_ROOMS
     betfair = sites["PokerStars on Betfair"]
     assert betfair.getAttribute("enabled") == "False"
     assert betfair.getAttribute("network") == "PokerStars"
@@ -551,7 +559,7 @@ def test_v99_adds_the_pokerstars_on_betfair_skin():
         CHAMPION: "iPokerSummary",
         CHIPZEN: "",
         PHENOM: "",
-    }
+    } | LEGACY_SUMMARIES
     # Before PokerStars' own: IdentifySite keeps the last entry of a converter,
     # and an Excel summary is filed under it as it is.
     assert [n.getAttribute("site") for n in updated.getElementsByTagName("hhc")] == [
@@ -561,7 +569,7 @@ def test_v99_adds_the_pokerstars_on_betfair_skin():
         CHAMPION,
         CHIPZEN,
         PHENOM,
-    ]
+    ] + LEGACY_ROOM_ORDER
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
 
@@ -586,7 +594,7 @@ def test_v96_gives_ggpoker_its_summary_importer():
         CHAMPION: "iPokerSummary",
         CHIPZEN: "",
         PHENOM: "",
-    }
+    } | LEGACY_SUMMARIES
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
 
 
@@ -609,7 +617,7 @@ def test_v97_leaves_a_configuration_as_it_was():
     assert old.toxml() == untouched
     updated = upgrade_document(old, template, CONFIG_VERSION)
     sites = [n.getAttribute("site_name") for n in updated.getElementsByTagName("site")]
-    assert sites == [
+    expected_sites = [
         "PokerStars",
         "PokerStars on Paddy Power",
         "PokerStars on Betfair",
@@ -624,6 +632,8 @@ def test_v97_leaves_a_configuration_as_it_was():
         PHENOM,
         MAVENS,
     ]
+    assert sites[:len(expected_sites)] == expected_sites
+    assert set(sites[len(expected_sites):]) == LEGACY_ROOMS
     assert [n.getAttribute("site") for n in updated.getElementsByTagName("hhc")] == [
         "PokerStars on Betfair",
         "PokerStars",
@@ -631,7 +641,7 @@ def test_v97_leaves_a_configuration_as_it_was():
         CHAMPION,
         CHIPZEN,
         PHENOM,
-    ]
+    ] + LEGACY_ROOM_ORDER
     assert not reference_errors(updated)
 
 
@@ -662,7 +672,7 @@ def test_v100_adds_the_legacy_pokerstars_uk_room():
         CHIPZEN,
         PHENOM,
         MAVENS,
-    }  # v101-v104
+    } | LEGACY_ROOMS  # v101-v104
     uk = sites["PokerStars.UK"]
     assert uk.getAttribute("enabled") == "False"
     assert uk.getAttribute("network") == "PokerStars"
@@ -677,7 +687,7 @@ def test_v100_adds_the_legacy_pokerstars_uk_room():
         CHAMPION,
         CHIPZEN,
         PHENOM,
-    ]
+    ] + LEGACY_ROOM_ORDER
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
 
@@ -732,7 +742,7 @@ def test_v98_adds_paddy_power_on_pokerstars_as_a_room_of_its_own():
         CHIPZEN,
         PHENOM,
         MAVENS,
-    }
+    } | LEGACY_ROOMS
     new = sites["PokerStars on Paddy Power"]
     assert new.getAttribute("enabled") == "False"
     assert new.getAttribute("network") == "PokerStars"
@@ -748,7 +758,7 @@ def test_v98_adds_paddy_power_on_pokerstars_as_a_room_of_its_own():
         CHAMPION: "iPokerToFpdb",
         CHIPZEN: "ChipZenToFpdb",
         PHENOM: "PhenomToFpdb",
-    }
+    } | LEGACY_CONVERTERS
     assert "ps_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
@@ -800,7 +810,7 @@ def test_v101_adds_sky_on_pokerstars_as_a_room_of_its_own():
         CHIPZEN,
         PHENOM,
         MAVENS,
-    }  # v102 (#893), v103 (#891), v104 (#926), v105 (#990)
+    } | LEGACY_ROOMS  # v102 (#893), v103 (#891), v104 (#926), v105 (#990)
     new = sites[SKY]
     assert new.getAttribute("enabled") == "False"
     assert new.getAttribute("network") == "PokerStars"
@@ -816,7 +826,7 @@ def test_v101_adds_sky_on_pokerstars_as_a_room_of_its_own():
         CHAMPION: "iPokerToFpdb",
         CHIPZEN: "ChipZenToFpdb",
         PHENOM: "PhenomToFpdb",
-    }
+    } | LEGACY_CONVERTERS
     assert "ps_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
@@ -871,7 +881,7 @@ def test_v102_adds_sisal_and_snai_on_pokerstars_as_rooms_of_their_own():
         CHIPZEN,
         PHENOM,
         MAVENS,
-    }
+    } | LEGACY_ROOMS
     for name in (SISAL, SNAI):
         new = sites[name]
         assert new.getAttribute("enabled") == "False"
@@ -890,7 +900,7 @@ def test_v102_adds_sisal_and_snai_on_pokerstars_as_rooms_of_their_own():
         CHAMPION: "iPokerToFpdb",
         CHIPZEN: "ChipZenToFpdb",
         PHENOM: "PhenomToFpdb",
-    }
+    } | LEGACY_CONVERTERS
     assert "ps_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
