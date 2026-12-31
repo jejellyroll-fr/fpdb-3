@@ -15,6 +15,8 @@ from types import SimpleNamespace as NS
 import pytest
 
 from fpdb_3_legacy import research_draw_advantage as research
+from fpdb_3_legacy import research_hand_batch
+from fpdb_3_legacy.hand_read import execute_hand_read
 from fpdb_3_legacy.research_draw_batch import BatchHandLoader
 
 WORDS = {"checks": 11, "calls": 6, "bets": 8, "discards": 12, "stands pat": 9}
@@ -109,26 +111,24 @@ def build(conn, size):
     order = list(ORDER)
 
     def factory(hid, _config, source):
-        cur = source.get_cursor()
-        cur.execute("SELECT h.id FROM Hands h WHERE h.id=? LIMIT 1", (hid,))  # nosec B608  # nosemgrep - fixed SQL, bound values
-        cur.fetchall()
-        cur.execute("SELECT h.id FROM Hands h WHERE id=?", (hid,))  # nosec B608  # nosemgrep - fixed SQL, bound values
-        cur.fetchall()
-        cur.execute(  # nosec B608  # nosemgrep - fixed SQL, bound values
-            "SELECT a.actionNo,a.streetActionNo,a.street,p.name,a.playerId,\n        a.actionId,a.amount,a.raiseTo,a.numDiscarded,a.allIn\n        FROM Hands h JOIN HandsActions a ON h.id=a.handId JOIN Players p ON a.playerId=p.id\n        WHERE h.id=? ORDER BY h.id,a.actionNo",
-            (hid,),
-        )
-        identities = tuple((*row[:-1], bool(row[-1])) for row in cur.fetchall())
-        cur.execute("SELECT hp.actionNo FROM HandsActions hp WHERE hp.handId=? /* playerHand */", (hid,))  # nosec B608  # nosemgrep - fixed SQL, bound values
-        cur.fetchall()
-        cur.execute("SELECT hs.actionNo FROM HandsActions hs WHERE hs.handId=? /* get_hands_showdown */", (hid,))  # nosec B608  # nosemgrep - fixed SQL, bound values
-        cur.fetchall()
-        cur.execute("SELECT hc.actionNo FROM HandsActions hc WHERE hc.handId=? /* get_hands_cashout */", (hid,))  # nosec B608  # nosemgrep - fixed SQL, bound values
-        cur.fetchall()
-        cur.execute("SELECT hp.actionNo FROM HandsActions hp WHERE hp.handId=? /* get_hands_splash */", (hid,))  # nosec B608  # nosemgrep - fixed SQL, bound values
-        cur.fetchall()
-        cur.execute("SELECT heroSeat FROM Hands WHERE id=1")  # nosec B608  # nosemgrep - fixed SQL, bound values
-        assert cur.fetchone() == (1,)
+        def read(key, sql):
+            cur = source.get_cursor()
+            execute_hand_read(cur, key, sql, (hid,))
+            return cur.fetchall()
+
+        read("get_gameinfo_from_hid", "SELECT h.id FROM Hands h WHERE h.id=? LIMIT 1")
+        read("singleHand", "SELECT h.id FROM Hands h WHERE id=?")
+        identities = tuple((*row[:-1], bool(row[-1])) for row in read(
+            "handActions",
+            "SELECT a.actionNo,a.streetActionNo,a.street,p.name,a.playerId,"
+            "a.actionId,a.amount,a.raiseTo,a.numDiscarded,a.allIn "
+            "FROM Hands h JOIN HandsActions a ON h.id=a.handId JOIN Players p ON a.playerId=p.id "
+            "WHERE h.id=? ORDER BY h.id,a.actionNo",
+        ))
+        for key in ("playerHand", "get_hands_showdown", "get_hands_cashout", "get_hands_splash"):
+            read(key, READS[key])
+        assert read("hero_seat", "SELECT heroSeat FROM Hands WHERE id=?") == [(1,)]
+        read("handProvenance", "SELECT id FROM Hands WHERE id=?")
         rows = {i: template[i].copy() for i in order}
         return NS(
             handid=90000 + hid,
@@ -157,8 +157,8 @@ def build(conn, size):
         assert result.coverage["loaded_hands"] == size
         sql = [q for q in queries if q.strip().upper().startswith("SELECT")]
         batches = mode == "forced" or (mode == "automatic" and size >= 40)
-        assert len(sql) == 1 + 8 * ((size + 127) // 128 if batches else size)
-        assert sum(" AS wave9_hand_id" in q for q in sql) == (7 * ((size + 127) // 128) if batches else 0)
+        assert len(sql) == 1 + 9 * ((size + 127) // 128 if batches else size)
+        assert sum("/* batch */" in q for q in sql) == (9 * ((size + 127) // 128) if batches else 0)
         return result
 
     def change(delta):
@@ -197,6 +197,19 @@ def test_pressure_is_independent_of_mapping_order(permutation):
 
 @pytest.mark.parametrize("size", [39, 40, 127, 128, 129])
 def test_sqlite_boundaries_and_last_hand(monkeypatch, size):
+    # Match the minimal synthetic schema while exercising the real batch cursor.
+    def synthetic_batch_sql(key, placeholder, count):
+        marks = ",".join([placeholder] * count)
+        if key == "handActions":
+            return ("SELECT a.handId,a.actionNo,a.streetActionNo,a.street,p.name,a.playerId,"
+                    "a.actionId,a.amount,a.raiseTo,a.numDiscarded,a.allIn FROM HandsActions a "
+                    "JOIN Players p ON a.playerId=p.id WHERE a.handId IN (" + marks + ") "
+                    "ORDER BY a.handId,a.actionNo /* batch */")
+        if key == "hero_seat":
+            return "SELECT id,heroSeat FROM Hands WHERE id IN (" + marks + ") /* batch */"
+        return "SELECT id,id FROM Hands WHERE id IN (" + marks + ") /* batch */"
+
+    monkeypatch.setattr(research_hand_batch, "batch_read_sql", synthetic_batch_sql)
     with closing(sqlite3.connect(":memory:")) as conn:
         report, change, _, factory = build(conn, size)
         monkeypatch.setitem(sys.modules, "fpdb_3_legacy.Hand", NS(hand_factory=factory))
