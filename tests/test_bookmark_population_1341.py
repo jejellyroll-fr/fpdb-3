@@ -1,6 +1,7 @@
 """Compare bookmark membership against the previous correlated predicates."""
 
 import itertools
+import re
 import sqlite3
 from pathlib import Path
 
@@ -70,18 +71,31 @@ def test_live_membership_matches_correlated_reference(ledger, marked, review, ta
 @pytest.mark.parametrize("backend", ["postgresql", "mysql84", "mariadb"])
 def test_server_membership_uses_bound_values(tmp_path, backend):
     _, db = open_disposable_server(tmp_path, backend, ROOT)
+    # The Database constructor initializes the application schema. Use separate
+    # ordinary tables because MySQL cannot reopen a temporary table in a subquery.
+    tables = ("HandBookmarkTags", "HandBookmarks", "Hands", "Gametypes")
+    pattern = re.compile(r"\b(" + "|".join(tables) + r")\b")
+    def fixture_tables(sql):
+        return pattern.sub(lambda match: "Bench1341_" + match.group(0), sql)
+
     try:
         cursor = db.get_cursor()
         for statement in SCHEMA.split(";"):
             statement = statement.strip()
             if statement:
-                cursor.execute(statement.replace("CREATE TABLE", "CREATE TEMPORARY TABLE"))
+                cursor.execute(fixture_tables(statement))
         clauses, params = build_bookmark_clauses(
             {"marked": "marked", "review": "reviewed", "tag_ids": [1, 2], "tag_mode": "all"}, "%s",
         )
-        cursor.execute("SELECT h.id FROM Hands h JOIN Gametypes gt ON gt.id=h.gametypeId WHERE "
-                       + " AND ".join(clauses), params)
+        cursor.execute(fixture_tables("SELECT h.id FROM Hands h JOIN Gametypes gt ON gt.id=h.gametypeId WHERE "
+                       + " AND ".join(clauses)), params)
         assert [row[0] for row in cursor.fetchall()] == [1]
     finally:
         db.rollback()
-        db.disconnect()
+        try:
+            cursor = db.get_cursor()
+            for table in tables:
+                cursor.execute("DROP TABLE IF EXISTS Bench1341_" + table)
+            db.commit()
+        finally:
+            db.disconnect()
