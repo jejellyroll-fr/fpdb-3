@@ -203,7 +203,7 @@ def _certify(tmp_path, config, db):
         }
         cursor.execute("SELECT a.street, p.name, a.actionType FROM HandsActions a "
                        "JOIN Players p ON p.id=a.playerId WHERE a.street=0 ORDER BY a.actionNo")
-        assert [(street, name, kind) for street, name, kind in cursor.fetchall()] == [
+        assert list(cursor.fetchall()) == [
             (0, "Alpha", "completes"), (0, "Beta", "calls"), (0, "Charlie", "folds"),
         ]
         fresh.rollback()
