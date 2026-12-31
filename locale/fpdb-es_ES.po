@@ -1376,6 +1376,16 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
+msgid "All dates"
+msgstr "Todos los archivos"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "All examined hands were excluded · {reasons}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
 msgid "All games"
 msgstr "Todos los archivos"
 
@@ -1415,16 +1425,18 @@ msgstr ""
 msgid "Currency or tournament"
 msgstr "Añadir Torneo"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "Reglas personalizadas"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid ""
-"Examined {total} hands · {resolved} reconciled · {heads} heads-up net "
-"transfers · Charges {charge} · Excluded {excluded}"
+msgid "Filters changed. Analyze the selection to update the report."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1458,6 +1470,15 @@ msgid "Heads-up net transfers"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Last 30 days"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_builtin_presets.py
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Load flows"
 msgstr "Manos"
@@ -1466,6 +1487,15 @@ msgstr "Manos"
 #, fuzzy
 msgid "Loading flows…"
 msgstr "Manos"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "No hands match the selected sample."
+msgstr "Ninguna mano coincide con los filtros seleccionados."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "No heads-up net transfers"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "No resolved flows"
@@ -1496,6 +1526,11 @@ msgstr "no está conectado, pero sin excepción"
 msgid "Replay unavailable: {message}"
 msgstr "Actualizar vista previa"
 
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Sample period"
+msgstr "Muestra mín."
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
@@ -1503,6 +1538,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Through"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_builtin_presets.py
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Today"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -1523,10 +1563,32 @@ msgstr "Torneos"
 msgid "Use the table to inspect these flows."
 msgstr "Haga doble clic en la fila para cargar sus manos."
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Yesterday"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "chips"
 msgstr "fichas"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy, python-brace-format
+#| msgid "Results"
+msgid "{date} calendar"
+msgstr "Resultados"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{tournament} {id} · {chips}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid ""
+"{unit} · {resolved} reconciled hands · {heads} heads-up net transfers · "
+"Charges {charge}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
@@ -6523,10 +6585,6 @@ msgstr ""
 msgid "Knockouts this month"
 msgstr "Torneos"
 
-#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
-msgid "Last 7 days"
-msgstr ""
-
 #: fpdb_3_legacy/filter_builtin_presets.py
 #, fuzzy
 msgid "No Limit Hold'em"
@@ -6563,10 +6621,6 @@ msgstr ""
 #, fuzzy
 msgid "This month"
 msgstr "Acción anterior"
-
-#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
-msgid "Today"
-msgstr ""
 
 #: fpdb_3_legacy/filter_chips.py
 #, fuzzy
@@ -6716,11 +6770,6 @@ msgstr ""
 #, fuzzy
 msgid "All history"
 msgstr "Todas las manos"
-
-#: fpdb_3_legacy/filter_presentation.py
-#, fuzzy
-msgid "Custom dates"
-msgstr "Reglas personalizadas"
 
 #: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
 msgid "This year"
@@ -12998,7 +13047,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 07:41+0100\n"
+"POT-Creation-Date: 2026-12-31 08:13+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"

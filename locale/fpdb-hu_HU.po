@@ -1384,6 +1384,16 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
+msgid "All dates"
+msgstr "Minden fájl"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "All examined hands were excluded · {reasons}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
 msgid "All games"
 msgstr "Minden fájl"
 
@@ -1423,16 +1433,18 @@ msgstr ""
 msgid "Currency or tournament"
 msgstr "Verseny hozzáadása"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "Egyéni szabályok"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid ""
-"Examined {total} hands · {resolved} reconciled · {heads} heads-up net "
-"transfers · Charges {charge} · Excluded {excluded}"
+msgid "Filters changed. Analyze the selection to update the report."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1466,6 +1478,15 @@ msgid "Heads-up net transfers"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Last 30 days"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_builtin_presets.py
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Load flows"
 msgstr "Jegyzetek betöltése"
@@ -1474,6 +1495,15 @@ msgstr "Jegyzetek betöltése"
 #, fuzzy
 msgid "Loading flows…"
 msgstr "Leosztások"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "No hands match the selected sample."
+msgstr "Egyetlen leosztás sem felel meg a kiválasztott szűrőknek."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "No heads-up net transfers"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "No resolved flows"
@@ -1504,6 +1534,11 @@ msgstr "nem kapcsolódott, de nem volt hibaüzenet"
 msgid "Replay unavailable: {message}"
 msgstr "Előnézet frissítése"
 
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Sample period"
+msgstr "Min. minta"
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
@@ -1511,6 +1546,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Through"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_builtin_presets.py
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Today"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -1531,10 +1571,32 @@ msgstr "Versenyek"
 msgid "Use the table to inspect these flows."
 msgstr "Kattintson duplán a sorra a leosztásai betöltéséhez."
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Yesterday"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "chips"
 msgstr "zseton"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy, python-brace-format
+#| msgid "% went to showdown"
+msgid "{date} calendar"
+msgstr "terítésig megy %"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{tournament} {id} · {chips}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid ""
+"{unit} · {resolved} reconciled hands · {heads} heads-up net transfers · "
+"Charges {charge}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
@@ -6536,10 +6598,6 @@ msgstr ""
 msgid "Knockouts this month"
 msgstr "Versenyek"
 
-#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
-msgid "Last 7 days"
-msgstr ""
-
 #: fpdb_3_legacy/filter_builtin_presets.py
 #, fuzzy
 msgid "No Limit Hold'em"
@@ -6576,10 +6634,6 @@ msgstr ""
 #, fuzzy
 msgid "This month"
 msgstr "Előző lépés"
-
-#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
-msgid "Today"
-msgstr ""
 
 #: fpdb_3_legacy/filter_chips.py
 #, fuzzy
@@ -6729,11 +6783,6 @@ msgstr ""
 #, fuzzy
 msgid "All history"
 msgstr "Minden leosztás"
-
-#: fpdb_3_legacy/filter_presentation.py
-#, fuzzy
-msgid "Custom dates"
-msgstr "Egyéni szabályok"
 
 #: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
 msgid "This year"
@@ -13022,7 +13071,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 07:41+0100\n"
+"POT-Creation-Date: 2026-12-31 08:13+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
