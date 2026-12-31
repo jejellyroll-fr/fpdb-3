@@ -17,6 +17,7 @@ from fpdb_3_legacy import analytics_cache, analytics_definitions, hud_analytics_
 from fpdb_3_legacy.analytics_query import Query, run_query
 from fpdb_3_legacy.analytics_rebuild import AnalyticsRebuilder
 from fpdb_3_legacy.Aux_Hud import SimpleStat
+from tests.helpers.declared_history import add_declared_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "tests/fixtures/hands/pokerstars/draw/triple_draw.txt"
@@ -40,7 +41,7 @@ def test_exact_counts_and_unknown_reconcile_with_grouped(importer, fresh_db, tmp
     # Explicit synthetic first-round observations for one player: PAT, 1, 2,
     # 3, 4, 5, missing and invalid. No second-round row is manufactured.
     for index in range(8):
-        importer.addImportFile(str(synthetic_hand(tmp_path, 35839002000 + index, 2)), "PokerStars")
+        add_declared_fixture(importer, synthetic_hand(tmp_path, 35839002000 + index, 2), "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 8
     cursor = fresh_db.get_cursor()
@@ -81,7 +82,7 @@ def test_exact_counts_and_unknown_reconcile_with_grouped(importer, fresh_db, tmp
 
 
 def test_incremental_import_cached_and_direct_draw_results_agree(importer, fresh_db, tmp_path):
-    importer.addImportFile(str(SOURCE), "PokerStars")
+    add_declared_fixture(importer, SOURCE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     registry = REGISTRY
@@ -105,7 +106,7 @@ def test_incremental_import_cached_and_direct_draw_results_agree(importer, fresh
     verify(frequency, 1, 1, 1)
     verify(average, 1, 0, 2)
     assert analytics_cache.cached_query_if_fresh(fresh_db, frequency) is not None
-    importer.addImportFile(str(synthetic_hand(tmp_path, 35839002099, 4)), "PokerStars")
+    add_declared_fixture(importer, synthetic_hand(tmp_path, 35839002099, 4), "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     assert analytics_cache.cached_query_if_fresh(fresh_db, frequency) is None
@@ -143,7 +144,7 @@ def installed_draw_registry(tmp_path):
 
 
 def test_installed_draw_pack_hud_cells_and_minimum(importer, fresh_db, tmp_path):
-    importer.addImportFile(str(SOURCE), "PokerStars")
+    add_declared_fixture(importer, SOURCE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     registry = installed_draw_registry(tmp_path)
@@ -181,7 +182,7 @@ def test_installed_draw_pack_hud_cells_and_minimum(importer, fresh_db, tmp_path)
     assert cells["two"] == values["two"].rendered
     assert cells["needs_two"] == analytics_definitions.NO_DATA
     assert app is not None
-    importer.addImportFile(str(synthetic_hand(tmp_path, 35839002100, 4)), "PokerStars")
+    add_declared_fixture(importer, synthetic_hand(tmp_path, 35839002100, 4), "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     session.on_import()
@@ -205,7 +206,7 @@ def test_installed_draw_pack_hud_cells_and_minimum(importer, fresh_db, tmp_path)
     ],
 )
 def test_native_variant_rounds_match_source_ledger(importer, fresh_db, filename, rounds):
-    importer.addImportFile(str(SOURCE.parent / filename), "PokerStars")
+    add_declared_fixture(importer, SOURCE.parent / filename, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     grouped = definition_result(fresh_db, "draw_decision_distribution")
@@ -262,7 +263,7 @@ def test_exact_five_uses_only_variants_with_five_cards(importer, fresh_db):
     # A mixed sample contains three 2-7 decisions and two Badugi decisions.
     # D5 is applicable to the former only. Other buckets use all five.
     for path in (SOURCE, SOURCE.parent / "badugi.txt"):
-        importer.addImportFile(str(path), "PokerStars")
+        add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 2
     cursor = fresh_db.get_cursor()
