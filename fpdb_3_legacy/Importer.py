@@ -424,6 +424,7 @@ class Importer:
         self.event_bus = event_bus
 
         self.import_issues: list[Any] = []
+        self.provenance_counts: dict[str, int] = {}
         self.idsite = IdentifySite.IdentifySite(config)
 
         self.filelist: dict[str, IdentifySite.FPDBFile] = {}
@@ -2117,6 +2118,8 @@ class Importer:
                         except OSError as e:
                             log.exception(f"Failed to send hand ID to HUD via socket: {e}")
         elif self.mode == "auto":
+            for reason, count in getattr(hhc, "provenance_counts", {}).items():
+                self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
             return (0, 0, partial, skipped, errors, time() - ttime, detected_sitename)
 
         stored -= duplicates
@@ -2162,6 +2165,8 @@ class Importer:
         if self.hand_data_reporter:
             self.hand_data_reporter.finish_file(fpdbfile.path)
 
+        for reason, count in getattr(hhc, "provenance_counts", {}).items():
+            self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
         return (stored, duplicates, partial, skipped, errors, ttime, detected_sitename)
 
     def autoSummaryGrab(self, force=False) -> None:

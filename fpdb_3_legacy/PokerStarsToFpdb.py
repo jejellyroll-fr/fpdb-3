@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
+from fpdb_3_legacy.hand_provenance import HandProvenance, SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -262,6 +263,7 @@ class PokerStars(HandHistoryConverter):
 
     sitename = "PokerStars"
     compiledPlayers: set[str] = set()
+    hand_provenance: HandProvenance | None = None
     filetype = "text"
     codepage = ("utf8", "cp1252", "ISO-8859-1")
     site_id = 32  # Default to PokerStars.COM, will be overridden by detectPokerStarsSkin
@@ -1373,7 +1375,10 @@ class PokerStars(HandHistoryConverter):
         elif mg["SITE"] == "PokerBros":
             self.sitename = "PokerBros"
             self.site_id = 29
-        elif mg["SITE"] in ("PokerStars", "POKERSTARS", "Betfair"):
+        elif mg["SITE"] == "Betfair":
+            self.sitename = "PokerStars on Betfair"
+            self.site_id = SITE_POKERSTARS_BETFAIR
+        elif mg["SITE"] in ("PokerStars", "POKERSTARS"):
             # Detection of specific PokerStars skin (a "Betfair Hand #" header names its own)
             self.sitename, self.site_id = self.detectPokerStarsSkin(
                 hand_text,
@@ -1398,6 +1403,7 @@ class PokerStars(HandHistoryConverter):
         self.sitename, initial_site_id = self._initial_site_identity
         self.site_id = initial_site_id if initial_site_id is not None else SITE_POKERSTARS_COM
         self.compiledPlayers = set()
+        self.hand_provenance = None
 
         # PokerStars occasionally inserts spaces around separators in Stud
         # stakes (``$2.50 / $5``) and in the Hi/Lo label.  The canonical
@@ -1417,7 +1423,13 @@ class PokerStars(HandHistoryConverter):
 
         # Site detection
         if "SITE" in mg:
-            self._detectSiteType(mg, hand_text, info)
+            try:
+                self._detectSiteType(mg, hand_text, info)
+            except FpdbParseError:
+                key = SourceReason.UNSUPPORTED.value
+                self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
+                raise
+            self._resolve_hand_provenance(mg["SITE"], hand_text)
 
         # Tournament vs Ring game
         self._determineGameFormat(mg, info)
@@ -1426,6 +1438,52 @@ class PokerStars(HandHistoryConverter):
         self._adjustCurrencyAndBlinds(mg, info, hand_text)
 
         return info
+
+    def _count_provenance(self, reason):
+        key = reason.value
+        self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
+
+    def _resolve_hand_provenance(self, header, hand_text):
+        generic = header in ("PokerStars", "POKERSTARS")
+        declaration = self.source_declaration
+        header_room = "PokerStars" if generic else self.sitename
+        decision = resolve_provenance(
+            text_format="PokerStars",
+            header_room=header_room,
+            compatible_room=self.sitename if generic else None,
+            declaration=declaration,
+        )
+        if decision.reason == SourceReason.CONFLICT:
+            self._count_provenance(SourceReason.CONFLICT)
+            raise FpdbParseError("Conflicting hand source evidence")
+        if declaration and declaration.kind == SourceKind.CONVERTED:
+            self._count_provenance(SourceReason.REFUSED)
+            raise FpdbParseError("Converted source requires lossless provenance storage")
+        if declaration and declaration.kind == SourceKind.UNKNOWN:
+            reason = SourceReason.UNVERIFIED if declaration.room.casefold() == self.sitename.casefold() else SourceReason.CONFLICT
+            self._count_provenance(reason)
+            raise FpdbParseError("Unverified or conflicting hand source declaration")
+        if declaration and declaration.kind == SourceKind.NATIVE and generic:
+            if declaration.room not in POKERSTARS_SKIN_IDS:
+                self._count_provenance(SourceReason.UNSUPPORTED)
+                raise FpdbParseError("Unsupported declared PokerStars skin")
+            if not self._skinWasOpen(declaration.room, hand_text):
+                self._count_provenance(SourceReason.CONFLICT)
+                raise FpdbParseError("Declared PokerStars skin was not open")
+            self.sitename = declaration.room
+            self.site_id = POKERSTARS_SKIN_IDS[declaration.room]
+        self.hand_provenance = decision
+        self._count_provenance(decision.reason)
+        # Legacy imports retain their existing statistics behavior until provenance
+        # persistence and eligibility are available.
+        if not decision.resolved and decision.reason not in (SourceReason.COMPATIBILITY, SourceReason.EXPLICIT):
+            raise FpdbParseError("Missing hand source evidence")
+
+    def processHand(self, handText):
+        self.hand_provenance = None
+        hand = super().processHand(handText)
+        hand.source_provenance = self.hand_provenance
+        return hand
 
     def _determineGameFormat(self, mg: dict, info: dict) -> None:
         """Determines the game format as ring or tournament.
