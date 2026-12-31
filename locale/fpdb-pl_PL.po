@@ -1570,8 +1570,9 @@ msgstr "Rozdanie"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiGraphViewer.py
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
@@ -1727,8 +1728,9 @@ msgstr "Turnieje"
 msgid "Tournaments"
 msgstr "Turnieje"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
@@ -2273,7 +2275,8 @@ msgstr "Bez wyłożenia"
 msgid "PNG images (*.png)"
 msgstr ""
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/results_calendar.py
 msgid "Profit"
 msgstr "Zysk"
 
@@ -2944,7 +2947,27 @@ msgid "Comparison changed. Record consent and compare again to show results."
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Edit periods and consent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Enter an exact player name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export comparison"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export comparison…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export single period…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Game or stake composition differs between periods."
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
@@ -3762,7 +3785,7 @@ msgstr ""
 msgid "Matching hands"
 msgstr "Pasujące rozdania"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/longitudinal_summary.py
 msgid "Measure"
 msgstr ""
 
@@ -9879,6 +9902,52 @@ msgid ""
 "until you turn it on."
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "A"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "B"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "B − A"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Hands with a big blind"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (bb)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (money)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Period comparison"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Realized bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+#| msgid "Session"
+msgid "Sessions"
+msgstr "Sesja"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Total bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Withheld"
+msgstr ""
+
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "About"
@@ -12331,12 +12400,6 @@ msgstr "Statystyki"
 
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
-#| msgid "Session"
-msgid "Sessions"
-msgstr "Sesja"
-
-#: fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
 msgid "Settings and more"
 msgstr "Zakres rąk startowych"
 
@@ -13743,7 +13806,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:00+0100\n"
+"POT-Creation-Date: 2026-12-31 15:07+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
