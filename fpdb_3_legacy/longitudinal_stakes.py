@@ -31,13 +31,9 @@ def stake_identity(row: HandRow) -> StakeIdentity | None:
     """Require enough evidence to compare a stake across periods."""
     if not row.site_id or row.site_id < 1:
         return None
-    if not row.game or row.game.lower() == "unknown":
+    if not all(value and value.lower() != "unknown" for value in (row.game, row.limit_type)):
         return None
-    if not row.limit_type or row.limit_type.lower() == "unknown":
-        return None
-    if not row.max_seats or row.max_seats < 1:
-        return None
-    if not row.currency or row.currency == "UNKNOWN":
+    if not row.max_seats or row.max_seats < 1 or not row.currency or row.currency == "UNKNOWN":
         return None
     if not isfinite(row.big_blind_minor) or row.big_blind_minor <= 0:
         return None
