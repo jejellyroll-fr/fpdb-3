@@ -130,5 +130,5 @@ def test_full_action_and_facing_identity_from_source(monkeypatch):
     )
     assert len(report["cases"]) == len(expected) == len(observed) == 78
     assert metadata == {("PokerStars.COM", "NLHE", True)}
-    differences = [key for key in expected if observed.get(key) != expected[key]]
+    differences = [key for key, rows in expected.items() if observed.get(key) != rows]
     assert not differences, f"{len(differences)} hands have mismatched source action or facing identity"
