@@ -1,7 +1,7 @@
 """Loaded research presets retain their cutoff and exact linked identities."""
 
-from fpdb_3_legacy.GuiResearchBrowser import GuiResearchBrowser
 from fpdb_3_legacy import research_browser as rb
+from fpdb_3_legacy.GuiResearchBrowser import GuiResearchBrowser
 
 
 def test_loaded_cutoff_and_identity_survive_builder_roundtrip(qtbot, legacy_config, fresh_db):
