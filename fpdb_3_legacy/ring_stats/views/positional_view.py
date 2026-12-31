@@ -7,9 +7,18 @@ from typing import Any
 from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
-    QBoxLayout, QComboBox, QGridLayout, QHBoxLayout, QLabel, QPushButton,
-    QStyledItemDelegate, QStyleOptionViewItem, QTableWidget, QTableWidgetItem,
-    QVBoxLayout, QWidget,
+    QBoxLayout,
+    QComboBox,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
 
 from fpdb_3_legacy.i18n import gettext as _
@@ -181,10 +190,6 @@ class PositionalTab(QWidget):
             self._updating = False
 
     def _build_seats(self) -> None:
-        translated_players = _("players")
-        translated_seats = _("seats")
-        translated_all_positions = _("All positions")
-        translated_hands = _("hands")
         translated_all_positions = _('All positions')
         translated_hands = _('hands')
         while self.seats.count():
@@ -227,8 +232,6 @@ class PositionalTab(QWidget):
         self.seats.addWidget(center, 1, 1, 2, 2)
 
     def _select(self, role: str, *, emit: bool = True) -> None:
-        translated_hands = _("hands")
-        translated_known = _("known")
         translated_hands = _('hands')
         translated_known = _('known')
         if role and role not in self.position_stats:
