@@ -15,6 +15,7 @@ from fpdb_3_legacy.FulltiltToFpdb import Fulltilt
 from fpdb_3_legacy.iPokerToFpdb import iPoker
 from fpdb_3_legacy.phh_import import import_file
 from fpdb_3_legacy.WinamaxToFpdb import Winamax
+from tests.helpers.declared_history import add_declared_fixture
 from tests.test_stud_high_wave1 import _showdown_phh
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -193,8 +194,8 @@ def test_shared_seventh_split_call_is_attributed_only_to_caller(fresh_db, legacy
 def test_unmatched_player_hand_cannot_receive_a_final_call(importer, fresh_db):
     stud = ROOT / "tests/fixtures/hands/pokerstars/stud/7stud.txt"
     holdem = ROOT / "tests/fixtures/hands/pokerstars/holdem/check_raise_after_check.txt"
-    importer.addImportFile(str(stud), "PokerStars")
-    importer.addImportFile(str(holdem), "PokerStars")
+    assert add_declared_fixture(importer, stud, "PokerStars", "PokerStars.COM")
+    assert add_declared_fixture(importer, holdem, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 2
     assert metric(fresh_db, WIN7) == {"Player3": (1, 0)}
