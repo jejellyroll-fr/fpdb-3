@@ -106,10 +106,10 @@ def test_single_missing_action_is_detected_at_source_street():
     h.actions["RIVER"].pop()
     result = financial_checks(h, SOURCE)
     assert result["status"] == "fail"
-    assert any(
-        issue["reason"] == "river_source_order" and issue["street"] == "RIVER" and issue["action"] == "sequence"
-        for issue in result["issues"]
-    )
+    [issue] = [item for item in result["issues"] if item["reason"] == "river_source_order"]
+    assert (issue["street"], issue["action"]) == ("RIVER", "sequence")
+    assert issue["expected"] == str([(2, "bets", D(".20")), (3, "calls", D(".20"))])
+    assert issue["observed"] == str([(2, "bets", D(".20"))])
 
 
 def test_unavailable_and_external_money_are_explicit():
