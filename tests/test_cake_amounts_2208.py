@@ -2,14 +2,13 @@
 
 import os
 import tempfile
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
 from fpdb_3_legacy.CakeToFpdb import Cake
-from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial
 
 
@@ -44,8 +43,8 @@ Total pot {total} | Rake 0
 """
 
 
-def parse(text):
-    parser = Cake(config=Config(), in_path="synthetic.txt", autostart=False)
+def parse(text, config):
+    parser = Cake(config=config, in_path="synthetic.txt", autostart=False)
     parser.setFileType("", "utf8")
     parser.whole_file = text
     return parser.processHand(text)
@@ -58,8 +57,8 @@ def parse(text):
     ("0,20", "1 836", 788, 1836),
     ("0,20", "1,776", 758, 1776),
 ])
-def test_tournament_cost_and_chip_awards(fee, award, bet, total):
-    hand = parse(history(fee=fee, award=award, bet=bet))
+def test_tournament_cost_and_chip_awards(fee, award, bet, total, legacy_config):
+    hand = parse(history(fee=fee, award=award, bet=bet), legacy_config)
     assert hand.buyin == 200 and hand.fee == 20
     assert hand.totalpot == total
     assert hand.collectees["Alpha"] == total
@@ -71,9 +70,9 @@ def test_tournament_cost_and_chip_awards(fee, award, bet, total):
 
 
 @pytest.mark.parametrize("amount", ["1 77", "1,77,6", "0,200", "1.2.3", "1  776", "1,20"])
-def test_malformed_or_fractional_chip_awards_are_refused(amount):
+def test_malformed_or_fractional_chip_awards_are_refused(amount, legacy_config):
     with pytest.raises(FpdbHandPartial):
-        parse(history(award=amount))
+        parse(history(award=amount), legacy_config)
 
 
 @pytest.mark.parametrize("amount,expected", [
@@ -84,7 +83,7 @@ def test_currency_amounts_are_exact(amount, expected):
     assert Cake._parse_amount(amount, chips=False) == Decimal(expected)
 
 
-def test_cash_award_remains_currency():
+def test_cash_award_remains_currency(legacy_config):
     source = """Hand#123456790 - Synthetic Table 1 -- $0.05/$0.10 NL Hold'em -- 2026/12/31 12:00:00
 Seat 1: Alpha ($10 in chips)
 Seat 2: Beta ($10 in chips)
@@ -110,14 +109,14 @@ Alpha wins $0.59
 *** SUMMARY ***
 Total pot $0.60 | Rake $0.01
 """
-    hand = parse(source)
+    hand = parse(source, legacy_config)
     assert hand.totalpot == Decimal("0.60")
     assert hand.rake == Decimal("0.01")
     assert hand.collectees["Alpha"] == Decimal("0.59")
 
 
 @pytest.mark.parametrize("mutation", ["first_token", "tenfold_fee"])
-def test_amount_oracle_kills_mutations(monkeypatch, mutation):
+def test_amount_oracle_kills_mutations(monkeypatch, mutation, legacy_config):
     original = Cake._parse_amount
 
     def mutated(amount, *, chips):
@@ -129,7 +128,7 @@ def test_amount_oracle_kills_mutations(monkeypatch, mutation):
         return value
 
     monkeypatch.setattr(Cake, "_parse_amount", staticmethod(mutated))
-    hand = parse(history(fee="0,2", award="1 776"))
+    hand = parse(history(fee="0,2", award="1 776"), legacy_config)
     with pytest.raises(AssertionError):
         assert hand.fee == 20
         assert hand.collectees["Alpha"] == 1776
@@ -140,23 +139,15 @@ def disposable_database(config, backend):
     from fpdb_3_legacy.Database import Database
     from tools.wave9_database_parity import _server
 
-    if backend == "sqlite":
-        db = Database(config)
-        try:
-            db.recreate_tables()
-            yield db
-        finally:
-            db.disconnect()
-        return
-    with tempfile.TemporaryDirectory(prefix="fpdb-cake-", dir="/tmp" if os.name == "posix" else None) as temporary, \
-            _server(backend, Path(temporary), os.environ.get("FPDB_CAKE_2208_MYSQL_BINARY")) as params:
+    with ExitStack() as stack:
+        temporary = stack.enter_context(tempfile.TemporaryDirectory(
+            prefix="fpdb-cake-", dir="/tmp" if os.name == "posix" else None))
+        params = stack.enter_context(_server(backend, Path(temporary), os.environ.get("FPDB_CAKE_2208_MYSQL_BINARY")))
         config.get_db_parameters().update(params)
         db = Database(config)
-        try:
-            db.recreate_tables()
-            yield db
-        finally:
-            db.disconnect()
+        stack.callback(db.disconnect)
+        db.recreate_tables()
+        yield db
 
 
 def import_file(config, db, path):
