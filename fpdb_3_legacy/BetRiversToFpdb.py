@@ -38,7 +38,7 @@ Where the format departs from PokerStars':
 * the showdown section is ``*** SHOWDOWN ***`` and a hand is described as
   ``shows [cards] for <hand>``.
 
-Only cash games are read: no BetRivers tournament history has been seen.
+Tournament headers can also state the entry cost, fee and knockout bounty.
 """
 
 from __future__ import annotations
@@ -50,6 +50,7 @@ from typing import TYPE_CHECKING, Any
 
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
 
 if TYPE_CHECKING:
     from fpdb_3_legacy.Hand import Hand, HoldemOmahaHand
@@ -64,6 +65,13 @@ _AMT = r"[\d,]+(?:\.\d+)?"
 
 def _money(text: str) -> Decimal:
     return Decimal(text.replace(",", ""))
+
+
+def _cents(text: str) -> int:
+    value = _money(text) * 100
+    if value != value.to_integral_value():
+        raise FpdbHandPartial("BetRivers money cannot be represented in cents")
+    return int(value)
 
 
 class BetRivers(HandHistoryConverter):
@@ -84,7 +92,7 @@ class BetRivers(HandHistoryConverter):
 
     # IdentifySite decodes as plain UTF-8, so a BOM may precede the first hand.
     re_identify = re.compile(r"^﻿?BetRivers Poker Hand #\d+:", re.MULTILINE)
-    re_SplitHands = re.compile(r"(?:\s?\n){2,}")
+    re_SplitHands = re.compile(r"\n(?=\ufeff?BetRivers Poker Hand #\d+:)")
 
     re_GameInfo = re.compile(
         r"^﻿?BetRivers Poker Hand #(?P<HID>\d+):[ \t]+"
@@ -93,24 +101,49 @@ class BetRivers(HandHistoryConverter):
         r"(?P<DATE>\d{4}/\d{2}/\d{2})[ \t]+(?P<TIME>\d{1,2}:\d{2}(?::\d{2})?)(?:[ \t]+(?P<TZ>[A-Z]{2,4}))?[ \t]*$",
         re.MULTILINE,
     )
+    re_TourGameInfo = re.compile(
+        rf"^\ufeff?BetRivers Poker Hand #(?P<HID>\d+):[ \t]+Tournament #(?P<TOUR>\d+),[ \t]+"
+        rf"\$(?P<ENTRY>{_AMT})[ \t]+\(\$(?P<PRIZE>{_AMT})[ \t]*\+[ \t]*"
+        rf"\$(?P<SECOND>{_AMT})(?:[ \t]*\+[ \t]*\$(?P<THIRD>{_AMT}))?\),?[ \t]+"
+        r"(?P<GAME>Hold'em|Omaha Hi/Lo|Omaha)[ \t]+(?P<LIMIT>No Limit|Pot Limit|Fixed Limit|Limit)"
+        r"(?:[ \t]+Level[ \t]+(?P<LEVEL>[IVXLC\d]+))?[ \t]+"
+        rf"\((?P<SB>{_AMT})/(?P<BB>{_AMT})\)[ \t]+-[ \t]+"
+        r"(?P<DATE>\d{4}/\d{2}/\d{2})[ \t]+(?P<TIME>\d{1,2}:\d{2}(?::\d{2})?)(?:[ \t]+(?P<TZ>[A-Z]{2,4}))?[ \t]*$",
+        re.MULTILINE,
+    )
     re_HandInfo = re.compile(
         r"^Table ID '(?P<TABLE>[^']+)' (?P<MAX>\d+)-Max Seat #(?P<BUTTON>\d+) is the button",
         re.MULTILINE,
     )
     re_PlayerInfo = re.compile(
-        rf"^Seat (?P<SEAT>\d+): (?P<PNAME>.+?) \({_CUR}(?P<CASH>{_AMT}) in chips\)(?P<HERO> \[hero\])?[ \t]*$",
+        rf"^Seat (?P<SEAT>\d+): (?P<PNAME>.+?) \({_CUR}(?P<CASH>{_AMT}) in chips"
+        rf"(?:, \$(?P<BOUNTY>{_AMT}) bounty)?\)(?P<HERO> \[hero\])?[ \t]*$",
         re.MULTILINE,
     )
     re_STP = re.compile(rf"^STP Added: {_CUR}(?P<AMOUNT>{_AMT})", re.MULTILINE)
     re_StreetHeader = re.compile(r"^\*\*\* (?P<STREET>HOLE CARDS|FLOP|TURN|RIVER|SHOW ?DOWN|SUMMARY) \*\*\*")
     re_Board = re.compile(r"\[([^\]]+)\]")
-    re_Rake = re.compile(rf"^Total pot {_CUR}{_AMT}.*\| Rake {_CUR}(?P<RAKE>{_AMT})", re.MULTILINE)
+    re_Rake = re.compile(rf"^Total pot {_CUR}(?P<POT>{_AMT}).*\| Rake {_CUR}(?P<RAKE>{_AMT})", re.MULTILINE)
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         self.compiledPlayers: set[str] = set()
         #: Patterns naming the hand's players, rebuilt when the players change.
         self._player_re: dict[str, re.Pattern[str]] = {}
         super().__init__(*args, **kwargs)
+
+    @scoped_private_hand_parse
+    def processHand(self, handText: str) -> Hand:
+        hand = super().processHand(handText)
+        if hand.gametype["type"] == "tour":
+            summary = self.re_Rake.search(handText)
+            if summary is None:
+                raise FpdbHandPartial("BetRivers tournament lacks a pot and rake summary")
+            total = _money(summary["POT"])
+            rake = _money(summary["RAKE"])
+            committed = sum(hand.pot.committed.values()) + sum(hand.pot.common.values()) + hand.pot.stp
+            if committed != total or sum(hand.collectees.values(), Decimal(0)) + rake != total:
+                raise FpdbHandPartial("BetRivers tournament pot and payouts do not reconcile")
+        return hand
 
     # ------------------------------------------------------------------
     # Regexes that name the hand's players
@@ -141,26 +174,36 @@ class BetRivers(HandHistoryConverter):
     # Game type and hand header
     # ------------------------------------------------------------------
     def readSupportedGames(self) -> list[list[str]]:
-        return [["ring", "hold", "nl"], ["ring", "hold", "pl"], ["ring", "hold", "fl"]]
+        return [[kind, "hold", limit] for kind in ("ring", "tour") for limit in ("nl", "pl", "fl")]
 
     def determineGameType(self, handText: str) -> dict[str, Any]:
-        m = self.re_GameInfo.search(handText)
+        tour = self.re_TourGameInfo.search(handText)
+        m = tour or self.re_GameInfo.search(handText)
         if m is None:
             log.error("BetRiversToFpdb.determineGameType: '%s'", handText[:200])
             raise FpdbParseError
         base, category = self.games[m.group("GAME")]
+        if tour:
+            components = [_money(tour["PRIZE"]), _money(tour["SECOND"])]
+            if tour["THIRD"]:
+                components.append(_money(tour["THIRD"]))
+            if sum(components, Decimal(0)) != _money(tour["ENTRY"]) or any(
+                value != value.quantize(Decimal("0.01")) for value in components
+            ):
+                raise FpdbHandPartial("BetRivers tournament entry components do not reconcile")
         return {
-            "type": "ring",
+            "type": "tour" if tour else "ring",
             "base": base,
             "category": category,
             "limitType": self.limits[m.group("LIMIT")],
-            "currency": "USD",
+            "currency": "T$" if tour else "USD",
             "sb": str(_money(m.group("SB"))),
             "bb": str(_money(m.group("BB"))),
         }
 
     def readHandInfo(self, hand: Hand) -> None:
-        game = self.re_GameInfo.search(hand.handText)
+        tour = self.re_TourGameInfo.search(hand.handText)
+        game = tour or self.re_GameInfo.search(hand.handText)
         table = self.re_HandInfo.search(hand.handText)
         if game is None or table is None:
             log.error("BetRiversToFpdb.readHandInfo: '%s'", hand.handText[:200])
@@ -173,6 +216,14 @@ class BetRivers(HandHistoryConverter):
         hand.maxseats = int(table.group("MAX"))
         hand.gametype["maxSeats"] = hand.maxseats
         hand.buttonpos = int(table.group("BUTTON"))
+        if tour:
+            hand.tourNo = tour["TOUR"]
+            hand.level = tour["LEVEL"]
+            hand.buyinCurrency = "USD"
+            hand.isKO = bool(tour["THIRD"])
+            hand.koBounty = _cents(tour["SECOND"]) if hand.isKO else 0
+            hand.buyin = _cents(tour["PRIZE"]) + hand.koBounty
+            hand.fee = _cents(tour["THIRD"] or tour["SECOND"])
 
     @staticmethod
     def _start_time(date: str, time: str, zone: str | None) -> datetime.datetime:
@@ -208,7 +259,10 @@ class BetRivers(HandHistoryConverter):
         for m in self.re_PlayerInfo.finditer(seats):
             if m.group("PNAME") not in seen:
                 seen.add(m.group("PNAME"))
-                hand.addPlayer(int(m.group("SEAT")), m.group("PNAME"), m.group("CASH").replace(",", ""))
+                hand.addPlayer(
+                    int(m.group("SEAT")), m.group("PNAME"), m.group("CASH").replace(",", ""),
+                    bounty=m["BOUNTY"],
+                )
                 if m.group("HERO"):
                     hand.hero = m.group("PNAME")
         if len(seen) < 2:
@@ -342,7 +396,34 @@ class BetRivers(HandHistoryConverter):
         return True
 
     def readTourneyResults(self, hand: Hand) -> None:
-        """Cash games only: no BetRivers tournament history has been seen."""
+        """Record explicit knockout payments separately from chip-pot awards."""
+        if hand.gametype["type"] != "tour":
+            return
+        players = {player[1] for player in hand.players}
+        names = "|".join(re.escape(name) for name in sorted(players, key=lambda name: (-len(name), name)))
+        knockout = re.compile(
+            rf"^(?P<WINNER>{names}) wins \$(?P<PAID>{_AMT}) for eliminating (?P<VICTIM>{names})"
+            rf"(?: and their own bounty increases (?P<CHANGE>from|by) \$(?P<AMOUNT>{_AMT}) to \$(?P<AFTER>{_AMT}))?[ \t]*$",
+            re.MULTILINE,
+        )
+        matches = list(knockout.finditer(hand.handText))
+        if len(matches) != len(re.findall(r"(?m)^.+ wins \$[\d,.]+ for eliminating ", hand.handText)):
+            raise FpdbHandPartial("Unsupported BetRivers knockout payment")
+        seen = set()
+        for match in matches:
+            winner = match["WINNER"]
+            pair = winner, match["VICTIM"]
+            if winner == match["VICTIM"] or pair in seen or not hand.isKO:
+                raise FpdbHandPartial("Conflicting BetRivers knockout evidence")
+            seen.add(pair)
+            hand.koCounts[winner] = hand.koCounts.get(winner, 0) + 1
+            hand.koWinnings[winner] = hand.koWinnings.get(winner, 0) + _cents(match["PAID"])
+            if match["AFTER"]:
+                amount, after = _money(match["AMOUNT"]), _money(match["AFTER"])
+                if after < amount:
+                    raise FpdbHandPartial("Invalid BetRivers progressive bounty")
+                hand.isProgressive = True
+                hand.endBounty[winner] = Decimal(_cents(match["AFTER"]))
 
     def readOther(self, hand: Hand) -> None:
         """Nothing beyond the PokerStars-like fields."""
