@@ -30,6 +30,7 @@ from fpdb_3_legacy.research_draw_advantage import (
 from tests.helpers.declared_history import add_declared_fixture
 
 FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/draw/5card_draw.txt"
+STARS_TRIPLE_DRAW = FIXTURE.parent / "triple_draw.txt"
 
 
 def _profile(_hand):
@@ -324,7 +325,7 @@ def test_database_research_adapter_reconstructs_imported_action_rows(
     # original five-card draw history stays explicitly UNKNOWN without a
     # profile. These generations must never pool.
     triple_copy = tmp_path / "synthetic-triple-draw.txt"
-    shutil.copy(FIXTURE.parent / "triple_draw.txt", triple_copy)
+    shutil.copy(STARS_TRIPLE_DRAW, triple_copy)
     add_declared_fixture(importer, triple_copy, "PokerStars", "PokerStars.COM")
     assert importer.runImport()[0] > 0
     incremental = run_draw_advantage_research(
@@ -369,7 +370,7 @@ def test_database_adapter_resolves_production_partial_profile_by_default(
     importer, fresh_db, legacy_config, tmp_path
 ) -> None:
     copy = tmp_path / "synthetic-triple-draw.txt"
-    shutil.copy(FIXTURE.parent / "triple_draw.txt", copy)
+    shutil.copy(STARS_TRIPLE_DRAW, copy)
     add_declared_fixture(importer, copy, "PokerStars", "PokerStars.COM")
     assert importer.runImport()[0] >= 1
 
