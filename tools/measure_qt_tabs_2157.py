@@ -8,7 +8,7 @@ import os
 import platform
 import shutil
 import statistics
-import subprocess
+import subprocess  # nosec B404 - fixed local test commands
 import tempfile
 import threading
 import time
@@ -38,7 +38,7 @@ class Paint(QObject):
         super().__init__()
         self.at = None
 
-    def eventFilter(self, watched, event):  # noqa: N802
+    def eventFilter(self, _watched, event):  # noqa: N802  # pylint: disable=invalid-name
         if event.type() == QEvent.Type.Paint and self.at is None:
             self.at = time.perf_counter()
         return False
@@ -56,6 +56,7 @@ class Host(QTabWidget):
         return [self.tabText(i) for i in range(self.count())]
 
     def add_and_display_tab(self, page, name, allow_multiple=True):
+        _ = allow_multiple
         if page is None:
             self.setCurrentIndex(self.nb_tab_names.index(name))
             return
@@ -123,7 +124,7 @@ def install_handlers(host):
             host.timings.append(timing)
             return timing
 
-    namespace.update(TabOpenProfiler=MeasuredProfiler, import_module=import_module)
+    namespace.update(TabOpenProfiler=MeasuredProfiler, import_module=import_module, GuiHandViewer=GuiHandViewer)
     names = (
         "open_tab",
         "tab_version_info",
@@ -138,7 +139,9 @@ def install_handlers(host):
     for name in names:
         module = ast.Module(body=[nodes[name]], type_ignores=[])
         ast.fix_missing_locations(module)
-        exec(compile(module, "fpdb_3_legacy/fpdb.pyw", "exec"), namespace)
+        # Execute only selected function definitions from the local checkout for measurement.
+        # nosemgrep
+        exec(compile(module, "fpdb_3_legacy/fpdb.pyw", "exec"), namespace)  # nosec B102
         setattr(host, name, MethodType(namespace[name], host))
     for name in ("_open_study_dashboard", "_open_study_differences", "_open_difference_study"):
         setattr(host, name, lambda *args: None)
@@ -287,6 +290,7 @@ def main():
             for name, node in nodes.items()
         }
         inventory = {name: lines for name, lines in inventory.items() if lines}
+        # nosemgrep
         sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, timeout=5).strip()  # noqa: S603, S607
         summary = {}
         for route in sorted(set(routes)):

@@ -39,7 +39,7 @@ def main():
                     dummy.write_text("not a hand", encoding="utf-8")
                 real_listdir = os.listdir
 
-                def listing(path):
+                def listing(path, case=case, tables=tables, container=container, real_listdir=real_listdir):
                     if (case == "tables_denied" and Path(path) == tables) or (
                         case == "parent_denied" and Path(path) in (container, tables)
                     ):

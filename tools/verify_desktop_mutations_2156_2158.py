@@ -4,7 +4,7 @@ import importlib
 import inspect
 import os
 import re
-import subprocess
+import subprocess  # nosec B404 - fixed local test commands
 import sys
 import textwrap
 
@@ -147,12 +147,15 @@ def patch(module_name, target, replacements, extra=False):
     import queue
 
     vars(module)["_mutation_queue"] = queue.SimpleQueue()
-    exec(source, vars(module), namespace)
+    # Execute a mutation of a local method in this test-only process.
+    # nosemgrep
+    exec(source, vars(module), namespace)  # nosec B102
     setattr(owner, parts[-1], namespace[parts[-1]])
     if target == "GuiVersionInfo._start_probe" and not extra:
         # Model reuse of a shared result channel without cancelling the old worker.
         cancel = textwrap.dedent(inspect.getsource(owner._cancel_probe)).replace("self._cancelled.set()", "pass")
-        exec(cancel, vars(module), namespace)
+        # nosemgrep
+        exec(cancel, vars(module), namespace)  # nosec B102
         owner._cancel_probe = namespace["_cancel_probe"]
 
 
@@ -172,6 +175,7 @@ def main():
             PYTHONPATH=os.getcwd(),
             PYTHONDONTWRITEBYTECODE="1",
         )
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
         run = subprocess.run(  # noqa: S603 - fixed pytest command
             [
                 sys.executable,

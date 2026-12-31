@@ -44,14 +44,14 @@ def main():
         database = measure("database snapshot", lambda: version_info.database_status(SyntheticDatabase()))
         report = measure(
             "complete collection",
-            lambda: version_info.collect_report_from_snapshot("synthetic", "synthetic.xml", database),
+            lambda database=database: version_info.collect_report_from_snapshot("synthetic", "synthetic.xml", database),
         )
         widget = GuiVersionInfo.GuiVersionInfo(version="synthetic")
         widget.report = report
         widget._loading = False
         measure(
             "HTML and document layout",
-            lambda: (widget.browser.setHtml(widget._build_html()), widget.browser.document().size()),
+            lambda widget=widget: (widget.browser.setHtml(widget._build_html()), widget.browser.document().size()),
         )
         widget.close()
     print(
