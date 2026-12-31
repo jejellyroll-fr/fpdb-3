@@ -10,7 +10,7 @@ from fractions import Fraction
 from typing import Any
 
 from PySide6.QtCore import QDate, QPointF, Qt, QThread, Signal
-from PySide6.QtGui import QPainter, QPainterPath, QPainterPathStroker, QPen, QPolygonF
+from PySide6.QtGui import QKeySequence, QPainter, QPainterPath, QPainterPathStroker, QPen, QPolygonF, QShortcut
 from PySide6.QtWidgets import (
     QCalendarWidget,
     QCheckBox,
@@ -40,6 +40,7 @@ from PySide6.QtWidgets import (
 
 from .chip_flow_inspector import inspect_hands, load_metadata
 from .chip_flow_presentation import FlowSelection, balance_edges, selection_key
+from .chip_flow_privacy import ReviewAliases
 from .chip_flow_sankey import FlowSankey
 from .chip_flow_study import compare_periods, period_balance
 from .chip_flow_units import load_blinds, normalized_amount
@@ -206,12 +207,18 @@ class GuiChipFlows(QWidget):
         self.selection: FlowSelection | None = None
         self.dates, self.cards = {}, {}
         self.blinds = {}
+        self.aliases = ReviewAliases()
         self._study = None
         self._comparison = None
         self._return_to_study = None
         self._replayers: list[Any] = []
         root = QVBoxLayout(self)
         root.addWidget(QLabel(_("Post-session chip flows")))
+        self.privacy = QCheckBox(_("Privacy mode"))
+        root.addWidget(self.privacy)
+        self.privacy_notice = QLabel(_("Amounts may still identify a session."))
+        root.addWidget(self.privacy_notice)
+        self.privacy_notice.hide()
         self.form = QGridLayout()
         form = self.form
         self.controls: list[QWidget] = []
@@ -355,6 +362,60 @@ class GuiChipFlows(QWidget):
             field.textChanged.connect(self._date_changed)
         for signal in (self.kind.currentIndexChanged, self.limit.valueChanged):
             signal.connect(self._filters_changed)
+        self._privacy_shortcuts = []
+        for key in (QKeySequence.StandardKey.Copy, QKeySequence.StandardKey.Cut, QKeySequence.StandardKey.Save):
+            shortcut = QShortcut(QKeySequence(key), self)
+            shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+            shortcut.setEnabled(False)
+            self._privacy_shortcuts.append(shortcut)
+        self.privacy.toggled.connect(self._privacy_changed)
+
+    def _privacy_changed(self, enabled: bool) -> None:
+        self.privacy_notice.setVisible(enabled)
+        for control in self.controls:
+            if control is not self.run_button:
+                control.setVisible(not enabled)
+        self.extra_toggle.setVisible(not enabled)
+        self.extra_panel.setVisible(not enabled and self.extra_toggle.isChecked())
+        self.study_status.setVisible(not enabled)
+        self.return_button.setVisible(not enabled and callable(self._return_to_study))
+        self.compare_button.setVisible(not enabled and bool(self._comparison))
+        self.hand_order.setVisible(not enabled)
+        self.sources.setVisible(not enabled)
+        for shortcut in self._privacy_shortcuts:
+            shortcut.setEnabled(enabled)
+        for widget in (self.table, self.hands, self.sources, self.views):
+            widget.setContextMenuPolicy(Qt.ContextMenuPolicy.NoContextMenu if enabled else Qt.ContextMenuPolicy.DefaultContextMenu)
+        self.replay_status.clear()
+        if self.report is not None:
+            self._populate_units(self.report, self.unit.currentData())
+            self._set_reference_players()
+            self._set_summary(self.report)
+            self.render()
+        elif enabled:
+            self.status.setText(_("Choose a sample and load flows."))
+
+    def _display_names(self) -> dict[int, str]:
+        if self.privacy.isChecked():
+            return {player: self.aliases.player(player) for player in self.aliases.players}
+        return self.names
+
+    def _unit_label(self, unit) -> str:
+        if unit.kind == "cash":
+            return unit.currency
+        event = self.aliases.event(unit.event_id) if self.privacy.isChecked() else str(unit.event_id)
+        return _("{tournament} {id} · {chips}").format(tournament=_("Tournament"), id=event, chips=_("chips"))
+
+    def _populate_units(self, report, selected=None) -> None:
+        self.unit.blockSignals(True)
+        self.unit.clear()
+        for group in report.groups:
+            self.unit.addItem(self._unit_label(group.unit), group.unit)
+        if selected is not None:
+            index = self.unit.findData(selected)
+            if index >= 0:
+                self.unit.setCurrentIndex(index)
+        self.unit.blockSignals(False)
 
     def _pick_date(self, day: QDate, field: QLineEdit, menu: QMenu) -> None:
         field.setText(day.toString("yyyy-MM-dd"))
@@ -490,10 +551,11 @@ class GuiChipFlows(QWidget):
         self._study = (first, second)
         self._comparison = None
         self._return_to_study = return_to_study
-        self.return_button.setVisible(callable(return_to_study))
+        self.return_button.setVisible(not self.privacy.isChecked() and callable(return_to_study))
         self.compare_button.hide()
         self.study_status.setText(_("Study · {player} · {hands} hands · cap {cap} · {filters}").format(
             player=first.player_id, hands=len(first.hand_ids), cap=first.cap, filters=dict(first.filters)))
+        self.study_status.setVisible(not self.privacy.isChecked())
         self._start_query(first.query())
 
     def _start_query(self, filters: FlowFilter) -> None:
@@ -542,31 +604,17 @@ class GuiChipFlows(QWidget):
 
     def loaded(self, report: FlowReport, names: dict[int, str], metadata=None) -> None:
         self.report, self.names = report, names
+        self.aliases.reset(report, names)
         self.dates, self.cards = (metadata or ({}, {}))[:2]
         self.blinds = metadata[2] if metadata and len(metadata) > 2 else {}
         self._comparison = metadata[3] if metadata and len(metadata) > 3 else None
         if self._study and self._study[1] is not None:
-            self.compare_button.setVisible(bool(self._comparison))
+            self.compare_button.setVisible(not self.privacy.isChecked() and bool(self._comparison))
             if self._comparison is False:
                 self.study_status.setText(self.study_status.text() + " · " + _("Second period unavailable"))
         self._set_reference_players()
-        self.unit.blockSignals(True)
-        self.unit.clear()
-        for group in report.groups:
-            unit = group.unit
-            tournament, chips = _("Tournament"), _("chips")
-            label = unit.currency if unit.kind == "cash" else f"{tournament} {unit.event_id} · {chips}"
-            self.unit.addItem(label, unit)
-        self.unit.blockSignals(False)
-        reasons = ", ".join(f"{reason}: {count}" for reason, count in report.exclusions)
-        self.status.setText(
-            _("Examined {total} hands · {resolved} reconciled · Excluded {excluded}").format(
-                total=report.examined, resolved=sum(g.resolved for g in report.groups),
-                excluded=reasons or "0",
-            ),
-        )
-        if not report.examined:
-            self.status.setText(_("No hands match the selected sample."))
+        self._populate_units(report)
+        self._set_summary(report)
         self.render()
         if self._study:
             player = self._study[0].player_id
@@ -575,21 +623,33 @@ class GuiChipFlows(QWidget):
                     self._select_key(selection_key(self.unit.currentData(), self.mode.currentData(), item))
                     break
 
+    def _set_summary(self, report) -> None:
+        reasons = (str(sum(count for _, count in report.exclusions)) if self.privacy.isChecked() else
+                   ", ".join(f"{reason}: {count}" for reason, count in report.exclusions))
+        self.status.setText(
+            _("Examined {total} hands · {resolved} reconciled · Excluded {excluded}").format(
+                total=report.examined, resolved=sum(g.resolved for g in report.groups),
+                excluded=reasons or "0",
+            ),
+        )
+        if not report.examined:
+            self.status.setText(_("No hands match the selected sample."))
+
     def _set_reference_players(self) -> None:
         self.reference.blockSignals(True)
         selected_player = self.reference.currentData()
         self.reference.clear()
         self.reference.addItem(_("Any"), None)
-        players = dict(self.names)
+        players = dict(self._display_names())
         if selected_player is not None:
-            players.setdefault(selected_player, str(selected_player))
+            players.setdefault(selected_player, self.aliases.player(selected_player) if self.privacy.isChecked() else str(selected_player))
         for player, name in sorted(players.items(), key=lambda pair: (pair[1], pair[0])):
             self.reference.addItem(name, player)
         self.reference.setCurrentIndex(max(0, self.reference.findData(selected_player)))
         self.reference.blockSignals(False)
 
     def _compare_periods(self) -> None:
-        if not self._comparison or not self._study:
+        if self.privacy.isChecked() or not self._comparison or not self._study:
             return
         from .chip_flow_comparison import FlowComparisonDialog  # noqa: PLC0415
 
@@ -597,16 +657,21 @@ class GuiChipFlows(QWidget):
         dialog.exec()
 
     def _return_to_explorer(self) -> None:
-        if callable(self._return_to_study):
+        if not self.privacy.isChecked() and callable(self._return_to_study):
             self._return_to_study()
 
     def failed(self, message: str) -> None:
         self.report = None
         self.group_status.clear()
-        self.status.setText(_("Flows unavailable: {message}").format(message=message))
+        self.status.setText(_("Flows unavailable.") if self.privacy.isChecked() else
+                            _("Flows unavailable: {message}").format(message=message))
 
     def _name(self, player: int | None) -> str:
-        return _("Pot") if player is None else self.names.get(player, str(player))
+        if player is None:
+            return _("Pot")
+        if self.privacy.isChecked():
+            return self.aliases.player(player)
+        return self.names.get(player, str(player))
 
     def _edge_value(self, item: AggregateEdge):
         if not self.bb.isChecked():
@@ -628,8 +693,7 @@ class GuiChipFlows(QWidget):
             charge = _amount(group.charges)
             self.group_status.setText(_("{unit} · {resolved} reconciled hands · {heads} heads-up net transfers · "
                                         "Charges {charge}").format(
-                unit=group.unit.currency if group.unit.kind == "cash" else
-                _("{tournament} {id} · {chips}").format(tournament=_("Tournament"), id=group.unit.event_id, chips=_("chips")),
+                unit=self._unit_label(group.unit),
                 resolved=group.resolved, heads=group.heads_up, charge=charge))
             if mode == "net" and not group.heads_up:
                 self.group_status.setText(self.group_status.text() + " · " + _("No heads-up net transfers"))
@@ -649,8 +713,8 @@ class GuiChipFlows(QWidget):
         self._populate_table(keys)
         display = tuple(replace(item, edge=replace(item.edge, amount=self._edge_value(item))) for item in self.edges)
         complete = all(item.edge.amount is not None for item in display)
-        self.chord.set_edges(display if complete else (), self.names)
-        self.sankey.set_flows(group.unit if group else None, mode, display if complete else (), self.names, self.selection)
+        self.chord.set_edges(display if complete else (), self._display_names())
+        self.sankey.set_flows(group.unit if group else None, mode, display if complete else (), self._display_names(), self.selection)
         self.views.setEnabled(complete)
         if not complete and self._compact:
             self.tabs.setCurrentWidget(self.table)
@@ -698,6 +762,7 @@ class GuiChipFlows(QWidget):
         self.chord.selected = index
         self.chord.update()
         self.sankey.current = key
+        self.sankey.setAccessibleDescription(self.sankey._description(key))
         self.sankey.update()
         for row in range(self.table.rowCount()):
             if self.table.item(row, 0).data(Qt.ItemDataRole.UserRole) == key:
@@ -745,13 +810,14 @@ class GuiChipFlows(QWidget):
                 value = normalized_amount([(row.hand_id, row.amount)], self.blinds)
                 value = value * 100 if value is not None else None
             amount = (_signed(value) + (" BB" if self.bb.isChecked() else "")) if balance and value is not None else self._display_amount(value)
-            label = " · ".join(str(value) for value in (row.hand_id, amount,
-                                                       row.date, row.cards) if value != "")
+            details = (self.aliases.hand(row.hand_id), amount) if self.privacy.isChecked() else (
+                row.hand_id, amount, row.date, row.cards)
+            label = " · ".join(str(value) for value in details if value != "")
             entry = QListWidgetItem(label)
             entry.setData(Qt.ItemDataRole.UserRole, row.hand_id)
             entry.setData(Qt.ItemDataRole.UserRole + 1, row.sources)
             self.hands.addItem(entry)
-        self.viewer_button.setEnabled(bool(rows))
+        self.viewer_button.setEnabled(bool(rows) and not self.privacy.isChecked())
         if rows:
             self.hands.setCurrentRow(0)
 
@@ -761,8 +827,8 @@ class GuiChipFlows(QWidget):
 
     def _show_sources(self, current, _previous) -> None:
         self.sources.clear()
-        self.replay_button.setEnabled(current is not None)
-        if current is None:
+        self.replay_button.setEnabled(current is not None and not self.privacy.isChecked())
+        if current is None or self.privacy.isChecked():
             return
         for source in current.data(Qt.ItemDataRole.UserRole + 1) or ():
             labels = []
@@ -779,16 +845,22 @@ class GuiChipFlows(QWidget):
                 self.sources.addTopLevelItem(QTreeWidgetItem([" · ".join(labels), amount]))
 
     def _replay_selected(self) -> None:
+        if self.privacy.isChecked():
+            return
         item = self.hands.currentItem()
         if item is not None:
             self.open_hand(item.data(Qt.ItemDataRole.UserRole))
 
     def _open_viewer(self) -> None:
+        if self.privacy.isChecked():
+            return
         ids = [self.hands.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.hands.count())]
         if ids and not open_exact_viewer(self.mainwin, ids):
             self.replay_status.setText(_("The exact selection could not be opened in Hand Viewer."))
 
     def open_hand(self, hand_id: int) -> None:
+        if self.privacy.isChecked():
+            return
         from .GuiReplayer import GuiReplayer  # noqa: PLC0415
 
         try:

@@ -26,6 +26,7 @@ class FlowSankey(QWidget):
         self.items, self.names = items, names
         self.keys = tuple(selection_key(unit, mode, item) for item in items)
         self.current = current if current in self.keys else None
+        self.setAccessibleDescription(self._description(self.current) if self.current else "")
         self.paths.clear()
         self.update()
 
