@@ -73,8 +73,9 @@ def sample_text(sample: SessionSample) -> str:
     quote = sample.quote
     value = (_("Unavailable") if sample.close_bb is None else format_number(sample.close_bb, 2, show_plus=True))
     period = f"{sample.period} · " if sample.period else ""
-    return (f"{period}{_('Session')} {quote.number} · {format_date(quote.start)} · "
-            f"{value} bb · {quote.hands} {_('hands')}")
+    session, hands = _("Session"), _("hands")
+    return (f"{period}{session} {quote.number} · {format_date(quote.start)} · "
+            f"{value} bb · {quote.hands} {hands}")
 
 
 def sample_details(sample: SessionSample) -> str:
@@ -88,10 +89,12 @@ def sample_details(sample: SessionSample) -> str:
         stake = format_currency(sample.stake_minor / 100, sample.stake_currency)
     else:
         stake = _("Mixed") if sample.stake_status == "mixed" else _("Unknown")
+    opening, high, low, closing = _("Open"), _("High"), _("Low"), _("Close")
+    result, blind = _("Session result"), _("Big blind")
     lines = [sample_text(sample),
-             f"{_('Open')} {bb(quote.open_bb)} · {_('High')} {bb(quote.high_bb)} · "
-             f"{_('Low')} {bb(quote.low_bb)} · {_('Close')} {bb(quote.close_bb)} bb",
-             f"{_('Session result')} {bb(sample.profit_bb, True)} bb · {_('Big blind')} {stake}"]
+             f"{opening} {bb(quote.open_bb)} · {high} {bb(quote.high_bb)} · "
+             f"{low} {bb(quote.low_bb)} · {closing} {bb(quote.close_bb)} bb",
+             f"{result} {bb(sample.profit_bb, True)} bb · {blind} {stake}"]
     if sample.unavailable_reason:
         lines.append(_(sample.unavailable_reason))
     return "\n".join(lines)

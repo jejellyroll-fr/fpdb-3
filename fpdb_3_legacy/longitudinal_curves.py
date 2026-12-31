@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.research_longitudinal import HandRow
 from fpdb_3_legacy.research_longitudinal_series import SessionQuote, session_quotes
 from fpdb_3_legacy.session_analytics import build_sessions
@@ -47,7 +48,7 @@ def session_samples(period: str, rows: Sequence[HandRow]) -> tuple[SessionSample
     for metric, quote in zip(metrics, quotes, strict=True):
         if metric.bb_hands != metric.hands or quote.close_bb is None:
             complete = False
-        reason = "" if complete else "A big blind is missing in this or an earlier session."
+        reason = "" if complete else _("A big blind is missing in this or an earlier session.")
         stakes = {(by_id[hand_id].currency, by_id[hand_id].big_blind_minor) for hand_id in metric.hand_ids}
         stake = next(iter(stakes)) if len(stakes) == 1 else None
         known_stake = stake if stake is not None and stake[1] > 0 and stake[0] != "UNKNOWN" else None
