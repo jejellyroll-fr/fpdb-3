@@ -63,14 +63,15 @@ def build_bookmark_clauses(
         params.append(values["review"])
     if values["tag_ids"]:
         joiner = " OR " if values["tag_mode"] == TAGS_ANY else " AND "
-        tag_clause = ("EXISTS (SELECT 1 FROM HandBookmarkTags bkt WHERE bkt.bookmarkId = bk.id "
+        # Only the validated driver placeholder is interpolated.
+        tag_clause = ("EXISTS (SELECT 1 FROM HandBookmarkTags bkt WHERE bkt.bookmarkId = bk.id "  # nosemgrep  # nosec B608
                       "AND bkt.tagId = " + placeholder + ")")
         conditions.append("(" + joiner.join(tag_clause for _ in values["tag_ids"]) + ")")
         params.extend(values["tag_ids"])
     # Select live bookmark IDs once. Correlating each condition with every
     # hand and player row repeats the same lookup over the whole date range.
     # Status and tags already imply a bookmark with the matching room identity.
-    clause = ("h.id IN (SELECT bk.handId FROM HandBookmarks bk "
+    clause = ("h.id IN (SELECT bk.handId FROM HandBookmarks bk "  # nosemgrep  # nosec B608
               "JOIN Hands bh ON bh.id = bk.handId JOIN Gametypes bg ON bg.id = bh.gametypeId WHERE "
               + " AND ".join(conditions) + ")")
     return [clause], tuple(params)

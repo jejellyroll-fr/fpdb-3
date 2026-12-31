@@ -52,7 +52,7 @@ def main():
                 for label, function in variants:
                     session.module.build_bookmark_clauses = function
                     result = runner.record(
-                        session, "cash_full_load", lambda: _load_operation(session),
+                        session, "cash_full_load", lambda session=session: _load_operation(session),
                         repeat=repeat, spec=spec, connection="warm", cache="fresh", page_size=100, page="first",
                     )
                     digest = result["ids_sha256"]

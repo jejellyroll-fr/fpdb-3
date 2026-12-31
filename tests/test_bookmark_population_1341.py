@@ -46,7 +46,9 @@ def test_live_membership_matches_correlated_reference(ledger, marked, review, ta
         {"marked": marked, "review": review, "tag_ids": tags, "tag_mode": mode}, "?",
     )
     query = "SELECT h.id FROM Hands h JOIN Gametypes gt ON gt.id=h.gametypeId"
-    actual = {row[0] for row in ledger.execute(query + (" WHERE " + " AND ".join(clauses) if clauses else ""), params)}
+    actual = {row[0] for row in ledger.execute(  # nosemgrep  # nosec B608 - validated builder, bound values
+        query + (" WHERE " + " AND ".join(clauses) if clauses else ""), params,
+    )}
     bookmarks = {hand: (status, {r[0] for r in ledger.execute(
         "SELECT tagId FROM HandBookmarkTags WHERE bookmarkId=?", (bookmark,),
     )}) for bookmark, hand, status in ledger.execute("""
@@ -60,7 +62,7 @@ def test_live_membership_matches_correlated_reference(ledger, marked, review, ta
             expected.add(hand)
         elif hand in bookmarks:
             status, present = bookmarks[hand]
-            if review != "all" and status != review:
+            if review not in ("all", status):
                 continue
             if tags and not (set(tags) <= present if mode == "all" else bool(set(tags) & present)):
                 continue
@@ -87,15 +89,21 @@ def test_server_membership_uses_bound_values(tmp_path, backend):
         clauses, params = build_bookmark_clauses(
             {"marked": "marked", "review": "reviewed", "tag_ids": [1, 2], "tag_mode": "all"}, "%s",
         )
-        cursor.execute(fixture_tables("SELECT h.id FROM Hands h JOIN Gametypes gt ON gt.id=h.gametypeId WHERE "
+        # The fixture renames fixed table names and the builder binds all values.
+        cursor.execute(fixture_tables("SELECT h.id FROM Hands h JOIN Gametypes gt ON gt.id=h.gametypeId WHERE "  # nosemgrep  # nosec B608
                        + " AND ".join(clauses)), params)
         assert [row[0] for row in cursor.fetchall()] == [1]
     finally:
         db.rollback()
         try:
             cursor = db.get_cursor()
-            for table in tables:
-                cursor.execute("DROP TABLE IF EXISTS Bench1341_" + table)
+            for statement in (
+                "DROP TABLE IF EXISTS Bench1341_HandBookmarkTags",
+                "DROP TABLE IF EXISTS Bench1341_HandBookmarks",
+                "DROP TABLE IF EXISTS Bench1341_Hands",
+                "DROP TABLE IF EXISTS Bench1341_Gametypes",
+            ):
+                cursor.execute(statement)
             db.commit()
         finally:
             db.disconnect()
