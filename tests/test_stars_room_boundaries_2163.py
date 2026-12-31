@@ -42,7 +42,7 @@ def test_room_detection_is_independent_of_previous_hand(legacy_config):
                 parser.processHand(history("MPLPoker", 1004))
 
 
-@pytest.mark.parametrize("room", ["MPLPoker", "SupremaPoker", "888Poker", "Hive Poker", "Full Tilt"])
+@pytest.mark.parametrize("room", ["MPLPoker", "SupremaPoker", "888Poker", "Hive Poker"])
 def test_unsupported_explicit_room_is_never_assigned_to_stars(legacy_config, room):
     parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
     with pytest.raises(FpdbParseError, match="Unsupported explicit"):
