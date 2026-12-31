@@ -1209,7 +1209,7 @@ msgstr "Заметки: 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/quick_filter_bar.py
@@ -1262,6 +1262,7 @@ msgstr "Поиск"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Site"
 msgstr "Сайт"
 
@@ -1466,10 +1467,6 @@ msgstr "Все файлы"
 msgid "Amount"
 msgstr "Суммы"
 
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Amounts may still identify a session."
-msgstr ""
-
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/filter_presentation.py
 #: fpdb_3_legacy/hud_options_panel.py
@@ -1498,10 +1495,6 @@ msgstr ""
 #, fuzzy
 msgid "Cash"
 msgstr "Кэш"
-
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Chip flows could not be loaded."
-msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Choose a sample and load flows."
@@ -1585,10 +1578,6 @@ msgid "Heads-up duels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Invalid sample filter."
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Last 30 days"
 msgstr ""
 
@@ -1654,10 +1643,6 @@ msgid "Pot {id}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Privacy mode"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Reference player"
 msgstr ""
 
@@ -1714,9 +1699,8 @@ msgid "Today"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "Tournament"
 msgstr "Турниры"
@@ -2198,6 +2182,7 @@ msgid "Field population"
 msgstr "Выборка поля"
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Loading hands…"
 msgstr "Руки"
@@ -2214,6 +2199,7 @@ msgid "Select a row to see the hands behind both sides of it."
 msgstr "Выберите строку, чтобы увидеть раздачи с обеих сторон."
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/study_catalog_messages.py
 #, fuzzy
 msgid "Source hands"
@@ -2356,6 +2342,7 @@ msgid "Advanced review filters"
 msgstr "Расширенные фильтры разбора"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/review_filter_bar.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "All hands"
 msgstr "Все раздачи"
@@ -3203,6 +3190,7 @@ msgid "More options…"
 msgstr "Поиск румов..."
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Next"
 msgstr "Далее"
@@ -3696,6 +3684,7 @@ msgstr "Разница"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Hand ID"
 msgstr "Руки"
@@ -3844,6 +3833,7 @@ msgid "Pick one of the answers this workbench knows how to show."
 msgstr "Выберите один из ответов, которые умеет показывать этот инструмент."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Player ID"
 msgstr "Игрок"
@@ -6490,13 +6480,6 @@ msgid ""
 "{cap}"
 msgstr ""
 
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-msgid "Hand"
-msgstr "Раздача"
-
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr ""
@@ -8016,6 +7999,7 @@ msgid "Open in replayer"
 msgstr "Открыть проигрыватель БД"
 
 #: fpdb_3_legacy/hand_preview.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Previous"
 msgstr "◀ Предыдущая"
@@ -12230,6 +12214,12 @@ msgstr "Семейство ситуаций"
 msgid "Found"
 msgstr ""
 
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Hand"
+msgstr "Раздача"
+
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Hand fingerprint"
 msgstr ""
@@ -13237,7 +13227,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:01+0100\n"
+"POT-Creation-Date: 2026-12-31 11:00+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -13543,6 +13533,7 @@ msgid "felt"
 msgstr ""
 
 #: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "seats"
 msgstr "места"
@@ -16018,6 +16009,11 @@ msgid "Stats Tables"
 msgstr "Таблицы статистики"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "The applied selection has changed. Select the position again."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
 msgid "and"
 msgstr "и"
 
@@ -16340,11 +16336,53 @@ msgid "All positions"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Newest first"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid ""
+"No study panel can preserve this exact position and applied report scope. "
+"Use the source hands list."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Oldest first"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Open in Replayer"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "PFR opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Page"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Scale"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Unclassified"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Unknown currency"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "VPIP opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "VPIP without a raise"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "View hands"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
@@ -16360,6 +16398,14 @@ msgstr "Руки"
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "known"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "observations"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "players"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py

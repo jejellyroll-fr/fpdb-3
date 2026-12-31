@@ -65,6 +65,73 @@ def position_role(code: Any, seats: Any, base: Any = "hold", blinds: Any = True)
     return f"Unclassified ({raw})"
 
 
+def position_source_sql(source: str, row: dict, subset: str, *, mysql: bool, limit: int, offset: int,
+                        descending: bool = True, currency: str | None = None) -> str:
+    """Page the exact applied report population, keeping hand and actor distinct."""
+    if not 1 <= limit <= 501 or offset < 0:
+        raise ValueError("Invalid page")
+    codes = row.get("source_positions", [])
+    base, seats = row.get("position_base"), row.get("position_seats")
+    capacity = row.get("position_capacity")
+    null_position = row.get("source_null_position", False)
+    if not (codes or null_position) or not isinstance(seats, int) or not 2 <= seats <= 10:
+        raise ValueError("The position context is unavailable.")
+    if not isinstance(base, str) or not re.fullmatch(r"[a-zA-Z0-9_]+", base):
+        raise ValueError("The game context is unavailable.")
+    if capacity is not None and (not isinstance(capacity, int) or not 0 <= capacity <= 100):
+        raise ValueError("The table capacity is unavailable.")
+    capacity_filter = (f" and gt.maxSeats = {capacity}" if capacity is not None else
+                       " and gt.maxSeats is null" if "position_capacity" in row else "")
+    if any(not re.fullmatch(r"[a-zA-Z0-9+ /_-]{1,32}", code) for code in codes):
+        raise ValueError("The source position cannot be represented safely.")
+    source_from = re.search(r"\bfrom\s+HandsPlayers\s+hp\b", source, re.I)
+    if not source_from:
+        raise ValueError("The applied report query is unavailable.")
+    body = re.split(r"(?im)^\s*group\s+by\b", source[source_from.start():], maxsplit=1)
+    if len(body) != 2 or not re.search(r"\bwhere\b", body[0], re.I):
+        raise ValueError("The applied report scope is unavailable.")
+    # These literals are restricted to the vocabulary above. All other
+    # predicates come directly from the already applied report query.
+    literals = ",".join(f"'{code}'" for code in codes)
+    positions = ([f"hp.position in ({literals})"] if codes else []) + (["hp.position is null"] if null_position else [])
+    position_filter = " and (" + " or ".join(positions) + ")"
+    blinds = row.get("source_blinds")
+    if blinds and len(blinds) == 1:
+        blind_context = ("case when exists (select 1 from HandsPlayers ps where ps.handId = hp.handId "
+                         "and ps.position = 'S') and exists (select 1 from HandsPlayers pb "
+                         "where pb.handId = hp.handId and pb.position = 'B') then 1 else 0 end")
+        position_filter += f" and ({blind_context}) = {int(next(iter(blinds)))}"
+    cast = "signed integer" if mysql else "integer"
+    v, vc, p, pc = (f"cast(hp.{name} as {cast})" for name in
+                     ("street0VPI", "street0VPIChance", "street0Aggr", "street0AggrChance"))
+    valid_v = f"{v} in (0,1) and {vc} in (0,1) and {v} <= {vc}"
+    valid_p = f"{p} in (0,1) and {pc} in (0,1) and {p} <= {pc}"
+    predicates = {
+        "all": "1=1", "vpip": f"({valid_v}) and {v}=1",
+        "pfr": f"({valid_p}) and {p}=1",
+        "vpip_chance": f"({valid_v}) and {vc}=1",
+        "pfr_chance": f"({valid_p}) and {pc}=1",
+        "vpip_no_raise": f"({valid_v}) and ({valid_p}) and {v}=1 and {p}=0",
+    }
+    if subset not in predicates:
+        raise ValueError("Unknown hand subset.")
+    currency_filter = ""
+    if currency is not None:
+        if not re.fullmatch(r"[a-zA-Z0-9_ -]{0,32}", currency):
+            raise ValueError("The currency cannot be represented safely.")
+        currency_filter = f" and gt.currency = '{currency}'" if currency else " and (gt.currency is null or gt.currency = '')"
+    order = "desc" if descending else "asc"
+    # All interpolated values are validated above or selected from fixed predicates.
+    return " ".join((
+        "select hand_id, player_id, site_name from ("
+        "select distinct hp.handId as hand_id, hp.playerId as player_id, s.name as site_name, h.startTime as played_at",
+        body[0], position_filter, f"and h.seats = {seats}", f"and gt.base = '{base}'",
+        capacity_filter, currency_filter, f"and ({predicates[subset]})",
+        f") position_hands order by played_at {order}, hand_id {order}, player_id {order},",
+        f"site_name limit {limit} offset {offset}",
+    ))
+
+
 def running_under_test() -> bool:
     """True while a test runner is driving this process.
 
@@ -311,6 +378,7 @@ class RingStatsController(QObject):
         debug_log("refresh_all called!")
         self.shutdown_workers()
         self._generation += 1
+        self._position_sql = ""
         self._detail_sql = detail_filter_sql(detail_filters, cards_filters)
         # 1. Extraction des filtres
         sites = filter_widget.getSites()
@@ -379,6 +447,7 @@ class RingStatsController(QObject):
 
         # 4. Lancer la requête spécifique pour le Poker Table (Heatmap de position)
         sql_positions = self._get_refined_sql("playerDetailedStats", False, *filter_params, force_position=True)
+        self._position_sql = sql_positions
         t3 = time.time()
         log.warning(f"[PERF] controller sql_positions generation: {t3-t2:.3f}s")
         self._run_query("positions", sql_positions, self._on_positions_query_finished)
@@ -595,25 +664,38 @@ class RingStatsController(QObject):
             idx = column(name)
             return row[idx] if 0 <= idx < len(row) else None
 
-        contexts = {(value(row, "position_seats"), value(row, "position_base")) for row in result}
-        sizes = {size for size, _ in contexts}
+        contexts = {(value(row, "position_seats"), value(row, "position_base"),
+                     value(row, "position_capacity")) for row in result}
+        sizes = {size for size, _, _ in contexts}
+        capacities = {capacity for _, _, capacity in contexts}
         totals: dict[str, dict[str, Any]] = {}
         for row in result:
             size = value(row, "position_seats")
             base = value(row, "position_base") if column("position_base") != -1 else "hold"
             role = position_role(row[pos_idx], size, base,
                                  value(row, "position_blinds") if column("position_blinds") != -1 else True)
-            pos_label = f"{size}-max · {role}" if len(sizes) > 1 else role
-            if len({base for _, base in contexts}) > 1:
+            pos_label = f"{size} players · {role}" if len(sizes) > 1 else role
+            capacity = value(row, "position_capacity")
+            if len(capacities) > 1:
+                pos_label = f"{capacity if capacity is not None else '—'}-seat · {pos_label}"
+            if len({base for _, base, _ in contexts}) > 1:
                 pos_label = f"{base} · {pos_label}"
             hands = int(row[hands_idx]) if hands_idx != -1 and row[hands_idx] is not None else 1
             entry = totals.setdefault(pos_label, {
                 "n": 0, "net_by_currency": {}, "vpip_hits": 0, "vpip_chances": 0,
                 "vpip_covered": 0, "pfr_hits": 0, "pfr_chances": 0, "pfr_covered": 0,
                 "dashboard_bb_sum": 0.0, "dashboard_bb_hands": 0,
-                "role": role, "position_seats": size, "source_positions": set(),
+                "role": role, "position_seats": size, "source_positions": set(), "source_null_position": False,
+                "source_blinds": set(),
+                "position_base": base,
+                "position_capacity": capacity,
             })
-            entry["source_positions"].add(str(row[pos_idx]))
+            if row[pos_idx] is None:
+                entry["source_null_position"] = True
+            else:
+                entry["source_positions"].add(str(row[pos_idx]))
+            if column("position_blinds") != -1 and value(row, "position_blinds") in (0, 1):
+                entry["source_blinds"].add(int(value(row, "position_blinds")))
             entry["n"] += hands
             for metric in ("vpip", "pfr"):
                 hits, chances, covered = (value(row, f"{metric}_{part}") for part in ("hits", "chances", "covered"))
@@ -637,7 +719,10 @@ class RingStatsController(QObject):
             position_stats[label] = {
                 "n": hands,
                 "role": entry["role"], "position_seats": entry["position_seats"],
+                "position_base": entry["position_base"],
+                "position_capacity": entry["position_capacity"],
                 "source_positions": sorted(entry["source_positions"]),
+                "source_null_position": entry["source_null_position"], "source_blinds": sorted(entry["source_blinds"]),
                 **{f"{metric}_{part}": entry[f"{metric}_{part}"]
                    for metric in ("vpip", "pfr") for part in ("hits", "chances", "covered")},
                 **{metric: 100.0 * entry[f"{metric}_hits"] / entry[f"{metric}_chances"]
@@ -794,13 +879,12 @@ class RingStatsController(QObject):
         if force_position and query == "playerDetailedStats":
             # Keep the existing report columns intact. Pair each flag with its
             # opportunity so NULL or invalid facts cannot become a fold.
-            # Blind posts can be absent, even at a full table. Resolve them
-            # from all players in the hand before applying the player filter.
+            # Resolve blind posts from all players before the selected-player filter.
             blind_context = ("case when exists (select 1 from HandsPlayers ps where ps.handId = hp.handId "
                              "and ps.position = 'S') and exists (select 1 from HandsPlayers pb "
                              "where pb.handId = hp.handId and pb.position = 'B') then 1 else 0 end")
             projection = [",h.seats AS position_seats", ",gt.base AS position_base",
-                          f",{blind_context} AS position_blinds"]
+                          ",gt.maxSeats AS position_capacity", f",{blind_context} AS position_blinds"]
             tmp = tmp.replace("<groupbyseats>", f"<groupbyseats>,{blind_context}")
             for metric, hit, chance in (
                 ("vpip", "street0VPI", "street0VPIChance"),
@@ -824,7 +908,7 @@ class RingStatsController(QObject):
             if holecards or "posn" in groups or force_position:
                 pname = "'all players'"
                 pname_column[colshow] = False
-                if num_hands:
+                if num_hands and not force_position:
                     nametest = "(-1)"
             else:
                 pname = "p.name"
@@ -867,14 +951,14 @@ class RingStatsController(QObject):
         if seats:
             tmp = tmp.replace("<seats_test>", f"between {seats['from']} and {seats['to']}")
             if "seats" in groups or force_position:
-                tmp = tmp.replace("<groupbyseats>", ",h.seats")
+                tmp = tmp.replace("<groupbyseats>", ",h.seats,gt.maxSeats" if force_position else ",h.seats")
                 tmp = tmp.replace("<orderbyseats>", ",h.seats")
             else:
                 tmp = tmp.replace("<groupbyseats>", "")
                 tmp = tmp.replace("<orderbyseats>", "")
         else:
             tmp = tmp.replace("<seats_test>", "between 0 and 100")
-            tmp = tmp.replace("<groupbyseats>", ",h.seats" if force_position else "")
+            tmp = tmp.replace("<groupbyseats>", ",h.seats,gt.maxSeats" if force_position else "")
             tmp = tmp.replace("<orderbyseats>", "")
 
         bbtest = filter_widget.get_limits_where_clause(limits)
@@ -909,6 +993,17 @@ class RingStatsController(QObject):
         else:
             tmp = tmp.replace("<position>", "gt.base")
             plposition_column[colshow] = False
+
+        if force_position and query == "playerDetailedStats" and "allplayers" in groups and num_hands:
+            # Apply the minimum to each player over the same filtered population
+            # before grouping positions. The inner aliases are scoped locally.
+            source = re.search(r"(?is)\bfrom\s+HandsPlayers\s+hp\b(.*?)(?=\s+group\s+by\b)", tmp)
+            if source:
+                scope = source.group(0)
+                minimum = int(num_hands)
+                predicate = (f" and hp.playerId in (select hp.playerId {scope}"
+                             f" group by hp.playerId having count(1) > {minimum}) ")
+                tmp = tmp[:source.end()] + predicate + tmp[source.end():]
 
         if self.db.backend == 2:  # MySQL InnoDB
             tmp = tmp.replace("<signed>", "signed ")
