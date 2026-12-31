@@ -59,8 +59,8 @@ def main():
             QTest.qWait(50)
         if dialog._preview is None or not dialog._preview.report.ready:
             raise RuntimeError("Synthetic preview did not validate")
-        capture("before" if args.baseline else "preview", dialog,
-                dialog.close_button if args.baseline else dialog.review_export)
+        action = getattr(dialog, "review_export", dialog.close_button) if args.baseline else dialog.review_export
+        capture("before" if args.baseline else "preview", dialog, action)
         if not args.baseline:
             dialog.reveal.click()
             capture("comparison", dialog, dialog.review_export)

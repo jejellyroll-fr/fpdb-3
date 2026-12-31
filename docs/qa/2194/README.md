@@ -1,10 +1,11 @@
 # #2194 — preuves du parcours Qt
 
-Les captures proviennent de widgets exécutés sur des historiques synthétiques du dépôt. Elles ne contiennent aucun historique utilisateur. `before.json` et `manifest.json` donnent les dimensions logiques, le rectangle du bouton, la géométrie disponible et le facteur de pixels.
+Les captures proviennent de widgets exécutés sur des historiques synthétiques du dépôt. Elles ne contiennent aucun historique utilisateur. Les fichiers JSON donnent les dimensions logiques, le rectangle du bouton, la géométrie disponible et le facteur de pixels.
 
 | État | Capture | Fenêtre logique |
 | --- | --- | --- |
 | Base `c62d1c0ca` (dialogue identique à `2f1a6751b`) | [Avant](before.png) | 1000 × 927 pour 1000 × 650 demandé |
+| Base intégrée `5eb938dbc` après #2233 | [Avant complément](integrated-before.png) | 1000 × 650 |
 | Aperçu | [Aperçu](preview.png) | 1000 × 650 |
 | Comparaison locale | [Comparaison](comparison.png) | 1000 × 650 |
 | Volet compact | [Compact](compact.png) | 640 × 680 |
@@ -34,3 +35,9 @@ Pour l’état initial, exécuter le même script avec `--baseline` depuis un ch
 ## Sensibilité des tests
 
 Sur une copie isolée, cinq mutations temporaires ont chacune fait échouer le test associé : pied repoussé (`test_primary_action_inside_window_after_resize`), résultat périmé accepté (`test_late_result_cannot_replace_current_preview`), original conservé après désactivation (`test_deactivation_clears_original_and_presentation_does_not_reparse`), accord conservé après changement de destination (`test_destination_change_revokes_approval`), ZIP développeur autorisé (`test_developer_cannot_export_zip_even_by_direct_call`). La copie a été restaurée après chaque série.
+
+## Résultats locaux
+
+Sur la base `5eb938dbc`, la suite ciblée a donné 238 réussites, 13 échecs et 5 erreurs ; avec le correctif, 278 réussites, 10 échecs et 5 erreurs. Aucun test ignoré. Les 10 échecs et 5 erreurs restants concernent les tests de sauvegarde déjà en échec sur la base. Les trois autres échecs de la base concernent la sélection, le surlignage et un délai du test de thème compact.
+
+Les 46 tests Qt de disposition et de revue ont réussi sous Cocoa et hors écran avec `QT_SCALE_FACTOR=2`. Ruff passe sur les fichiers modifiés ; le contrôle global conserve une erreur d’import hors périmètre. Mypy signale 12 erreurs sur le correctif contre 14 sur la base, dans des modules hors périmètre pour les 12 restantes. Pyright, gettext, inventaire et liens passent.
