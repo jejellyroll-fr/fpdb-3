@@ -158,9 +158,21 @@ is never a decision: the frame before an exchange has `next_action.kind ==
 "draw"`, no `decision`, and `draw_action_not_modelled` stays in its
 diagnostics, since no situation model exists for the choice of cards. What the
 exchange showed is stated by `fpdb_3_legacy/replay_draw_exchanges.py`, outside
-Qt, for A-5 Triple Draw only (`SUPPORTED_DRAW_FORMATS`); other Draw formats
-keep the plain replay and `exchange_support()` names them
-`unsupported_variant:<category>`.
+Qt, for the formats of `SUPPORTED_DRAW_FORMATS`, each with its hand size and
+number of draws:
+
+| category | game | cards | draws |
+| --- | --- | --- | --- |
+| `a5_3draw` | A-5 Triple Draw | 5 | 3 |
+| `27_3draw` | 2-7 Triple Draw | 5 | 3 |
+| `27_1draw` | 2-7 Single Draw | 5 | 1 |
+| `badugi` | Badugi | 4 | 3 |
+
+Any other Draw format (5 Card Draw, A-5 Single Draw, Badacey, Badeucey,
+Drawmaha) keeps the plain replay, and `exchange_support()` names it
+`unsupported_variant:<category>`. A hand with a draw in a round its format does
+not have is not modelled either (`round_limit_exceeded:<category>`), and a
+count larger than the hand is `unknown`.
 
 | status | source | seat marker |
 | --- | --- | --- |

@@ -128,3 +128,43 @@ def test_offscreen_render_draws_markers_and_discards_deterministically(
     with_markers = render(hero_draw + 1)
     monkeypatch.setattr(replay_render, "exchange_support", lambda _hand: "disabled_for_test")
     assert render(hero_draw + 1) != with_markers
+
+
+# -- second slice: the synthetic 2-7 rotation of #1642 (D13, M02) -----------------------------------------------------
+
+from tests.qt.test_replayer_draw_rotation import rotation  # noqa: E402,F401  # the fixture, reused as it is
+
+
+def _step_of(widget, actor, action, street):
+    return next(
+        i
+        for i, step in enumerate(widget.replay_model.steps)
+        if step.kind == STEP_ACTION and (step.actor, step.action, step.action_street) == (actor, action, street)
+    )
+
+
+def test_all_in_exchange_then_next_wager_by_another_actor(rotation):  # noqa: F811
+    rotation.play_hand(5)  # 2-7 Triple Draw, carol all-in before the first draw
+    exchange = _step_of(rotation, "carol", "stands pat", "DRAWONE")
+    rotation.select_frame(exchange)
+    frame = rotation._frame_from_state(rotation.states[exchange])
+    carol = next(player for player in frame.players if player.name == "carol")
+    assert carol.allin and carol.draw_badge == "PAT"
+    assert rotation.replay_context(exchange - 1).decision is None  # an exchange is no wager
+    wager = _step_of(rotation, "alice", "bets", "DRAWONE")
+    rotation.select_frame(wager - 1)
+    context = rotation.replay_context(wager - 1)
+    assert context.next_action.actor == "alice" and context.next_action.kind == "decision"
+    assert _badges(rotation, wager - 1) == {"carol": "PAT", "alice": "D1", "bob": "PAT"}
+    assert not rotation._discard_anim
+
+
+def test_game_boundary_forward_and_back_leaves_no_exchange_marker(rotation):  # noqa: F811
+    rotation.play_hand(1)  # 2-7 Triple Draw
+    rotation.select_frame(rotation.stateSlider.maximum() - 1)
+    assert any(_badges(rotation, index) for index in range(len(rotation.states)))
+    rotation.play_hand(2)  # Hold'em
+    assert all(not _badges(rotation, index) for index in range(len(rotation.states)))
+    rotation.play_hand(1)
+    assert rotation._frame_on_screen() == 0 and _badges(rotation, 0) == {}
+    assert not rotation._discard_anim

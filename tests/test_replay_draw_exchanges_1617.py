@@ -270,11 +270,11 @@ def test_direct_seek_matches_linear_playback(kingsclub):
 
 def test_non_draw_control_and_unsupported_draw_formats_keep_the_plain_replay():
     assert exchange_support(SimpleNamespace(gametype={"base": "hold", "category": "holdem"})) == "not_draw"
-    assert exchange_support(SimpleNamespace(gametype={"base": "draw", "category": "27_3draw"})) == (
-        "unsupported_variant:27_3draw"
+    assert exchange_support(SimpleNamespace(gametype={"base": "draw", "category": "fivedraw"})) == (
+        "unsupported_variant:fivedraw"
     )
-    assert exchange_support(SimpleNamespace(gametype={"base": "draw", "category": "badugi"})) == (
-        "unsupported_variant:badugi"
+    assert exchange_support(SimpleNamespace(gametype={"base": "draw", "category": "a5_1draw"})) == (
+        "unsupported_variant:a5_1draw"
     )
     assert (
         exchange_support(SimpleNamespace(gametype={"base": "draw", "category": "a5_3draw"}, drawBoardStreets={"x": 1}))

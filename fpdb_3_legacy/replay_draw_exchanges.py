@@ -35,9 +35,15 @@ from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
 DRAW_ROUNDS: Mapping[str, int] = {"DRAWONE": 1, "DRAWTWO": 2, "DRAWTHREE": 3}
 
 #: Draw formats whose exchanges are modelled: category -> (hand size, rounds).
-#: Extending this table is the second slice of #1617 (2-7 Triple Draw, Single
-#: Draw, Badugi); until then those formats are reported as unsupported.
-SUPPORTED_DRAW_FORMATS: Mapping[str, tuple[int, int]] = {"a5_3draw": (5, 3)}
+#: A-5 Triple Draw was the first slice of #1617; 2-7 Triple Draw, 2-7 Single
+#: Draw and Badugi the second. Any other Draw format (5 Card Draw, A-5 Single
+#: Draw, Badacey, Badeucey, Drawmaha...) is reported as unsupported.
+SUPPORTED_DRAW_FORMATS: Mapping[str, tuple[int, int]] = {
+    "a5_3draw": (5, 3),
+    "27_3draw": (5, 3),
+    "27_1draw": (5, 1),
+    "badugi": (4, 3),
+}
 
 #: The player replaced ``count`` cards (``count`` > 0).
 STATUS_DRAW = "draw"
@@ -52,6 +58,8 @@ STATUS_UNRECORDED = "unrecorded"
 
 #: Why a hand gets no exchange model.
 UNSUPPORTED_NOT_DRAW = "not_draw"
+#: A draw recorded in a round the format does not have: the source is not trusted.
+UNSUPPORTED_ROUND_LIMIT = "round_limit_exceeded"
 
 
 def _real(card: Any) -> bool:
@@ -116,6 +124,11 @@ def exchange_support(hand: Any) -> str | None:
     category = str(gametype.get("category") or "")
     if category not in SUPPORTED_DRAW_FORMATS or getattr(hand, "drawBoardStreets", None):
         return f"unsupported_variant:{category}"
+    rounds = SUPPORTED_DRAW_FORMATS[category][1]
+    actions = getattr(hand, "actions", None) or {}
+    for street, number in DRAW_ROUNDS.items():
+        if number > rounds and actions.get(street):
+            return f"{UNSUPPORTED_ROUND_LIMIT}:{category}"
     return None
 
 
@@ -129,15 +142,18 @@ def _hand_label(hand: Any) -> str:
     return str(getattr(hand, "handid", None) or getattr(hand, "dbid_hands", None) or "")
 
 
-def read_count(action: tuple[Any, ...]) -> tuple[str, int | None]:
-    """The status and count a source draw action records."""
+def read_count(action: tuple[Any, ...], size: int = 5) -> tuple[str, int | None]:
+    """The status and count a source draw action records, for a hand of ``size`` cards.
+
+    A count outside 0..``size`` cannot be a draw of this format: unknown.
+    """
     if action[1] == "stands pat":
         return STATUS_PAT, 0
     try:
         count = int(action[2]) if len(action) > 2 and action[2] is not None else None
     except (TypeError, ValueError):
         count = None
-    if count is None or count < 0:
+    if count is None or not 0 <= count <= size:
         return STATUS_UNKNOWN, None
     if count == 0:
         return STATUS_RECORDED_ZERO, 0
@@ -161,9 +177,9 @@ def exchange_for_action(  # pylint: disable=too-many-arguments
     both holdings are fully known; a count that conflicts with them keeps the
     count and drops the cards (the source wins, nothing is guessed).
     """
-    status, count = read_count(action)
-    actor = str(action[0])
     size = hand_size(hand)
+    status, count = read_count(action, size)
+    actor = str(action[0])
     exchange = ReplayExchange(_hand_label(hand), DRAW_ROUNDS[street], street, actor, seat, action_no, status, count)
     previous = _known_hand(before, size)
     current = _known_hand(after, size)
