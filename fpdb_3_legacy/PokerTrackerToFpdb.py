@@ -248,8 +248,10 @@ class PokerTracker(HandHistoryConverter):
 
     re_HandInfo_Tour = re.compile(
         r"""
-          ^Table\s(?P<TABLE>.*),\s(?P<TOURNO>\d+)(,\s\d+)?\s
-          (?P<TOUR>\(Tournament:\s(.+)?\sBuy\-In:\s(?P<BUYIN>(?P<BIAMT>[{LS}\d.,]+)\s?\+?\s?((?P<BIBOUNTY>[{LS}\d.,]+)\s?\+\s?)?(?P<BIRAKE>[{LS}\d.,]+))\))
+          ^Table\s(?P<TABLE>[^\r\n]+?),\s(?P<TOURNO>\d+)(,\s\d+(?:-[A-Za-z]+\d*)?)?\s
+          (?P<TOUR>\(Tournament:\s([^\r\n]+)?\sBuy\-In:\s
+          (?:(?P<BUYIN>(?P<BIAMT>[{LS}\d.,]+)\s?\+?\s?((?P<BIBOUNTY>[{LS}\d.,]+)\s?\+\s?)?(?P<BIRAKE>[{LS}\d.,]+))
+          |(?P<TICKET_BUYIN>Satellite[^)\r\n]*))\))
           """.format(**substitutions),
         re.MULTILINE | re.VERBOSE,
     )
@@ -554,7 +556,7 @@ class PokerTracker(HandHistoryConverter):
                     hand.handid = info[key]
             if key == "TOURNO":
                 hand.tourNo = info[key]
-            if key == "BUYIN" and hand.tourNo is not None:
+            if key == "BUYIN" and info[key] is not None and hand.tourNo is not None:
                 tourneyname = ""
                 if self.sitename == "Merge":
                     if self.Structures is None:
@@ -642,6 +644,13 @@ class PokerTracker(HandHistoryConverter):
             if key == "PLAY" and info["PLAY"] is not None and info["PLAY"] == "Play":
                 #                hand.currency = 'play' # overrides previously set value
                 hand.gametype["currency"] = "play"
+
+        if info.get("TICKET_BUYIN"):
+            # A satellite ticket has no stated cash entry value.
+            hand.isSatellite = True
+            hand.buyin = None
+            hand.fee = None
+            hand.buyinCurrency = "NA"
 
         if self.re_FastFold.search(hand.handText):
             hand.fastFold = True
