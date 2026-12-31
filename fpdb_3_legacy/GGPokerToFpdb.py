@@ -270,7 +270,7 @@ class GGPoker(HandHistoryConverter):
           (?P<LIMIT>No\\sLimit|Fixed\\sLimit|Limit|Pot\\sLimit|\\(NL\\spostflop\\))?,?\\s*
           (-\\s)?
           (?P<SHOOTOUT>Match.*,\\s)?
-          (Level(?P<LEVEL>[IVXLC\\d]+)\\s?)?
+          (Level\\s*(?P<LEVEL>[IVXLC\\d]+)\\s?)?
           \\(?                            # open paren of the stakes
           (?P<CURRENCY>{LS}|)?
           (ante\\s\\d+,\\s)?
@@ -299,9 +299,10 @@ class GGPoker(HandHistoryConverter):
 
     re_hand_info = re.compile(
         """
-          ^\\s?Table\\s(ID\\s)?\'(?P<TABLE>.+?)\'\\s
+          ^\\s?Table\\s(ID\\s)?\'(?P<TABLE>.+?)\'(\\(\\d+\\))?\\s
           ((?P<MAX>\\d+)-max\\s)?
           (?P<PLAY>\\(Play\\sMoney\\)\\s)?
+          (\\(Real\\sMoney\\)\\s)?
           (Seat\\s\\#(?P<BUTTON>\\d+)\\sis\\sthe\\sbutton)?""",
         re.MULTILINE | re.VERBOSE,
     )
@@ -568,6 +569,26 @@ class GGPoker(HandHistoryConverter):
             info["sb"] = str((sb_decimal / 2).quantize(Decimal("0.01")))
             info["bb"] = str(sb_decimal.quantize(Decimal("0.01")))
 
+    @staticmethod
+    def _normalize_header(text):
+        """Normalize alternate GG stake formats on the header line only."""
+        head, separator, tail = text.partition("\n")
+        if head.startswith("Poker Hand #"):
+            head = re.sub(
+                r"\((?P<sb>[,.\d]+)\s*(?P<c>[$¥])/\s*(?P<bb>[,.\d]+)\s*(?P=c)\)",
+                r"(\g<c>\g<sb>/\g<c>\g<bb>)",
+                head,
+            )
+        if head.startswith("Poker Hand #") and "Tournament #" in head:
+            head = re.sub(
+                r"\((?P<sb>[,.\d]+)/(?P<bb>[,.\d]+) ante (?P<a>[,.\d]+) play\)"
+                r"\s+(?:-\s+)?(?P<date>\d{4}/\d{2}/\d{2}\s)",
+                r"(\g<sb>/\g<bb>(\g<a>)) - \g<date>",
+                head,
+                flags=re.IGNORECASE,
+            )
+        return head + separator + tail
+
     def processHand(self, handText):
         generic = re.match(r"^Poker Hand #\d+:", handText) is not None
         declaration = self.source_declaration
@@ -575,7 +596,7 @@ class GGPoker(HandHistoryConverter):
             raise FpdbParseError("Conflicting GG source declaration")
         if generic and not declaration and not re.search(r"\| (?:Jackpot|Bingo|Fortune|Tax) ", handText):
             raise FpdbParseError("Ambiguous Poker Hand header requires a source declaration")
-        hand = super().processHand(handText)
+        hand = super().processHand(self._normalize_header(handText))
         if generic or declaration:
             hand.source_provenance = resolve_provenance(
                 text_format="GGPoker", compatible_room="GGPoker", declaration=declaration
@@ -584,6 +605,7 @@ class GGPoker(HandHistoryConverter):
 
     def determineGameType(self, hand_text: str) -> dict[str, str]:
         """Parse hand text to determine game type information."""
+        hand_text = self._normalize_header(hand_text)
         m = self.re_game_info.search(hand_text)
         if not m:
             tmp = hand_text[0:200]
