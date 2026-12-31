@@ -1411,6 +1411,14 @@ msgstr "パス"
 msgid "Please choose the path that you want to Auto Import"
 msgstr "自動インポートの対象ディレクトリを選択してください"
 
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "Preview import origin…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "Preview the selected file again before importing."
+msgstr ""
+
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Review errors"
 msgstr "エラーを確認"
@@ -1420,7 +1428,7 @@ msgstr "エラーを確認"
 msgid "Review errors ({count} entries)"
 msgstr ""
 
-#: fpdb_3_legacy/GuiBulkImport.py
+#: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
 #, fuzzy
 msgid "Select a room"
 msgstr "すべて選択"
@@ -1433,6 +1441,10 @@ msgstr ""
 msgid ""
 "Select one history file and a native PokerStars room. Unselect configured "
 "directories first."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "Select one history file and unselect configured directories first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -4037,8 +4049,8 @@ msgstr "不明なポーカーサイト"
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "不明なグループ化ディメンション: {names}。既知のもの: {known}。"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -4567,7 +4579,8 @@ msgstr ""
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/gui_import_origin.py fpdb_3_legacy/hand_bookmark_batch_ui.py
+#: fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -5544,7 +5557,7 @@ msgstr ""
 msgid "Database"
 msgstr "データベース"
 
-#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/gui_import_origin.py
 #, fuzzy
 msgid "Duplicates"
 msgstr "📋 複製"
@@ -6640,7 +6653,8 @@ msgid ""
 "selection."
 msgstr ""
 
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/modern_hud_preferences/dialogs.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "OK"
@@ -7634,6 +7648,124 @@ msgstr ""
 #, fuzzy
 msgid "Your database contains no hands yet."
 msgstr "データベースにはまだハンドがありません。"
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Additional issues are not shown."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Ambiguous"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Automatic detection"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Cancelling preview…"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Choose an origin mode, then preview this file."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Confirmed"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Conflicting"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Converted history"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Converted identity storage is unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Converter (optional)"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Declared"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Declared native room"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+#, python-brace-format
+msgid "Hand {number} · {reason}"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Native room"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Origin mode"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Original room"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py fpdb_3_legacy/replay_skin_picker.py
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/tracker_notes_dialog.py
+#, fuzzy
+msgid "Preview"
+msgstr "HUD プレビュー"
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Preview import origin"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Preview issues"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Reading the preview…"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid ""
+"Stored duplicates are checked during import. Converted histories require "
+"lossless storage."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The declared room conflicts with an explicit header."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The file changed. Preview it again before continuing."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The hand identity conflicts with another hand."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The history or declaration is unsupported."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The preview could not be completed. Check the file and try again."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The selection changed. Preview it again before continuing."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid ""
+"This file exceeds the preview size limit. Split it into smaller files first."
+msgstr ""
 
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid "Edit note…"
@@ -13255,7 +13387,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:55+0100\n"
+"POT-Creation-Date: 2026-12-31 11:01+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -13520,12 +13652,6 @@ msgstr ""
 #, fuzzy
 msgid "Open a hand to see a preview."
 msgstr "ハンド履歴をコピー"
-
-#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/stat_editor_dialog.py
-#: fpdb_3_legacy/tracker_notes_dialog.py
-#, fuzzy
-msgid "Preview"
-msgstr "HUD プレビュー"
 
 #: fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
