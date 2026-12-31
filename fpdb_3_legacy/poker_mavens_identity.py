@@ -116,6 +116,21 @@ class MavensIdentityPlanner:
         self.store.bind(planned.source, owner_id)
 
 
+def _source_token(identity, scope_count):
+    """Recover the displayed token after verifying the stored scope envelope."""
+    try:
+        token, parts = json.loads(identity.token)
+        if (not isinstance(token, str) or not isinstance(parts, list) or len(parts) != scope_count
+                or not all(isinstance(part, str) and part for part in parts)):
+            raise ValueError
+        scope_text = json.dumps(parts, ensure_ascii=False, separators=(",", ":"))
+        if token != identity.comparison or hashlib.sha256(scope_text.encode("utf-8")).hexdigest() != identity.scope:
+            raise ValueError
+    except (ValueError, TypeError) as exc:
+        raise ExternalIdentityConflict("Invalid Poker Mavens source identity envelope") from exc
+    return token
+
+
 def restore_mavens_identities(db, hand, hand_id, site_id):
     """Restore source identifiers for display and export after a database read."""
     cursor = db.get_cursor()
@@ -139,5 +154,5 @@ def restore_mavens_identities(db, hand, hand_id, site_id):
             raise ExternalIdentityConflict("Poker Mavens source identity is missing or ambiguous")
         identities.append(matches[0])
     hand.source_hand_identity, hand.source_tournament_identity = identities
-    hand.handid = identities[0].token
-    hand.tourNo = identities[1].token
+    hand.handid = _source_token(identities[0], 3)
+    hand.tourNo = _source_token(identities[1], 2)

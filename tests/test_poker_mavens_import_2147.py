@@ -1,3 +1,4 @@
+import json
 from io import StringIO
 
 import pytest
@@ -24,14 +25,14 @@ def test_offline_import_duplicate_reload_and_source_ids(tmp_path, importer, fres
     hand_id, tourney_id, resolved = cursor.fetchone()
     assert resolved
     cursor.execute("SELECT sourceToken FROM HandExternalIds WHERE handId=?", (hand_id,))
-    assert bytes(cursor.fetchone()[0]).decode() == "700-2"
+    assert json.loads(bytes(cursor.fetchone()[0])) == ["700-2", ["test-server", "Example", "42"]]
     cursor.execute("SELECT sourceToken FROM TourneyExternalIds WHERE tourneyId=?", (tourney_id,))
-    assert bytes(cursor.fetchone()[0]).decode() == "42"
+    assert json.loads(bytes(cursor.fetchone()[0])) == ["42", ["test-server", "Example"]]
     cursor.close()
     hand = hand_factory(hand_id, legacy_config, fresh_db)
     assert hand.handid == "700-2"
     assert hand.tourNo == "42"
-    assert hand.source_hand_identity.token == "700-2"
+    assert hand.source_hand_identity.comparison == "700-2"
     assert hand.handid_selected == hand_id
     assert hand.totalpot == 8150
     assert hand.collectees["Aster"] == 8150
