@@ -1465,12 +1465,22 @@ msgid "Custom dates"
 msgstr "自定义规则"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "Diagrams"
+msgid "Diagram"
+msgstr "图表"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Filters changed. Analyze the selection to update the report."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Flow"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1500,7 +1510,7 @@ msgid "Hands"
 msgstr "手牌"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up net transfers"
+msgid "Heads-up duels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1531,13 +1541,13 @@ msgstr "没有手牌匹配所选筛选。"
 msgid "No heads-up net transfers"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "No resolved flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
-msgid "Player net changes"
+msgid "Player balance"
 msgstr "文件名：%s"
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1545,6 +1555,7 @@ msgid "Post-session chip flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Pot"
 msgstr "端口:"
@@ -1590,7 +1601,7 @@ msgstr "文件%s无法找到"
 msgid "Tournaments"
 msgstr "文件%s无法找到"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Use the table to inspect these flows."
 msgstr "双击该行以加载其手牌。"
@@ -6272,6 +6283,12 @@ msgstr "SwC Poker - 捕获控制台与回放器"
 #, fuzzy
 msgid "TOP :"
 msgstr "上道:"
+
+#: fpdb_3_legacy/chip_flow_sankey.py
+#, fuzzy
+#| msgid "Enlarge diagram"
+msgid "Flow diagram"
+msgstr "放大图表"
 
 #: fpdb_3_legacy/database_health_dialog.py
 #, fuzzy
@@ -12903,7 +12920,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:13+0100\n"
+"POT-Creation-Date: 2026-12-31 08:18+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -18031,6 +18048,10 @@ msgstr ""
 #~ "PartyPokerToFpdb.determineGameType: NLim_Blinds_20bb has no lookup for "
 #~ "'%s' - '%s'"
 #~ msgstr "无法识别的游戏类型：‘%s’"
+
+#, fuzzy
+#~ msgid "Player net changes"
+#~ msgstr "文件名：%s"
 
 #, fuzzy
 #~ msgid ""

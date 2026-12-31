@@ -1431,12 +1431,22 @@ msgid "Custom dates"
 msgstr "Reglas personalizadas"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "Diagrams"
+msgid "Diagram"
+msgstr "Diagramas"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Filters changed. Analyze the selection to update the report."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Flow"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1466,7 +1476,7 @@ msgid "Hands"
 msgstr "Manos"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up net transfers"
+msgid "Heads-up duels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1497,13 +1507,13 @@ msgstr "Ninguna mano coincide con los filtros seleccionados."
 msgid "No heads-up net transfers"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "No resolved flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
-msgid "Player net changes"
+msgid "Player balance"
 msgstr "Nombre del jugador"
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1511,6 +1521,7 @@ msgid "Post-session chip flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Pot"
 msgstr "Puerto:"
@@ -1558,7 +1569,7 @@ msgstr "Torneos"
 msgid "Tournaments"
 msgstr "Torneos"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Use the table to inspect these flows."
 msgstr "Haga doble clic en la fila para cargar sus manos."
@@ -6272,6 +6283,12 @@ msgstr "SwC Poker - Consola de captura y reproductor"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/chip_flow_sankey.py
+#, fuzzy
+#| msgid "Enlarge diagram"
+msgid "Flow diagram"
+msgstr "Ampliar diagrama"
 
 #: fpdb_3_legacy/database_health_dialog.py
 #, fuzzy
@@ -13047,7 +13064,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:13+0100\n"
+"POT-Creation-Date: 2026-12-31 08:18+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -19205,6 +19222,10 @@ msgstr ""
 #~ "PartyPokerToFpdb.determineGameType: NLim_Blinds_20bb has no lookup for "
 #~ "'%s' - '%s'"
 #~ msgstr "LimBlinds no tiene busqueda para '%s'"
+
+#, fuzzy
+#~ msgid "Player net changes"
+#~ msgstr "Nombre del jugador"
 
 #~ msgid "Player1:"
 #~ msgstr "Jugador1:"

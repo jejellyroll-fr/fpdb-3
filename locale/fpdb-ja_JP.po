@@ -1431,12 +1431,22 @@ msgid "Custom dates"
 msgstr "カスタムルール"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "Diagrams"
+msgid "Diagram"
+msgstr "図"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Filters changed. Analyze the selection to update the report."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Flow"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1465,7 +1475,7 @@ msgid "Hands"
 msgstr "ハンド数"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up net transfers"
+msgid "Heads-up duels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1496,20 +1506,22 @@ msgstr "選択したフィルターに一致するハンドがありません。
 msgid "No heads-up net transfers"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "No resolved flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
-msgid "Player net changes"
-msgstr "ハンド参加人数"
+#| msgid "Player name"
+msgid "Player balance"
+msgstr "プレイヤー名"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Pot"
 msgstr "ポート:"
@@ -1557,7 +1569,7 @@ msgstr "トーナメント"
 msgid "Tournaments"
 msgstr "トーナメント"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Use the table to inspect these flows."
 msgstr "行をダブルクリックすると、そのハンドを読み込みます。"
@@ -6262,6 +6274,12 @@ msgstr "SwC Poker - キャプチャコンソールとリプレイヤー"
 #, fuzzy
 msgid "TOP :"
 msgstr "トップ:"
+
+#: fpdb_3_legacy/chip_flow_sankey.py
+#, fuzzy
+#| msgid "Enlarge diagram"
+msgid "Flow diagram"
+msgstr "図を拡大"
 
 #: fpdb_3_legacy/database_health_dialog.py
 #, fuzzy
@@ -13018,7 +13036,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:13+0100\n"
+"POT-Creation-Date: 2026-12-31 08:18+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -19087,6 +19105,10 @@ msgstr ""
 
 #~ msgid "PartyPokerToFpdb: Unimplemented %s: '%s' '%s'"
 #~ msgstr "PartyPokerToFpdb: 未実装 %s: '%s' '%s'"
+
+#, fuzzy
+#~ msgid "Player net changes"
+#~ msgstr "ハンド参加人数"
 
 #~ msgid "Player1:"
 #~ msgstr "プレイヤー1:"

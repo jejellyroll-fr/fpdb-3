@@ -1361,13 +1361,22 @@ msgid "Custom dates"
 msgstr "Dates personnalisées"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Diagram"
+msgstr "Diagramme"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr "Mains examinées {total} · Réconciliées {resolved} · Exclues {excluded}"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Filters changed. Analyze the selection to update the report."
-msgstr "Les filtres ont changé. Analysez la sélection pour actualiser le rapport."
+msgstr ""
+"Les filtres ont changé. Analysez la sélection pour actualiser le rapport."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Flow"
+msgstr "Flux"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
@@ -1393,8 +1402,8 @@ msgid "Hands"
 msgstr "Mains"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up net transfers"
-msgstr "Transferts nets en heads-up"
+msgid "Heads-up duels"
+msgstr "Duels en heads-up"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Last 30 days"
@@ -1421,19 +1430,20 @@ msgstr "Aucune main ne correspond à l’échantillon sélectionné."
 msgid "No heads-up net transfers"
 msgstr "Aucun transfert net en heads-up"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "No resolved flows"
 msgstr "Aucun flux réconcilié"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Player net changes"
-msgstr "Variations nettes par joueur"
+msgid "Player balance"
+msgstr "Solde du joueur"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr "Flux de jetons après session"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Pot"
 msgstr "Pot"
 
@@ -1475,7 +1485,7 @@ msgstr "Tournoi"
 msgid "Tournaments"
 msgstr "Tournois"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "Use the table to inspect these flows."
 msgstr "Consultez le tableau pour examiner ces flux."
 
@@ -1502,7 +1512,9 @@ msgstr "{tournament} {id} · {chips}"
 msgid ""
 "{unit} · {resolved} reconciled hands · {heads} heads-up net transfers · "
 "Charges {charge}"
-msgstr "{unit} · {resolved} mains réconciliées · {heads} transferts nets en heads-up · Frais {charge}"
+msgstr ""
+"{unit} · {resolved} mains réconciliées · {heads} transferts nets en heads-"
+"up · Frais {charge}"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 msgid "+ New Rule"
@@ -5765,6 +5777,10 @@ msgstr "SwC Poker - Console de capture et rejoueur"
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "TOP :"
 msgstr "TOP :"
+
+#: fpdb_3_legacy/chip_flow_sankey.py
+msgid "Flow diagram"
+msgstr "Diagramme des flux"
 
 # --- Vague 2: fpdb-3 UI (menus & database panel) ---
 #: fpdb_3_legacy/database_health_dialog.py
@@ -12004,7 +12020,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:13+0100\n"
+"POT-Creation-Date: 2026-12-31 08:18+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -18175,6 +18191,9 @@ msgstr ""
 
 #~ msgid "Player finishing stats unreadable : %s"
 #~ msgstr "Statistiques finales du joueur illisibles : %s"
+
+#~ msgid "Player net changes"
+#~ msgstr "Variations nettes par joueur"
 
 #~ msgid "Player1:"
 #~ msgstr "Joueur1:"
