@@ -286,7 +286,13 @@ def test_live_parser_file_matches_golden_snapshot(
     parser_config: Config,
     golden_manifest: dict,
 ) -> None:
-    parser = parser_class(config=parser_config, in_path=str(hand_file), autostart=True)
+    options = {}
+    if key == "regression/GGPoker/Flop/NL-ShortDeck-5max-USD-100-202104.internal.txt":
+        from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+
+        # This internal fixture has a generic Poker Hand header.
+        options["source_declaration"] = SourceDeclaration("GGPoker", SourceKind.NATIVE)
+    parser = parser_class(config=parser_config, in_path=str(hand_file), autostart=True, **options)
     snapshot = file_snapshot(parser.getProcessedHands())
     expected = golden_manifest[key]
 

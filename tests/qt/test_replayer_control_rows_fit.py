@@ -313,7 +313,7 @@ REMOVED_APPEARANCE_WIDGETS = (
     "deckPrefsButton",
     "skinButton",
 )
-WIDTHS = (640, 768, 960, REPLAYER_COMPACT_WIDTH, REPLAYER_COMPACT_CONTROLS_WIDTH, 1366)
+WIDTHS = (640, 683, 768, 900, 960, REPLAYER_COMPACT_WIDTH, REPLAYER_COMPACT_CONTROLS_WIDTH, 1366)
 
 
 def test_the_six_appearance_controls_are_replaced_by_one_shortcut(make_replayer) -> None:
@@ -327,7 +327,7 @@ def test_the_six_appearance_controls_are_replaced_by_one_shortcut(make_replayer)
 @pytest.mark.parametrize("french", [False, True], ids=["english", "french"])
 @pytest.mark.parametrize("hands", [1, 2], ids=["one-hand", "hand-list"])
 def test_no_essential_control_needs_sideways_scrolling(make_replayer, french: bool, hands: int) -> None:
-    """At 640, 768, 960, 1000, 1100 and 1366 px, in English and French, with and without a hand list."""
+    """At narrow and full widths, in English and French, with and without a hand list."""
     from PySide6.QtWidgets import QApplication
 
     replayer = make_replayer()
