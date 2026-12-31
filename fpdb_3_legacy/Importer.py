@@ -432,6 +432,7 @@ class Importer:
         self.review_batch: ImportReviewBatch | None = None
         self.failed_files = FailureCache()
         self.dirlist: dict[Any, list[Any]] = {}
+        self.dir_source_declarations = {}
         self.refused_dirs: set[str] = set()  # watched folders the system refused to list
         self.removeFromFileList: dict[str, bool] = {}  # to remove deleted files
         self.monitor = False
@@ -807,7 +808,7 @@ class Importer:
                 )
 
     # Add an individual file to filelist
-    def addImportFile(self, filename, site="auto", *, live=False, source_declaration=None) -> bool:
+    def addImportFile(self, filename, site="auto", *, live=False, source_declaration=None, folder_source_declaration=None) -> bool:
         """Add a single file to the import list and associate it with a site.
 
         Processes the file, determines its site, adds it to the file list, and updates site IDs as needed.
@@ -821,10 +822,11 @@ class Importer:
         Returns:
             bool: True if the file was successfully added, False otherwise.
         """
-        if source_declaration is not None:
+        if source_declaration is not None or folder_source_declaration is not None:
             from fpdb_3_legacy.hand_provenance import SourceDeclaration
 
-            if not isinstance(source_declaration, SourceDeclaration):
+            if any(value is not None and not isinstance(value, SourceDeclaration)
+                   for value in (source_declaration, folder_source_declaration)):
                 raise TypeError("source_declaration must be a SourceDeclaration")
         # DEBUG->print("addimportfile: filename is a", filename.__class__, filename)
         # filename not guaranteed to be unicode
@@ -868,6 +870,11 @@ class Importer:
         if live and fpdbfile.site is not None and not allows_live_use(fpdbfile.site.name):
             log.info("Not importing %s from a live folder: %s has no live features", filename, fpdbfile.site.name)
             return False
+        # A watched folder can also contain summaries or files in another format.
+        # Its declaration applies only to matching hand histories.
+        if (folder_source_declaration is not None and fpdbfile.site is not None
+                and fpdbfile.site.filter_name == "PokerStars" and fpdbfile.ftype == "hh"):
+            source_declaration = folder_source_declaration
         if source_declaration is not None and (fpdbfile.site is None or fpdbfile.site.filter_name != "PokerStars"):
             raise ValueError("Source declarations require the PokerStars-format converter")
         if source_declaration is not None and fpdbfile.ftype != "hh":
@@ -927,6 +934,7 @@ class Importer:
         filter="passthrough",
         *,
         live=False,
+        source_declaration=None,
     ) -> None:
         """Add all files from a directory to the import list, optionally enabling monitoring.
 
@@ -950,6 +958,10 @@ class Importer:
             if monitor is True:
                 self.monitor = True
                 self.dirlist[site] = [dir, filter]
+                if source_declaration is None:
+                    self.dir_source_declarations.pop(site, None)
+                else:
+                    self.dir_source_declarations[site] = source_declaration
 
             # os.walk drops a refused listing unless told otherwise, and a
             # folder macOS keeps fpdb out of then reads as one with no new
@@ -976,7 +988,7 @@ class Importer:
                     if (time() - modified_at) <= 43200:  # look all files modded in the last 12 hours
                         # need long time because FTP in Win does not
                         # update the timestamp on the HH during session
-                        self.addImportFile(filename, "auto", live=monitor or live)
+                        self.addImportFile(filename, "auto", live=monitor or live, folder_source_declaration=source_declaration)
             self._report_refused_listing(dir, refusals)
         else:
             log.warning(
@@ -1020,6 +1032,7 @@ class Importer:
             if (site is not None and key == site) or (dir is not None and watched_dir == dir):
                 removed_dirs.append(watched_dir)
                 del self.dirlist[key]
+                self.dir_source_declarations.pop(key, None)
 
         if dir is not None and not removed_dirs:
             removed_dirs.append(dir)
@@ -1627,6 +1640,7 @@ class Importer:
                 (site, type),
                 self.dirlist[(site, type)][1],
                 live=True,
+                source_declaration=self.dir_source_declarations.get((site, type)),
             )
 
         for f in list(self.filelist):

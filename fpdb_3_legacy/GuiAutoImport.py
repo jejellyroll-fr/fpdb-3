@@ -31,7 +31,9 @@ from PySide6.QtWidgets import (
     QFormLayout,
     QGroupBox,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
+    QMessageBox,
     QProgressBar,
     QPushButton,
     QSpinBox,
@@ -42,6 +44,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy import Configuration, Importer, live_capture_consent
 from fpdb_3_legacy.disabled_sites import is_site_import_only
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.hud_diagnostics import session_id
 from fpdb_3_legacy.hud_lifecycle import HUD_TOKEN_ENV, owns_hud
 from fpdb_3_legacy.i18n import gettext as _
@@ -87,6 +90,20 @@ DEFERRED_CYCLES_BEFORE_WARNING = 6
 # How long "Stop Auto Import" waits for the worker before giving up on it. Long
 # enough for an ordinary cycle to land, short enough not to read as a freeze.
 STOP_WAIT_MS = 5000
+
+
+def _unique_history_folder(key, directories):
+    """Only permit declarations for folders disjoint from other watched histories."""
+    if key[1] != "hh" or key not in directories:
+        return False
+    path = Path(directories[key]).resolve()
+    for other, value in directories.items():
+        if other == key or other[1] != "hh":
+            continue
+        candidate = Path(value).resolve()
+        if path.is_relative_to(candidate) or candidate.is_relative_to(path):
+            return False
+    return True
 
 # The one room with no hand history files, and so the only one the native
 # capture has anything to do for.
@@ -580,6 +597,7 @@ class GuiAutoImport(QWidget):
         self.pipe_to_hud: subprocess.Popen[Any] | None = None
         self._retiring_hud: subprocess.Popen[Any] | None = None
         self.doAutoImportBool = False
+        self._native_folder_declarations = {}
 
         self.cli = cli
 
@@ -661,6 +679,12 @@ class GuiAutoImport(QWidget):
         # Import-only mode follows vroomster's review in fork PR #1.
         self.import_only_check = QCheckBox(_("Do not start HUD with Auto Import"))
         settingsLayout.addRow(self.import_only_check)
+        self.declare_folder_button = QPushButton(_("Declare a native PokerStars history folder"))
+        self.declare_folder_button.clicked.connect(self._declare_native_folder)
+        settingsLayout.addRow(self.declare_folder_button)
+        self.declared_folder_status = QLabel(_("No folders declared for this session"))
+        self.declared_folder_status.setWordWrap(True)
+        settingsLayout.addRow(self.declared_folder_status)
 
         # --- Log Group ---
         logGroup = QGroupBox(_("Log"))
@@ -711,6 +735,40 @@ class GuiAutoImport(QWidget):
         mainLayout.addWidget(self.statusLabel)
 
         self.addText(_("Auto Import Ready.\n"), "info")
+
+    def _declare_native_folder(self):
+        """Record an explicit, session-only declaration for a configured folder."""
+        from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
+
+        if self.doAutoImportBool or self._stop_cleanup_pending:
+            QMessageBox.information(self, _("Native history folder"), _("Stop Auto Import before changing declarations."))
+            return
+        directories = self._configured_import_directories()
+        keys = [key for key in directories if key[0] in POKERSTARS_SKIN_IDS and _unique_history_folder(key, directories)]
+        labels = [_('Clear all declarations')] + [f"{key[0]} — {directories[key]}" for key in keys]
+        selected, accepted = QInputDialog.getItem(self, _("Native history folder"), _("Select a configured folder"), labels, 0, False)
+        if not accepted:
+            return
+        if selected == labels[0]:
+            self._native_folder_declarations.clear()
+        else:
+            key = keys[labels.index(selected) - 1]
+            answer = QMessageBox.question(
+                self, _("Native history folder"),
+                _("Confirm that this folder contains native histories from the selected room. Converted histories must be imported separately."),
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No,
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            self._native_folder_declarations[key] = (Path(directories[key]).resolve(), SourceDeclaration(key[0], SourceKind.NATIVE))
+        self._update_declared_folder_status()
+
+    def _update_declared_folder_status(self):
+        rooms = sorted(key[0] for key in self._native_folder_declarations)
+        self.declared_folder_status.setText(
+            _("Native folders declared for this session") + " — " + ", ".join(rooms)
+            if rooms else _("No folders declared for this session")
+        )
 
     def apply_theme(self, theme_name="dark_purple.xml") -> None:
         """Apply a qt_material theme to the widget."""
@@ -2020,11 +2078,21 @@ class GuiAutoImport(QWidget):
             self._reload_intervals()
 
         desired = self._configured_import_directories()
+        declarations = getattr(self, "_native_folder_declarations", {})
+        changed = False
+        for key, (path, _declaration) in list(declarations.items()):
+            if not _unique_history_folder(key, desired) or Path(desired[key]).resolve() != path:
+                del declarations[key]
+                changed = True
+        if changed and not self.cli:
+            self._update_declared_folder_status()
         current = dict(getattr(self.importer, "dirlist", {}))
 
         for key, (old_path, _old_filter) in current.items():
             new_path = desired.get(key)
-            if new_path != old_path:
+            declaration = declarations.get(key, (None, None))[1]
+            installed = getattr(self.importer, "dir_source_declarations", {}).get(key)
+            if new_path != old_path or installed != declaration:
                 self.importer.removeImportDirectory(old_path, site=key)
                 self.addText(f"\n * Remove {key[0]} {key[1]} directory: {old_path}", "folder")
 
@@ -2032,7 +2100,11 @@ class GuiAutoImport(QWidget):
             current_path = self.importer.dirlist.get(key, [None])[0]
             if current_path == path:
                 continue
-            self.importer.addImportDirectory(path, monitor=True, site=key)
+            declaration = declarations.get(key, (None, None))[1]
+            if declaration is None:
+                self.importer.addImportDirectory(path, monitor=True, site=key)
+            else:
+                self.importer.addImportDirectory(path, monitor=True, site=key, source_declaration=declaration)
             label = "hand history" if key[1] == "hh" else "tournament summary"
             self.addText(f"\n * Add {key[0]} {label} directory: {path}", "folder")
             if Importer.cannot_list_directory(path):
