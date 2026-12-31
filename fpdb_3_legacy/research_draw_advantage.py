@@ -1102,7 +1102,9 @@ def _transition_report(
     selected = [context for context, _ in decisions if context.database_hand_id == selected_id]
     ledger: list[dict[str, Any]] = []
     errors: list[dict[str, Any]] = []
-    stats = _prepare_draw_stats(hand)
+    # _hand_decisions has already prepared this hand's stats. Reuse them for
+    # the transition report instead of rebuilding all derived rows again.
+    stats = getattr(hand, "stats", None)
     if stats is None:
         return ledger, errors
     players = stats.getHandsPlayers()
