@@ -4,7 +4,12 @@ from decimal import Decimal
 
 import pytest
 
-from fpdb_3_legacy.poker_mavens_text import read_mavens_header, read_mavens_settlement, split_mavens_hands
+from fpdb_3_legacy.poker_mavens_text import (
+    read_mavens_file,
+    read_mavens_header,
+    read_mavens_settlement,
+    split_mavens_hands,
+)
 
 
 def example(refund=False):
@@ -135,6 +140,30 @@ def test_legacy_tournament_and_scope():
     assert read_mavens_header(text).supported
     with pytest.raises(ValueError, match="signature"):
         read_mavens_header(text.replace("(100+5)", "(400 - 2000)"))
+
+
+@pytest.mark.parametrize("marker", ['Starting tournament 42', 'System: "Starting tournament 42"'])
+def test_file_tournament_context_survives_truncated_hands(marker):
+    legacy = example().replace("Version: PM8.00\n", "").replace("Type: Tournament (#42)\n", "")
+    truncated = legacy.split("** Summary **")[0].replace("700-2", "700-3")
+    records = read_mavens_file("\ufeff" + "\r\n".join(
+        (marker, legacy, truncated, 'System: "Starting tournament 43"', legacy.replace("700-2", "700-4"))
+    ))
+    assert [r.tournament for r in records] == ["42", "42", "43"]
+    headers = [read_mavens_header(r.text, tournament=r.tournament) for r in records]
+    assert [h.tournament for h in headers] == ["42", "42", "43"]
+    assert read_mavens_settlement(records[2].text, headers[2]).net["Aster"] == 7551
+    with pytest.raises(ValueError, match="summary"):
+        read_mavens_settlement(records[1].text, headers[1])
+
+
+def test_versioned_headers_require_matching_type_even_with_file_context():
+    text = example().replace("Type: Tournament (#42)\n", "")
+    assert not read_mavens_header(text, tournament="42").supported
+    with pytest.raises(ValueError, match="Conflicting"):
+        read_mavens_header(example(), tournament="43")
+    with pytest.raises(ValueError, match="run number"):
+        read_mavens_file("Starting tournament unknown\n" + text)
 
 
 @pytest.mark.parametrize("buyin", ["($100+$5)", "(100 chips+5 chips)"])
