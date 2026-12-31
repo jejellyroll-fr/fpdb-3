@@ -68,16 +68,26 @@ def _facts(hand):
     }
 
 
+def _supported_hand(hand) -> bool:
+    game = hand.gametype
+    if game.get("type") != "ring" or game.get("base") != "hold":
+        return False
+    if game.get("category") not in _CATEGORIES or game.get("currency") not in {"USD", "EUR", "GBP"}:
+        return False
+    if game.get("limitType") not in {"nl", "pl", "fl"}:
+        return False
+    if any(hand.board.get(s) for s in hand.board if s not in {"FLOP", "TURN", "RIVER"}):
+        return False
+    if not str(hand.handid).isascii() or not str(hand.handid).isdecimal():
+        return False
+    return (isinstance(hand.startTime, datetime.datetime) and bool(hand.players)
+            and all(len(p) >= 3 and p[2] is not None for p in hand.players))
+
+
 def export_hand(hand, config) -> str:
     """Render one cash hand, refusing output if reparsing changes its facts."""
     game = hand.gametype
-    if (game.get("type") != "ring" or game.get("base") != "hold"
-            or game.get("category") not in _CATEGORIES or game.get("currency") not in {"USD", "EUR", "GBP"}
-            or game.get("limitType") not in {"nl", "pl", "fl"}
-            or any(hand.board.get(s) for s in hand.board if s not in {"FLOP", "TURN", "RIVER"})
-            or not str(hand.handid).isascii() or not str(hand.handid).isdecimal()
-            or not isinstance(hand.startTime, datetime.datetime)
-            or not hand.players or any(len(p) < 3 or p[2] is None for p in hand.players)):
+    if not _supported_hand(hand):
         raise ExportError("Only complete USD, EUR or GBP cash hold'em and Omaha hands with numeric IDs are supported")
     if any("\n" in str(p[1]) or "\r" in str(p[1]) for p in hand.players):
         raise ExportError("Invalid player name")
@@ -106,7 +116,7 @@ def export_hand(hand, config) -> str:
             expected, actual = _facts(hand), _facts(parsed)
         except Exception as exc:
             raise ExportError("Generated PokerStars text could not be validated") from exc
-        changed = [key for key in expected if expected[key] != actual[key]]
+        changed = [key for key, value in expected.items() if value != actual[key]]
         if changed:
             raise ExportError("PokerStars round trip changed fields: " + ", ".join(changed))
     return text

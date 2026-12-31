@@ -3,8 +3,6 @@
 import copy
 import hashlib
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -39,7 +37,7 @@ def test_winamax_export_roundtrips_with_provenance(tmp_path, filename):
         export_file(WINAMAX / filename, destination, config)
 
 
-def test_rejects_unrepresentable_game_and_drift(tmp_path, monkeypatch):
+def test_rejects_unrepresentable_game_and_drift(monkeypatch):
     from fpdb_3_legacy.WinamaxToFpdb import Winamax
 
     config = Config()
@@ -64,15 +62,13 @@ def test_rejects_unrepresentable_game_and_drift(tmp_path, monkeypatch):
         export_hand(hand, config)
 
 
-def test_cli_refuses_incomplete_input_without_creating_outputs(tmp_path):
+def test_cli_refuses_incomplete_input_without_creating_outputs(tmp_path, capsys):
+    from tools.export_pokerstars import main
+
     source, destination = tmp_path / "bad.txt", tmp_path / "out.txt"
     source.write_text("not a hand history", encoding="utf-8")
-    result = subprocess.run(
-        [sys.executable, str(ROOT / "tools/export_pokerstars.py"), str(source), str(destination)],
-        capture_output=True, text=True, check=False,
-    )
-    assert result.returncode == 1
-    assert "Export refused" in result.stderr
+    assert main([str(source), str(destination)]) == 1
+    assert "Export refused" in capsys.readouterr().err
     assert not destination.exists()
     assert not destination.with_name(destination.name + ".provenance.json").exists()
 
