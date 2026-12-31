@@ -439,7 +439,7 @@ class PokerStars(HandHistoryConverter):
     # Static regexes
     re_game_info = re.compile(
         """
-          (?P<SITE>PokerStars|POKERSTARS|Betfair|888Poker|Hive\\sPoker|Full\\sTilt|PokerMaster|Run\\sIt\\sOnce\\sPoker|BetOnline|(?i:PokerBros|ClubGG|PPPoker|Pokerrr[ ]2|RedDragon)|MPLPoker|SupremaPoker)(?P<TITLE>\\sGame|\\sHand|\\sHome\\sGame|\\sHome\\sGame\\sHand|Game|\\s(Zoom|Rush)\\sHand|\\sGAME|\\s\\#\\sVersion:)\\s\\#?(?P<HID>[0-9]+):?\\s+
+          (?P<SITE>PokerStars|POKERSTARS|Betfair|888Poker|Hive\\sPoker|Full\\sTilt|PokerMaster|Run\\sIt\\sOnce\\sPoker|BetOnline|(?i:PokerBros|ClubGG|PPPoker|Pokerrr[ ]?2|RedDragon)|MPLPoker|SupremaPoker)(?P<TITLE>\\sGame|\\sHand|\\sHome\\sGame|\\sHome\\sGame\\sHand|Game|\\s(Zoom|Rush)\\sHand|\\sGAME|\\s\\#\\sVersion:)\\s\\#?(?P<HID>[0-9]+):?\\s+
           (\\{{.*\\}}\\s+)?((?P<TOUR>((Zoom|Rush)\\s)?(Tournament|TOURNAMENT))\\s\\#                # tournament info
           (?P<TOURNO>\\d+),\\s(Table\\s\\#(?P<HIVETABLE>\\d+),\\s)?
           # here's how I plan to use LS
@@ -490,7 +490,7 @@ class PokerStars(HandHistoryConverter):
     )
 
     re_identify = re.compile(
-        r"(PokerStars|POKERSTARS|Betfair|888Poker|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|(?i:PokerBros|ClubGG|PPPoker|Pokerrr[ ]2|RedDragon)|MPLPoker|SupremaPoker)(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:",
+        r"(PokerStars|POKERSTARS|Betfair|888Poker|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|(?i:PokerBros|ClubGG|PPPoker|Pokerrr[ ]?2|RedDragon)|MPLPoker|SupremaPoker)(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:",
     )
     re_split_hands = re.compile("(?:\\s?\n){2,}")
     re_tail_split_hands = re.compile("(\n\n\n+)")

@@ -13,4 +13,4 @@ _CANONICAL = {name.casefold(): name for name in OFFLINE_CLUB_SITES}
 
 
 def canonical_club_room(name):
-    return _CANONICAL.get(name.casefold())
+    return _CANONICAL.get("pokerrr 2" if name.casefold() == "pokerrr2" else name.casefold())
