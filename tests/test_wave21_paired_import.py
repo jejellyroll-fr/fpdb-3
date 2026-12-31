@@ -165,8 +165,9 @@ def test_conflicting_duplicate_is_not_certified_in_either_order(tmp_path):
     (source / "second.txt").write_text(alternate, encoding="utf-8")
     for order in ("original", "reverse"):
         result = import_disposable(source, tmp_path / order, "auto", order, 1)
-        assert result["import_return"]["duplicates"] == 1
-        assert result["status"] == "duplicate-content-unverified"
+        assert result["import_return"]["duplicates"] == 0
+        assert result["import_return"]["partial"] == 1
+        assert result["status"] == "incomplete-file-coverage"
 
 
 def test_mixed_summary_does_not_count_as_a_hand(tmp_path):
