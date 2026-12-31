@@ -1107,7 +1107,7 @@ msgstr "Notes : 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/quick_filter_bar.py
@@ -1348,6 +1348,10 @@ msgstr "Toutes les parties"
 msgid "Amount"
 msgstr "Montant"
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Amounts may still identify a session."
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/filter_presentation.py
 #: fpdb_3_legacy/hud_options_panel.py
@@ -1373,6 +1377,12 @@ msgstr "Tableau {id}"
 #: fpdb_3_legacy/nav_sidebar.py
 msgid "Cash"
 msgstr "Cash"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "The statistics could not be loaded:"
+msgid "Chip flows could not be loaded."
+msgstr "Les statistiques n'ont pas pu être chargées :"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Choose a sample and load flows."
@@ -1510,6 +1520,12 @@ msgid "Pot {id}"
 msgstr "Pot {id}"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "Privacy fields"
+msgid "Privacy mode"
+msgstr "Champs de confidentialité"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Reference player"
 msgstr "Joueur de référence"
 
@@ -1568,8 +1584,9 @@ msgid "Today"
 msgstr "Aujourd'hui"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Tournament"
 msgstr "Tournoi"
 
@@ -5919,6 +5936,12 @@ msgid ""
 "{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
 "{cap}"
 msgstr "{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite {cap}"
+
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Hand"
+msgstr "Main"
 
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
@@ -11202,11 +11225,6 @@ msgstr "Échec de la validation du fichier de fixture"
 msgid "Found"
 msgstr "Trouvé"
 
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
-msgid "Hand"
-msgstr "Main"
-
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Hand fingerprint"
 msgstr "Empreinte de la main"
@@ -12158,7 +12176,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:29+0100\n"
+"POT-Creation-Date: 2026-12-31 10:34+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"

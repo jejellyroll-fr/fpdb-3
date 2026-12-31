@@ -65,3 +65,21 @@ def test_aliases_remain_distinct_with_existing_french_catalog(monkeypatch):
     assert aliases.player(1) != aliases.player(2)
     assert aliases.hand(1) != aliases.hand(2)
     assert aliases.event(10) != aliases.event(20)
+
+
+def test_privacy_closes_open_study_comparison(qtbot):
+    from fpdb_3_legacy.chip_flow_study import StudyCohort, compare_periods
+
+    unit = FlowUnit("cash", "EUR")
+    report = aggregate_flows([HandLedger(85126, unit, (SeatLedger(1, 1, 100, 0),
+                                                      SeatLedger(2, 2, 100, 195)), 200, 5)])
+    cohort = StudyCohort((85126,), unit, 1, {}, 10)
+    window = GuiChipFlows(None, None, None, db=object())
+    qtbot.addWidget(window)
+    window._study = (cohort, cohort)
+    window._comparison = compare_periods(cohort, report, cohort, report)
+    window._compare_periods()
+    dialog = window._comparison_dialog
+    assert dialog.isVisible() and not dialog.isModal()
+    window.privacy.setChecked(True)
+    assert not dialog.isVisible()
