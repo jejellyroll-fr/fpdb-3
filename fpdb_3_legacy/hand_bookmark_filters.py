@@ -20,20 +20,6 @@ TAGS_ANY = "any"
 TAGS_ALL = "all"
 REVIEW_ALL = "all"
 
-_CONDITIONS = {
-    "marked": "EXISTS (SELECT 1 FROM HandBookmarks bk WHERE bk.handId = h.id AND bk.siteId = gt.siteId "
-    "AND bk.siteHandNo = h.siteHandNo)",
-    "status": "EXISTS (SELECT 1 FROM HandBookmarks bk WHERE bk.handId = h.id AND bk.siteId = gt.siteId "
-    "AND bk.siteHandNo = h.siteHandNo AND bk.reviewStatus = %s)",
-    "tag": "EXISTS (SELECT 1 FROM HandBookmarks bk INNER JOIN HandBookmarkTags bkt ON (bkt.bookmarkId = bk.id) "
-    "WHERE bk.handId = h.id AND bk.siteId = gt.siteId AND bk.siteHandNo = h.siteHandNo AND bkt.tagId = %s)",
-}
-
-
-def _marker(text: str, placeholder: str) -> str:
-    return text.replace("%s", placeholder)  # nosemgrep
-
-
 def normalize_bookmark_filters(filters: Mapping[str, Any]) -> dict[str, Any]:
     """Return the review filters, validated; a bad value raises ``ValueError``."""
     marked = filters.get("marked") or MARKED_ALL
@@ -64,27 +50,30 @@ def build_bookmark_clauses(
     filters: Mapping[str, Any],
     placeholder: str = "%s",
 ) -> tuple[list[str], tuple[Any, ...]]:
-    """Build the conditions and their parameters; any filter at all means marked hands only.
-
-    Tags combine as "any of" or "all of" the selected tags. A hand with several of
-    the tags is still one row: every tag is its own EXISTS, never a join.
-    """
+    """Build a live-bookmark membership condition with bound tag and status values."""
     if placeholder not in {"?", "%s"}:
         raise ValueError("Unsupported SQL parameter placeholder")
     values = normalize_bookmark_filters(filters)
-    clauses: list[str] = []
+    if not bookmark_filters_active(values):
+        return [], ()
+    conditions = ["bk.siteId = bg.siteId", "bk.siteHandNo = bh.siteHandNo"]
     params: list[Any] = []
-    if values["marked"] == MARKED_ONLY:
-        clauses.append(_CONDITIONS["marked"])
     if values["review"] != REVIEW_ALL:
-        clauses.append(_marker(_CONDITIONS["status"], placeholder))
+        conditions.append("bk.reviewStatus = " + placeholder)
         params.append(values["review"])
-    tag_clause = _marker(_CONDITIONS["tag"], placeholder)
     if values["tag_ids"]:
         joiner = " OR " if values["tag_mode"] == TAGS_ANY else " AND "
-        clauses.append("(" + joiner.join(tag_clause for _ in values["tag_ids"]) + ")")
+        tag_clause = ("EXISTS (SELECT 1 FROM HandBookmarkTags bkt WHERE bkt.bookmarkId = bk.id "
+                      "AND bkt.tagId = " + placeholder + ")")
+        conditions.append("(" + joiner.join(tag_clause for _ in values["tag_ids"]) + ")")
         params.extend(values["tag_ids"])
-    return clauses, tuple(params)
+    # Select live bookmark IDs once. Correlating each condition with every
+    # hand and player row repeats the same lookup over the whole date range.
+    # Status and tags already imply a bookmark with the matching room identity.
+    clause = ("h.id IN (SELECT bk.handId FROM HandBookmarks bk "
+              "JOIN Hands bh ON bh.id = bk.handId JOIN Gametypes bg ON bg.id = bh.gametypeId WHERE "
+              + " AND ".join(conditions) + ")")
+    return [clause], tuple(params)
 
 
 __all__ = [
