@@ -59,6 +59,9 @@ def test_range_editor_results_and_stale_delivery(qtbot):
     assert "Zero weight: 1" in dialog.summary.text()
     assert "Hero removes 1" in dialog.blocker_summary.text()
     assert "25.00%" in dialog.blocker_summary.text()
+    assert "Made hands (remaining weight)" in dialog.blocker_summary.text()
+    assert "Draws (may overlap; ignores declared dead cards)" in dialog.blocker_summary.text()
+    assert any(dialog.combinations.item(row, 3).text() for row in range(dialog.combinations.rowCount()))
     assert any("Blocked by Hero: Ac" in dialog.combinations.item(row, 1).text()
                for row in range(dialog.combinations.rowCount()))
     assert any(dialog.combinations.item(row, 1).text() == "Zero weight (excluded)"

@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from fpdb_3_legacy.equity import WeightedPocket
-from fpdb_3_legacy.replay_blockers import blocker_effects
+from fpdb_3_legacy.replay_blockers import blocker_effects, range_features
 
 
 def _range():
@@ -53,3 +53,18 @@ def test_empty_support_and_invalid_cards():
         blocker_effects(_range(), ("As", "Kd"), ("As", "2c", "3c"))
     with pytest.raises(ValueError):
         blocker_effects(_range(), ("__", "Kd"), ())
+
+
+def test_visible_made_hands_partition_and_draws_overlap():
+    legal = (WeightedPocket(("Kh", "Qh"), Decimal(3)), WeightedPocket(("As", "Ad"), Decimal(1)))
+    result = range_features(legal, ("Ah", "7h", "2c"))
+    assert result.made_counts == {"high_card": 1, "three_of_a_kind": 1}
+    assert result.made_weights == {"high_card": 3, "three_of_a_kind": 1}
+    assert result.pockets[("Kh", "Qh")][1] == {"nut_flush_draw", "backdoor_straight_draw"}
+    assert result.draw_weights["nut_flush_draw"] == 3
+    river = range_features(legal, ("Ah", "7h", "2c", "4d", "9s"))
+    assert not river.draw_counts
+    with pytest.raises(ValueError):
+        range_features(legal, ("Ah", "7h"))
+    with pytest.raises(ValueError):
+        range_features(legal, ("Kh", "7h", "2c"))

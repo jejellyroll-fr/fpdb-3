@@ -22,9 +22,10 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy.equity import WeightedPocket
 from fpdb_3_legacy.equity_async import EquitySubmission
+from fpdb_3_legacy.hand_state import HandStateError
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
-from fpdb_3_legacy.replay_blockers import BlockerEffects, blocker_effects
+from fpdb_3_legacy.replay_blockers import BlockerEffects, blocker_effects, range_features
 from fpdb_3_legacy.replay_weighted_equity import (
     AsyncReplayRange,
     ReplayRangeRequest,
@@ -34,6 +35,7 @@ from fpdb_3_legacy.replay_weighted_equity import (
     _live_seats,
     _validate_context,
 )
+from fpdb_3_legacy.research_labels import value_label
 
 
 def parse_range(text: str, pocket_size: int = 2) -> tuple[WeightedPocket, ...]:
@@ -53,6 +55,13 @@ def parse_range(text: str, pocket_size: int = 2) -> tuple[WeightedPocket, ...]:
     if not entries:
         raise ValueError("Invalid pocket or weight")
     return tuple(entries)
+
+
+def _feature_text(feature: tuple[str, frozenset[str]] | None) -> str:
+    if feature is None:
+        return ""
+    made, draws = feature
+    return " · ".join((value_label("made_hand", made), *(value_label("draw", d) for d in sorted(draws))))
 
 
 def _result_message(reason: str) -> str:
@@ -121,8 +130,8 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         self.blocker_summary.setWordWrap(True)
         self.blocker_summary.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.blocker_summary)
-        self.combinations = QTableWidget(0, 3)
-        self.combinations.setHorizontalHeaderLabels([_("Cards"), _("Status"), _("Weight")])
+        self.combinations = QTableWidget(0, 4)
+        self.combinations.setHorizontalHeaderLabels([_("Cards"), _("Status"), _("Weight"), _("Made hand / draws")])
         self.combinations.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.combinations.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         self.combinations.horizontalHeader().setStretchLastSection(True)
@@ -261,6 +270,7 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
             ]
             self.summary.setText("\n".join(lines))
         rows = [(p, _("Legal (normalized)"), w) for p, w in zip(result.legal, result.normalized_weights, strict=True)]
+        features = self._show_features(result.legal)
         removed: dict[tuple[str, ...], tuple[str, ...]] = {r.pocket.cards: r.hero_cards for r in self._blocker_effects.removed} if self._blocker_effects else {}
         for pocket in result.blocked:
             cards = removed.get(pocket.cards)
@@ -272,9 +282,34 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         from PySide6.QtWidgets import QTableWidgetItem
 
         for index, (pocket, status, weight) in enumerate(rows):
-            values = (" ".join(pocket.cards), status, format_number(weight, 4))
+            values = (" ".join(pocket.cards), status, format_number(weight, 4), _feature_text(features.get(pocket.cards)))
             for column, value in enumerate(values):
                 self.combinations.setItem(index, column, QTableWidgetItem(value))
+
+    def _show_features(self, legal):
+        board = _board(self.request.context)
+        if self.request.game != "holdem" or len(board) < 3 or not legal:
+            return {}
+        try:
+            breakdown = range_features(legal, board)
+        except HandStateError:
+            self.blocker_summary.setText(self.blocker_summary.text() + "\n" + _("Hand features unavailable."))
+            return {}
+        total = sum((p.weight for p in legal), Decimal(0))
+
+        def describe(counts, weights, dimension):
+            return " · ".join(
+                f"{value_label(dimension, key)} {counts[key]} ({format_number(100 * weights[key] / total, 2)}%)"
+                for key in sorted(counts)
+            )
+
+        self.blocker_summary.setText(
+            self.blocker_summary.text() + "\n"
+            + _("Made hands (remaining weight): ") + describe(breakdown.made_counts, breakdown.made_weights, "made_hand")
+            + "\n" + _("Draws (may overlap; ignores declared dead cards): ")
+            + (describe(breakdown.draw_counts, breakdown.draw_weights, "draw") or _("None"))
+        )
+        return breakdown.pockets
 
     def _display_joint(self, result: ReplayRangeResult) -> None:
         from PySide6.QtWidgets import QTableWidgetItem

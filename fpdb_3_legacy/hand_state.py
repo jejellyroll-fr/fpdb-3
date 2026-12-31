@@ -849,6 +849,18 @@ class HandState:  # pylint: disable=too-many-instance-attributes  # one decision
         return " | ".join(parts)
 
 
+def holdem_made_and_draws(hole_cards: Any, board: Any) -> tuple[str, frozenset[str]]:
+    """Classify visible Hold'em made hands and draws without enumerating nutness."""
+    hole, visible = _normalize(hole_cards), _normalize(board)
+    if len(hole) != 2:
+        raise UnknownHoleCards("A Hold'em hand state needs exactly two hole cards")
+    street = street_of(visible)
+    if len(set((*hole, *visible))) != len(hole) + len(visible):
+        raise HandStateError("Duplicate cards cannot be classified")
+    made, _label, _cards, _value = _made_hand(hole, visible)
+    return made, _draws(made, hole, visible, street)
+
+
 def classify(hole_cards: Any, board: Any, *, game: str = "holdem") -> HandState:
     """Classify a known hand against a postflop board.
 
