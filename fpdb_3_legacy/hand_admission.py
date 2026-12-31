@@ -37,11 +37,16 @@ def _game_facts(game_type, base, category, limit, currency, *stakes):
     return (game_type, base, category, limit, currency, *stakes)
 
 
+def stored_blind_cents(value):
+    """Convert a blind exactly as the legacy game-type insert does."""
+    return None if value is None else int(Decimal(value) * 100)
+
+
 def _facts(hand):
     game = hand.gametype
-    players = tuple(sorted((player[0], player[1]) for player in hand.players))
-    sb = None if game.get("sb") is None else int(Decimal(str(game["sb"])) * 100)
-    bb = None if game.get("bb") is None else int(Decimal(str(game["bb"])) * 100)
+    players = tuple(sorted((player[0], player[1][:32] if player[1] else " ") for player in hand.players))
+    sb = stored_blind_cents(game.get("sb"))
+    bb = stored_blind_cents(game.get("bb"))
     return (
         _time(hand.startTime),
         *_game_facts(
@@ -54,7 +59,7 @@ def _facts(hand):
             bb,
             bb or 0,
             (bb or 0) * 2,
-            int(Decimal(str(game.get("ante") or 0)) * 100),
+            int((game.get("ante") or 0) * 100),
             game.get("mix"),
         ),
         players,

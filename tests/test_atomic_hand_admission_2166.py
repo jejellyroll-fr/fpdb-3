@@ -63,6 +63,9 @@ def test_failure_after_admission_rolls_back_file(tmp_path, importer, fresh_db, m
     path = tmp_path / "failure.txt"
     path.write_text("\n".join([history("PokerStars", 1001), history("PokerStars", 1002)]))
     original = Hand.insertHands
+    from unittest.mock import MagicMock
+
+    importer.hand_data_reporter = MagicMock()
     failed = []
 
     def fail_second(self, *args, **kwargs):
@@ -78,6 +81,7 @@ def test_failure_after_admission_rolls_back_file(tmp_path, importer, fresh_db, m
     except RuntimeError as error:
         assert str(error) == "synthetic insertion failure"
     assert failed
+    importer.hand_data_reporter.report_hand_success.assert_not_called()
     assert counts(fresh_db) == before
     assert not getattr(importer, "_touched_tourneys", set())
 
@@ -130,7 +134,7 @@ def test_room_and_public_hero_seat_are_part_of_identity():
 def test_numeric_storage_refuses_lossy_identifiers():
     assert legacy_hand_number("123") == 123
     assert legacy_hand_number(2**63 - 1) == 2**63 - 1
-    for value in ("00123", "12.3", "a123", 2**63, 1.5, True):
+    for value in ("00123", "12.3", "a123", "0000000000ab", "0000000000AB", "550e8400-e29b-41d4-a716-446655440000", "550e8400-e29b-41d4-a716-446655440001", 2**63, 1.5, True):
         assert legacy_hand_number(value) is None
 
 
@@ -176,3 +180,18 @@ def test_duplicate_tournament_still_marks_embedded_summary(tmp_path, importer, m
     assert importer.addImportFile(str(repeat))
     assert importer.runImport()[:2] == (0, 1)
     assert importer.filelist[str(repeat)].ftype == "both"
+
+
+def test_stored_player_names_and_float_stakes_match_on_repeat():
+    from fpdb_3_legacy.hand_admission import _facts, stored_blind_cents
+
+    hand = SimpleNamespace(
+        players=[(1, "A" * 40), (2, "B")], startTime="2026-01-01 12:00:00",
+        gametype={"type": "ring", "base": "hold", "category": "holdem", "limitType": "nl",
+                  "currency": "USD", "sb": 0.29, "bb": 0.58, "ante": 0.0, "mix": "none"},
+    )
+    facts = _facts(hand)
+    assert facts[-1] == ((1, "A" * 32), (2, "B"))
+    assert facts[6] == stored_blind_cents(0.29) == 28
+    hand.players[0] = (1, "A" * 32)
+    assert _facts(hand) == facts

@@ -30,7 +30,6 @@ import sys
 import threading
 import traceback
 import weakref
-from decimal import Decimal
 from time import sleep, time
 from typing import Any
 
@@ -933,8 +932,10 @@ class Database(
         # blind level (#1311): store NULL in the nullable smallBlind/bigBlind
         # columns. smallBet/bigBet are NOT NULL columns, so they get 0 when the
         # big blind is unknown (they are not part of the lookup key).
-        sb_cents = None if game["sb"] is None else int(Decimal(game["sb"]) * 100)
-        bb_cents = None if game["bb"] is None else int(Decimal(game["bb"]) * 100)
+        from fpdb_3_legacy.hand_admission import stored_blind_cents
+
+        sb_cents = stored_blind_cents(game["sb"])
+        bb_cents = stored_blind_cents(game["bb"])
 
         gtinfo = (
             siteid,

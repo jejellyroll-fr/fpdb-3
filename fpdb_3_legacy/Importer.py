@@ -1965,17 +1965,6 @@ class Importer:
                             to_hud.append(hand.dbid_hands)
                             log.info(f"Hand {hand.dbid_hands} added to HUD queue")
 
-                            # Report successful hand processing
-                            if self.hand_data_reporter:
-                                try:
-                                    log.debug(f"DEBUG: Calling report_hand_success for hand {hand.handid}")
-                                    self.hand_data_reporter.report_hand_success(fpdbfile.path, hand)
-                                    log.debug(f"DEBUG: report_hand_success completed for hand {hand.handid}")
-                                except (
-                                    Exception
-                                ) as e:  # intentional broad catch: reporter callback must not abort import.
-                                    log.exception(f"DEBUG: Exception in report_hand_success: {e}")
-
                         except Exception:
                             # Admission already reserved dependent rows. Any failure
                             # here must roll back the whole transaction and caches.
@@ -2018,6 +2007,14 @@ class Importer:
                         # Keyed too, so a caller comparing a whole directory gets
                         # each file's own converter instead of the last one.
                         self.cached_hhcs[fpdbfile.path] = hhc
+
+                # Report only after the transaction commits successfully.
+                if self.hand_data_reporter:
+                    for hand in ihands:
+                        try:
+                            self.hand_data_reporter.report_hand_success(fpdbfile.path, hand)
+                        except Exception:
+                            log.exception("Exception in report_hand_success")
 
                 for hand in ihands:
                     self._note_tourney(hand.tourneyId)
