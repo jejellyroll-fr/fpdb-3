@@ -5,9 +5,11 @@ from __future__ import annotations
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableWidget, QTableWidgetItem
 
+from fpdb_3_legacy.color_contrast import GRAPHIC_MIN, readable_on
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number
 from fpdb_3_legacy.research_longitudinal_paired import PairedComparison
+from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 
 def _number(value: float | None, *, signed: bool = False, decimals: int = 2) -> str:
@@ -25,6 +27,17 @@ class LongitudinalSummary(QTableWidget):
 
     def __init__(self, parent=None):
         super().__init__(8, 4, parent)
+        palette = get_theme_palette()
+        ground = palette["sidebar"]
+        ink = readable_on(palette["text"], ground)
+        border = readable_on(palette["border"], ground, GRAPHIC_MIN)
+        header = palette["accent"]
+        header_ink = readable_on(palette["highlighted_text"], header)
+        self.setStyleSheet(
+            f"QTableWidget {{ background-color: {ground}; color: {ink}; gridline-color: {border}; }}"
+            f"QTableWidget::item {{ color: {ink}; }}"
+            f"QHeaderView::section {{ background-color: {header}; color: {header_ink}; }}"
+        )
         self.setAccessibleName(_("Period comparison"))
         self.setHorizontalHeaderLabels([_("Measure"), _("A"), _("B"), _("B − A")])
         self.verticalHeader().hide()
