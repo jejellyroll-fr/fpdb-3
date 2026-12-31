@@ -46,11 +46,17 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number
+from fpdb_3_legacy.longitudinal_curve_widget import PairedCurveWidget
 from fpdb_3_legacy.longitudinal_intervals import LongitudinalIntervals
 from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary
 from fpdb_3_legacy.research_longitudinal import Window, WindowReport, _report_from_rows, read_series
 from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
-from fpdb_3_legacy.research_longitudinal_paired import PairedComparison, PairedConsent, compare_paired, export_paired
+from fpdb_3_legacy.research_longitudinal_paired import (
+    PairedComparison,
+    PairedConsent,
+    compare_paired_with_series,
+    export_paired,
+)
 from fpdb_3_legacy.research_longitudinal_selection import PlayerChoice, player_choices
 from fpdb_3_legacy.research_longitudinal_series import SessionQuote, session_quotes, stake_transitions
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
@@ -509,6 +515,8 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self.paired_status_label = QLabel("")
         self.paired_status_label.setWordWrap(True)
         layout.addWidget(self.paired_status_label)
+        self.paired_curves = PairedCurveWidget()
+        layout.addWidget(self.paired_curves)
 
     def _build_paired_zone(self) -> QGroupBox:
         group = QGroupBox("Paired comparison (consent required)")
@@ -659,6 +667,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self._paired_applied = False
         self.paired_summary.clear_comparison()
         self.paired_intervals.clear_comparison()
+        self.paired_curves.clear_comparison()
         self.paired_periods.clear()
         self.paired_export_button.setEnabled(False)
         self.paired_export_status.clear()
@@ -781,7 +790,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
                 raise ValueError(_("Choose two bounded calendar periods."))
             if before.end > after.start:
                 raise ValueError(_("The two periods must be ordered and must not overlap."))
-            comparison = compare_paired(
+            comparison, curves = compare_paired_with_series(
                 self.db,
                 self._filters(),
                 before,
@@ -795,6 +804,9 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         if revision != self._paired_revision or self._closed:
             return
         self._render_paired(comparison)
+        self.paired_curves.show_comparison(
+            curves, mixed_stakes=comparison.before.mixed_stakes or comparison.after.mixed_stakes,
+        )
         self._paired_applied = True
         self.paired_export_button.setEnabled(True)
         self.selection_toggle.setChecked(False)
