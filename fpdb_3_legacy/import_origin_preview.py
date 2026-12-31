@@ -8,6 +8,7 @@ from enum import StrEnum
 from fpdb_3_legacy.hand_admission import classify_hands
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
+from fpdb_3_legacy.parse_logging import private_parse_logging
 from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS, PokerStars
 
 MAX_PREVIEW_CHARACTERS = 8 * 1024 * 1024
@@ -61,19 +62,26 @@ def _validate_input(text, declaration):
             raise ValueError("Unsupported native room")
 
 
-def _split_blocks(text, config):
-
-    # Use the converter's hand separator and its handling of joined summaries.
+def _split_blocks(text):
+    """Keep every header, including incomplete and foreign hands, in order."""
+    text = text.replace("\r\n", "\n").replace("\xa0", " ")
+    headers = list(re.finditer(r"^\ufeff?" + PokerStars.re_identify.pattern, text, re.MULTILINE))
     blocks = []
-    splitter = PokerStars(config, in_path="preview.txt", autostart=False)
-    for block in re.split(PokerStars.re_split_hands, text.replace("\r\n", "\n").replace("\xa0", " ")):
-        if block.strip("\ufeff\x00 \t\r\n"):
-            blocks.extend(splitter._split_multiple_hands(block) if block.count("*** SUMMARY ***") > 1 else [block])
-        if len(blocks) > MAX_PREVIEW_HANDS:
-            raise ValueError("Preview hand count exceeds the supported limit")
+    if len(headers) > 1:
+        starts = [match.start() for match in headers]
+        prefix = text[:starts[0]]
+        if prefix.strip("\ufeff\x00 \t\r\n"):
+            blocks.append(prefix)
+        blocks.extend(text[start:end] for start, end in zip(starts, starts[1:] + [len(text)], strict=True))
+    else:
+        blocks = [block for block in re.split(PokerStars.re_split_hands, text)
+                  if block.strip("\ufeff\x00 \t\r\n")]
+    if len(blocks) > MAX_PREVIEW_HANDS:
+        raise ValueError("Preview hand count exceeds the supported limit")
     return blocks
 
 
+@private_parse_logging()
 def _inspect_block(block, ordinal, config, declaration):
     converted = declaration is not None and declaration.kind == SourceKind.CONVERTED
     parser = PokerStars(
@@ -113,7 +121,7 @@ def preview_stars_origins(text, config, declaration=None, *, lookup_stored=None,
     _validate_input(text, declaration)
     if cancelled():
         raise PreviewCancelled
-    blocks = _split_blocks(text, config)
+    blocks = _split_blocks(text)
 
     results = {}
     candidates = []

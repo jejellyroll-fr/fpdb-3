@@ -75,3 +75,22 @@ def test_unsupported_and_invalid_inputs(legacy_config):
         preview_stars_origins("", legacy_config, SourceDeclaration("PokerBros", SourceKind.NATIVE))
     with pytest.raises(ValueError):
         preview_stars_origins("x" * (8 * 1024 * 1024 + 1), legacy_config)
+
+
+def test_joined_foreign_skin_and_partial_hands_keep_ordinals(legacy_config, caplog):
+    first = history("PokerBros", 2001)
+    second = history("POKERSTARS", 2002)
+    third = history("Betfair", 2003)
+    partial = history("PokerStars", 2004).split("*** SUMMARY ***")[0]
+    joined = "".join(part.rstrip() + "\n" for part in (first, second, third, partial))
+    result = preview_stars_origins(joined, legacy_config, NATIVE)
+    assert [hand.ordinal for hand in result.hands] == [1, 2, 3, 4]
+    assert result.hands[0].status == "conflicting"
+    assert result.hands[-1].status == "unsupported"
+    assert "Aster" not in caplog.text and "Beryl" not in caplog.text
+
+
+def test_malformed_preview_does_not_log_private_text(legacy_config, caplog):
+    malformed = history("PokerStars", 2005).replace("Hold'em No Limit", "PRIVATE_PERSON INVALID")
+    preview_stars_origins(malformed, legacy_config, NATIVE)
+    assert "PRIVATE_PERSON" not in caplog.text and "Aster" not in caplog.text
