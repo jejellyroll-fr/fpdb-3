@@ -644,13 +644,16 @@ class GuiStudyDashboard(QWidget):
         """Keep the original dashboard intact while inspecting exact decisions."""
         from fpdb_3_legacy.gui_scoped_frequency import GuiScopedFrequency
 
+        provider = self._matched_provider
+        if provider is None:
+            return
         try:
             route = self._matched_route()
-            result = self._matched_provider.open(route, self.model.state)
+            result = provider.open(route, self.model.state)
             dialog = GuiScopedFrequency(result, self)
 
             def replay(context):
-                if not self._matched_provider.replay(context):
+                if not provider.replay(context):
                     QMessageBox.warning(dialog, _("Source decision"), _("The exact source decision is unavailable."))
 
             dialog.replay_requested.connect(replay)
