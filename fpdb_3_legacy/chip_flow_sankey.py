@@ -89,6 +89,12 @@ class FlowSankey(QWidget):
             x = 2 if outgoing else int(width - margin + 6)
             painter.drawText(x, int(y - 10), int(margin - 8), 20,
                              Qt.AlignmentFlag.AlignVCenter, label)
+            if direct:
+                target = self.fontMetrics().elidedText(
+                    self._label(key.target), Qt.TextElideMode.ElideRight, int(margin - 8)
+                )
+                painter.drawText(int(width - margin + 6), int(y - 10), int(margin - 8), 20,
+                                 Qt.AlignmentFlag.AlignVCenter, target)
         if any(key.kind != "net" for key in self.keys):
             painter.drawText(int(center - 24), 2, 48, 20, Qt.AlignmentFlag.AlignCenter, _("Pot"))
         if self.hasFocus() and self.current:

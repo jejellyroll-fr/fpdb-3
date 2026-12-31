@@ -824,17 +824,22 @@ class Database(
             # nosemgrep
             cursor.execute(  # nosec B608
                 "SELECT h.id,h.siteHandNo,g.siteId,h.heroSeat,h.startTime,g.type,g.base,g.category,g.limitType,"  # nosec B608 - bound IDs
-                "hp.seatNo,p.name,g.currency,g.smallBlind,g.bigBlind,g.smallBet,g.bigBet,g.ante,g.mix "
+                "hp.seatNo,p.name,g.currency,g.smallBlind,g.bigBlind,g.smallBet,g.bigBet,g.ante,g.mix,"
+                "h.boardcard1,h.boardcard2,h.boardcard3,h.boardcard4,h.boardcard5,hp.startCash "
                 "FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
                 "LEFT JOIN HandsPlayers hp ON hp.handId=h.id LEFT JOIN Players p ON p.id=hp.playerId "
                 f"WHERE h.siteHandNo IN ({slots})",
                 tuple(batch),
             )
             for row in cursor.fetchall():
-                facts, players = rows.setdefault(row[0], ((*row[1:9], *row[11:18]), []))
+                facts, players = rows.setdefault(row[0], ((*row[1:9], *row[11:18], tuple(row[18:23])), []))
                 if row[9] is not None and row[10] is not None:
-                    players.append((row[9], row[10]))
-        return [(*facts, tuple(sorted(players))) for facts, players in rows.values()]
+                    players.append((row[9], row[10], row[23] or 0))
+        return [
+            (*facts[:-1], tuple(sorted((seat, stack) for seat, _, stack in players)),
+             facts[-1], tuple(sorted((seat, name) for seat, name, _ in players)))
+            for facts, players in rows.values()
+        ]
 
     def nextHandId(self):
         c = self.get_cursor(True)
