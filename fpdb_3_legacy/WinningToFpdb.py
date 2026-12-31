@@ -172,10 +172,10 @@ class Winning(HandHistoryConverter):
     re_GameInfo2 = re.compile(
         r"""
         (Game\s)?Hand\s\#(?P<HID>\d+)\s-\s
-        (?:(?P<TOUR>(?P<GTD>[\$.,\dK]+\sGTD\s)?Tournament\s\#(?P<TOURNO>\d+)\s-\s))?
+        (?:(?P<TOUR>(?P<GTD>[\$.,\dK]+\sGTD\s)?(?P<TOURDESC>[^\r\n]*?[ \t])?Tournament\s\#(?P<TOURNO>\d+)\s-\s))?
         (?P<GAME>Holdem|Omaha|Omaha\sH/L\sReshuffle|Omaha\sH/L|4Card\sOmaha\sH/L|4Card\sOmaha|5Card\sOmaha\sH/L|5Card\sOmaha|
         Omaha\sReshuffle|4Card\sOmaha\sH/L\sReshuffle|4Card\sOmaha\sReshuffle|5Card\sOmaha\sH/L\sReshuffle|5Card\sOmaha\sReshuffle|7Stud|7Stud\sH/L)\s?
-        \((?P<LIMIT>No\sLimit|Fixed\sLimit|Pot\sLimit|All\-in\sor\sFold\sLimit)\)\s-\s
+        \([ \t]*(?P<LIMIT>No\sLimit|Fixed\sLimit|Pot\sLimit|All\-in\sor\sFold\sLimit)[ \t]*\)\s-\s
         (Level\s(?P<LEVEL>[IVXLC\d]+)\s)?
         \(?(?P<CURRENCY>\$)?(?P<SB>[.0-9]+)/(?P<BB_CURRENCY>\$)?(?P<BB>[.0-9]+)\)?
         (?:,\sAnte\s(?P<ANTE_CURRENCY>\$)?(?P<ANTE>[0-9]+(?:\.[0-9]+)?))?\s?-\s?
@@ -468,7 +468,7 @@ class Winning(HandHistoryConverter):
     def determineGameType(self, handText):
         log.debug(f"determineGameType called with handText of length: {len(handText)}")
 
-        if self.re_identify_old.search(handText):
+        if not self.re_GameInfo2.search(handText) and self.re_identify_old.search(handText):
             log.debug("Old format identified. Setting version to 1.")
             self.version = 1
             result = self._determineGameType1(handText)
@@ -909,6 +909,13 @@ class Winning(HandHistoryConverter):
             if key == "MAX" and info[key] is not None:
                 hand.maxseats = int(info[key])
                 log.debug(f"Max seats: {hand.maxseats}")
+
+        # A descriptive tournament prefix may contain a guarantee, which is not
+        # the entry fee. Do not record an unknown paid entry as a freeroll.
+        if (info.get("TOURDESC") or info.get("GTD")) and info.get("TOURNO"):
+            hand.buyin = None
+            hand.fee = None
+            hand.buyinCurrency = "NA"
 
         # Process tournament-specific information
         if "SCHEDULEDID" in self.in_path:
