@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QPainter, QPalette, QPen
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QComboBox, QLabel, QVBoxLayout, QWidget
 
+from fpdb_3_legacy.color_contrast import GRAPHIC_MIN, readable_on
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_date, format_number
 from fpdb_3_legacy.longitudinal_curves import PairedCurves, SessionSample
+from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 
 def curve_bounds(curves: PairedCurves) -> tuple[float, float, int]:
@@ -38,8 +40,11 @@ class CurvePlot(QWidget):
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        ink = self.palette().color(QPalette.ColorRole.WindowText)
-        accent = self.palette().color(QPalette.ColorRole.Highlight)
+        palette = get_theme_palette()
+        ground = palette["base"]
+        painter.fillRect(self.rect(), QColor(ground))
+        ink = QColor(readable_on(palette["text"], ground))
+        accent = QColor(readable_on(palette["accent"], ground, GRAPHIC_MIN))
         rect = QRectF(62, 12, max(1, self.width() - 82), max(1, self.height() - 40))
         low, high, count = curve_bounds(self.curves)
 
