@@ -48,7 +48,7 @@ import contextlib
 import html
 import os
 import tempfile
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
@@ -2885,7 +2885,8 @@ texture*. The label already existed; nothing called it. Technical names
 
     def _open_in_replayer(self, hand_ids: list[int], *, decision: DrawDecisionReference | None = None,
                           research_decision: DecisionReference | None = None,
-                          shared_decision: tuple[str, int, str | None] | None = None) -> bool:
+                          shared_decision: tuple[str, int, str | None] | None = None,
+                          on_replay_closed: Callable[[], None] | None = None) -> bool:
         replayer = None
         try:
             from fpdb_3_legacy import GuiReplayer
@@ -2925,6 +2926,8 @@ texture*. The label already existed; nothing called it. Technical names
                 self.replayers: list[Any] = []
             self.replayers.append(replayer)
             replayer.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            if on_replay_closed is not None:
+                replayer.destroyed.connect(lambda _object=None: on_replay_closed())
             replayer.destroyed.connect(
                 lambda _object=None, opened=replayer: self.replayers.remove(opened)
                 if opened in self.replayers else None
