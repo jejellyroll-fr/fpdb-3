@@ -136,8 +136,8 @@ def restore_mavens_identities(db, hand, hand_id, site_id):
     """Restore source identifiers for display and export after a database read."""
     cursor = db.get_cursor()
     try:
-        placeholder = db.sql.query["placeholder"]
-        cursor.execute(f"SELECT tourneyId FROM Hands WHERE id={placeholder}", (hand_id,))  # nosec B608
+        query = "SELECT tourneyId FROM Hands WHERE id=?" if db.sql.query["placeholder"] == "?" else "SELECT tourneyId FROM Hands WHERE id=%s"
+        cursor.execute(query, (hand_id,))
         row = cursor.fetchone()
     finally:
         cursor.close()

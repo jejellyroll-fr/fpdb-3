@@ -101,8 +101,10 @@ def test_failure_rolls_back_roots_and_restores_foreign_keys(tmp_path, importer, 
     monkeypatch.setattr(poker_mavens_import, "store_hand_provenance", fail)
     with pytest.raises(RuntimeError, match="simulated failure"):
         _import(importer, path, native_declared=True)
-    for table in ("Hands", "Tourneys", "HandExternalIds", "TourneyExternalIds", "Files"):
-        cursor.execute(f"SELECT COUNT(*) FROM {table}")  # nosec B608
+    for query in ("SELECT COUNT(*) FROM Hands", "SELECT COUNT(*) FROM Tourneys",
+                  "SELECT COUNT(*) FROM HandExternalIds", "SELECT COUNT(*) FROM TourneyExternalIds",
+                  "SELECT COUNT(*) FROM Files"):
+        cursor.execute(query)
         assert cursor.fetchone() == (0,)
     cursor.execute("PRAGMA foreign_keys")
     assert cursor.fetchone()[0] == original
