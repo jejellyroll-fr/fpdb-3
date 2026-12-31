@@ -127,7 +127,7 @@ def test_a_folder_that_names_its_hero_fills_the_screen_name(qtbot) -> None:
 BWIN_FR = "/Containers/com.entainpt.bwinpokerfr.app/Data/Library/Application Support/Bwin.fr Online Poker"
 
 
-def _bwin_card_detecting(qtbot, monkeypatch, skins, protected):
+def _bwin_card_detecting(qtbot, monkeypatch, skins, protected, site_name="Bwin.fr Poker"):
     """A Bwin.fr card whose detector finds ``skins`` and could not list ``protected``.
 
     Returns the card, the names the detector was given, and the warnings shown.
@@ -154,7 +154,7 @@ def _bwin_card_detecting(qtbot, monkeypatch, skins, protected):
     )
 
     site_config = types.SimpleNamespace(enabled=True, screen_name="", hero_aliases=[], HH_path="", TS_path="")
-    card = ModernSiteCard("Bwin.fr Poker", site_config)
+    card = ModernSiteCard(site_name, site_config)
     qtbot.addWidget(card)
     card.screen_name_input.setText("alice")
     card.aliases_input.setText("Hero, ")
@@ -397,3 +397,10 @@ def test_cards_keep_alphabetical_order_when_hidden_ones_stay_in_the_layout(qtbot
     order = _card_order(dia)
     assert len(order) > len(hidden)
     assert order == sorted(order)
+
+@pytest.mark.qt
+def test_generic_ipoker_card_accepts_a_detected_skin(qtbot, monkeypatch):
+    skin = {"detected": True, "skin": "Titan Poker", "heroname": "alice", "hhpath": "/titan/alice", "tspath": ""}
+    card, _given, warnings = _bwin_card_detecting(qtbot, monkeypatch, [skin], {}, "iPoker")
+    assert card.hh_path_input.text() == "/titan/alice"
+    assert not warnings

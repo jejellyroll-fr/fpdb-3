@@ -141,3 +141,17 @@ def test_the_wrapper_still_credits_the_caller_with_the_line() -> None:
 
     assert record.funcName != "log"
     assert record.filename != "loggingFpdb.py"
+
+def test_final_heartbeat_logs_a_warning(monkeypatch, qapp, caplog):
+    from fpdb_3_legacy import ui_instrumentation as ui
+
+    clock = [0.0]
+    monkeypatch.setattr(ui.time, "perf_counter", lambda: clock[0])
+    profiler = TabOpenProfiler("Help")
+    profiler.watch_ui_stalls()
+    clock[0] = 0.150
+    logger = logging.getLogger("test_final_heartbeat")
+    with caplog.at_level(logging.DEBUG, logger=logger.name):
+        profiler.report(logger)
+    assert caplog.records[-1].levelno == logging.WARNING
+    assert "max_stall=100ms" in caplog.records[-1].getMessage()

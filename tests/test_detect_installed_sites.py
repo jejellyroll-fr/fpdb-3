@@ -1219,10 +1219,11 @@ def test_ipoker_listing_states_do_not_claim_imports(config, tmp_path, caplog, sk
     assert result["has_files"] is (scenario == "file")
     records = [r for r in caplog.records if skin in r.getMessage()]
     if "denied" in scenario:
-        [record] = records
-        assert record.exc_info is None
-        assert "private-alias" not in record.getMessage()
-        assert str(tmp_path) not in record.getMessage()
+        assert len(records) == 2
+        for record in records:
+            assert record.exc_info is None
+            assert "private-alias" not in record.getMessage()
+            assert str(tmp_path) not in record.getMessage()
     else:
         assert not records
 

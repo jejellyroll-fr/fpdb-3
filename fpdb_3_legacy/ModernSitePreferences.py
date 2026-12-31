@@ -344,6 +344,8 @@ class ModernSiteCard(QFrame):
                         matching_skin = skin_data
                         break
 
+                if matching_skin is None and self.site_name == "iPoker":
+                    matching_skin = all_ipoker_skins[0]
                 if matching_skin:
                     self.apply_detection_results(matching_skin)
                     if matching_skin.get("listing_denied"):

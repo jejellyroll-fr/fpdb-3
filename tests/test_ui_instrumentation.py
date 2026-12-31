@@ -37,14 +37,16 @@ def test_profiler_records_each_phase_separately() -> None:
     assert timing.total_ms >= timing.phases["import"]
 
 
-def test_profiler_times_a_phase_that_raises() -> None:
+def test_profiler_times_a_phase_that_raises(qapp) -> None:
     """A tab that fails to open must still say where it got to."""
     profiler = TabOpenProfiler("Graphs")
     profiler.watch_ui_stalls()
 
+    assert profiler._stall_monitor._timer.isActive()
     with pytest.raises(ValueError, match="boom"), profiler.phase("construct"):
         raise ValueError("boom")
 
+    assert not profiler._stall_monitor._timer.isActive()
     assert "construct" in profiler.result().phases
     assert profiler._stall_monitor._expected is None
 
@@ -195,3 +197,29 @@ def test_paint_and_overdue_timer_orders_report_a_stall(qtbot, timer_first, caplo
     timing = profiler.result()
     assert timing.max_stall_ms >= 180
     assert (timing.heartbeat_ticks > 0) is timer_first
+
+def test_a_late_tick_keeps_the_next_repeating_deadline(monkeypatch, qapp):
+    from fpdb_3_legacy import ui_instrumentation as ui
+
+    clock = [0.0]
+    monkeypatch.setattr(ui.time, "perf_counter", lambda: clock[0])
+    monitor = UiStallMonitor(interval_ms=100)
+    monitor.start()
+    clock[0] = 0.130
+    monitor._on_tick()
+    clock[0] = 0.260
+    monitor.stop()
+    assert monitor.stalls == pytest.approx((30, 60))
+
+
+def test_a_final_heartbeat_at_the_warning_boundary(monkeypatch, qapp):
+    from fpdb_3_legacy import ui_instrumentation as ui
+
+    clock = [0.0]
+    monkeypatch.setattr(ui.time, "perf_counter", lambda: clock[0])
+    monitor = UiStallMonitor(interval_ms=50)
+    monitor.start()
+    clock[0] = 0.150
+    monitor.stop()
+    assert monitor.max_stall_ms == 100
+    assert ui.perf_level(150, monitor.max_stall_ms) == logging.WARNING
