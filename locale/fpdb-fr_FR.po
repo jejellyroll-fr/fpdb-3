@@ -1187,7 +1187,6 @@ msgstr "Rechercher"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Site"
 msgstr "Site"
 
@@ -1418,6 +1417,10 @@ msgstr "Choisissez un échantillon et chargez les flux."
 msgid "Chord"
 msgstr "Diagramme"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_comparison.py
+msgid "Compare periods"
+msgstr "Comparer les périodes"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Currency or tournament"
 msgstr "Devise ou tournoi"
@@ -1557,12 +1560,29 @@ msgid "Replay unavailable: {message}"
 msgstr "Replay indisponible : {message}"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Return to Study Explorer"
+msgstr "Retour à l’explorateur d’études"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Sample period"
 msgstr "Période de l’échantillon"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Second period unavailable"
+msgstr "Deuxième période indisponible"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Source"
 msgstr "Source"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Study periods require the same unit and player identity."
+msgstr "Les périodes d’étude doivent utiliser la même unité et le même joueur."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}"
+msgstr "Étude · {player} · {hands} mains · limite {cap} · {unit} · {filters}"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
@@ -1996,7 +2016,6 @@ msgid "Field population"
 msgstr "Population du field"
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Loading hands…"
 msgstr "Chargement des mains…"
 
@@ -2010,7 +2029,6 @@ msgid "Select a row to see the hands behind both sides of it."
 msgstr "Sélectionnez une ligne pour voir les mains derrière ses deux côtés."
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/study_catalog_messages.py
 msgid "Source hands"
 msgstr "Mains sources"
@@ -2133,7 +2151,6 @@ msgid "Advanced review filters"
 msgstr "Filtres de revue avancés"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/review_filter_bar.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "All hands"
 msgstr "Toutes les mains"
 
@@ -2876,7 +2893,6 @@ msgid "More options…"
 msgstr "Plus d’options…"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Next"
 msgstr "Suiv."
 
@@ -3334,7 +3350,6 @@ msgstr "Écart"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Hand ID"
 msgstr "ID de main"
 
@@ -3472,7 +3487,6 @@ msgid "Pick one of the answers this workbench knows how to show."
 msgstr "Choisissez une des réponses que cet atelier sait afficher."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Player ID"
 msgstr "ID du joueur"
 
@@ -5900,6 +5914,52 @@ msgstr "SwC Poker - Console de capture et rejoueur"
 msgid "TOP :"
 msgstr "TOP :"
 
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Absent"
+msgstr "Absent"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "All stakes"
+msgstr "Toutes les limites"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "B − A · {delta}"
+msgstr "B − A · {delta}"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Overlapping hands {count}"
+msgstr "Mains communes {count}"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period A"
+msgstr "Période A"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period B"
+msgstr "Période B"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Stake scope {scope}"
+msgstr "Limites {scope}"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Truncated"
+msgstr "Tronqué"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Unequal coverage"
+msgstr "Couverture inégale"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid ""
+"{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
+"{cap}"
+msgstr "{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite {cap}"
+
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr "Diagramme des flux"
@@ -7314,7 +7374,6 @@ msgstr "Ouvrir dans le replayer"
 
 # --- Vague 2: hand/log viewers & auto notes ---
 #: fpdb_3_legacy/hand_preview.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Previous"
 msgstr "Précédent"
 
@@ -12201,7 +12260,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:59+0100\n"
+"POT-Creation-Date: 2026-12-31 10:55+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -12514,7 +12573,6 @@ msgid "felt"
 msgstr "tapis"
 
 #: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "seats"
 msgstr "sièges"
 
@@ -14791,11 +14849,6 @@ msgid "Stats Tables"
 msgstr "Tableaux de stats"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "The applied selection has changed. Select the position again."
-msgstr "La sélection appliquée a changé. Sélectionnez de nouveau la position."
-
-#: fpdb_3_legacy/ring_stats/__init__.py
 msgid "and"
 msgstr "et"
 
@@ -15077,54 +15130,12 @@ msgid "All positions"
 msgstr "Toutes les positions"
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Newest first"
-msgstr "Plus récentes d’abord"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid ""
-"No study panel can preserve this exact position and applied report scope. "
-"Use the source hands list."
-msgstr "Aucun panneau d’étude ne peut conserver cette position et le périmètre exact du rapport. Utilisez la liste des mains sources."
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Oldest first"
-msgstr "Plus anciennes d’abord"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Open in Replayer"
-msgstr "Ouvrir dans le Replayer"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "PFR opportunities"
-msgstr "Occasions de PFR"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Page"
-msgstr "Page"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Scale"
 msgstr "Échelle"
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Unclassified"
-msgstr "Non classé"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Unknown currency"
 msgstr "Devise inconnue"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "VPIP opportunities"
-msgstr "Occasions de VPIP"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "VPIP without a raise"
-msgstr "VPIP sans relance"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "View hands"
-msgstr "Voir les mains"
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "bb/100"
@@ -15138,14 +15149,6 @@ msgstr "mains"
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "known"
 msgstr "connues"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "observations"
-msgstr "observations"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "players"
-msgstr "joueurs"
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
 #, python-brace-format
