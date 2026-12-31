@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flux de jetons · FPDB 3 — Maquette interactive</title>
+<style>
+:root{color-scheme:dark;--bg:#14151e;--pane:#1d1f2c;--fg:#f4f4fa;--muted:#a9aec3;--dim:#8e95ac;--line:#343747;--lav:#c2a7ff;--mint:#63dfbe;--red:#ff918a;--amber:#efbe70;--btn:#272938;--purple:#b99af9;--r:13px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Arial,sans-serif;font-variant-numeric:tabular-nums}button,select,input{font:inherit;color:inherit;border:0;background:none;margin:0;padding:0;min-width:0}button,select{cursor:pointer}button{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:background .15s, color .15s}svg{display:block;flex:none}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid white;outline-offset:3px}button:hover{color:white;background:#ffffff0b}button:disabled{opacity:.55;cursor:default}h1,h2,h3,p{margin:0}h1{font-size:23px;letter-spacing:-.7px;font-weight:680}h2{font-size:18px;letter-spacing:-.35px}h3{font-size:15px}p{color:var(--muted);line-height:1.55}.muted{color:var(--muted)}small,.small{font-size:12px}.flex,.spread,.inline,.control,.brand,.tabs,.switch,.filters,.profile{display:flex;align-items:center;gap:10px}.spread{justify-content:space-between}.grow{flex:1}.loss{color:var(--red)}.win{color:var(--mint)}.lav{color:var(--lav)}.amber{color:var(--amber)}
+.frame{width:min(100%,1700px);margin:auto;padding:0 clamp(16px,2.1vw,36px) 20px}
+header{height:74px}.brand{gap:12px}#logo{color:var(--lav)}.app{color:var(--muted);font-size:13px;border-left:1px solid var(--line);margin-left:5px;padding-left:16px}.demo{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12px;margin-right:8px}.demo:before{content:"";width:6px;height:6px;background:var(--lav);border-radius:50%}.quiet,.help{padding:7px 10px;color:var(--muted);border-radius:7px;font-size:13px}.help{padding:7px}
+.filters{background:#1d1f2a;border:1px solid #303342;border-radius:var(--r);padding:13px 15px;flex-wrap:wrap}
+.control,.primary{height:39px;border-radius:8px;padding:0 12px;gap:10px;font-weight:550;font-size:13px}.control{position:relative;background:#272937;border:1px solid #3b3e50}.control:hover{border-color:#686a86;background:#2c2f40}.control svg{color:#babed2;pointer-events:none}.control select,.overlay{position:absolute;top:0;bottom:0;left:0;right:0;width:100%;height:100%;opacity:0;cursor:pointer}.control:focus-within,.pick:focus-within{outline:2px solid var(--lav);outline-offset:2px}option{background:#242636;color:#fff}.primary{background:var(--purple);color:#221536;border:1px solid #ceb5ff;padding:0 19px;font-weight:670}.primary:hover{color:#150c24;background:#d2baff}.filters .primary{margin-left:2px}.coverage{margin-left:auto;gap:10px;text-align:left;background:none;border-radius:8px;padding:1px 5px}
+.coverage strong{font-size:13px;font-weight:600}.coverage small{display:block;color:var(--muted);margin-top:1px}.ring{display:grid;place-items:center;width:34px;height:34px;background:conic-gradient(var(--mint) var(--pct),#56586c 0);border-radius:50%}.ring:before{content:"";grid-area:1/1;width:27px;height:27px;border-radius:50%;background:#1d1f2a}.ring svg{grid-area:1/1;color:var(--mint)}
+#nav{min-height:70px;gap:14px}.tabs{gap:24px}.tabs button{padding:10px 1px 11px;color:var(--muted);border-radius:0;font-weight:540;border-bottom:2px solid transparent;letter-spacing:-.1px}.tabs button:hover{background:transparent;color:var(--fg)}.tabs button[aria-pressed=true]{color:var(--lav);border-color:var(--lav)}
+#unit{gap:14px}.unitLabel{font-size:12px;color:var(--muted)}.mini{height:32px;font-size:12px;padding:0 10px;gap:7px;background:#222430}
+.workspace{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(375px,1fr);gap:16px;align-items:stretch}
+.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--pane);overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.sheet{height:calc(100vh - 238px);height:clamp(525px,calc(100vh - 238px),780px)}
+.panelHead{padding:16px 21px;min-height:65px;border-bottom:1px solid var(--line);gap:8px}.panelHead h2{font-size:16px}.panelHead .muted{font-size:12px}.switch{padding:3px;background:#151722;border-radius:8px;gap:2px}.switch button{padding:6px 11px;gap:6px;font-size:12px;color:var(--muted);border-radius:6px}.switch button[aria-pressed=true]{color:#ece5ff;background:#39354e;box-shadow:0 1px 3px #0001}
+#plot{flex:1;min-height:0;display:flex;flex-direction:column}.flow{display:flex;flex-direction:column;padding:17px 23px 15px;flex:1;min-height:0;position:relative}
+.flowhead{display:grid;grid-template-columns:1fr 1fr}.sidecap{display:flex;gap:8px;align-items:center;padding:0 4px;font-size:12px;font-weight:530;letter-spacing:.1px;color:var(--muted)}.sidecap:last-child{justify-content:flex-end}.flowbody{position:relative;flex:1;min-height:0;margin:6px 0 0}.flowbody>svg{position:absolute;top:0;bottom:0;left:0;right:0;overflow:visible}.branch{cursor:pointer}.branch .band{transition:opacity .15s}.branch:hover .band{opacity:1}.branch .touch{stroke:transparent;stroke-width:12;fill:none;pointer-events:stroke}
+.flowlabel{position:absolute;transform:translateY(-50%);flex-direction:column;align-items:flex-start;gap:2px;padding:6px 10px;border-radius:8px;border:1px solid transparent;font-size:13px;letter-spacing:-.12px;line-height:1.4}.flowlabel.right{align-items:flex-end}.flowlabel b{font-size:15px;font-weight:650;letter-spacing:-.22px}.flowlabel.chosen{background:#61e0bf10;border-color:#64cdbc66}.flowlabel.chosen.out{background:#ff948b10;border-color:#ff918a66}.flowlabel .name{display:flex;align-items:center;gap:5px;font-weight:550}.name svg{color:var(--lav)}.flowlabel.related{background:#c9b3ff0a}.flowlabel:disabled{opacity:.45}
+.pot{border-radius:13px;padding:0 6px;background:linear-gradient(180deg,#38334d,#2d293f);border:1px solid #8270ab;box-shadow:0 8px 26px #0e0e1d44;display:flex;flex-direction:column;gap:5px;align-items:center;justify-content:center;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#efe8ff;font-size:14px;font-weight:650}.pot svg{color:var(--lav)}.pot small{font-weight:500;color:#d1bee9}.fee{text-align:center;position:absolute;transform:translateX(-50%);width:135px;color:var(--muted);font-size:12px;line-height:1.5}.fee b{display:block;font-size:14px;color:#e5e4ef;font-weight:580}
+.panelFoot{padding:14px 21px;min-height:52px;color:var(--muted);font-size:12px;border-top:1px solid var(--line);line-height:1.5}.link{color:var(--lav);font-size:12px;gap:5px;border-radius:5px;padding:4px 3px}.panelFoot .flex{gap:7px}.panelFoot .flex svg{color:var(--dim)}
+.summary{padding:20px 20px 16px}.avatar{background:#383051;color:#cbb4ff;border:1px solid #534674;border-radius:50%;width:41px;height:41px;font-size:18px;display:grid;place-items:center;font-weight:640}.pick{position:relative;border-radius:5px;display:inline-flex;align-items:center;gap:7px;font-size:18px;font-weight:650;letter-spacing:-.3px}.pick svg{color:var(--muted)}.pick:hover{color:var(--lav)}.profile small{display:block;color:var(--muted)}.alignEnd{text-align:right}.net{font-size:24px;font-weight:650;letter-spacing:-.7px;line-height:1.3}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.metric{border:1px solid #3a3d50;background:#242635;border-radius:9px;padding:11px 14px;align-items:flex-start;gap:4px;flex-direction:column}.metric span{display:flex;align-items:center;gap:7px;font-size:12px;color:#c9cde0}.metric b{font-size:18px;letter-spacing:-.4px;font-weight:630}.metric.win[aria-pressed=true]{border-color:#53b99e;background:#203335}.metric.loss[aria-pressed=true]{border-color:#de827e;background:#382b35}.metric.win:hover{color:var(--mint)}.metric.loss:hover{color:var(--red)}
+.handhead{padding:13px 20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.handhead h3{display:flex;align-items:center;gap:8px}.count{font-size:12px;color:#c7cbdf;background:#323446;border-radius:6px;padding:2px 6px;font-weight:550}.sort{font-size:12px;color:var(--muted);gap:5px;padding:4px;border-radius:6px}.scroll{overflow:auto;scrollbar-color:#45475d #191b26;scrollbar-width:thin;flex:1;min-height:0;overscroll-behavior:contain}.hand{width:100%;padding:11px 19px;display:flex;align-items:center;gap:13px;text-align:left;border-bottom:1px solid #303343;border-radius:0}.hand .value{margin-left:auto;font-size:15px;letter-spacing:-.22px;font-weight:620}.hand .id{color:#e2e4f1;font-size:13px;font-weight:540;display:block}.hand .date{color:var(--muted);font-size:11.5px;display:block;margin-top:2px}.cards{display:inline-flex;gap:3px;align-items:center}.card{width:28px;height:37px;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:16px;letter-spacing:-.6px;font-weight:680;color:#fff;line-height:1.02;border-radius:5px;box-shadow:0 1px 2px #0003,inset 0 0 0 1px #ffffff20}.card i{font:15px/.96 "DejaVu Sans",Arial,sans-serif;margin-top:1px}.s{background:#3a4051}.c{background:#147859}.h{background:#c93c55}.d{background:#2c69c5}.replay{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:#cfbaff;border:1px solid #4a4064;background:#302a42;padding:6px 9px;border-radius:7px}.hand:hover .replay{color:#211431;background:var(--lav)}.hand:focus-visible{outline-offset:-3px}
+table{width:100%;border-spacing:0;font-size:13px;text-align:right}th,td{border-bottom:1px solid var(--line);padding:14px 16px}th{position:sticky;top:0;background:#252735;color:var(--muted);font-size:12px;font-weight:570;z-index:2}th:first-child,td:first-child{text-align:left}td button{font-weight:590;padding:5px;border-radius:6px}td button:hover{background:#ffffff19;color:#fff}tr.on{background:#b492ff0d}td button[aria-pressed=true]{background:#ffffff12;box-shadow:0 0 0 1px currentColor}th button{gap:3px}tr:hover{background:#ffffff06}
+dialog{background:var(--pane);border:1px solid #414456;box-shadow:0 20px 70px #0006;color:var(--fg);border-radius:16px;width:min(510px,94vw);padding:0;max-height:90vh}dialog::backdrop{background:#090912b5;backdrop-filter:blur(4px)}.modalBody{padding:20px 23px 24px;display:grid;gap:15px}.modalBody h3{margin-bottom:4px}.modalFoot{border-top:1px solid var(--line);padding:15px 23px;display:flex;align-items:center;justify-content:flex-end;gap:10px}.field{width:100%;background:#141621;border:1px solid #3b3d4d;padding:10px;border-radius:7px;margin-top:6px}.split2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.bigEmpty{min-height:430px;align-items:center;justify-content:center;text-align:center;padding:38px;gap:17px}.bigEmpty>svg{color:var(--lav)}.bigEmpty p{max-width:455px}.bigEmpty h2{font-size:22px}.bigEmpty .primary{margin-top:5px}.replayBoard{display:grid;justify-items:center;gap:14px;border:1px solid var(--line);background:#161b28;border-radius:11px;padding:20px}.replayBoard .card{width:37px;height:50px;font-size:20px}.replayBoard i{font-size:19px}.reviewTitle{color:var(--lav);font-weight:570;font-size:13px}.reviewTable td,.reviewTable th{padding:8px 6px}.mono{padding:12px 14px;background:#151722;border-radius:8px}.thin{border-top:1px solid var(--line);padding-top:12px}.huNote{padding:11px 20px;font-size:12px;color:var(--muted)}.off{display:none!important}.subtle{font-weight:500;color:var(--muted);font-size:12px}
+</style>
+<style>
+@media(min-width:1450px){.hand{padding:13px 22px;gap:16px}.flowlabel{font-size:14px}.flowlabel b{font-size:16px}.flow{padding:20px 30px}.hand .id{font-size:14px}.hand .date{font-size:12px}.card{width:30px;height:40px}}
+@media(max-height:820px) and (min-width:951px){header{height:58px}.filters{padding:9px 12px}.control,.primary{height:36px}.mini{height:31px}#nav{min-height:58px}.sheet{height:calc(100vh - 194px);height:clamp(505px,calc(100vh - 194px),665px)}.panelHead{padding:11px 16px;min-height:55px}.panelFoot{padding:10px 16px;min-height:44px}.summary{padding:14px 16px}.duo{margin-top:13px}.metric{padding:8px 11px}.hand{padding:9px 16px}.handhead{padding:10px 16px}.flow{padding:13px 16px 10px}.flowlabel{padding:5px 8px;gap:1px}}
+@media(max-width:1120px){.workspace{gap:12px;grid-template-columns:minmax(0,1.8fr) minmax(345px,1fr)}.hand{padding:10px 14px;gap:9px}.summary{padding:14px}.flow{padding:14px}.flowlabel{padding:4px 6px}.control{padding:0 10px;gap:7px}.panelHead{padding:11px 15px}.panelFoot{padding:10px 14px}.handhead{padding:11px 14px}.tabs{gap:17px}.filters{gap:7px}.panelHead .muted{display:none}.replay{padding:6px}.flowlabel b{font-size:14px}.net{font-size:21px}}
+@media(max-width:950px){.app,.unitLabel{display:none}.workspace{grid-template-columns:1fr}.sheet{height:540px}.sheet.detail{height:auto;max-height:612px}.detail .scroll{max-height:395px}.frame{max-width:810px}.tabs{gap:16px}.tabs button{font-size:13px}.filters{padding:10px}.coverage{margin-left:0}.coverage small{display:inline;margin-left:10px}.ring{width:23px;height:23px}.ring:before{width:18px;height:18px}.hand{gap:15px}.flowlabel{padding:5px 9px}.hand .date{font-size:12px}.hand .id{font-size:14px}.hand .value{padding-right:7px}#nav{flex-wrap:wrap;gap:8px;margin:10px 0;min-height:48px}.panelFoot .link{flex:none}.detail .summary{padding:16px 19px}.duo{margin-top:12px}}
+@media(max-width:675px){.frame{padding:0 10px 12px}h1{font-size:19px}.brand{gap:8px}#logo svg{width:26px}.bar{gap:3px}.demo{font-size:10px;gap:5px}.quiet{padding:6px}.quiet span,.tabs svg{display:none}.help{padding:5px}.filters{display:grid;grid-template-columns:1fr 1fr}.filters .control{font-size:12px;justify-content:space-between;padding:0 8px}.coverage{grid-column:span 2;justify-content:flex-start}.filters .primary{margin:0}.tabs{width:100%;gap:0;justify-content:space-between}.tabs button{font-size:12px;text-align:center;gap:4px}.unitLabel{display:inline}.sheet{height:492px}.panelHead h2{font-size:15px}.switch button{padding:6px 8px}.flow{padding:14px 9px}.flowlabel,.flowlabel b{font-size:12px}.flowlabel{padding:5px 4px}.flowlabel svg{width:11px}.sidecap{font-size:11px;gap:5px}.panelFoot{font-size:11px}.panelFoot .flex svg{display:none}.panelFoot .link{font-size:11px}.hand{padding:10px 12px;gap:9px}.hand .id{font-size:12px}.hand .date{font-size:11px}.hand .value{font-size:13px;padding:0}.net{font-size:20px}.hand .card{width:24px;height:34px}.replay{padding:7px;font-size:11px}.metric{padding:8px 10px}.metric b{font-size:16px}.metric span{font-size:11px}.fee{font-size:11px;width:86px}.fee b{font-size:12px}.pot{font-size:12px}.pot svg{width:27px}th,td{font-size:11px;padding:10px 6px}td button{padding:4px}.panelHead{padding:12px}.bigEmpty{padding:20px;min-height:320px}header{height:61px}}
+@media(max-width:400px){.demo:before,.filters .control>svg:first-child,.replay svg,.switch svg{display:none}.flowlabel b{font-size:11px}.flowlabel{font-size:11px}.flowlabel .name{gap:1px}.sheet{height:465px}.hand{gap:7px}.hand .value{font-size:12px}.net{font-size:18px}.avatar{height:32px;width:32px;font-size:15px}.pick{font-size:16px}.demo{font-size:10px;margin:0}.hand .date{font-size:10px}.control{gap:3px}.replay{padding:5px}.tabs button{font-size:11px}}
+/* Espacement pour Qt WebEngine sans prise en charge de flex-gap */
+.legacy .flex>*+*,.legacy .spread>*+*,.legacy .inline>*+*,.legacy .control>*+*,.legacy .brand>*+*,.legacy .tabs>*+*,.legacy .switch>*+*,.legacy .filters>*+*,.legacy .profile>*+*,.legacy button>*+*,.legacy .demo>*+*,.legacy .cards>*+*,.legacy .sidecap>*+*,.legacy .pick>*+*,.legacy .name>*+*,.legacy .metric span>*+*,.legacy .handhead h3>*+*,.legacy .replay>*+*{margin-left:9px}
+.legacy .tabs>*+*{margin-left:24px}.legacy .flowlabel>*+*,.legacy .metric>*+*,.legacy .coverage .ring svg{margin-left:0}
+.legacy .hand .value,.legacy .filters .coverage{margin-left:auto}.legacy .filters .primary{margin-left:10px}
+.legacy .cards>*+*,.legacy .replay>*+*,.legacy .switch>*+*{margin-left:3px}.legacy .demo:before{margin-right:6px}
+.legacy .control>select,.legacy .pick>select{margin:0}.legacy .flowbody{margin-top:8px}.legacy .pot svg{margin-bottom:6px}
+.legacy .bigEmpty>*+*{margin-top:12px}.legacy .hand .replay{margin-left:12px}
+@media(max-width:950px){.legacy .filters .coverage{margin-left:0;margin-top:8px}.legacy .tabs>*+*{margin-left:10px}}
+@media(max-width:675px){.legacy .tabs>*+*,.legacy .filters>*+*,.legacy .filters .primary,.legacy .filters .coverage{margin:0}.legacy .bar>*+*,.legacy .control>*+*,.legacy .hand .replay{margin-left:4px}}
+
+.frame{padding-bottom:12px}.bigEmpty{margin-top:16px}.legacy .primary svg:last-child{margin-left:7px}.hand:focus{outline-offset:-3px}
+.scroll::-webkit-scrollbar{width:7px;height:7px}.scroll::-webkit-scrollbar-track{background:#1b1d28}.scroll::-webkit-scrollbar-thumb{background:#474b60;border-radius:4px}
+.legacy .hand .date,.legacy .hand .id,.legacy .profile small,.legacy .metric b,.legacy .flowlabel b,.legacy .coverage small,.legacy .fee b{margin-left:0}
+.legacy .flowlabel .name svg{margin-left:4px}
+.legacy .metric span svg,.legacy .control>svg:first-child,.legacy .primary svg:first-child,.legacy .sidecap svg,.legacy .switch svg,.legacy .quiet svg:first-child{margin-right:6px}
+.legacy .flowlabel .name,.legacy .pick{margin-left:0}.legacy .control span{margin-left:0}.legacy .profile .pick svg{margin-left:6px}
+.legacy .pot svg{margin-left:0}.legacy .flowlabel b{margin-top:2px}.legacy .panelFoot .link{margin:0}.legacy .handhead h3 span{margin-left:8px}.legacy .metric span{margin:0}
+@media(min-width:951px){.legacy .hand>*+*{margin-left:12px}.legacy .hand .value{margin-left:auto}}
+@media(max-width:1120px){.legacy .hand .replay,.legacy .hand>*+*{margin-left:6px}.legacy .hand .value{margin-left:auto}.legacy .control>svg:first-child{margin-right:3px}}
+@media(max-width:675px){.coverage{width:100%;margin-left:0;gap:7px;justify-content:space-between}.coverage strong{font-size:12px}.coverage small{display:block;font-size:11px;margin-left:0}.coverage>span:nth-child(2){flex:1}.ring{flex:none}.control{padding:0 6px}.control svg:first-child{display:none}.legacy .flowlabel .name svg{margin-left:2px}}
+.legacy .panelFoot .flex svg{margin-right:6px}
+.legacy .profile .pick svg{margin-left:6px}
+@media(min-width:951px) and (max-width:1070px){.filters .coverage strong{font-size:12px}.filters .coverage small{font-size:11px}.filters .control{font-size:12px}.filters .primary{padding:0 12px}.filters .ring{display:none}}
+</style></head>
+<body><main class="frame"><header class="spread">
+<div class="brand"><span id="logo"></span><h1>Flux de jetons</h1><span class="app">FPDB 3 · Analyse après session</span></div>
+<div class="flex bar"><span class="demo">Données fictives</span><button class="quiet" id="initial" title="Revenir à la vue initiale"></button><button class="help" id="help" aria-label="Comprendre les calculs"></button></div>
+</header>
+<section class="filters" id="filters" aria-label="Échantillon"></section>
+<div id="nav" class="spread"></div><div id="results"></div>
+<div role="status" id="ann" style="position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden"></div>
+</main><dialog id="dialog"></dialog>
+<script>
+'use strict';
+const probe=document.createElement('div');probe.style.cssText='display:flex;flex-direction:column;row-gap:1px';probe.append(document.createElement('div'),document.createElement('div'));document.body.append(probe);if(probe.scrollHeight!==1)document.body.classList.add('legacy');probe.remove();
+const $=s=>document.querySelector(s),icons={
+chip:'<ellipse cx="9.5" cy="5.6" rx="7.5" ry="3.1"/><path d="M2 5.6v3.7c0 1.8 3.4 3.2 7.5 3.2m7.5-7v3.4M2 9v4c0 1.8 3.2 3.1 7.1 3.2M2 13v3.9c0 1.7 3.4 3.1 7.5 3.1h1.7"/><circle cx="16.4" cy="15.6" r="6.1"/><circle cx="16.4" cy="15.6" r="3.1"/>',
+date:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4M16.5 3v4M3 11h18"/>',
+down:'<path d="m6 9 6 6 6-6"/>',right:'<path d="m9 6 6 6-6 6"/>',cash:'<rect x="2" y="5" width="20" height="14" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M5.5 12h.2M18.5 12h.2"/>',
+cards:'<rect x="9" y="5" width="12" height="16" rx="2"/><path d="m6 17-3-1a2 2 0 0 1-1-2l3-10a2 2 0 0 1 2-1.6l3 .8M13 13l2-2.7 2 2.7-2 2.7z"/>',
+run:'<path d="M2 12h5l3-9 4.5 18L18 12h4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-3v.1"/>',
+reset:'<path d="M3 4v6h6M3.3 10A9 9 0 1 1 5 17"/>',ok:'<path d="m5 12 4 4 10-10"/>',
+graph:'<path d="M3 4v6m0 4v6M21 5v5m0 4v5M6 6c7 0 5 11 12 11M6 18c7 0 5-11 12-11"/>',
+table:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/>',
+gain:'<path d="M5 19 19 5M6 5h13v13"/>',loss:'<path d="m5 5 14 14m-13 0h13V6"/>',
+play:'<path d="M6 4v16l14-8z" fill="currentColor"/>',sort:'<path d="M4 5h12M4 10h8M4 15h5M18 10v10l3-3m-3 3-3-3"/>',
+person:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
+close:'<path d="M5 5l14 14M19 5 5 19"/>',arrow:'<path d="M3 12h18m-6-6 6 6-6 6"/>',
+search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',
+};
+const ico=(k,n=17)=>`<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[k]}</svg>`;
+$('#logo').innerHTML=ico('chip',32);$('#help').innerHTML=ico('info',21);$('#initial').innerHTML=ico('reset')+'<span>Vue initiale</span>';
+const names=['Hero','RiverFox','Nora77','CheckMate','Atlas','Moka'],units={eur:'EUR · €',usd:'USD · $',t1:'Tournoi #481',t2:'Tournoi #527'};
+const period={today:"Aujourd’hui",yesterday:"Hier",week:"7 derniers jours",month:"30 derniers jours",custom:'Dates au choix…'},kind={cash:'Cash game',tour:'Tournois',all:'Tous les formats'};
+const fmt=n=>n.toLocaleString('fr-FR'),money=(a,show=false)=>{const t=unit.startsWith('t');return (a<0?'−':show&&a>0?'+':'')+(Math.abs(a)/100).toLocaleString('fr-FR',{minimumFractionDigits:t?0:2,maximumFractionDigits:2})+' '+(t?'jet.':unit==='usd'?'$':'€')};
+const day=n=>new Date(Date.UTC(2026,11,31-n)).toISOString().slice(0,10);
+let seed=317;const rand=n=>(seed=seed*16807%2147483647)%n;
+const records=[];
+for(let j=0;j<364;j++){
+const dt=day(j>=235&&j<245?1:j<128?1+Math.floor(j/32):j<156?5+Math.floor((j-128)/14):7+Math.floor((j-156)/11));
+const u=j<156?'eur':j<235?'usd':j<275?'t1':j<316?'t2':'eur',tour=u[0]==='t';
+let win=[0,0,0,0,1,1,2,2,3,4,5][rand(11)],participants=[win];
+let nb=rand(10)<6?2:rand(2)+3;
+while(participants.length<nb){const x=rand(names.length);if(!participants.includes(x))participants.push(x)}
+const stake=(rand(10)<2?180+rand(300):5+rand(105))*(tour?1000:1);
+const contributions=names.map((_,i)=>participants.includes(i)?stake:0);
+const pot=nb*stake,rake=tour?0:Math.floor(pot*5/100),collected=names.map((_,i)=>i===win?pot-rake:0);
+const net=collected.map((x,i)=>x-contributions[i]);
+const why=j%47===7?'Total du pot manquant':j%67===12?'Cash-out':j%97===24?'Montants incohérents':'';
+const deck=Array.from({length:52},(_,i)=>'23456789TJQKA'[i%13]+'shdc'[i%4]);
+const draw=()=>deck.splice(rand(deck.length),1)[0],hole=[draw(),draw()],board=Array.from({length:5},draw);
+const m=22*60+38-(j%32)*4;
+records.push({dt,u,win,participants,net,contributions,collected,pot,rake,why,hole,board,id:85192-j,time:Math.floor(m/60)+':'+String(m%60).padStart(2,'0')})
+}
+records.sort((a,b)=>b.dt.localeCompare(a.dt)||b.time.localeCompare(a.time)||b.id-a.id);
+const initial=()=>({period:'week',kind:'cash',limit:1000,from:day(6),to:day(0)});
+let f=initial(),loaded=null,exam=[],valid=[],hands=[],unit='eur',mode=0,focus=0,peer=1,dir=1,asTable=false,byValue=true,tabSort=3,desc=true,loading=false;
+const count=(n,one,many=one+'s')=>fmt(n)+' '+(n>1?many:one);
+const sum=(list,fn)=>list.reduce((a,x)=>a+fn(x),0);
+function selectBox(id,obj,val,icon,label,cls='',customText=''){
+return `<label class="control ${cls}">${icon?ico(icon,16):''}<span>${customText||obj[val]}</span>${ico('down',14)}<select id="${id}" aria-label="${label}">${Object.entries(obj).map(([v,l])=>`<option value="${v}" ${v==val?'selected':''}>${l}</option>`).join('')}</select></label>`}
+function dirty(){return loaded&&JSON.stringify(f)!==JSON.stringify(loaded)}
+function filters(){
+const cv=exam.length?100*valid.length/exam.length:0,ex=exam.length-valid.length;
+$('#filters').innerHTML=selectBox('period',period,f.period,'date','Période','',f.period==='custom'?short(f.from)+' – '+short(f.to):'')+
+selectBox('kind',kind,f.kind,'cash','Format')+
+`<button class="control" id="limit">${ico('cards')} ${fmt(f.limit)} ${f.limit===1?'main':'mains'} max. ${ico('down',14)}</button><button class="primary" id="go" ${loading?'disabled':''}>${ico('run')} ${loading?'Analyse…':'Analyser'}</button>`+
+(loaded&&!dirty()&&exam.length?`<button class="coverage" id="cover"><span class="ring" style="--pct:${cv}%">${ico(valid.length?'ok':'info',15)}</span><span><strong>${fmt(valid.length)} / ${count(exam.length,'main')} ${exam.length===1?'retenue':'retenues'}</strong><small>${ex?count(ex,'exclue'):'Aucune exclusion'} · Voir le détail</small></span>${ico('right',16)}</button>`:'');
+if(f.period==='custom')$('#period').selectedIndex=-1;$('#period').onchange=e=>{if(e.target.value==='custom')dates();else{f.period=e.target.value;render()}};
+$('#kind').onchange=e=>{f.kind=e.target.value;render()};
+$('#limit').onclick=limit;$('#go').onclick=analyse;if($('#cover'))$('#cover').onclick=coverage;
+}
+function short(d){return d.slice(8)+'/'+d.slice(5,7)}
+function analyse(){
+let ranges={today:[0,0],yesterday:[1,1],week:[6,0],month:[29,0]};
+const [start,end]=f.period==='custom'?[f.from,f.to]:ranges[f.period].map(day);
+exam=records.filter(h=>h.dt>=start&&h.dt<=end&&(f.kind==='all'||(f.kind==='tour')===h.u.startsWith('t'))).slice(0,f.limit);
+valid=exam.filter(h=>!h.why);loaded={...f};
+unit=valid.find(h=>h.u===unit)?.u||valid[0]?.u||'eur';
+focus=0;dir=mode===0?0:1;pickUnit();
+}
+function pickUnit(){hands=valid.filter(h=>h.u===unit);choose();render()}
+function reset(){f=initial();mode=0;unit='eur';asTable=false;byValue=true;analyse()}
+$('#initial').onclick=()=>{focus=0;peer=1;dir=1;tabSort=3;byValue=true;desc=true;f=initial();loaded=null;exam=[];valid=[];unit='eur';mode=0;asTable=false;render()};
+</script>
+<script>
+function amount(h,i,d){
+if(mode===0)return Math.max(0,d?h.net[i]:-h.net[i]);
+if(mode===2)return d?h.collected[i]:h.contributions[i];
+return h.participants.length===2&&h.participants.includes(focus)&&h.participants.includes(i)&&i!==focus&&h.win===(d?focus:i)?h.net[h.win]:0}
+const val=(i,d)=>sum(hands,h=>amount(h,i,d));
+const selected=()=>mode===1?peer:focus;
+const entries=()=>names.map((name,i)=>({i,name,x:val(i,0),y:val(i,1)})).filter(a=>a.x||a.y);
+function choose(){
+if(mode===1&&!entries().length){const first=hands.find(h=>h.participants.length===2);if(first)focus=first.win}
+const available=entries();if(!available.some(x=>x.i===selected())){let i=available.sort((a,b)=>Math.max(b.x,b.y)-Math.max(a.x,a.y))[0]?.i??0;if(mode===1)peer=i;else focus=i}
+if(!val(selected(),dir))dir=1-dir;
+}
+function empty(title,body,button,action){
+$('#nav').classList.add('off');if(!loaded||dirty())$('#go').classList.add('off');$('#results').innerHTML=`<section class="panel bigEmpty">${ico(loaded?'search':'chip',44)}<h2>${title}</h2><p>${body}</p><button class="primary" id="start">${button} ${ico('arrow',17)}</button></section>`;
+$('#start').onclick=action;
+}
+function render(){
+filters();$('#nav').classList.remove('off');
+if(!loaded)return empty('Où sont passés les jetons ?','Choisis une période et lance l’analyse pour retrouver les gains, les pertes et les mains à revoir.','Analyser la sélection',analyse);
+if(dirty())return empty('Filtres modifiés','Lance une nouvelle analyse pour voir les résultats de cette sélection.','Appliquer les filtres',analyse);
+if(!exam.length)return empty('Aucune main sur cette période','Essaie une période plus large. Les mains de démonstration se situent entre le 6 et le 30 décembre 2026.','Afficher les 30 derniers jours',()=>{f.period='month';analyse()});
+if(!valid.length)return empty('Aucune main exploitable','Les mains trouvées ont toutes été exclues du calcul. Consulte les motifs pour en savoir plus.','Voir les exclusions',coverage);
+const available=Object.fromEntries([...new Set(valid.map(h=>h.u))].map(k=>[k,units[k]]));
+$('#nav').innerHTML=`<div class="tabs" role="group" aria-label="Mode d’analyse">${['Bilan par joueur','Duels HU','Mises et encaissements'].map((l,i)=>`<button data-mode="${i}" aria-pressed="${i===mode}">${l}</button>`).join('')}</div><div class="flex" id="unit"><span class="unitLabel">${valid.length===hands.length?'Unité':'Groupe · '+count(hands.length,'main')}</span>${Object.keys(available).length===1?`<span class="control mini">${units[unit]}</span>`:selectBox('group',available,unit,null,'Devise ou tournoi','mini')}</div>`;
+if($('#group'))$('#group').onchange=e=>{unit=e.target.value;pickUnit()};
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=+b.dataset.mode;dir=mode===0?0:1;tabSort=mode===1?2:3;desc=true;choose();render()});
+$('#results').innerHTML=`<div class="workspace"><section class="panel sheet">
+<div class="panelHead spread"><div class="flex"><h2>${['Répartition des flux','Duels de '+names[focus],'Flux du pot'][mode]}</h2>${mode===1?picker(true):`<span class="muted">·  ${count(entries().length,'joueur')}</span>`}</div>
+<div class="switch" aria-label="Affichage"><button aria-pressed="${!asTable}" id="graphBtn">${ico('graph',16)}Flux</button><button aria-pressed="${asTable}" id="tableBtn">${ico('table',15)}Tableau</button></div></div>
+<div id="plot"></div><div class="panelFoot spread"><span class="flex">${ico('info',16)}${['Les montants cumulent séparément les gains et les pertes de chaque main.','Deux participants uniquement. Le montant correspond au gain net du gagnant.','Les encaissements incluent la part de mise récupérée.'][mode]}</span><button class="link" id="explain">Voir le calcul ${ico('right',13)}</button></div>
+</section><aside class="panel sheet detail" id="detail"></aside></div>`;
+if($('#center'))$('#center').onchange=e=>{focus=+e.target.value;choose();render()};
+$('#graphBtn').onclick=()=>{asTable=false;render()};$('#tableBtn').onclick=()=>{asTable=true;render()};$('#explain').onclick=help;
+show();
+}
+function picker(center=false){const list=center?names.map((name,i)=>({i,name})).filter(a=>hands.some(h=>h.participants.length===2&&h.participants.includes(a.i))):entries();
+const i=center?focus:selected();
+return `<label class="pick">${center?'':names[i]}${ico('down',16)}<select class="overlay" id="${center?'center':'player'}" aria-label="${center?'Joueur de référence':'Joueur à examiner'}">${list.map(a=>`<option value="${a.i}" ${a.i===i?'selected':''}>${a.name}</option>`).join('')}</select></label>`}
+function show(){
+if(!entries().length){$('#plot').innerHTML='<div class="bigEmpty panel"><h2>Aucun duel identifiable</h2><p>Les pots multiway restent disponibles dans le bilan par joueur.</p></div>';$('#detail').innerHTML='<div class="bigEmpty flex"><button class="primary" id="back">Bilan par joueur</button></div>';$('#back').onclick=()=>{mode=0;choose();render()};return}
+inspect();
+if(asTable)grid();else draw();
+}
+function bind(){
+document.querySelectorAll('[data-edge]').forEach(b=>{b.onclick=event=>{let [i,d]=b.dataset.edge.split(':').map(Number);if(mode===1)peer=i;else focus=i;dir=d;
+const keyboard=event.detail===0&&b.tagName==='BUTTON';show();if(keyboard)document.querySelector('button[data-edge="'+i+':'+d+'"]')?.focus({preventScroll:true});
+if(innerWidth<=950&&!keyboard)$('#detail').scrollIntoView({block:'nearest',behavior:'smooth'})}});
+}
+function grid(){
+const rows=entries().map(a=>({...a,values:[a.name,a.x,a.y,a.y-a.x]})).sort((a,b)=>(desc?-1:1)*(tabSort===0?a.name.localeCompare(b.name):a.values[tabSort]-b.values[tabSort]));
+let heads=[['Joueur','Pertes','Gains','Solde net'],['Adversaire','Vers lui','Reçu de lui'],['Joueur','Mises','Encaissé','Solde net']][mode];
+$('#plot').innerHTML=`<div class="scroll"><table><thead><tr>${heads.map((s,i)=>`<th><button data-sort="${i}">${s} ${i===tabSort?(desc?'↓':'↑'):''}</button></th>`).join('')}</tr></thead><tbody>${rows.map(a=>`<tr class="${a.i===selected()?'on':''}"><td>${a.name}</td>${[0,1].map(d=>`<td><button class="${d?'win':'loss'}" data-edge="${a.i}:${d}" aria-pressed="${a.i===selected()&&d===dir}" ${a.values[d+1]?'':'disabled'}>${money(mode===0&&!d?-a.values[d+1]:a.values[d+1],mode===0)}</button></td>`).join('')}${mode!==1?`<td>${money(a.y-a.x,true)}</td>`:''}</tr>`).join('')}</tbody></table></div>`;
+document.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{let s=+b.dataset.sort;desc=s===tabSort?!desc:true;tabSort=s;grid()});bind();
+}
+function draw(){
+const plot=$('#plot');if(!plot||asTable||!entries().length)return;
+const caps=[['Pertes cumulées','Gains cumulés'],['Reçu de','Versé à'],['Mises cumulées','Encaissements']][mode];
+const sides=mode===1?[1,0]:[0,1];
+plot.innerHTML=`<div class="flow"><div class="flowhead">${caps.map((label,j)=>`<div class="sidecap"><span class="${sides[j]?'win':'loss'}">${ico(sides[j]?'gain':'loss',15)}</span>${label}</div>`).join('')}</div><div class="flowbody" id="fb"></div></div>`;
+let fb=$('#fb'),w=fb.clientWidth,h=fb.clientHeight;if(!w||!h)return;
+let narrow=w<510,pw=narrow?62:w<650?82:98,ph=Math.min(h*.395,170),lw=narrow?Math.min(96,w*.289):Math.min(133,w*.19);
+const rows=entries(),rake=sum(hands,h=>h.rake);
+const tmax=Math.max(...['x','y'].map(k=>sum(rows,a=>a[k])));
+let shapes='',labels='',defs='';
+sides.forEach((d,j)=>{
+let key=d?'y':'x',list=rows.filter(a=>a[key]).sort((a,b)=>b[key]-a[key]),k=(ph-12)/tmax,
+top=(h-sum(list,a=>a[key])*k)/2,col=d?'#58dbb8':'#ff8985';
+list.forEach((a,n)=>{
+const on=a.i===selected()&&d===dir,related=a.i===selected();
+const y=h*(n+.5)/list.length,hh=a[key]*k,ty=top+hh/2;top+=hh;
+let start=j?w-lw-7:lw+7,end=w/2+(j?1:-1)*pw/2,sz=Math.min(h/list.length*.7,hh),b1=start+.48*(end-start),b2=end-.48*(end-start);
+const shape=`M${start},${y-sz/2} C${b1},${y-sz/2} ${b2},${ty-hh/2} ${end},${ty-hh/2} V${ty+hh/2} C${b2},${ty+hh/2} ${b1},${y+sz/2} ${start},${y+sz/2} Z`;
+const edge=a.i+':'+d,id='r'+a.i+d;
+defs+=`<linearGradient id="${id}" x1="${j?100:0}%" x2="${j?0:100}%"><stop stop-color="${col}" stop-opacity="${on?.96:.77}"/><stop offset="1" stop-color="${col}" stop-opacity="${on?.70:.33}"/></linearGradient>`;
+const title=(mode===1?(d?a.name+' → '+names[focus]:names[focus]+' → '+a.name):d?'Pot → '+a.name:a.name+' → Pot')+' · '+money(a[key]);
+shapes+=`<g class="branch" data-edge="${edge}"><title>${title}</title><path class="band" d="${shape}" fill="url(#${id})" opacity="${on?1:related?.86:.64}" stroke="${on?col:'#1d1f2c'}" stroke-width="${on?1.4:.9}"/><path class="touch" d="M${start},${y} C${b1},${y} ${b2},${ty} ${end},${ty}"/><rect x="${start-2}" y="${y-Math.max(6,sz)/2}" width="4" height="${Math.max(6,sz)}" rx="2" fill="${col}"/></g>`;
+labels+=`<button class="flowlabel ${j?'right':''} ${d?'':'out'} ${on?'chosen':related?'related':''}" style="top:${y}px;${j?'right':'left'}:0;width:${lw}px" data-edge="${edge}" aria-label="${title}" aria-pressed="${on}"><span class="name">${a.name}${!a.i?ico('person',13):''}</span><b class="${d?'win':'loss'}">${money(mode===0&&!d?-a[key]:a[key],mode===0)}</b></button>`;
+})});
+const base=(h+ph)/2,ftop=base+(h-base)*.39;
+if(mode!==1)shapes+=`<path d="M${w/2} ${base}V${ftop-5}" stroke="#8f8aa9" stroke-dasharray="3 4" stroke-width="1.5"/>`;
+fb.innerHTML=`<svg width="${w}" height="${h}" aria-hidden="true"><defs>${defs}</defs>${shapes}</svg>${labels}<div class="pot" style="width:${pw}px;height:${ph}px">${ico(mode===1?'person':'chip',narrow?27:36)}${mode===1?names[focus]:'Pot'}</div>${mode===1?'':`<div class="fee" style="left:50%;top:${ftop}px">Rake<b>${money(rake)}</b></div>`}`;bind()
+}
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(draw,65)});
+</script>
+<script>
+function cards(hand){return `<span class="cards">${hand.map(c=>`<span class="card ${c[1]}">${c[0]==='T'?'10':c[0]}<i>${{s:'♠',h:'♥',c:'♣',d:'♦'}[c[1]]}</i></span>`).join('')}</span>`}
+function inspect(){
+let i=selected(),x=val(i,0),y=val(i,1),net=y-x;
+const hs=hands.filter(h=>amount(h,i,dir)).sort((a,b)=>byValue?amount(b,i,dir)-amount(a,i,dir):b.dt.localeCompare(a.dt)||b.time.localeCompare(a.time)||b.id-a.id);
+const mets=[['Pertes','Gains'],['Vers '+names[i],'Reçu de '+names[i]],['Mises','Encaissé']][mode];
+const titles=[['Mains perdues','Mains gagnées'],['Duels perdus','Duels gagnés'],['Mains avec mise','Pots encaissés']][mode];
+const ref=mode===1?focus:i;
+$('#detail').innerHTML=`<div class="summary"><div class="spread"><div class="profile"><div class="avatar">${names[i][0]}</div><div>${picker()}<small>${mode===1?'Adversaire de '+names[focus]:count(hands.filter(h=>h.participants.includes(i)).length,'main')+' avec mise'}</small></div></div>
+<div class="alignEnd">${mode===1?`<span class="muted small">Joueur de référence</span><h2>${names[focus]}</h2>`:`<span class="muted small">Résultat net</span><div class="net ${net>0?'win':net<0?'loss':''}">${money(net,true)}</div>`}</div></div>
+<div class="duo">${[1,0].map(d=>`<button class="metric ${d?'win':'loss'}" data-dir="${d}" aria-pressed="${d===dir}" ${val(i,d)?'':'disabled'}><span>${ico(d?'gain':'loss',14)}${mets[d]}</span><b>${money(mode===0&&!d?-x:val(i,d),mode===0)}</b></button>`).join('')}</div></div>
+<div class="spread handhead"><h3>${titles[dir]} <span class="count">${hs.length}</span></h3><button class="sort" id="order" title="Changer le tri">${ico('sort',16)} ${byValue?'Montant':'Date'}</button></div>
+<div class="scroll">${hs.map((h,n)=>`<button class="hand" data-hand="${n}" aria-label="Rejouer la main ${h.id}, ${money(amount(h,i,dir))}">${ref===0?cards(h.hole):ico('cards',22)}<span><span class="id">#${h.id}</span><span class="date">${short(h.dt)} · ${h.time}</span></span><span class="value ${dir?'win':'loss'}">${money(amount(h,i,dir)*(!dir&&mode===0?-1:1),mode===0)}</span><span class="replay">${ico('play',11)} Rejouer</span></button>`).join('')}</div>`;
+$('#ann').textContent=names[i]+' · '+mets[dir]+' · '+count(hs.length,'main');
+$('#player').onchange=e=>{if(mode===1)peer=+e.target.value;else focus=+e.target.value;choose();show();$('#player').focus({preventScroll:true})};
+$('#order').onclick=()=>{byValue=!byValue;inspect();$('#order').focus({preventScroll:true})};
+document.querySelectorAll('[data-dir]').forEach(b=>b.onclick=()=>{dir=+b.dataset.dir;show();document.querySelector('[data-dir="'+dir+'"]').focus({preventScroll:true})});
+document.querySelectorAll('[data-hand]').forEach(b=>b.onclick=()=>replay(hs[+b.dataset.hand]));
+}
+const dia=$('#dialog');
+function dialog(title,body,foot=''){
+dia.innerHTML=`<div class="panelHead spread"><h2 id="modalHeading">${title}</h2><button class="help" id="close" aria-label="Fermer">${ico('close',20)}</button></div><div class="modalBody">${body}</div>${foot?`<div class="modalFoot">${foot}</div>`:''}`;
+dia.setAttribute('aria-labelledby','modalHeading');$('#close').onclick=()=>dia.close();if(!dia.open)dia.showModal()
+}
+dia.addEventListener('click',e=>{if(e.target===dia){let b=dia.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dia.close()}});
+function replay(h,stage=0){
+const i=mode===1?focus:selected(),view=stage===0?'Mises':stage===1?'Encaissement':'Résultat';
+dialog('Main #'+h.id+' · '+short(h.dt)+' à '+h.time,`<div class="spread"><strong class="reviewTitle">${stage+1} / 3   ${view}</strong><span class="muted small">Aperçu du replay · Données fictives</span></div>
+<div class="replayBoard">${h.participants.includes(0)?`<span class="muted small">Cartes de Hero</span>${cards(h.hole)}`:''}<h2>Pot de ${money(h.pot)}</h2>${stage?`<span>${names[h.win]} encaisse <b class="win">${money(h.pot-h.rake)}</b> · Rake ${money(h.rake)}</span>`:''}</div>
+<table class="reviewTable"><thead><tr><th>Joueur</th><th>Mise</th>${stage?'<th>Encaissé</th>':''}${stage===2?'<th>Net</th>':''}</tr></thead><tbody>${[...h.participants].sort((a,b)=>a-b).map(k=>`<tr class="${k===i?'on':''}"><td>${names[k]}</td><td>${money(h.contributions[k])}</td>${stage?`<td>${money(h.collected[k])}</td>`:''}${stage===2?`<td class="${h.net[k]>0?'win':'loss'}">${money(h.net[k],true)}</td>`:''}</tr>`).join('')}</tbody></table>
+<p class="small">Cette maquette décompose les montants en trois étapes. Dans FPDB, « Rejouer » ouvrirait directement cette main dans le replayer existant.</p>`,`<button id="prev" class="quiet">${stage?'Précédent':'Fermer'}</button><button id="next" class="primary">${['Voir l’encaissement','Voir le résultat','Retour aux mains'][stage]} ${ico('arrow',15)}</button>`);
+$('#prev').onclick=()=>stage?replay(h,stage-1):dia.close();$('#next').onclick=()=>stage===2?dia.close():replay(h,stage+1);$('#next').focus()
+}
+function help(){
+const calc=hands.length&&loaded&&!dirty()&&valid.length?`<div class="mono"><h3>${units[unit]} · ${count(hands.length,'main')}</h3><p>Mises ${money(sum(hands,h=>h.pot))} = encaissements ${money(sum(hands,h=>h.pot-h.rake))} + rake ${money(sum(hands,h=>h.rake))}.</p></div>`:'';
+dialog('Lire les flux de jetons',`<p>Chaque ruban représente un montant cumulé. Sélectionne un montant ou un ruban pour retrouver les mains. Le tableau propose les mêmes sélections au clavier.</p>
+<div><h3>Bilan par joueur</h3><p>Le résultat d’une main est le montant encaissé moins la mise nette. On additionne les gains d’un côté et les pertes de l’autre. Le résultat net est la différence entre les deux.</p></div>
+<div><h3>Duels HU</h3><p>Seules les mains à deux participants financiers avec un gagnant et un perdant sont retenues. Le flux correspond au gain net du gagnant. Le rake reste séparé. Les pots multiway ne sont jamais répartis entre adversaires.</p></div>
+<div><h3>Mises et encaissements</h3><p>Les mises tiennent compte des retours non suivis. Les encaissements incluent les mises récupérées. Les trois vues décrivent les mêmes mains et ne s’additionnent pas.</p></div>${calc}
+<p class="small">Prototype autonome · 31 décembre 2026. La sélection des mains, les cartes de Hero et les montants sont simulés. Aucune connexion à une base FPDB.</p>`)}
+$('#help').onclick=help;
+function coverage(){
+let reasons={};exam.filter(h=>h.why).forEach(h=>reasons[h.why]=(reasons[h.why]||0)+1);
+let row=(name,n)=>`<div class="spread"><span>${name}</span><b>${fmt(n)}</b></div>`;
+dialog('Couverture de l’analyse',row('Mains examinées',exam.length)+row('Mains retenues',valid.length)+
+`<h3 class="thin">Exclusions · ${exam.length-valid.length}</h3>${Object.entries(reasons).map(([k,v])=>row(k,v)).join('')||'<p>Aucune exclusion.</p>'}
+<h3 class="thin">Mains retenues par groupe</h3>${Object.entries(units).map(([k,v])=>{let n=valid.filter(h=>h.u===k).length;return n?row(v+(k===unit?' · affiché':''),n):''}).join('')}
+<p class="small">Les exclusions portent sur l’échantillon entier. Chaque devise et chaque tournoi ont leurs propres totaux. La limite s’applique aux mains les plus récentes avant le contrôle des montants.</p>`)}
+function dates(){
+filters();dialog('Période personnalisée',`<div class="split2"><label>Du<input class="field" id="from" type="date" value="${f.from}" required></label><label>Au inclus<input class="field" id="to" type="date" value="${f.to}" required></label></div><p id="error" class="small">Données de démonstration du 6 au 30 décembre 2026.</p>`,'<button class="primary" id="confirm">Appliquer</button>');
+$('#confirm').onclick=()=>{let a=$('#from').value,b=$('#to').value;if(!a||!b||a>b){$('#error').textContent='Choisis une date de début antérieure ou égale à la fin.';return}f.from=a;f.to=b;f.period='custom';dia.close();render()}
+}
+function limit(){
+dialog('Nombre de mains',`<label>Maximum de mains récentes<input class="field" id="qty" type="number" min="1" max="10000" required value="${f.limit}"></label><p class="small">De 1 à 10 000 mains, après filtrage de la période et du format.</p>`,'<button class="primary" id="confirm">Appliquer</button>');
+$('#confirm').onclick=()=>{if(!$('#qty').reportValidity())return;f.limit=+$('#qty').value;dia.close();render()};$('#qty').select();$('#qty').onkeydown=e=>{if(e.key==='Enter')$('#confirm').click()}
+}
+reset();
+</script></body></html>
