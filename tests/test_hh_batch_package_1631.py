@@ -1,6 +1,8 @@
 """Private handoff packages contain only the selected, revalidated copies."""
 
 import json
+import os
+import stat
 import zipfile
 
 import pytest
@@ -113,6 +115,37 @@ def test_cancelled_package_is_not_written(reviewed, tmp_path):
     with pytest.raises(BatchError, match="package.cancelled"):
         build_package(preview, [Selection(1)], target, should_cancel=lambda: True)
     assert not target.exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
+def test_direct_package_is_private_from_creation(reviewed, tmp_path, monkeypatch):
+    _, preview = reviewed
+    import fpdb_3_legacy.hh_batch.package as package
+
+    target = tmp_path / "private.zip"
+    write_entry = package._write_entry
+
+    def check_permissions(archive, name, data):
+        assert stat.S_IMODE(target.stat().st_mode) & 0o077 == 0
+        write_entry(archive, name, data)
+
+    monkeypatch.setattr(package, "_write_entry", check_permissions)
+    build_package(preview, [Selection(1)], target)
+    assert stat.S_IMODE(target.stat().st_mode) & 0o077 == 0
+
+
+def test_package_does_not_follow_existing_symlink(reviewed, tmp_path):
+    _, preview = reviewed
+    existing = tmp_path / "existing"
+    existing.write_bytes(b"keep")
+    target = tmp_path / "link.zip"
+    try:
+        target.symlink_to(existing)
+    except OSError:
+        pytest.skip("Symlinks are unavailable")
+    with pytest.raises(BatchError):
+        build_package(preview, [Selection(1)], target)
+    assert target.is_symlink() and existing.read_bytes() == b"keep"
 
 
 @pytest.mark.parametrize("mutation", ["extra", "content", "name", "comment"])
