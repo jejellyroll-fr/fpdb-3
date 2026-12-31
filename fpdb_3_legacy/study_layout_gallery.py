@@ -9,18 +9,18 @@ import tempfile
 from pathlib import Path
 
 from . import stat_packs
-from .research_studies import builtin_studies
+from .research_studies import StudyRegistry, builtin_studies
 from .research_study_layouts import MAX_LAYOUT_BYTES, StudyLayout, decode_layout, encode_layout
 
 PACKAGE_SUFFIX = ".fpdbstudypack"
 PACKAGE_VERSION = 1
 
 
-def _registry():
-    return builtin_studies()
+def _registry(registry: StudyRegistry | None) -> StudyRegistry:
+    return registry if registry is not None else builtin_studies()
 
 
-def read_package(data: bytes) -> tuple[str, str, StudyLayout]:
+def read_package(data: bytes, *, registry: StudyRegistry | None = None) -> tuple[str, str, StudyLayout]:
     if len(data) > MAX_LAYOUT_BYTES * 2:
         raise ValueError("Study package is too large")
     raw = json.loads(data)
@@ -32,15 +32,16 @@ def read_package(data: bytes) -> tuple[str, str, StudyLayout]:
         raise ValueError("Invalid study package ID")
     if not isinstance(raw["pack_version"], str) or not stat_packs._MIN_VERSION.fullmatch(raw["pack_version"]):
         raise ValueError("Invalid study package version")
-    layout = decode_layout(json.dumps(raw["layout"]), _registry())
+    layout = decode_layout(json.dumps(raw["layout"]), _registry(registry))
     return raw["id"], raw["pack_version"], layout
 
 
-def package_bytes(layout: StudyLayout, pack_id: str, version: str) -> bytes:
+def package_bytes(layout: StudyLayout, pack_id: str, version: str, *, registry: StudyRegistry | None = None) -> bytes:
+    registry = _registry(registry)
     data = json.dumps({"version": PACKAGE_VERSION, "id": pack_id, "pack_version": version,
-                       "layout": json.loads(encode_layout(layout, _registry()))},
+                       "layout": json.loads(encode_layout(layout, registry))},
                       ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
-    read_package(data)
+    read_package(data, registry=registry)
     return data
 
 
@@ -51,12 +52,13 @@ def package_path(pack_id: str, packs_dir: str | Path | None = None) -> Path:
     return root / "study-layouts" / (pack_id + PACKAGE_SUFFIX)
 
 
-def installed_layouts(packs_dir: str | Path | None = None) -> tuple[tuple[str, StudyLayout], ...]:
+def installed_layouts(packs_dir: str | Path | None = None, *,
+                      registry: StudyRegistry | None = None) -> tuple[tuple[str, StudyLayout], ...]:
     root = Path(packs_dir) if packs_dir is not None else stat_packs.user_packs_dir()
     found = []
     for path in sorted((root / "study-layouts").glob("*" + PACKAGE_SUFFIX)):
         try:
-            pack_id, _version, layout = read_package(path.read_bytes())
+            pack_id, _version, layout = read_package(path.read_bytes(), registry=registry)
             if path == package_path(pack_id, root):
                 found.append((pack_id, layout))
         except (ValueError, OSError):
@@ -65,11 +67,11 @@ def installed_layouts(packs_dir: str | Path | None = None) -> tuple[tuple[str, S
 
 
 def write_submission(folder: Path, layout: StudyLayout, *, pack_id: str, version: str,
-                     author: str, license_name: str) -> Path:
+                     author: str, license_name: str, registry: StudyRegistry | None = None) -> Path:
     """Prepare a gallery contribution using the same index as HUD and stat packs."""
     from . import pack_gallery  # noqa: PLC0415
 
-    data = package_bytes(layout, pack_id, version)
+    data = package_bytes(layout, pack_id, version, registry=registry)
     if not re.fullmatch(r"[a-zA-Z0-9_.-]+", pack_id):
         raise ValueError("Invalid study package ID")
     folder = Path(folder)
