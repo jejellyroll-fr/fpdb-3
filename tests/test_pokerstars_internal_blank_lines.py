@@ -62,3 +62,14 @@ def test_bulk_import_preserves_hands_with_internal_blank_lines(tmp_path):
         importer.close()
     with sqlite3.connect(tmp_path / "golden.sqlite3") as connection:
         assert connection.execute("SELECT COUNT(*) FROM Hands").fetchone() == (2,)
+
+
+def test_rmb_stakes_are_read_as_cny(tmp_path):
+    source = tmp_path / "export.txt"
+    source.write_text(HAND.replace("$", "¥").replace("USD", "RMB"), encoding="utf-8")
+    config = Config(file=str(ROOT / "HUD_config.xml.example"))
+    parser = PokerStars(config, in_path=str(source), autostart=False)
+    parser.start()
+    assert parser.numErrors == 0
+    assert len(parser.processedHands) == 1
+    assert parser.processedHands[0].gametype["currency"] == "CNY"

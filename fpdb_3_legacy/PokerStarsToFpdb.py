@@ -435,6 +435,8 @@ class PokerStars(HandHistoryConverter):
         head, separator, tail = text.partition("\n")
         currency = r"(?:\$|€|£|¥|₹|Rs\.\s)?"
         head = re.sub(rf"(?<=\d)\s*/\s*(?={currency}\d)", "/", head)
+        # Some exports label Chinese yuan as RMB instead of the ISO code CNY.
+        head = re.sub(r"\bRMB(?=\))", "CNY", head)
         # The game regex accepts distinct title-case and uppercase labels.
         head = re.sub(r"(Hi)\s*/\s*(Lo)", r"\1/\2", head, flags=re.IGNORECASE)
         return head + (separator + tail if separator else "")
