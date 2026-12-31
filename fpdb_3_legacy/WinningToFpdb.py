@@ -270,7 +270,9 @@ class Winning(HandHistoryConverter):
     # a WPN id, and would otherwise claim the 2026 Betclic exports (#730).
     re_identify = re.compile(r"Game\sID:\s\d+(?=\s|$)|^(?:Game\s)?Hand\s\#\d+\s\-\s", re.MULTILINE)
     re_identify_old = re.compile(r"Game\sID:\s\d+(?=\s|$)")
-    re_SplitHands = re.compile("\n\n")
+    # WPN exports can contain blank lines between sections of the same hand.
+    # Split only when the next block starts with a hand header.
+    re_SplitHands = re.compile(r"\n(?=(?:Game[ \t]ID:[ \t]\d+(?=\s|$)|(?:Game[ \t])?Hand[ \t]#\d+[ \t]-[ \t]))")
     re_Button1 = re.compile(r"Seat (?P<BUTTON>\d+) is the button")
     re_Button2 = re.compile(r"Seat #(?P<BUTTON>\d+) is the button")
     re_Board = re.compile(r"\[(?P<CARDS>.+)\]")
@@ -447,6 +449,14 @@ class Winning(HandHistoryConverter):
             ["tour", "hold", "al"],
             ["tour", "stud", "fl"],
         ]
+
+    def allHandsAsList(self) -> list[str]:  # pylint: disable=invalid-name
+        """Keep a file preamble with the first hand rather than parsing it alone."""
+        hands = super().allHandsAsList()
+        if len(hands) > 1 and not self.re_identify.search(hands[0]):
+            hands[1] = hands[0] + "\n" + hands[1]
+            del hands[0]
+        return hands
 
     def determineGameType(self, handText):
         log.debug(f"determineGameType called with handText of length: {len(handText)}")
