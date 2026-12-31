@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.Configuration import Config
-from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.pokerstars_export import ExportError, export_file, export_hand
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 ROOT = Path(__file__).resolve().parents[1]
 WINAMAX = ROOT / "regression-test-files/cash/Winamax/Flop"

@@ -147,6 +147,11 @@ def export_file(source: Path, destination: Path, config, site: str | None = None
 
         for item in manifest["hands"]:
             item["source_hand_id"] = phenom_hand_id_from_legacy(item["source_fpdb_hand_id"])
+    _write_export(destination, manifest_path, payload, manifest)
+    return manifest
+
+
+def _write_export(destination: Path, manifest_path: Path, payload: bytes, manifest: dict) -> None:
     # Exclusive creation prevents overwriting an existing history or manifest.
     created = []
     try:
@@ -159,4 +164,3 @@ def export_file(source: Path, destination: Path, config, site: str | None = None
         for path in created:
             path.unlink(missing_ok=True)
         raise
-    return manifest
