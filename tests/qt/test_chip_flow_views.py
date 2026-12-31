@@ -31,8 +31,8 @@ def test_sorted_table_and_diagram_keep_selection(qtbot):
 
 
 def test_zero_balance_chord_renders(qtbot):
-    from fpdb_3_legacy.GuiChipFlows import FlowChord
     from fpdb_3_legacy.chip_flows import AggregateEdge, FlowEdge
+    from fpdb_3_legacy.GuiChipFlows import FlowChord
 
     chord = FlowChord()
     qtbot.addWidget(chord)

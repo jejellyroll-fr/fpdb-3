@@ -391,9 +391,7 @@ class GuiChipFlows(QWidget):
             for replayer in tuple(self._replayers):
                 replayer.hide()
                 replayer.close()
-        if enabled and self._comparison_dialog is not None:
-            self._comparison_dialog.close()
-            self._comparison_dialog = None
+            self._close_comparison()
         self.privacy_notice.setVisible(enabled)
         for control in self.controls:
             if control is not self.run_button:
@@ -415,14 +413,18 @@ class GuiChipFlows(QWidget):
             self._set_reference_players()
             self._set_summary(self.report)
             self.render()
-            if hand_id is not None:
-                for row in range(self.hands.count()):
-                    if self.hands.item(row).data(Qt.ItemDataRole.UserRole) == hand_id:
-                        self.hands.setCurrentRow(row)
-                        break
+            self._restore_hand_selection(hand_id)
         elif enabled:
             self.unit.clear()
             self.status.setText(_("Choose a sample and load flows."))
+
+    def _restore_hand_selection(self, hand_id) -> None:
+        if hand_id is None:
+            return
+        for row in range(self.hands.count()):
+            if self.hands.item(row).data(Qt.ItemDataRole.UserRole) == hand_id:
+                self.hands.setCurrentRow(row)
+                break
 
     def _display_names(self) -> dict[int, str]:
         if self.privacy.isChecked():
@@ -516,6 +518,7 @@ class GuiChipFlows(QWidget):
     def _filters_changed(self, *_args: Any) -> None:
         self._generation += 1
         self._comparison = None
+        self._close_comparison()
         self.compare_button.hide()
         self._pending = None
         if self.report is None and not self._workers:
@@ -571,6 +574,7 @@ class GuiChipFlows(QWidget):
             return
         self._study = None
         self._comparison = None
+        self._close_comparison()
         self._return_to_study = None
         self.return_button.hide()
         self.study_status.clear()
@@ -586,6 +590,7 @@ class GuiChipFlows(QWidget):
         self.run_button.setEnabled(True)
         self._study = (first, second)
         self._comparison = None
+        self._close_comparison()
         self._return_to_study = return_to_study
         self.return_button.setVisible(not self.privacy.isChecked() and callable(return_to_study))
         self.compare_button.hide()
@@ -684,6 +689,12 @@ class GuiChipFlows(QWidget):
             self.reference.addItem(name, player)
         self.reference.setCurrentIndex(max(0, self.reference.findData(selected_player)))
         self.reference.blockSignals(False)
+
+    def _close_comparison(self) -> None:
+        """Discard the dialog when the report it describes is no longer current."""
+        dialog, self._comparison_dialog = self._comparison_dialog, None
+        if dialog is not None:
+            dialog.close()
 
     def _compare_periods(self) -> None:
         if self.privacy.isChecked() or not self._comparison or not self._study:
@@ -937,6 +948,7 @@ class GuiChipFlows(QWidget):
         """Join the query before the owning tab or its database is removed."""
         self._generation += 1
         self._pending = None
+        self._close_comparison()
         for worker in tuple(self._workers):
             if worker.isRunning():
                 worker.wait()
