@@ -35,6 +35,7 @@ def test_build_hand_preserves_accounting_and_scopes_ids(legacy_config, monkeypat
     parsed = read(FOLD)
     hand = build_pokernow_hand(legacy_config, parsed.hands[0], parsed.identities, "session1")
     other = build_pokernow_hand(legacy_config, parsed.hands[0], parsed.identities, "session2")
+    assert 0 < int(hand.handid) < 2**63
     assert hand.handid != other.handid
     assert hand.players[0][1] != other.players[0][1]
     assert hand.startTime.isoformat() == "2026-01-15T21:00:00"
@@ -64,6 +65,7 @@ def test_ante_is_included_in_native_profit(legacy_config, monkeypatch):
     ]
     parsed = read(entries)
     hand = build_pokernow_hand(legacy_config, parsed.hands[0], parsed.identities, "session")
+    assert hand.layeredAntes
     assert hand.totalpot == hand.totalcollected == 4
     assert sorted(hand.net_collected.values()) == [-2, 2]
     hand.assembleHand()
@@ -80,6 +82,7 @@ def test_all_in_board_and_return_survive_fpdb_model(legacy_config, monkeypatch):
     hand = build_pokernow_hand(legacy_config, parsed.hands[0], parsed.identities, "session")
     assert hand.board["FLOP"] == ["Jh", "6c", "7c"]
     assert hand.board["TURN"] == ["Td"]
+    assert hand.getStreetTotals()[1:4] == [20, 20, 20]
     assert hand.totalpot == 20
     assert sorted(hand.net_collected.values()) == [-10, 10]
     hand.assembleHand()
