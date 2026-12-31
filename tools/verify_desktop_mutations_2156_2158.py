@@ -150,13 +150,13 @@ def patch(module_name, target, replacements, extra=False):
     vars(module)["_mutation_queue"] = queue.SimpleQueue()
     # Execute a mutation of a local method in this test-only process.
     # nosemgrep
-    exec(source, vars(module), namespace)  # nosec B102
+    exec(source, vars(module), namespace)  # nosec B102  # pylint: disable=exec-used
     setattr(owner, parts[-1], namespace[parts[-1]])
     if target == "GuiVersionInfo._start_probe" and not extra:
         # Model reuse of a shared result channel without cancelling the old worker.
         cancel = textwrap.dedent(inspect.getsource(owner._cancel_probe)).replace("self._cancelled.set()", "pass")
         # nosemgrep
-        exec(cancel, vars(module), namespace)  # nosec B102
+        exec(cancel, vars(module), namespace)  # nosec B102  # pylint: disable=exec-used
         owner._cancel_probe = namespace["_cancel_probe"]
 
 

@@ -141,7 +141,7 @@ def install_handlers(host):
         ast.fix_missing_locations(module)
         # Execute only selected function definitions from the local checkout for measurement.
         # nosemgrep
-        exec(compile(module, "fpdb_3_legacy/fpdb.pyw", "exec"), namespace)  # nosec B102
+        exec(compile(module, "fpdb_3_legacy/fpdb.pyw", "exec"), namespace)  # nosec B102  # pylint: disable=exec-used
         setattr(host, name, MethodType(namespace[name], host))
     for name in ("_open_study_dashboard", "_open_study_differences", "_open_difference_study"):
         setattr(host, name, lambda *args: None)
