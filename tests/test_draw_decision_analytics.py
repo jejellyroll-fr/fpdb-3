@@ -8,6 +8,7 @@ import pytest
 
 from fpdb_3_legacy import analytics_cache, analytics_definitions, hud_analytics_stats, hud_panel_editor
 from fpdb_3_legacy.analytics_query import Query, run_query
+from tests.helpers.declared_history import add_declared_fixture
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "hands" / "pokerstars" / "draw" / "triple_draw.txt"
 MERGE_FIXTURE = (
@@ -37,7 +38,7 @@ ALL_IN_DRAW_FIXTURE = (
 
 
 def test_draw_counts_only_players_who_reached_each_decision(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
 
@@ -64,7 +65,7 @@ def test_draw_counts_only_players_who_reached_each_decision(importer, fresh_db) 
 
 
 def test_missing_middle_draw_does_not_renumber_later_street(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     cursor = fresh_db.get_cursor()
@@ -93,7 +94,7 @@ def test_missing_middle_draw_does_not_renumber_later_street(importer, fresh_db) 
 
 
 def test_builtin_draw_definitions_run_on_the_imported_draw_hand(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
 
@@ -111,7 +112,7 @@ def test_builtin_draw_definitions_run_on_the_imported_draw_hand(importer, fresh_
 
 
 def test_draw_scalar_definitions_reconcile_with_grouped_decisions(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
 
@@ -182,7 +183,7 @@ def test_draw_scalars_reconcile_four_exchange_and_unknown_fixture_counts(importe
         path = tmp_path / f"draw-decision-{index}.txt"
         path.write_text(text, encoding="utf-8")
         paths.append(path)
-        importer.addImportFile(str(path), "PokerStars")
+        add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
 
     stored, *_ = importer.runImport()
     assert stored == len(paths)
@@ -267,7 +268,7 @@ def test_draw_scalars_keep_valid_later_round_after_all_in(importer, fresh_db) ->
 
 
 def test_draw_scalar_known_count_excludes_unknown_discard_count(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     cursor = fresh_db.get_cursor()
@@ -286,7 +287,7 @@ def test_draw_scalar_known_count_excludes_unknown_discard_count(importer, fresh_
 
 
 def test_zero_count_discard_is_unknown_not_implicit_pat(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     cursor = fresh_db.get_cursor()
@@ -306,7 +307,7 @@ def test_zero_count_discard_is_unknown_not_implicit_pat(importer, fresh_db) -> N
 
 
 def test_average_draw_count_without_known_filter_excludes_zero_discard(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     cursor = fresh_db.get_cursor()
@@ -319,7 +320,7 @@ def test_average_draw_count_without_known_filter_excludes_zero_discard(importer,
 
 
 def test_average_draw_count_excludes_stand_pat_outside_the_variant_rounds(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     # Later-round stands pat are not decisions a single-draw game can hold: they
@@ -391,7 +392,7 @@ def test_draw_scalar_catalog_has_bilingual_round_and_exchange_labels() -> None:
 
 
 def test_draw_scalar_can_be_selected_and_computed_in_a_hud_cell(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
 
@@ -417,7 +418,7 @@ def test_draw_scalar_can_be_selected_and_computed_in_a_hud_cell(importer, fresh_
 
 
 def test_draw_definition_excludes_non_draw_discard_actions(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
 
@@ -465,7 +466,7 @@ def test_drawmaha_round_without_structural_street_is_unknown(importer, fresh_db)
 
 
 def test_single_draw_variant_does_not_expose_later_decisions(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     fresh_db.get_cursor().execute("UPDATE Gametypes SET category = '27_1draw'")
@@ -489,7 +490,7 @@ def test_single_draw_variant_does_not_expose_later_decisions(importer, fresh_db)
 
 @pytest.mark.parametrize("category, max_exchange", [("badugi", 4), ("badacey", 5), ("badeucey", 5)])
 def test_draw_exchange_limit_uses_variant_hand_size(importer, fresh_db, category, max_exchange) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     cursor = fresh_db.get_cursor()
