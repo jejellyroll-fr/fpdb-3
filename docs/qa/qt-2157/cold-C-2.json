@@ -1,0 +1,182 @@
+{
+  "sha": "a5a262b0347f477d65d57d748234c85d63bbd013",
+  "python": "3.12.14",
+  "qt": "6.11.1",
+  "platform": "Darwin",
+  "architecture": "arm64",
+  "qt_platform": "offscreen",
+  "geometry": [
+    900,
+    600
+  ],
+  "scale": 1.0,
+  "corpus": "empty synthetic SQLite",
+  "database_backend": "sqlite",
+  "build": "source",
+  "useful_definition": "first paint and completed Version report when applicable",
+  "p95_method": "nearest rank",
+  "inventory": {
+    "tab_auto_import": [
+      2339
+    ],
+    "tab_bulk_import": [
+      2357
+    ],
+    "tab_auto_notes_workbench": [
+      2378
+    ],
+    "tab_ring_player_stats": [
+      2395
+    ],
+    "tab_research_browser": [
+      2404
+    ],
+    "tab_study_explorer": [
+      2422
+    ],
+    "_open_study_dashboard": [
+      2430
+    ],
+    "_open_longitudinal_study": [
+      2444
+    ],
+    "_open_study_differences": [
+      2458
+    ],
+    "_open_difference_study": [
+      2482
+    ],
+    "tab_opponents_report": [
+      2489
+    ],
+    "tab_tourney_player_stats": [
+      2492
+    ],
+    "tab_tourney_viewer_stats": [
+      2498
+    ],
+    "tab_session_stats": [
+      2514
+    ],
+    "tab_results_viewer": [
+      2523
+    ],
+    "tab_hand_viewer": [
+      2526
+    ],
+    "tab_version_info": [
+      2545
+    ],
+    "tab_main_help": [
+      2736
+    ],
+    "tab_chip_flows": [
+      2760
+    ],
+    "tabGraphViewer": [
+      2773
+    ],
+    "tabTourneyGraphViewer": [
+      2782
+    ],
+    "tabStatsInfo": [
+      2787
+    ]
+  },
+  "samples": [
+    {
+      "handler": "tab_version_info",
+      "errors": [],
+      "first_paint_ms": 151.19770899764262,
+      "useful_ms": 1224.3309170007706,
+      "heartbeat_ticks": 32,
+      "max_heartbeat_lateness_ms": 113.98399998433888,
+      "max_raw_gap_ms": 163.98399998433888,
+      "interaction_ticks_after_click": 69,
+      "max_interaction_lateness_ms": 143.97362499265,
+      "phases": {
+        "import": 6.2152080063242465,
+        "construct": 138.83849998819642,
+        "add_tab": 5.327708990080282
+      },
+      "profiler_total_ms": 151.1804579931777,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "tab_version_info",
+      "errors": [],
+      "first_paint_ms": 2.561250003054738,
+      "useful_ms": 113.46233400399797,
+      "heartbeat_ticks": 12,
+      "max_heartbeat_lateness_ms": 0.7448329881299287,
+      "max_raw_gap_ms": 50.74483298812993,
+      "interaction_ticks_after_click": 21,
+      "max_interaction_lateness_ms": 4.05658399220556,
+      "phases": {
+        "import": 0.00562501372769475,
+        "construct": 0.8227499783970416,
+        "add_tab": 0.8487080049235374
+      },
+      "profiler_total_ms": 2.5305000017397106,
+      "repetition": 1,
+      "temperature": "reopen"
+    }
+  ],
+  "summary": {
+    "tab_version_info:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 151.19770899764262,
+        "p95": 151.19770899764262
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 1224.3309170007706,
+        "p95": 1224.3309170007706
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 113.98399998433888,
+        "p95": 113.98399998433888
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 163.98399998433888,
+        "p95": 163.98399998433888
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 143.97362499265,
+        "p95": 143.97362499265
+      }
+    },
+    "tab_version_info:reopen": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 2.561250003054738,
+        "p95": 2.561250003054738
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 113.46233400399797,
+        "p95": 113.46233400399797
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 0.7448329881299287,
+        "p95": 0.7448329881299287
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 50.74483298812993,
+        "p95": 50.74483298812993
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 4.05658399220556,
+        "p95": 4.05658399220556
+      }
+    }
+  }
+}

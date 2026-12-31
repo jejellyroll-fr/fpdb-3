@@ -1,0 +1,1248 @@
+{
+  "sha": "b0f34688853d76d5e42c9a5cb7c094de531e14db",
+  "python": "3.12.14",
+  "qt": "6.11.1",
+  "platform": "Darwin",
+  "architecture": "arm64",
+  "qt_platform": "offscreen",
+  "geometry": [
+    900,
+    600
+  ],
+  "scale": 1.0,
+  "corpus": "empty synthetic SQLite",
+  "database_backend": "sqlite",
+  "build": "source",
+  "useful_definition": "first paint and completed Version report when applicable",
+  "p95_method": "nearest rank",
+  "inventory": {
+    "tab_auto_import": [
+      2339
+    ],
+    "tab_bulk_import": [
+      2357
+    ],
+    "tab_auto_notes_workbench": [
+      2378
+    ],
+    "tab_ring_player_stats": [
+      2395
+    ],
+    "tab_research_browser": [
+      2404
+    ],
+    "tab_study_explorer": [
+      2422
+    ],
+    "_open_study_dashboard": [
+      2430
+    ],
+    "_open_longitudinal_study": [
+      2444
+    ],
+    "_open_study_differences": [
+      2458
+    ],
+    "_open_difference_study": [
+      2482
+    ],
+    "tab_opponents_report": [
+      2489
+    ],
+    "tab_tourney_player_stats": [
+      2492
+    ],
+    "tab_tourney_viewer_stats": [
+      2498
+    ],
+    "tab_session_stats": [
+      2514
+    ],
+    "tab_results_viewer": [
+      2523
+    ],
+    "tab_hand_viewer": [
+      2526
+    ],
+    "tab_version_info": [
+      2545
+    ],
+    "tab_main_help": [
+      2736
+    ],
+    "tab_chip_flows": [
+      2760
+    ],
+    "tabGraphViewer": [
+      2773
+    ],
+    "tabTourneyGraphViewer": [
+      2782
+    ],
+    "tabStatsInfo": [
+      2787
+    ]
+  },
+  "samples": [
+    {
+      "handler": "control_sync",
+      "errors": [],
+      "first_paint_ms": 433.49562500952743,
+      "useful_ms": 435.07054101792164,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 394.5875000092201,
+      "max_raw_gap_ms": 444.5875000092201,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 424.5688329869881,
+      "phases": {
+        "construct": 255.8422920119483,
+        "add_tab": 162.46662501362152
+      },
+      "profiler_total_ms": 433.48208398674615,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "control_async",
+      "errors": [],
+      "first_paint_ms": 25.186040991684422,
+      "useful_ms": 267.03887499752454,
+      "heartbeat_ticks": 15,
+      "max_heartbeat_lateness_ms": 2.101709006819874,
+      "max_raw_gap_ms": 52.101709006819874,
+      "interaction_ticks_after_click": 29,
+      "max_interaction_lateness_ms": 14.6708330034744,
+      "phases": {
+        "construct": 1.6542500234209,
+        "add_tab": 0.28124998789280653
+      },
+      "profiler_total_ms": 25.196082977345213,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "tab_version_info",
+      "errors": [],
+      "first_paint_ms": 2368.669957999373,
+      "useful_ms": 2373.6357080051675,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 2332.596375013236,
+      "max_raw_gap_ms": 2382.596375013236,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 2362.5839170021936,
+      "phases": {
+        "import": 6.407292006770149,
+        "construct": 2352.1664580039214,
+        "add_tab": 9.3372089904733
+      },
+      "profiler_total_ms": 2368.6732499918435,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "tabGraphViewer",
+      "errors": [],
+      "first_paint_ms": 186.21362498379312,
+      "useful_ms": 190.3117089823354,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 187.75204198318534,
+      "max_raw_gap_ms": 237.75204198318534,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 187.88966698455624,
+      "phases": {
+        "import": 9.634959016693756,
+        "construct": 172.45545799960382,
+        "add_tab": 2.752291999058798
+      },
+      "profiler_total_ms": 186.20337499305606,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "tab_ring_player_stats",
+      "errors": [],
+      "first_paint_ms": 214.82158300932497,
+      "useful_ms": 252.7802080148831,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 241.25525002018549,
+      "max_raw_gap_ms": 291.2552500201855,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 242.03924999572337,
+      "phases": {
+        "import": 38.202416006242856,
+        "construct": 161.59904198138975,
+        "add_tab": 12.389209005050361
+      },
+      "profiler_total_ms": 214.81616699020378,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "tab_session_stats",
+      "errors": [],
+      "first_paint_ms": 52.680332999443635,
+      "useful_ms": 54.114208003738895,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 43.21908300626092,
+      "max_raw_gap_ms": 93.21908300626092,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 52.117207979317755,
+      "phases": {
+        "import": 5.475582991493866,
+        "construct": 40.943416010122746,
+        "add_tab": 3.1531669956166297
+      },
+      "profiler_total_ms": 52.67633401672356,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "tabGraphViewer",
+      "errors": [],
+      "first_paint_ms": 80.56162498542108,
+      "useful_ms": 82.77687500230968,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 42.46633399743587,
+      "max_raw_gap_ms": 92.46633399743587,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 72.3217499803286,
+      "phases": {
+        "import": 0.00795800588093698,
+        "construct": 54.985958006000146,
+        "add_tab": 4.011957993498072
+      },
+      "profiler_total_ms": 80.57766599813476,
+      "repetition": 0,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_study_explorer",
+      "errors": [],
+      "first_paint_ms": 331.2664999975823,
+      "useful_ms": 339.91029200842604,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 300.9919169882778,
+      "max_raw_gap_ms": 350.9919169882778,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 330.98745801951736,
+      "phases": {
+        "import": 147.7905829960946,
+        "construct": 116.85724998824298,
+        "add_tab": 57.313500001328066
+      },
+      "profiler_total_ms": 331.2897080031689,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "tab_research_browser",
+      "errors": [],
+      "first_paint_ms": 183.88950001099147,
+      "useful_ms": 189.30404100683518,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 182.03416599426419,
+      "max_raw_gap_ms": 232.03416599426419,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 181.85095799388364,
+      "phases": {
+        "import": 44.41637499257922,
+        "construct": 104.12433301098645,
+        "add_tab": 33.70758399250917
+      },
+      "profiler_total_ms": 183.89870898681693,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "_open_longitudinal_study",
+      "errors": [],
+      "first_paint_ms": 68.90824998845346,
+      "useful_ms": 75.02095800009556,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 35.66354101640172,
+      "max_raw_gap_ms": 85.66354101640172,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 65.63708298606798,
+      "phases": {
+        "import": 39.588707993971184,
+        "construct": 26.97904099477455,
+        "add_tab": 1.1609999928623438
+      },
+      "profiler_total_ms": 68.91716600512154,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "tab_hand_viewer",
+      "errors": [],
+      "first_paint_ms": 528.7895840010606,
+      "useful_ms": 549.6128340018913,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 510.0407909951173,
+      "max_raw_gap_ms": 560.0407909951173,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 539.8884169885423,
+      "phases": {
+        "construct": 513.0080000089947,
+        "add_tab": 8.290708006825298
+      },
+      "profiler_total_ms": 528.8003330060747,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "control_sync",
+      "errors": [],
+      "first_paint_ms": 254.70862499787472,
+      "useful_ms": 255.25200000265613,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 214.301457995316,
+      "max_raw_gap_ms": 264.301457995316,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 244.28825000766665,
+      "phases": {
+        "construct": 251.665249990765,
+        "add_tab": 0.2546669857110828
+      },
+      "profiler_total_ms": 254.72337499377318,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "control_async",
+      "errors": [],
+      "first_paint_ms": 6.559917004778981,
+      "useful_ms": 260.41049999184906,
+      "heartbeat_ticks": 15,
+      "max_heartbeat_lateness_ms": 1.6830839915201068,
+      "max_raw_gap_ms": 51.68308399152011,
+      "interaction_ticks_after_click": 29,
+      "max_interaction_lateness_ms": 2.771708987420425,
+      "phases": {
+        "construct": 3.3147920039482415,
+        "add_tab": 0.2530000056140125
+      },
+      "profiler_total_ms": 6.5630000026430935,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_version_info",
+      "errors": [],
+      "first_paint_ms": 113.71120798867196,
+      "useful_ms": 115.31766600091942,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 74.81612502597272,
+      "max_raw_gap_ms": 124.81612502597272,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 104.79474997962825,
+      "phases": {
+        "import": 0.004249974153935909,
+        "construct": 110.32216702005826,
+        "add_tab": 2.5752919900696725
+      },
+      "profiler_total_ms": 113.7087499955669,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tabGraphViewer",
+      "errors": [],
+      "first_paint_ms": 94.46587500860915,
+      "useful_ms": 95.62441700836644,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 55.72862499975599,
+      "max_raw_gap_ms": 105.728624999756,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 85.65229199710302,
+      "phases": {
+        "import": 0.00958298915065825,
+        "construct": 91.16062498651445,
+        "add_tab": 1.8102499889209867
+      },
+      "profiler_total_ms": 94.44470799644478,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_ring_player_stats",
+      "errors": [],
+      "first_paint_ms": 139.73495899699628,
+      "useful_ms": 174.98833397985436,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 134.92574998526834,
+      "max_raw_gap_ms": 184.92574998526834,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 164.8782089946326,
+      "phases": {
+        "import": 0.006582995411008596,
+        "construct": 127.69449999905191,
+        "add_tab": 10.059708991320804
+      },
+      "profiler_total_ms": 139.74058401072398,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_session_stats",
+      "errors": [],
+      "first_paint_ms": 44.4453340023756,
+      "useful_ms": 45.526792004238814,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 35.27816701098345,
+      "max_raw_gap_ms": 85.27816701098345,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 35.988875014008954,
+      "phases": {
+        "import": 0.006207992555573583,
+        "construct": 38.94166700774804,
+        "add_tab": 2.2242499981075525
+      },
+      "profiler_total_ms": 44.446125015383586,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tabGraphViewer",
+      "errors": [],
+      "first_paint_ms": 52.841917000478134,
+      "useful_ms": 54.689417011104524,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 11.639082996407524,
+      "max_raw_gap_ms": 61.639082996407524,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 41.51995901018381,
+      "phases": {
+        "import": 0.005791982403025031,
+        "construct": 33.14137499546632,
+        "add_tab": 2.026292000664398
+      },
+      "profiler_total_ms": 52.85733297932893,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_study_explorer",
+      "errors": [],
+      "first_paint_ms": 46.60054200212471,
+      "useful_ms": 51.343917002668604,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 9.276624990161508,
+      "max_raw_gap_ms": 59.27662499016151,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 39.25312501494773,
+      "phases": {
+        "import": 0.006041984306648374,
+        "construct": 28.347625018795952,
+        "add_tab": 16.52762500452809
+      },
+      "profiler_total_ms": 46.607374999439344,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_research_browser",
+      "errors": [],
+      "first_paint_ms": 94.20533300726674,
+      "useful_ms": 96.00012499140576,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 56.051917013246566,
+      "max_raw_gap_ms": 106.05191701324657,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 86.02624999592081,
+      "phases": {
+        "import": 0.005708017852157354,
+        "construct": 88.19504198618233,
+        "add_tab": 4.000999993877485
+      },
+      "profiler_total_ms": 94.21437498531304,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "_open_longitudinal_study",
+      "errors": [],
+      "first_paint_ms": 18.172584008425474,
+      "useful_ms": 22.13504200335592,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 0.42179199517704546,
+      "max_raw_gap_ms": 50.421791995177045,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 12.34179099672474,
+      "phases": {
+        "import": 0.006499991286545992,
+        "construct": 15.492542006541044,
+        "add_tab": 1.6536670154891908
+      },
+      "profiler_total_ms": 18.170374998589978,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_hand_viewer",
+      "errors": [],
+      "first_paint_ms": 260.8391660032794,
+      "useful_ms": 264.08633301616646,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 253.86033398099244,
+      "max_raw_gap_ms": 303.86033398099244,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 254.12179199745879,
+      "phases": {
+        "construct": 256.12599999294616,
+        "add_tab": 2.665208012331277
+      },
+      "profiler_total_ms": 260.83845799439587,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "control_sync",
+      "errors": [],
+      "first_paint_ms": 266.90366701222956,
+      "useful_ms": 267.15395800420083,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 257.84491598024033,
+      "max_raw_gap_ms": 307.84491598024033,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 257.03579200897366,
+      "phases": {
+        "construct": 255.46545899123885,
+        "add_tab": 0.3202920197509229
+      },
+      "profiler_total_ms": 266.90774998860434,
+      "repetition": 2,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "control_async",
+      "errors": [],
+      "first_paint_ms": 4.427833016961813,
+      "useful_ms": 269.25116701750085,
+      "heartbeat_ticks": 15,
+      "max_heartbeat_lateness_ms": 2.754999982425943,
+      "max_raw_gap_ms": 52.75499998242594,
+      "interaction_ticks_after_click": 29,
+      "max_interaction_lateness_ms": 3.051208001561463,
+      "phases": {
+        "construct": 0.9339580137748271,
+        "add_tab": 0.2509170153643936
+      },
+      "profiler_total_ms": 4.443540994543582,
+      "repetition": 2,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_version_info",
+      "errors": [],
+      "first_paint_ms": 157.5484159984626,
+      "useful_ms": 200.79987499048002,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 157.78608400723897,
+      "max_raw_gap_ms": 207.78608400723897,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 187.7587499807123,
+      "phases": {
+        "import": 0.005375011824071407,
+        "construct": 141.6879160096869,
+        "add_tab": 4.385417007142678
+      },
+      "profiler_total_ms": 157.56637501181103,
+      "repetition": 2,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tabGraphViewer",
+      "errors": [],
+      "first_paint_ms": 53.88754198793322,
+      "useful_ms": 55.592958990018815,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 44.02804201818071,
+      "max_raw_gap_ms": 94.02804201818071,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 45.981958992779255,
+      "phases": {
+        "import": 0.0109999964479357,
+        "construct": 49.49604099965654,
+        "add_tab": 1.7768329998943955
+      },
+      "profiler_total_ms": 53.87766700005159,
+      "repetition": 2,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_ring_player_stats",
+      "errors": [],
+      "first_paint_ms": 145.1182089804206,
+      "useful_ms": 176.66945897508413,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 165.98287500091828,
+      "max_raw_gap_ms": 215.98287500091828,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 166.81875002221204,
+      "phases": {
+        "import": 0.010749994544312358,
+        "construct": 137.45279202703387,
+        "add_tab": 6.092124996939674
+      },
+      "profiler_total_ms": 145.10966700618155,
+      "repetition": 2,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_session_stats",
+      "errors": [],
+      "first_paint_ms": 37.44837499107234,
+      "useful_ms": 38.47883298294619,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 1.4546670019626617,
+      "max_raw_gap_ms": 51.45466700196266,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 29.59958398831077,
+      "phases": {
+        "import": 0.007291993824765086,
+        "construct": 34.0906250057742,
+        "add_tab": 1.0057500039692968
+      },
+      "profiler_total_ms": 37.44699998060241,
+      "repetition": 2,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tabGraphViewer",
+      "errors": [],
+      "first_paint_ms": 52.678334002848715,
+      "useful_ms": 54.16154200793244,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 43.6187090119347,
+      "max_raw_gap_ms": 93.6187090119347,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 44.20445800176822,
+      "phases": {
+        "import": 0.005875015631318092,
+        "construct": 47.13370802346617,
+        "add_tab": 3.134708007564768
+      },
+      "profiler_total_ms": 52.679624990560114,
+      "repetition": 2,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_study_explorer",
+      "errors": [],
+      "first_paint_ms": 33.016250003129244,
+      "useful_ms": 38.03100000368431,
+      "heartbeat_ticks": 10,
+      "max_heartbeat_lateness_ms": 33.76649999991059,
+      "max_raw_gap_ms": 83.7664999999106,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 33.70200000470504,
+      "phases": {
+        "import": 0.007541995728388429,
+        "construct": 19.692832982400432,
+        "add_tab": 12.087458977475762
+      },
+      "profiler_total_ms": 33.015749999322,
+      "repetition": 2,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_research_browser",
+      "errors": [],
+      "first_paint_ms": 81.73587499186397,
+      "useful_ms": 83.40254198992625,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 42.457416001707315,
+      "max_raw_gap_ms": 92.45741600170732,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 72.43341698311269,
+      "phases": {
+        "import": 0.003916997229680419,
+        "construct": 72.24558302550577,
+        "add_tab": 7.148750009946525
+      },
+      "profiler_total_ms": 81.7448330053594,
+      "repetition": 2,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "_open_longitudinal_study",
+      "errors": [],
+      "first_paint_ms": 36.09433301608078,
+      "useful_ms": 64.60587499896064,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 21.77604199387133,
+      "max_raw_gap_ms": 71.77604199387133,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 51.744833985576406,
+      "phases": {
+        "import": 0.005917012458667159,
+        "construct": 14.832957996986806,
+        "add_tab": 1.680916000623256
+      },
+      "profiler_total_ms": 36.104541999520734,
+      "repetition": 2,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_hand_viewer",
+      "errors": [],
+      "first_paint_ms": 273.7713330134284,
+      "useful_ms": 280.23187498911284,
+      "heartbeat_ticks": 11,
+      "max_heartbeat_lateness_ms": 240.34279199549928,
+      "max_raw_gap_ms": 290.3427919954993,
+      "interaction_ticks_after_click": 16,
+      "max_interaction_lateness_ms": 270.26370801148005,
+      "phases": {
+        "construct": 264.85025000874884,
+        "add_tab": 6.178916984936222
+      },
+      "profiler_total_ms": 273.78179199877195,
+      "repetition": 2,
+      "temperature": "reopen"
+    }
+  ],
+  "summary": {
+    "_open_longitudinal_study:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 68.90824998845346,
+        "p95": 68.90824998845346
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 75.02095800009556,
+        "p95": 75.02095800009556
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 35.66354101640172,
+        "p95": 35.66354101640172
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 85.66354101640172,
+        "p95": 85.66354101640172
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 65.63708298606798,
+        "p95": 65.63708298606798
+      }
+    },
+    "_open_longitudinal_study:reopen": {
+      "first_paint_ms": {
+        "n": 2,
+        "median": 27.133458512253128,
+        "p95": 36.09433301608078
+      },
+      "useful_ms": {
+        "n": 2,
+        "median": 43.37045850115828,
+        "p95": 64.60587499896064
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 2,
+        "median": 11.098916994524188,
+        "p95": 21.77604199387133
+      },
+      "max_raw_gap_ms": {
+        "n": 2,
+        "median": 61.09891699452419,
+        "p95": 71.77604199387133
+      },
+      "max_interaction_lateness_ms": {
+        "n": 2,
+        "median": 32.04331249115057,
+        "p95": 51.744833985576406
+      }
+    },
+    "control_async:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 25.186040991684422,
+        "p95": 25.186040991684422
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 267.03887499752454,
+        "p95": 267.03887499752454
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 2.101709006819874,
+        "p95": 2.101709006819874
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 52.101709006819874,
+        "p95": 52.101709006819874
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 14.6708330034744,
+        "p95": 14.6708330034744
+      }
+    },
+    "control_async:reopen": {
+      "first_paint_ms": {
+        "n": 2,
+        "median": 5.493875010870397,
+        "p95": 6.559917004778981
+      },
+      "useful_ms": {
+        "n": 2,
+        "median": 264.83083350467496,
+        "p95": 269.25116701750085
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 2,
+        "median": 2.219041986973025,
+        "p95": 2.754999982425943
+      },
+      "max_raw_gap_ms": {
+        "n": 2,
+        "median": 52.219041986973025,
+        "p95": 52.75499998242594
+      },
+      "max_interaction_lateness_ms": {
+        "n": 2,
+        "median": 2.911458494490944,
+        "p95": 3.051208001561463
+      }
+    },
+    "control_sync:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 433.49562500952743,
+        "p95": 433.49562500952743
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 435.07054101792164,
+        "p95": 435.07054101792164
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 394.5875000092201,
+        "p95": 394.5875000092201
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 444.5875000092201,
+        "p95": 444.5875000092201
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 424.5688329869881,
+        "p95": 424.5688329869881
+      }
+    },
+    "control_sync:reopen": {
+      "first_paint_ms": {
+        "n": 2,
+        "median": 260.80614600505214,
+        "p95": 266.90366701222956
+      },
+      "useful_ms": {
+        "n": 2,
+        "median": 261.2029790034285,
+        "p95": 267.15395800420083
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 2,
+        "median": 236.07318698777817,
+        "p95": 257.84491598024033
+      },
+      "max_raw_gap_ms": {
+        "n": 2,
+        "median": 286.0731869877782,
+        "p95": 307.84491598024033
+      },
+      "max_interaction_lateness_ms": {
+        "n": 2,
+        "median": 250.66202100832015,
+        "p95": 257.03579200897366
+      }
+    },
+    "tabGraphViewer:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 186.21362498379312,
+        "p95": 186.21362498379312
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 190.3117089823354,
+        "p95": 190.3117089823354
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 187.75204198318534,
+        "p95": 187.75204198318534
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 237.75204198318534,
+        "p95": 237.75204198318534
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 187.88966698455624,
+        "p95": 187.88966698455624
+      }
+    },
+    "tabGraphViewer:reopen": {
+      "first_paint_ms": {
+        "n": 5,
+        "median": 53.88754198793322,
+        "p95": 94.46587500860915
+      },
+      "useful_ms": {
+        "n": 5,
+        "median": 55.592958990018815,
+        "p95": 95.62441700836644
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 5,
+        "median": 43.6187090119347,
+        "p95": 55.72862499975599
+      },
+      "max_raw_gap_ms": {
+        "n": 5,
+        "median": 93.6187090119347,
+        "p95": 105.728624999756
+      },
+      "max_interaction_lateness_ms": {
+        "n": 5,
+        "median": 45.981958992779255,
+        "p95": 85.65229199710302
+      }
+    },
+    "tab_hand_viewer:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 528.7895840010606,
+        "p95": 528.7895840010606
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 549.6128340018913,
+        "p95": 549.6128340018913
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 510.0407909951173,
+        "p95": 510.0407909951173
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 560.0407909951173,
+        "p95": 560.0407909951173
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 539.8884169885423,
+        "p95": 539.8884169885423
+      }
+    },
+    "tab_hand_viewer:reopen": {
+      "first_paint_ms": {
+        "n": 2,
+        "median": 267.3052495083539,
+        "p95": 273.7713330134284
+      },
+      "useful_ms": {
+        "n": 2,
+        "median": 272.15910400263965,
+        "p95": 280.23187498911284
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 2,
+        "median": 247.10156298824586,
+        "p95": 253.86033398099244
+      },
+      "max_raw_gap_ms": {
+        "n": 2,
+        "median": 297.10156298824586,
+        "p95": 303.86033398099244
+      },
+      "max_interaction_lateness_ms": {
+        "n": 2,
+        "median": 262.1927500044694,
+        "p95": 270.26370801148005
+      }
+    },
+    "tab_research_browser:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 183.88950001099147,
+        "p95": 183.88950001099147
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 189.30404100683518,
+        "p95": 189.30404100683518
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 182.03416599426419,
+        "p95": 182.03416599426419
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 232.03416599426419,
+        "p95": 232.03416599426419
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 181.85095799388364,
+        "p95": 181.85095799388364
+      }
+    },
+    "tab_research_browser:reopen": {
+      "first_paint_ms": {
+        "n": 2,
+        "median": 87.97060399956536,
+        "p95": 94.20533300726674
+      },
+      "useful_ms": {
+        "n": 2,
+        "median": 89.701333490666,
+        "p95": 96.00012499140576
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 2,
+        "median": 49.25466650747694,
+        "p95": 56.051917013246566
+      },
+      "max_raw_gap_ms": {
+        "n": 2,
+        "median": 99.25466650747694,
+        "p95": 106.05191701324657
+      },
+      "max_interaction_lateness_ms": {
+        "n": 2,
+        "median": 79.22983348951675,
+        "p95": 86.02624999592081
+      }
+    },
+    "tab_ring_player_stats:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 214.82158300932497,
+        "p95": 214.82158300932497
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 252.7802080148831,
+        "p95": 252.7802080148831
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 241.25525002018549,
+        "p95": 241.25525002018549
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 291.2552500201855,
+        "p95": 291.2552500201855
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 242.03924999572337,
+        "p95": 242.03924999572337
+      }
+    },
+    "tab_ring_player_stats:reopen": {
+      "first_paint_ms": {
+        "n": 2,
+        "median": 142.42658398870844,
+        "p95": 145.1182089804206
+      },
+      "useful_ms": {
+        "n": 2,
+        "median": 175.82889647746924,
+        "p95": 176.66945897508413
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 2,
+        "median": 150.4543124930933,
+        "p95": 165.98287500091828
+      },
+      "max_raw_gap_ms": {
+        "n": 2,
+        "median": 200.4543124930933,
+        "p95": 215.98287500091828
+      },
+      "max_interaction_lateness_ms": {
+        "n": 2,
+        "median": 165.84847950842232,
+        "p95": 166.81875002221204
+      }
+    },
+    "tab_session_stats:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 52.680332999443635,
+        "p95": 52.680332999443635
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 54.114208003738895,
+        "p95": 54.114208003738895
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 43.21908300626092,
+        "p95": 43.21908300626092
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 93.21908300626092,
+        "p95": 93.21908300626092
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 52.117207979317755,
+        "p95": 52.117207979317755
+      }
+    },
+    "tab_session_stats:reopen": {
+      "first_paint_ms": {
+        "n": 2,
+        "median": 40.94685449672397,
+        "p95": 44.4453340023756
+      },
+      "useful_ms": {
+        "n": 2,
+        "median": 42.0028124935925,
+        "p95": 45.526792004238814
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 2,
+        "median": 18.366417006473057,
+        "p95": 35.27816701098345
+      },
+      "max_raw_gap_ms": {
+        "n": 2,
+        "median": 68.36641700647306,
+        "p95": 85.27816701098345
+      },
+      "max_interaction_lateness_ms": {
+        "n": 2,
+        "median": 32.79422950115986,
+        "p95": 35.988875014008954
+      }
+    },
+    "tab_study_explorer:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 331.2664999975823,
+        "p95": 331.2664999975823
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 339.91029200842604,
+        "p95": 339.91029200842604
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 300.9919169882778,
+        "p95": 300.9919169882778
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 350.9919169882778,
+        "p95": 350.9919169882778
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 330.98745801951736,
+        "p95": 330.98745801951736
+      }
+    },
+    "tab_study_explorer:reopen": {
+      "first_paint_ms": {
+        "n": 2,
+        "median": 39.80839600262698,
+        "p95": 46.60054200212471
+      },
+      "useful_ms": {
+        "n": 2,
+        "median": 44.68745850317646,
+        "p95": 51.343917002668604
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 2,
+        "median": 21.52156249503605,
+        "p95": 33.76649999991059
+      },
+      "max_raw_gap_ms": {
+        "n": 2,
+        "median": 71.52156249503605,
+        "p95": 83.7664999999106
+      },
+      "max_interaction_lateness_ms": {
+        "n": 2,
+        "median": 36.477562509826384,
+        "p95": 39.25312501494773
+      }
+    },
+    "tab_version_info:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 2368.669957999373,
+        "p95": 2368.669957999373
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 2373.6357080051675,
+        "p95": 2373.6357080051675
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 2332.596375013236,
+        "p95": 2332.596375013236
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 2382.596375013236,
+        "p95": 2382.596375013236
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 2362.5839170021936,
+        "p95": 2362.5839170021936
+      }
+    },
+    "tab_version_info:reopen": {
+      "first_paint_ms": {
+        "n": 2,
+        "median": 135.62981199356727,
+        "p95": 157.5484159984626
+      },
+      "useful_ms": {
+        "n": 2,
+        "median": 158.05877049569972,
+        "p95": 200.79987499048002
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 2,
+        "median": 116.30110451660585,
+        "p95": 157.78608400723897
+      },
+      "max_raw_gap_ms": {
+        "n": 2,
+        "median": 166.30110451660585,
+        "p95": 207.78608400723897
+      },
+      "max_interaction_lateness_ms": {
+        "n": 2,
+        "median": 146.27674998017028,
+        "p95": 187.7587499807123
+      }
+    }
+  }
+}
