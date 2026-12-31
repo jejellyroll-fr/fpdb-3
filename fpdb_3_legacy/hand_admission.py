@@ -1,5 +1,6 @@
 """Check legacy room-scoped hand identities before creating dependent rows."""
 
+import json
 from datetime import datetime
 from decimal import Decimal
 
@@ -80,6 +81,48 @@ def _compatible(left, right):
                     for seat, a in left_stacks.items()))
 
 
+def _source_identity(decision):
+    """Keep a declaration's namespace distinct from an inferred room.
+
+    Format is deliberately excluded so the same declared source can be read
+    through different grammars. Invalid stored records cannot establish a match.
+    """
+    if decision is None:
+        return None
+    if isinstance(decision, str):
+        try:
+            from fpdb_3_legacy.hand_provenance import HandProvenance
+
+            decision = HandProvenance.from_record(json.loads(decision))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return ("invalid_provenance",)
+    return (decision.room, decision.network, decision.id_namespace, decision.kind, decision.reason)
+
+
+def _action_identity(hand):
+    """Normalize actions to the values stored in HandsActions, when available."""
+    if not hasattr(hand, "actions") or not hasattr(hand, "actionStreets"):
+        return None
+    result = []
+    for street_index, street in enumerate(hand.actionStreets):
+        for action in hand.actions.get(street, ()):
+            player, kind = action[:2]
+            action_id = 18 if kind == "allin" else hand.ACTION.get(kind)
+            if action_id is None:
+                return None
+            amount = raise_to = called = discarded = 0
+            if kind == "discards":
+                discarded = int(action[2]) if len(action) > 2 else -1
+            else:
+                if len(action) > 2:
+                    amount = int(Decimal(action[2]) * 100)
+                if kind in ("raises", "completes") and len(action) > 4:
+                    raise_to = int(Decimal(action[3]) * 100)
+                    called = int(Decimal(action[4]) * 100)
+            result.append((street_index - 1, str(player)[:32], action_id, amount, raise_to, called, discarded))
+    return tuple(result) or None
+
+
 def _stacks(players):
     """Zero and missing stacks do not establish a starting amount."""
     return tuple(sorted((_seat_number(p[0], p[1]), int(Decimal(p[2]) * 100) if len(p) > 2 and p[2] else 0)
@@ -123,11 +166,15 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
     """
     known: dict[tuple, set[tuple]] = {}
     for row in stored_rows:
+        # Older callers may provide facts without a provenance column.
+        source = _source_identity(row[18]) if len(row) >= 19 else None
+        actions = row[19] if len(row) >= 20 else None
+        row = row[:18]
         number, site, seat, start, game_type, base, category, limit, *game_facts, stacks, board, players = row
         facts = (_time(start), *_game_facts(game_type, base, category, limit, *game_facts),
                  stacks, _board(board) if base == "hold" else _board(()), players)
-        known.setdefault((number, site, None), set()).add(facts)
-        known.setdefault((number, site, seat), set()).add(facts)
+        known.setdefault((number, site, None), set()).add((facts, source, actions))
+        known.setdefault((number, site, seat), set()).add((facts, source, actions))
     accepted = []
     duplicates = conflicts = 0
     for hand in hands:
@@ -140,15 +187,19 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
             conflicts += 1
             continue
         key = (number, hand.siteId, hero_seat(hand) if hand.publicDB else None)
+        source = _source_identity(getattr(hand, "source_provenance", None))
+        actions = _action_identity(hand)
         if key in known:
-            if all(_compatible(previous, facts) for previous in known[key]):
+            if all(previous_source == source and _compatible(previous, facts)
+                   and (previous_actions is None or actions is None or previous_actions == actions)
+                   for previous, previous_source, previous_actions in known[key]):
                 duplicates += 1
-                known[key].add(facts)
+                known[key].add((facts, source, actions))
                 if duplicate_hands is not None:
                     duplicate_hands.append(hand)
             else:
                 conflicts += 1
             continue
-        known[key] = {facts}
+        known[key] = {(facts, source, actions)}
         accepted.append(hand)
     return accepted, duplicates, conflicts
