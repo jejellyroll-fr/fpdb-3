@@ -1894,7 +1894,7 @@ class Hand:
         matched = min(self.pot.antes.values())
         if matched <= 0 or any(row.get("common_cents") != matched * 100 for row in player_rows):
             return
-        high = max(self.pot.antes, key=self.pot.antes.get)
+        high = max(self.pot.antes, key=self.pot.antes.__getitem__)
         refund = self.pot.antes[high] - matched
         self.addUncalledAnte(high, refund)
         self.pot.returned[high] = refund
