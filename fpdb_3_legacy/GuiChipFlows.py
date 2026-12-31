@@ -761,6 +761,10 @@ class GuiChipFlows(QWidget):
             selected = next((i for i, row in enumerate(rows) if row.hand_id == previous_id), 0)
             self.hands.setCurrentRow(selected)
 
+    def _sum_display(self, items):
+        values = [self._edge_value(item) for item in items]
+        return None if any(value is None for value in values) else sum(values)
+
     def _show_sources(self, current, _previous) -> None:
         self.sources.clear()
         self.replay_button.setEnabled(current is not None)
