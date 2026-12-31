@@ -97,7 +97,7 @@ def test_bad_imports_and_failed_updates_leave_store_untouched(tmp_path):
         store.save(replace(layout, panels=(replace(layout.panels[0], id="removed"),)), overwrite=True)
     assert store.path.read_bytes() == before
     raw = json.loads(encode_layout(layout, registry))
-    for version in (0, 3, True, "1"):
+    for version in (0, 4, True, "1"):
         with pytest.raises(ValueError, match="version"):
             decode_layout(json.dumps({**raw, "version": version}), registry)
     for field in ("hand_ids", "notes", "path", "cohort_members"):
@@ -115,7 +115,7 @@ def test_layout_pins_installed_study_semantics_and_reads_legacy():
     registry = builtin_studies()
     layout = layout_from_model(model_for(), "Portable")
     raw = json.loads(encode_layout(layout, registry))
-    assert raw["version"] == 2 and raw["dependency"]["sha256"].startswith("sha256:")
+    assert raw["version"] == 3 and raw["dependency"]["sha256"].startswith("sha256:")
     study = registry.get(layout.study_id)
     panel = study.panels[0]
     changed = replace(study, panels=(replace(panel, filters={"position": "BTN"}), *study.panels[1:]))
@@ -127,6 +127,13 @@ def test_layout_pins_installed_study_semantics_and_reads_legacy():
     with pytest.raises(ValueError, match="dependency has changed"):
         decode_layout(json.dumps(raw), installed(changed))
     assert decode_layout(json.dumps(raw), installed(translated)) == layout
+    restricted = replace(study, panels=(replace(panel, holdem_only=True), *study.panels[1:]))
+    with pytest.raises(ValueError, match="dependency has changed"):
+        decode_layout(json.dumps(raw), installed(restricted))
+    from fpdb_3_legacy.research_study_layouts import _definition_reference
+
+    version_two = {**raw, "version": 2, "dependency": _definition_reference(layout, registry, version=2)}
+    assert decode_layout(json.dumps(version_two), registry) == layout
     legacy = {key: value for key, value in raw.items() if key != "dependency"}
     legacy["version"] = 1
     assert decode_layout(json.dumps(legacy), registry) == layout

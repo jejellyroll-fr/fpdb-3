@@ -1,15 +1,36 @@
 """Offline gallery round trips and atomic failure handling for study layouts."""
 
 import json
+from dataclasses import replace
 
 import pytest
 
 from fpdb_3_legacy import pack_gallery, study_layout_gallery
-from fpdb_3_legacy.research_studies import builtin_studies
+from fpdb_3_legacy.research_studies import StudyRegistry, builtin_studies
 from fpdb_3_legacy.research_study_dashboard import StudyDashboardModel
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 from fpdb_3_legacy.research_study_layouts import layout_from_model, open_layout
 from tests.helpers import pack_gallery as fixtures
+
+
+def test_custom_study_layout_requires_matching_installed_definition(tmp_path):
+    builtins = builtin_studies()
+    custom = replace(builtins.get("srp_pfr_ip_flop"), id="example.custom", pack="example.studies")
+    installed = StudyRegistry((*builtins.studies, custom))
+    selection = StudyExplorerModel(installed).open_study(custom.id, remember=False)
+    layout = layout_from_model(StudyDashboardModel(selection), "Custom study")
+    data = study_layout_gallery.package_bytes(layout, "example.layout", "1.0.0", registry=installed)
+    assert study_layout_gallery.read_package(data, registry=installed)[2] == layout
+    with pytest.raises(ValueError, match="Missing study"):
+        study_layout_gallery.read_package(data, registry=builtins)
+    changed = replace(custom, panels=(replace(custom.panels[0], min_sample=99), *custom.panels[1:]))
+    with pytest.raises(ValueError, match="dependency has changed"):
+        study_layout_gallery.read_package(data, registry=StudyRegistry((*builtins.studies, changed)))
+    path = study_layout_gallery.package_path("example.layout", tmp_path)
+    path.parent.mkdir(parents=True)
+    path.write_bytes(data)
+    assert not study_layout_gallery.installed_layouts(tmp_path, registry=builtins)
+    assert study_layout_gallery.installed_layouts(tmp_path, registry=installed) == (("example.layout", layout),)
 
 
 def test_study_and_stat_pack_install_offline_and_uninstall(tmp_path):

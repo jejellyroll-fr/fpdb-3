@@ -22,7 +22,7 @@ from .research_study_dashboard import COMPARISON_MODES, CrossFilter, StudyDashbo
 from .research_study_explorer import StudySelection
 from .sizing_buckets import DEFAULT_BUCKETS, UNKNOWN_BUCKET
 
-LAYOUT_VERSION = 2
+LAYOUT_VERSION = 3
 LAYOUT_SUFFIX = ".fpdbstudy"
 MAX_LAYOUT_BYTES = 64 * 1024
 CHART_TYPES = ("native", "table")
@@ -166,7 +166,7 @@ def encode_layout(layout: StudyLayout, registry: StudyRegistry) -> str:
     }, ensure_ascii=False, indent=2) + "\n"
 
 
-def _definition_reference(layout: StudyLayout, registry: StudyRegistry) -> dict[str, Any]:
+def _definition_reference(layout: StudyLayout, registry: StudyRegistry, *, version: int = LAYOUT_VERSION) -> dict[str, Any]:
     """Fingerprint installed semantics without exporting the study or metric code.
 
     Labels are deliberately excluded so the same layout works in every locale.
@@ -186,14 +186,22 @@ def _definition_reference(layout: StudyLayout, registry: StudyRegistry) -> dict[
                        "dimension": selected.dimension or panel.dimension, "requires": panel.requires,
                        "adapter": panel.adapter,
                        "min_sample": layout.min_sample if layout.min_sample is not None else panel.min_sample})
-    return {"pack": study.pack or None, "sha256": content_hash({"study_id": study.id, "panels": panels})}
+    definition = {"study_id": study.id, "panels": panels}
+    if version >= 3:
+        # Availability can change without changing the compiled SQL query.
+        definition["games"] = study.games
+        for selected, panel in zip(layout.panels, panels, strict=True):
+            spec = next(p for p in study.panels if p.id == selected.id)
+            panel["holdem_only"] = spec.holdem_only
+            panel["unavailable_reason"] = study.panel(selected.id).unavailable_reason
+    return {"pack": study.pack or None, "sha256": content_hash(definition)}
 
 
 def _check_layout_fields(raw: Any) -> None:
     fields = {"version", "name", "study_id", "panels", "comparison", "min_sample", "filters"}
-    if not isinstance(raw, dict) or not _integer(raw.get("version")) or raw["version"] not in (1, LAYOUT_VERSION):
+    if not isinstance(raw, dict) or not _integer(raw.get("version")) or raw["version"] not in (1, 2, LAYOUT_VERSION):
         raise ValueError("Unsupported layout version or fields")
-    if raw["version"] == LAYOUT_VERSION:
+    if raw["version"] >= 2:
         fields.add("dependency")
     if set(raw) != fields:
         raise ValueError("Unsupported layout version or fields")
@@ -220,7 +228,7 @@ def decode_layout(data: str, registry: StudyRegistry) -> StudyLayout:
         layout = StudyLayout(raw["name"], raw["study_id"], tuple(panels), raw["comparison"], raw["min_sample"],
                              tuple(CrossFilter(k, v, k) for k, v in raw["filters"].items()))
         validate_layout(layout, registry)
-        if raw["version"] == LAYOUT_VERSION and raw["dependency"] != _definition_reference(layout, registry):
+        if raw["version"] >= 2 and raw["dependency"] != _definition_reference(layout, registry, version=raw["version"]):
             raise ValueError("Study or metric dependency has changed. Install the matching study pack before opening.")
         return layout
     except (TypeError, KeyError) as exc:
