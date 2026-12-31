@@ -8,6 +8,7 @@ is none.
 
 from __future__ import annotations
 
+import logging
 import time
 
 import pytest
@@ -39,11 +40,13 @@ def test_profiler_records_each_phase_separately() -> None:
 def test_profiler_times_a_phase_that_raises() -> None:
     """A tab that fails to open must still say where it got to."""
     profiler = TabOpenProfiler("Graphs")
+    profiler.watch_ui_stalls()
 
     with pytest.raises(ValueError, match="boom"), profiler.phase("construct"):
         raise ValueError("boom")
 
     assert "construct" in profiler.result().phases
+    assert profiler._stall_monitor._expected is None
 
 
 def test_profiler_reports_no_paint_when_nothing_was_watched() -> None:
@@ -115,3 +118,80 @@ def test_a_stopped_monitor_keeps_what_it_measured(qtbot) -> None:
     qtbot.wait(200)
 
     assert monitor.ticks == ticks
+
+
+@pytest.mark.parametrize(
+    ("ticks", "stop_ms", "expected"),
+    [
+        ([], 30, 0), ([], 50, 0), ([], 250, 200), ([], 3389, 3339),
+        ([50, 100], 410, 260), ([240], 270, 190),
+        ([200], 550, 300), ([50, 100, 150, 200], 235, 0),
+    ],
+)
+def test_deadline_at_stop(monkeypatch, qapp, ticks, stop_ms, expected):
+    assert qapp is not None
+    from fpdb_3_legacy import ui_instrumentation as ui
+
+    clock = [0.0]
+    monkeypatch.setattr(ui.time, "perf_counter", lambda: clock[0])
+    monitor = UiStallMonitor()
+    monitor.start()
+    for tick in ticks:
+        clock[0] = tick / 1000
+        monitor._on_tick()
+    clock[0] = stop_ms / 1000
+    monitor.stop()
+    assert monitor.ticks == len(ticks)
+    assert monitor.max_stall_ms == pytest.approx(expected)
+    assert max(monitor.stalls, default=0) == pytest.approx(expected)
+    assert monitor.stalls_over() == tuple(x for x in monitor.stalls if x > 100)
+    samples = monitor.stalls
+    clock[0] += 5
+    monitor.stop()
+    assert monitor.stalls == samples
+    assert monitor.ticks == len(ticks)
+
+
+@pytest.mark.parametrize(("total", "stall", "level"), [
+    (999, 99, logging.DEBUG), (999, 100, logging.WARNING),
+    (999, 101, logging.WARNING), (1000, 0, logging.WARNING),
+    (1001, 0, logging.WARNING), (999, 0, logging.DEBUG),
+])
+def test_severity_boundaries(total, stall, level):
+    from fpdb_3_legacy.ui_instrumentation import perf_level
+
+    assert perf_level(total, stall) == level
+
+
+@pytest.mark.qt
+@pytest.mark.parametrize("timer_first", [False, True])
+def test_paint_and_overdue_timer_orders_report_a_stall(qtbot, timer_first, caplog):
+    from PySide6.QtCore import QCoreApplication, QEvent
+    from PySide6.QtWidgets import QWidget
+
+    class PaintTarget(QWidget):
+        def event(self, event):
+            if event.type() == QEvent.Type.Paint:
+                return True
+            return super().event(event)
+
+    widget = PaintTarget()
+    qtbot.addWidget(widget)
+    profiler = TabOpenProfiler("controlled")
+    profiler.watch_ui_stalls()
+    profiler.watch_first_paint(widget)
+    logger = logging.getLogger("test.deadline")
+    profiler.report_when_painted(logger, timeout_ms=1000)
+    with caplog.at_level(logging.DEBUG, logger="test.deadline"):
+        time.sleep(0.25)
+        if timer_first:
+            qtbot.waitUntil(lambda: profiler._stall_monitor.ticks > 0, timeout=3000)
+        QCoreApplication.sendEvent(widget, QEvent(QEvent.Type.Paint))
+        profiler.report_when_painted(logger, timeout_ms=20)
+        qtbot.wait(50)
+    records = [r for r in caplog.records if r.name == "test.deadline"]
+    assert len(records) == 1
+    assert records[0].levelno == logging.WARNING
+    timing = profiler.result()
+    assert timing.max_stall_ms >= 180
+    assert (timing.heartbeat_ticks > 0) is timer_first
