@@ -62,7 +62,7 @@ def _validate_input(text, declaration):
             raise ValueError("Unsupported native room")
 
 
-def _split_blocks(text, config):
+def _split_blocks(text):
     """Keep every header, including incomplete and foreign hands, in order."""
     text = text.replace("\r\n", "\n").replace("\xa0", " ")
     headers = list(re.finditer(r"^\ufeff?" + PokerStars.re_identify.pattern, text, re.MULTILINE))
@@ -121,7 +121,7 @@ def preview_stars_origins(text, config, declaration=None, *, lookup_stored=None,
     _validate_input(text, declaration)
     if cancelled():
         raise PreviewCancelled
-    blocks = _split_blocks(text, config)
+    blocks = _split_blocks(text)
 
     results = {}
     candidates = []
