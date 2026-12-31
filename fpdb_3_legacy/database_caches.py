@@ -39,9 +39,9 @@ def _sum_known(previous: Any, value: Any) -> Any:
     # Backends can return a float for a zero alongside Decimal monetary values.
     # Preserve decimal arithmetic when those representations meet in a cache.
     if isinstance(previous, Decimal) and isinstance(value, float):
-        value = Decimal(str(value))
-    elif isinstance(previous, float) and isinstance(value, Decimal):
-        previous = Decimal(str(previous))
+        return previous + Decimal(str(value))
+    if isinstance(previous, float) and isinstance(value, Decimal):
+        return Decimal(str(previous)) + value
     return value if previous is None else previous + value
 
 
