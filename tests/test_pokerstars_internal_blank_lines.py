@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.Configuration import Config
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.helpers.analytics_golden import build_config
 
@@ -73,3 +74,19 @@ def test_rmb_stakes_are_read_as_cny(tmp_path):
     assert parser.numErrors == 0
     assert len(parser.processedHands) == 1
     assert parser.processedHands[0].gametype["currency"] == "CNY"
+
+
+def test_declared_evenbet_generic_headers_split_before_normalization(tmp_path):
+    from tests.test_evenbet_2216 import export
+
+    source = tmp_path / "evenbet.txt"
+    source.write_text(export("Poker", 9001) + "\n" + export("Poker", 9002), encoding="utf-8")
+    config = Config(file=str(ROOT / "HUD_config.xml.example"))
+    parser = PokerStars(
+        config, in_path=str(source), autostart=False,
+        source_declaration=SourceDeclaration("BetPlay", SourceKind.NATIVE),
+    )
+    parser.start()
+    assert parser.numPartial == parser.numErrors == 0
+    assert {str(hand.handid) for hand in parser.processedHands} == {"9001", "9002"}
+    assert all(hand.sitename == "BetPlay" for hand in parser.processedHands)

@@ -504,7 +504,9 @@ class PokerStars(HandHistoryConverter):
     )
     # Blank lines can occur inside an exported hand. Split at the next
     # recognized header instead of treating every blank line as a boundary.
-    re_split_hands = re.compile(rf"\n(?=[ \t]*{_room_header}{_hand_header})")
+    # Generic Poker headers require a declaration during parsing. They still
+    # delimit hands before EvenBet normalization when a room is declared.
+    re_split_hands = re.compile(rf"\n(?=[ \t]*(?:{_room_header}|Poker(?= Hand #)){_hand_header})")
     re_tail_split_hands = re.compile("(\n\n\n+)")
     re_button = re.compile(r"Seat #(?P<BUTTON>\d+) is the button", re.MULTILINE)
     re_board = re.compile(r"\[(?P<CARDS>.+)\]")
