@@ -1,0 +1,134 @@
+[
+  {
+    "room": "PMU Poker",
+    "case": "empty",
+    "detected": true,
+    "denied": false,
+    "has_hands": false,
+    "listing_status": "empty",
+    "warnings": 0,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  },
+  {
+    "room": "PMU Poker",
+    "case": "tables_denied",
+    "detected": true,
+    "denied": true,
+    "has_hands": false,
+    "listing_status": "access_required",
+    "warnings": 1,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  },
+  {
+    "room": "PMU Poker",
+    "case": "parent_denied",
+    "detected": true,
+    "denied": true,
+    "has_hands": false,
+    "listing_status": "access_required",
+    "warnings": 1,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  },
+  {
+    "room": "PMU Poker",
+    "case": "file",
+    "detected": true,
+    "denied": false,
+    "has_hands": false,
+    "listing_status": "files",
+    "warnings": 0,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  },
+  {
+    "room": "Bwin.fr Poker",
+    "case": "empty",
+    "detected": true,
+    "denied": false,
+    "has_hands": false,
+    "listing_status": "empty",
+    "warnings": 0,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  },
+  {
+    "room": "Bwin.fr Poker",
+    "case": "tables_denied",
+    "detected": true,
+    "denied": true,
+    "has_hands": false,
+    "listing_status": "access_required",
+    "warnings": 1,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  },
+  {
+    "room": "Bwin.fr Poker",
+    "case": "parent_denied",
+    "detected": true,
+    "denied": true,
+    "has_hands": false,
+    "listing_status": "access_required",
+    "warnings": 1,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  },
+  {
+    "room": "Bwin.fr Poker",
+    "case": "file",
+    "detected": true,
+    "denied": false,
+    "has_hands": false,
+    "listing_status": "files",
+    "warnings": 0,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  },
+  {
+    "room": "ChampionPoker",
+    "case": "empty",
+    "detected": true,
+    "denied": false,
+    "has_hands": false,
+    "listing_status": "empty",
+    "warnings": 0,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  },
+  {
+    "room": "ChampionPoker",
+    "case": "tables_denied",
+    "detected": true,
+    "denied": true,
+    "has_hands": false,
+    "listing_status": "access_required",
+    "warnings": 1,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  },
+  {
+    "room": "ChampionPoker",
+    "case": "parent_denied",
+    "detected": true,
+    "denied": true,
+    "has_hands": false,
+    "listing_status": "access_required",
+    "warnings": 1,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  },
+  {
+    "room": "ChampionPoker",
+    "case": "file",
+    "detected": true,
+    "denied": false,
+    "has_hands": false,
+    "listing_status": "files",
+    "warnings": 0,
+    "alias_in_warning": false,
+    "path_in_warning": false
+  }
+]
