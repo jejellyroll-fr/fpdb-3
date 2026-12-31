@@ -17,6 +17,7 @@ from fpdb_3_legacy.bubble_factor_buckets import (
     bubble_factor_bucket_of,
 )
 from fpdb_3_legacy.bubble_factors import decision_bubble_factors
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from tests.helpers.icm_hands import PAYOUTS, SNG_ALLIN, parse
 
 STACKS = {"Hero": 4000.0, "Villain": 3000.0, "Short": 1000.0}
@@ -84,7 +85,7 @@ def stored(tmp_path, fresh_db, legacy_config):
     _hand, path = parse(tmp_path)
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=legacy_config, sql=None)
     importer.database = fresh_db
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     importer.runImport()
     cursor = fresh_db.get_cursor()
     cursor.execute("SELECT tourneyId FROM Hands")
@@ -158,7 +159,7 @@ def test_an_import_refreshes_the_tournaments_it_touched(stored) -> None:
         SNG_ALLIN.replace("200000000001", "200000000009").replace("12:00:00", "12:10:00"), encoding="utf-8"
     )
 
-    importer.addImportFile(str(later), "PokerStars")
+    importer.addImportFile(str(later), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     importer.runImport()
 
     cursor = db.get_cursor()

@@ -7,7 +7,7 @@ import math
 from dataclasses import replace
 from decimal import Decimal
 from fractions import Fraction
-from typing import Any
+from typing import Any, Literal
 
 from PySide6.QtCore import QDate, QPointF, Qt, QThread, Signal
 from PySide6.QtGui import QKeySequence, QPainter, QPainterPath, QPainterPathStroker, QPen, QPolygonF, QShortcut
@@ -43,7 +43,7 @@ from .chip_flow_inspector import inspect_hands, load_metadata
 from .chip_flow_presentation import FlowSelection, balance_edges, selection_key
 from .chip_flow_privacy import ReviewAliases
 from .chip_flow_sankey import FlowSankey
-from .chip_flow_study import compare_periods, period_balance
+from .chip_flow_study import PeriodComparison, StudyCohort, compare_periods, period_balance
 from .chip_flow_units import load_blinds, normalized_amount
 from .chip_flow_viewer import open_exact_viewer
 from .chip_flows import AggregateEdge, FlowFilter, FlowReport, load_flows
@@ -161,7 +161,7 @@ class _FlowWorker(QThread):
         try:
             with worker_database(self.db) as db:
                 report, names = load_flows(db, self.filters)
-                metadata = ({}, {})
+                metadata: tuple[Any, ...] = ({}, {})
                 if self.config is not None:
                     ids = sorted({hand for group in report.groups for edge in group.edges for hand in edge.hand_ids})
                     try:
@@ -177,7 +177,7 @@ class _FlowWorker(QThread):
                 if self.study:
                     first, second = self.study
                     period_balance(first, report)
-                    comparison = None
+                    comparison: PeriodComparison | Literal[False] | None = None
                     if second is not None:
                         try:
                             other, _ = load_flows(db, second.query())
@@ -208,13 +208,14 @@ class GuiChipFlows(QWidget):
         self.names: dict[int, str] = {}
         self.edges: tuple[AggregateEdge, ...] = ()
         self.selection: FlowSelection | None = None
-        self.dates, self.cards = {}, {}
-        self.blinds = {}
+        self.dates: dict[int, str] = {}
+        self.cards: dict[int, str] = {}
+        self.blinds: dict[int, int] = {}
         self.aliases = ReviewAliases()
-        self._study = None
-        self._comparison = None
+        self._study: tuple[StudyCohort, StudyCohort | None] | None = None
+        self._comparison: PeriodComparison | Literal[False] | None = None
         self._return_to_study = None
-        self._comparison_dialog = None
+        self._comparison_dialog: QWidget | None = None
         self._replayers: list[Any] = []
         self._closing_database = False
         outer = QVBoxLayout(self)
@@ -867,7 +868,7 @@ class GuiChipFlows(QWidget):
                 source=self._name(item.edge.source), target=self._name(item.edge.target),
                 amount=self._display_amount(self._edge_value(item)), hands=len(rows)))
         for row in rows:
-            value = row.amount
+            value: int | Fraction | None = row.amount
             if self.bb.isChecked():
                 value = normalized_amount([(row.hand_id, row.amount)], self.blinds)
                 value = value * 100 if value is not None else None
