@@ -34,11 +34,13 @@ import contextlib
 import datetime
 import os
 import re
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
+from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS, canonical_evenbet_room, normalize_evenbet
 from fpdb_3_legacy.hand_provenance import HandProvenance, SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -243,6 +245,8 @@ RIT_SECOND_RIVER_PATTERN = r"(\*\*\* SECOND RIVER \*\*\* \[\S\S \S\S \S\S \S\S] 
 
 
 class PokerStars(HandHistoryConverter):
+    _evenbet_room = None
+    _evenbet_generic = False
     """PokerStars hand history converter.
 
     Converts PokerStars hand history text files into FPDB database format.
@@ -278,7 +282,7 @@ class PokerStars(HandHistoryConverter):
         "CNY": r"\¥",
     }  # ADD Euro, Sterling, etc HERE
     substitutions: ClassVar[dict[str, str]] = {
-        "LEGAL_ISO": "USD|EUR|GBP|CAD|FPP|SC|INR|CNY",  # legal ISO currency codes
+        "LEGAL_ISO": "USD|EUR|GBP|CAD|FPP|SC|INR|CNY|COP",  # legal ISO currency codes
         "LS": r"\$|\xe2\x82\xac|\u20ac|\£|\u20b9|\¥|Rs\.\s|",  # legal currency symbols - Euro(cp1252, utf-8)
         "PLYR": r"\s?(?P<PNAME>.+?)",
         "CUR": r"(\$|\xe2\x82\xac|\u20ac||\£|\u20b9|\¥|Rs\.\s|)",
@@ -437,7 +441,7 @@ class PokerStars(HandHistoryConverter):
     # Static regexes
     re_game_info = re.compile(
         """
-          (?P<SITE>PokerStars|POKERSTARS|Betfair|888Poker|Hive\\sPoker|Full\\sTilt|PokerMaster|Run\\sIt\\sOnce\\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker)(?P<TITLE>\\sGame|\\sHand|\\sHome\\sGame|\\sHome\\sGame\\sHand|Game|\\s(Zoom|Rush)\\sHand|\\sGAME|\\s\\#\\sVersion:)\\s\\#?(?P<HID>[0-9]+):?\\s+
+          (?P<SITE>PokerStars|POKERSTARS|Betfair|888Poker|Hive\\sPoker|Full\\sTilt|PokerMaster|Run\\sIt\\sOnce\\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker|1WinPoker|BetPlay|PokerPlanets|StockPoker|Weplay)(?P<TITLE>\\sGame|\\sHand|\\sHome\\sGame|\\sHome\\sGame\\sHand|Game|\\s(Zoom|Rush)\\sHand|\\sGAME|\\s\\#\\sVersion:)\\s\\#?(?P<HID>[0-9]+):?\\s+
           (\\{{.*\\}}\\s+)?((?P<TOUR>((Zoom|Rush)\\s)?(Tournament|TOURNAMENT))\\s\\#                # tournament info
           (?P<TOURNO>\\d+),\\s(Table\\s\\#(?P<HIVETABLE>\\d+),\\s)?
           # here's how I plan to use LS
@@ -488,7 +492,7 @@ class PokerStars(HandHistoryConverter):
     )
 
     re_identify = re.compile(
-        r"(PokerStars|POKERSTARS|Betfair|888Poker|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker)(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:",
+        r"(PokerStars|POKERSTARS|Betfair|888Poker|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker|1WinPoker|BetPlay|PokerPlanets|StockPoker|Weplay)(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:",
     )
     re_split_hands = re.compile("(?:\\s?\n){2,}")
     re_tail_split_hands = re.compile("(\n\n\n+)")
@@ -914,7 +918,9 @@ class PokerStars(HandHistoryConverter):
         # A side-pot summary and its collections can survive a missing action.
         # Restrict this check to explicit side-pot totals, since legacy
         # single-pot exports can have incomplete action ledgers.
-        ordinary = self.sitename.startswith("PokerStars") and hand.gametype.get("base") == "hold"
+        ordinary = (
+            self.sitename.startswith("PokerStars") or self.sitename in EVENBET_ROOMS
+        ) and hand.gametype.get("base") == "hold"
         declared = ordinary and getattr(hand, "rake_parsed", False) and hand.totalpot is not None
         single_board = declared and not getattr(hand, "cashedOut", False) and not hand.runItTimes and not hand.pot.stp
         side_pot = re.search(r"(?m)^Total pot .+ Main pot .+ Side pot(?:-\d+)? ", hand.handText)
@@ -1372,6 +1378,9 @@ class PokerStars(HandHistoryConverter):
         elif mg["SITE"] == "BetOnline":
             self.sitename = "BetOnline"
             self.site_id = 19
+        elif room := canonical_evenbet_room(mg["SITE"]):
+            self.sitename = room
+            self.site_id = EVENBET_ROOMS[room]
         elif mg["SITE"] == "PokerBros":
             self.sitename = "PokerBros"
             self.site_id = 29
@@ -1425,6 +1434,8 @@ class PokerStars(HandHistoryConverter):
         mg = m.groupdict()
         info: dict[str, Any] = self._parseBasicGameInfo(mg)
         info.update(self._parseGameFlags(mg))
+        if self._evenbet_room and mg.get("ISO"):
+            info["currency"] = mg["ISO"]
 
         # Site detection
         if "SITE" in mg:
@@ -1449,6 +1460,28 @@ class PokerStars(HandHistoryConverter):
         self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
 
     def _resolve_hand_provenance(self, header, hand_text):
+        if self._evenbet_room:
+            declaration = self.source_declaration
+            if declaration:
+                room = canonical_evenbet_room(declaration.room)
+                if (
+                    room != self._evenbet_room
+                    or declaration.kind != SourceKind.NATIVE
+                    or declaration.network not in (None, "EvenBet")
+                    or declaration.id_namespace not in (None, room)
+                ):
+                    self._count_provenance(SourceReason.CONFLICT)
+                    raise FpdbParseError("Conflicting EvenBet source evidence")
+                declaration = replace(declaration, room=room, network="EvenBet", id_namespace=room)
+            decision = resolve_provenance(
+                text_format="EvenBet",
+                header_room=None if self._evenbet_generic else self._evenbet_room,
+                declaration=declaration,
+            )
+            decision = replace(decision, network="EvenBet", id_namespace=self._evenbet_room)
+            self.hand_provenance = decision
+            self._count_provenance(decision.reason)
+            return
         generic = header in ("PokerStars", "POKERSTARS")
         declaration = self.source_declaration
         header_room = "PokerStars" if generic else self.sitename
@@ -1485,9 +1518,16 @@ class PokerStars(HandHistoryConverter):
 
     def processHand(self, handText):
         self.hand_provenance = None
-        hand = super().processHand(handText)
-        hand.source_provenance = self.hand_provenance
-        return hand
+        declared_room = self.source_declaration.room if self.source_declaration else None
+        self._evenbet_generic = handText.startswith("Poker Hand #")
+        handText, self._evenbet_room = normalize_evenbet(handText, declared_room)
+        try:
+            hand = super().processHand(handText)
+            hand.source_provenance = self.hand_provenance
+            return hand
+        finally:
+            self._evenbet_room = None
+            self._evenbet_generic = False
 
     def _determineGameFormat(self, mg: dict, info: dict) -> None:
         """Determines the game format as ring or tournament.

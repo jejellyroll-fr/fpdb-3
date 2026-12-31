@@ -38,7 +38,9 @@ from __future__ import annotations
 
 DISABLED_SITES: frozenset[str] = frozenset()
 
-IMPORT_ONLY_SITES: frozenset[str] = frozenset({"BetRivers", "CoinPoker", "GGPoker"})
+IMPORT_ONLY_SITES: frozenset[str] = frozenset({
+    "BetRivers", "CoinPoker", "GGPoker", "1WinPoker", "BetPlay", "PokerPlanets", "StockPoker", "Weplay",
+})
 
 
 def is_site_disabled(site_name: str) -> bool:
