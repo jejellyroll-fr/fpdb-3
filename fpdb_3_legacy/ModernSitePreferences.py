@@ -1,10 +1,7 @@
 #!/usr/bin/env python
+"""Modern and responsive interface for site settings in fpdb."""
+
 from __future__ import annotations
-
-"""ModernSitePreferences.py.
-
-Modern and responsive interface for site settings in fpdb.
-"""
 
 import os
 import sys
