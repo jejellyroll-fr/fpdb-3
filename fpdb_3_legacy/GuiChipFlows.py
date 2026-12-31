@@ -38,7 +38,7 @@ from PySide6.QtWidgets import (
     QWidgetAction,
 )
 
-from .chip_flow_inspector import balance_summary, inspect_hands, load_metadata
+from .chip_flow_inspector import inspect_hands, load_metadata
 from .chip_flow_presentation import FlowSelection, balance_edges, selection_key
 from .chip_flow_sankey import FlowSankey
 from .chip_flow_units import load_blinds, normalized_amount
