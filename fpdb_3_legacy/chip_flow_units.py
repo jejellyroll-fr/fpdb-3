@@ -1,6 +1,7 @@
 """Sample predicates and verified per-hand big-blind conversion."""
 
 from fractions import Fraction
+from typing import Any
 
 
 def sample_predicates(filters, placeholder):
@@ -49,7 +50,7 @@ def load_blinds(db, hand_ids):
                 "SELECT a.handId,a.amount,g.bigBlind,g.base FROM HandsActions a "
                 "JOIN Hands h ON h.id=a.handId JOIN Gametypes g ON g.id=h.gametypeId "
                 f"WHERE a.actionId=4 AND a.handId IN ({slots})", tuple(batch))  # nosec B608  # nosemgrep
-            candidates = {}
+            candidates: dict[int, list[tuple[Any, Any, Any]]] = {}
             for hand, amount, nominal, base in cursor.fetchall():
                 candidates.setdefault(hand, []).append((amount, nominal, base))
             for hand, rows in candidates.items():

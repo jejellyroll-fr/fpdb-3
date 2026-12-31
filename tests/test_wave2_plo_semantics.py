@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.plo_checkthrough_research import RiverBet, _events, classify_bet, measure_checkthrough
 from tests.helpers.plo_river_golden import build_config
@@ -87,11 +88,11 @@ def synthetic_db(tmp_path_factory):
     ):
         path = directory / f"{number}.txt"
         path.write_text(_history(number, line, response), encoding="utf-8")
-        importer.addImportFile(str(path), "PokerStars")
+        importer.addImportFile(str(path), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     for number, kwargs in ((7, {"size": "7.49"}), (8, {"multiway": True}), (9, {"bet_first": True})):
         path = directory / f"{number}.txt"
         path.write_text(_history(number, "R1", "folds", **kwargs), encoding="utf-8")
-        importer.addImportFile(str(path), "PokerStars")
+        importer.addImportFile(str(path), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     importer.runImport()
     yield db
 
@@ -226,7 +227,7 @@ def test_flop_fold_after_multiway_and_intervening_raise_are_excluded(tmp_path):
     path = tmp_path / "line-gaps.txt"
     path.write_text("\n\n".join((valid, multiway, raised)), encoding="utf-8")
     try:
-        importer.addImportFile(str(path), "PokerStars")
+        importer.addImportFile(str(path), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
         result = importer.runImport()
         assert result[0] == 3 and result[4] == 0
         report = measure_checkthrough(db)

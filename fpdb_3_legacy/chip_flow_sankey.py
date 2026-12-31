@@ -5,6 +5,7 @@ from PySide6.QtGui import QPainter, QPainterPath, QPainterPathStroker, QPen
 from PySide6.QtWidgets import QWidget
 
 from .chip_flow_presentation import FlowSelection, selection_key
+from .chip_flows import AggregateEdge
 from .i18n import gettext as _
 
 
@@ -15,8 +16,8 @@ class FlowSankey(QWidget):
         super().__init__()
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setMinimumSize(260, 240)
-        self.items = ()
-        self.names = {}
+        self.items: tuple[AggregateEdge, ...] = ()
+        self.names: dict[int, str] = {}
         self.keys: tuple[FlowSelection, ...] = ()
         self.current: FlowSelection | None = None
         self.paths: list[tuple[FlowSelection, QPainterPath]] = []

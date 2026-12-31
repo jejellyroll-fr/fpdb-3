@@ -92,7 +92,8 @@ def inspect_hands(item: AggregateEdge, *, balance: bool, dates=None, cards=None,
 
 def load_metadata(db: Any, hand_ids: list[int], config: Any) -> tuple[dict, dict]:
     """Read dates and configured heroes' known cards in bounded batches."""
-    dates, cards = {}, {}
+    dates: dict[int, str] = {}
+    cards: dict[int, set[str]] = {}
     placeholder = db.sql.query["placeholder"]
     cursor = db.get_cursor()
     ids = list(dict.fromkeys(hand_ids))

@@ -393,11 +393,12 @@ def _matches_stamp(path, expected):
 def _withdraw_publication(destination, partial, identity, tree):
     if _identity(destination) != identity or _tree(destination) != tree:
         raise BatchError("save.rollback_failed")
-    _publish_directory(partial=destination, destination=partial)
+    source, target = destination, partial
+    _publish_directory(source, target)
     if _tree(partial) != tree:
         # A writer changed the directory during withdrawal. Put it back
         # without replacing anything that appeared at the destination.
-        _publish_directory(partial=partial, destination=destination)
+        _publish_directory(partial, destination)
         raise BatchError("save.rollback_failed")
 
 

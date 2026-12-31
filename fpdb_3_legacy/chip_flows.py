@@ -355,20 +355,20 @@ def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]
     ledgers: list[HandLedger] = []
     names: dict[int, str] = {}
     for offset in range(0, len(ids), 200):
-        batch = ids[offset:offset + 200]
-        slots = ",".join([placeholder] * len(batch))
+        id_batch = ids[offset:offset + 200]
+        slots = ",".join([placeholder] * len(id_batch))
         cursor.execute(
             "SELECT h.id,g.type,g.currency,h.tourneyId,h.finalPot,h.splashPot,h.bombPot,"
             "p.id,p.name,hp.seatNo,hp.committed,hp.common,hp.winnings,hp.rake,hp.isCashOut,"
             "CASE WHEN EXISTS (SELECT 1 FROM HandsCashout c WHERE c.handId=h.id) THEN 1 ELSE 0 END "
             "FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
             "LEFT JOIN HandsPlayers hp ON hp.handId=h.id LEFT JOIN Players p ON p.id=hp.playerId "
-            f"WHERE h.id IN ({slots}) ORDER BY h.id,hp.seatNo", tuple(batch),
+            f"WHERE h.id IN ({slots}) ORDER BY h.id,hp.seatNo", tuple(id_batch),
         )
         rows: dict[int, list] = defaultdict(list)
         for row in cursor.fetchall():
             rows[row[0]].append(row)
-        for hand_id in batch:
+        for hand_id in id_batch:
             ledgers.append(_stored_ledger(hand_id, rows.get(hand_id, []), names))
     occurrences = Counter(names.values())
     names = {player_id: f"{name} (#{player_id})" if occurrences[name] > 1 else name
