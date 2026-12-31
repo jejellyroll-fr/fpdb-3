@@ -53,7 +53,8 @@ def test_explicit_synthetic_plo_policy_persists_to_consumers(tmp_path, monkeypat
                 ("HandsPlayers", "handId = ? AND playerId = ?", (hand_id, hero_id)),
                 ("HudCache", "playerId = ?", (hero_id,)),
             ):
-                cursor.execute(
+                # Identifiers come only from the fixed fixture streets and table tuples.
+                cursor.execute(  # nosemgrep  # nosec B608
                     f"SELECT street{street}CheckRaiseChanceV2, street{street}CheckRaiseDoneV2 "
                     f"FROM {table} WHERE {condition}", values,
                 )
