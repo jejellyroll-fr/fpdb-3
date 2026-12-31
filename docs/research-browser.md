@@ -59,6 +59,37 @@ edited by hand is read through the same validation a GUI write went through.
 One bad entry in the file is named, logged and skipped; the other presets
 still load. Saving and deleting rewrite the file atomically.
 
+A preset may also carry a `cutoff`: `{"start_time": "2026-05-01 12:00:00",
+"provenance": "start_time"}`, naive UTC. It becomes the query's `Query.cutoff`
+-- only hands that started strictly before the instant -- and survives a save,
+a load, a paged run, a drill-down and a comparison. A preset without one keeps
+its exact form. Only a hand's start time can bound a population; any other
+provenance, and a cutoff on a measure that runs outside the engine (Draw
+Advantage, Razz public decisions, explained opener rates), is refused.
+
+## A question from the Replayer (#987)
+
+**Research this decision...**, in the Replayer's options, opens a Research
+window of that replay's own on the player to act at the frame on screen. Its
+question is bound to the replayed hand
+([replay-dynamic-hud.md](replay-dynamic-hud.md#asking-research)):
+
+* **The population is locked**: the player's identity on the room, the game,
+  the limit, the currency, the stakes band, the table sizes and the window the
+  replay HUD counted with, and the cutoff. A preset, a view or a filter edited
+  by hand narrows the question; it cannot widen it, and a later cutoff is
+  replaced by the replayed hand's. The bound is stated above the panes and in
+  the summary, whichever pane is shown.
+* **The spot is editable**: the street and the seat of the action the frame
+  waits for fill ordinary filter rows.
+* **What cannot be bounded is refused, not run unbounded**: the measures
+  above, a comparison with the field, the player scatter plot and the shared
+  history.
+* **Back to the replay** shows the replayed hand again at the frame before the
+  decision, in the replay window that asked -- reloading the hand when that
+  window has moved on. Two replays open on two hands keep two Research windows
+  with two cutoffs, and neither answers the other.
+
 ## Honesty rules carried over
 
 * **Empty states explain.** No rows, or a population that matched nothing:
