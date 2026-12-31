@@ -112,8 +112,8 @@ class PositionalTab(QWidget):
         current = self.metric_combo.currentData()
         self.metric_combo.blockSignals(True)
         self.metric_combo.clear()
-        for label, key in [("bb/100", ("bb_per_100", "")), ("VPIP", ("vpip", "")), ("PFR", ("pfr", ""))]:
-            self.metric_combo.addItem(_(label), key)
+        for label, key in [(_("bb/100"), ("bb_per_100", "")), (_("VPIP"), ("vpip", "")), (_("PFR"), ("pfr", ""))]:
+            self.metric_combo.addItem(label, key)
         currencies = sorted({c for row in self.position_stats.values() for c in row["net_by_currency"]})
         for currency in currencies:
             self.metric_combo.addItem(f'{_("Net")} · {currency or _("Unknown currency")}', ("net", currency))
@@ -196,7 +196,6 @@ class PositionalTab(QWidget):
             10: ["SB", "BB", "UTG", "UTG+1", "UTG+2", "MP", "MP+1", "HJ", "CO", "Btn"],
         }[size]
         visible = {r.get("role", k): k for k, r in self.position_stats.items()}
-        coords = [(3, 0), (2, 0), (0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (3, 3), (3, 2), (3, 1)]
         coords = [(3, 0), (2, 0), (0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3), (3, 2)]
         if size < 4:
             coords = [(3, 0), (0, 0), (3, 3)] if size == 3 else [(3, 0), (0, 0)]
@@ -255,7 +254,8 @@ class PositionalTab(QWidget):
         self.table_widget.setVisible(has_table and width >= 720)
         self.body.setDirection(QBoxLayout.Direction.LeftToRight if width >= 1050 else QBoxLayout.Direction.TopToBottom)
 
-    def resizeEvent(self, event) -> None:
+    # pylint: disable-next=invalid-name
+    def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         self._adapt()
 
