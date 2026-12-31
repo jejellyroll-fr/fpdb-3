@@ -1458,12 +1458,20 @@ msgid "Custom dates"
 msgstr "Egyéni szabályok"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Diagram"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Filters changed. Analyze the selection to update the report."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Flow"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1493,7 +1501,7 @@ msgid "Hands"
 msgstr "Leosztások"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up net transfers"
+msgid "Heads-up duels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1523,20 +1531,20 @@ msgstr ""
 msgid "No heads-up net transfers"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "No resolved flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
-msgid "Player net changes"
-msgstr "Játékosok a leosztásban"
+msgid "Player balance"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Pot"
 msgstr "Port:"
@@ -1583,7 +1591,7 @@ msgstr "Versenyek"
 msgid "Tournaments"
 msgstr "Versenyek"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Use the table to inspect these flows."
 msgstr "Kattintson duplán a sorra a leosztásai betöltéséhez."
@@ -6301,6 +6309,10 @@ msgstr "SwC Poker - Rögzítőkonzol és visszajátszó"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/chip_flow_sankey.py
+msgid "Flow diagram"
+msgstr ""
 
 #: fpdb_3_legacy/database_health_dialog.py
 #, fuzzy
@@ -13087,7 +13099,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:37+0100\n"
+"POT-Creation-Date: 2026-12-31 08:38+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -20314,6 +20326,10 @@ msgstr ""
 
 #~ msgid "Player finishing stats unreadable : %s"
 #~ msgstr "A következő játékos helyezési adata nem olvasható : %s"
+
+#, fuzzy
+#~ msgid "Player net changes"
+#~ msgstr "Játékosok a leosztásban"
 
 #~ msgid ""
 #~ "Player or tourney not found - please ensure you imported it and selected "
