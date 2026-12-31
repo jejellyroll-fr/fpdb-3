@@ -51,7 +51,7 @@ def stored_blind_cents(value):
 
 def _board(cards):
     """Normalize flop order while preserving turn and river positions."""
-    cards = tuple(cards)
+    cards = tuple(card or 0 for card in cards)
     if len(cards) != 5:
         return (0, 0, 0, 0, 0)
     flop = tuple(sorted(cards[:3]))

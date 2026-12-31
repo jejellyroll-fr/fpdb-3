@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from fpdb_3_legacy.hand_admission import classify_hands
+from fpdb_3_legacy.hand_admission import _board, classify_hands
 from tests.test_atomic_hand_admission_2166 import counts
 from tests.test_stars_room_boundaries_2163 import history
 
@@ -22,6 +22,7 @@ def _flop(cards):
 
 
 def test_board_order_and_unknown_evidence():
+    assert _board((None, 12, 4, None, None)) == (0, 4, 12, 0, 0)
     def hand(flop, turn=()):
         return SimpleNamespace(
             handid=1001, siteId=1, publicDB=False, hero="", players=[(1, "A"), (2, "B")],
