@@ -18,7 +18,8 @@ def point_description(point: DrawdownPoint | None) -> str:
         return _("Start · 0 bb")
     date = format_datetime(point.at) + " UTC" if point.at else _("Unknown date")
     value = format_number(point.cumulative_bb, 2, show_plus=True) if point.cumulative_bb is not None else _("Unavailable")
-    return f"{_('Hand')} {point.ordinal} · {date} · {value} bb"
+    hand = _("Hand")
+    return f"{hand} {point.ordinal} · {date} · {value} bb"
 
 
 class DrawdownPlot(QWidget):
@@ -117,12 +118,14 @@ class DrawdownWidget(QWidget):
             recovery = _("No decline recorded")
         duration = ""
         if trace.peak is not None and trace.trough is not None:
-            duration = f" · {trace.trough.ordinal - trace.peak.ordinal} {_('hands from peak to trough')}"
+            duration_label = _("hands from peak to trough")
+            duration = f" · {trace.trough.ordinal - trace.peak.ordinal} {duration_label}"
+        maximum, peak, trough, recovery_label = _("Maximum drawdown"), _("Peak"), _("Trough"), _("Recovery")
+        bucket, hands, excluded = _("Deepest excursion per bucket"), _("hands"), _("hands without a usable big blind are excluded")
         self.details.setText(
-            f"{_('Maximum drawdown')} · {magnitude} bb{duration}\n"
-            f"{_('Peak')} · {point_description(trace.peak)}\n"
-            f"{_('Trough')} · {point_description(trace.trough)}\n"
-            f"{_('Recovery')} · {recovery}\n"
-            f"{_('Deepest excursion per bucket')} · {trace.bucket_size} {_('hands')} · "
-            f"{trace.missing_hands} {_('hands without a usable big blind are excluded')}."
+            f"{maximum} · {magnitude} bb{duration}\n"
+            f"{peak} · {point_description(trace.peak)}\n"
+            f"{trough} · {point_description(trace.trough)}\n"
+            f"{recovery_label} · {recovery}\n"
+            f"{bucket} · {trace.bucket_size} {hands} · {trace.missing_hands} {excluded}."
         )
