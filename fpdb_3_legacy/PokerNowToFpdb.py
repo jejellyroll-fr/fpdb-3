@@ -24,7 +24,7 @@ class PokerNow(HandHistoryConverter):
     sitename = "PokerNow"
     codepage = ("utf-8-sig",)
     re_identify = re.compile(
-        r"^\ufeff?entry(?:,(?:at|order)){0,2}\r?\n"
+        r'^\ufeff?(?:entry|"entry")(?:,(?:at|"at"|order|"order")){0,2}\r?\n'
         r"(?=[\s\S]*-- starting hand #\d+\s+\(id:)"
         r"(?=[\s\S]*Player stacks:)"
     )
@@ -43,15 +43,11 @@ class PokerNow(HandHistoryConverter):
             match = _SESSION_FILE.fullmatch(Path(os.fsdecode(self.in_path)).name)
             self._session_key = match[1] if match else None
         if not self._session_key:
-            self.numErrors += 1
-            self.parsing_issues.append("[ERROR] PokerNow requires a source session ID.")
-            return []
+            return self._file_error("PokerNow requires a source session ID.")
         try:
             parsed = read_pokernow_csv(StringIO(self.whole_file.lstrip("\ufeff"), newline=""))
         except (ValueError, csv.Error):
-            self.numErrors += 1
-            self.parsing_issues.append("[ERROR] Invalid PokerNow CSV.")
-            return []
+            return self._file_error("Invalid PokerNow CSV.")
         self._identities = parsed.identities
         self._records = {str(index): block for index, block in enumerate(parsed.hands)}
         counts = {
@@ -63,8 +59,14 @@ class PokerNow(HandHistoryConverter):
         }
         return [*self._records, *self._rejections]
 
+    def _file_error(self, message):
+        self._rejections = {"file-error": message}
+        return ["file-error"]
+
     def processHand(self, handText):
         reason = self._rejections.get(handText)
+        if handText == "file-error":
+            raise FpdbParseError(reason)
         if reason == "incomplete":
             raise FpdbHandPartial("PokerNow incomplete hand")
         if reason == "duplicate":
