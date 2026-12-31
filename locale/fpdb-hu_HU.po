@@ -593,7 +593,8 @@ msgid "Non-Showdown Winnings"
 msgstr "Nyeremény mutatás nélkül"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
-#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/tag_picker.py
+#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/tag_picker.py
 msgid "None"
 msgstr "Egyik sem"
 
@@ -926,6 +927,28 @@ msgstr "Az automatikus importálás kész.\n"
 #, fuzzy
 msgid "Auto Import Running..."
 msgstr "Automatikus importálás folyamatban..."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import is stopping. New hands may be delayed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database damaged. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database unreachable. New hands may be delayed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Auto Import running · Polling every {seconds} seconds."
+msgstr "az import előkészítése %s másodpercig tartott"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import stopped · New hands will not arrive."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Clear all declarations"
@@ -3653,6 +3676,11 @@ msgstr "Darabszám"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Current version"
+msgstr "FPDB verzió"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Decision ID"
 msgstr "Döntések"
 
@@ -3837,6 +3865,11 @@ msgstr "Ezek közül hány döntést számolt a mérőszám."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Invalid version"
+msgstr "FPDB verzió"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "JSON lines (*.jsonl)"
 msgstr "Leosztáselemzés (*.json)"
 
@@ -3877,6 +3910,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "NLHE opener fold to 3-bet (explained)"
 msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Newer version"
+msgstr "FPDB verzió"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3925,6 +3963,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
 msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Older version"
+msgstr "FPDB verzió"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -4087,6 +4130,10 @@ msgid "Rule version"
 msgstr "FPDB verzió"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Run the same question twice -- yours and the field's -- side by side."
 msgstr ""
@@ -4155,6 +4202,21 @@ msgstr "Vele szembeni tétméret"
 msgid "State"
 msgstr "Statisztika"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions"
+msgstr "Pénznem"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions are unavailable."
+msgstr "Pénznem"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Street"
@@ -4218,6 +4280,13 @@ msgstr ""
 "kérdést."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "This measure cannot be limited to the hands before the replayed one."
 msgstr ""
 
@@ -4251,6 +4320,12 @@ msgstr "Ismeretlen terem"
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Ismeretlen csoportosítási dimenzió(k): {names}. Ismertek: {known}."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown version"
+msgstr "Ismeretlen terem"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/gui_import_origin.py
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
@@ -4522,6 +4597,15 @@ msgid "Choose a manual tag"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Compare exact matched opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Compare matched strategy…"
+msgstr "Összevetés a fielddel"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Decision threshold not applied to hand counts."
 msgstr ""
 
@@ -4553,6 +4637,11 @@ msgstr ""
 #, python-brace-format
 msgid "Low sample: {count} decisions (recommended minimum {minimum})."
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Matched comparison"
+msgstr "Leosztások ez után"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -4645,11 +4734,21 @@ msgstr "HUD elrendezés mentése"
 msgid "Selected population"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Source decision"
+msgstr "Az Ön lépései"
+
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyLayouts.py
 #, fuzzy
 #| msgid "Save HUD Layout"
 msgid "Study layouts"
 msgstr "HUD elrendezés mentése"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "The exact source decision is unavailable."
+msgstr "Adatbázisnév megadása kötelező."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -9389,6 +9488,11 @@ msgid "New output folder"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Next change on page"
+msgstr "Következő lépés"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Optional offer for manual review"
 msgstr ""
 
@@ -9440,6 +9544,11 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Previous change on page"
+msgstr "Előző lépés"
 
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -13687,6 +13796,13 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "The finding was saved, but the review could not be refreshed."
+msgstr ""
+"A leosztás nem jeleníthető meg:\n"
+"%s"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
 msgid "The scenario could not be matched or saved. Review it again."
 msgstr ""
 
@@ -14200,7 +14316,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 17:12+0100\n"
+"POT-Creation-Date: 2026-12-31 20:35+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -14262,6 +14378,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+msgid "Draws (may overlap; ignores declared dead cards): "
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each opponent range must have a distinct seat"
 msgstr ""
 
@@ -14300,6 +14420,11 @@ msgid "Exhaustive"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Hand features unavailable."
+msgstr "Előnézet frissítése"
+
+#: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Hero: %(hero)s · Board: %(board)s"
 msgstr ""
@@ -14318,6 +14443,15 @@ msgstr ""
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Legal: %(legal)s · Blocked: %(blocked)s · Zero weight: %(zero)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Made hand / draws"
+msgstr "A kész kéz rangja"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Made hands (remaining weight): "
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -20177,6 +20311,10 @@ msgstr ""
 #~ msgid "Curr."
 #~ msgstr "Pénzn."
 
+#, fuzzy
+#~ msgid "Current"
+#~ msgstr "Pénznem"
+
 #~ msgid "DB Name"
 #~ msgstr "Adatbázis név"
 
@@ -21397,6 +21535,10 @@ msgstr ""
 
 #~ msgid "Offsuit connectors"
 #~ msgstr "Különböző színű kapcsolódó"
+
+#, fuzzy
+#~ msgid "Older"
+#~ msgstr "Mappa"
 
 #~ msgid "Only MySQL and Postgres supported so far"
 #~ msgstr "Egyelőre csak a MySQL és a Postgres támogatott"

@@ -430,6 +430,26 @@ def test_browser_exposes_tab_cleanup_hooks(browser) -> None:
     assert callable(browser.close_owned_database)
 
 
+def test_stored_counter_versions_are_visible_after_a_query(browser, qtbot, monkeypatch) -> None:
+    from dataclasses import replace
+
+    from PySide6.QtWidgets import QMessageBox
+
+    assert not browser.rule_versions_button.isEnabled()
+    _run_and_wait(qtbot, browser)
+    assert browser.rule_versions_button.isEnabled()
+    assert all(status.state == "unknown" for status in browser._scope.stored_rules)
+    messages = []
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: messages.append(box.text()) or 0)
+    browser._show_rule_versions()
+    assert len(messages) == 1
+    assert "squeeze" in messages[0] and "Unknown" in messages[0]
+    assert "supported 1" in messages[0]
+    browser._scope = replace(browser._scope, stored_rules=None)
+    browser._show_rule_versions()
+    assert "unavailable" in messages[1].lower()
+
+
 def test_razz_public_research_selector_and_unknown_display(browser, qtbot) -> None:
     from fpdb_3_legacy.research_razz_public import RazzRate
     from fpdb_3_legacy.research_razz_report import RazzResearchReport

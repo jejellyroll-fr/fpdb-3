@@ -588,7 +588,8 @@ msgid "Non-Showdown Winnings"
 msgstr "非ショーダウン勝利:"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
-#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/tag_picker.py
+#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/tag_picker.py
 msgid "None"
 msgstr "すべて解除"
 
@@ -920,6 +921,28 @@ msgstr "自動インポートの準備ができました。\n"
 #, fuzzy
 msgid "Auto Import Running..."
 msgstr "自動インポート実行中..."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import is stopping. New hands may be delayed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database damaged. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database unreachable. New hands may be delayed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Auto Import running · Polling every {seconds} seconds."
+msgstr "インポート準備に %s 秒かかりました"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import stopped · New hands will not arrive."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Clear all declarations"
@@ -3641,6 +3664,11 @@ msgstr "件数"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Current version"
+msgstr "FPDB バージョン"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Decision ID"
 msgstr "判断"
 
@@ -3822,6 +3850,11 @@ msgstr "それらの判断のうち、指標がカウントした数。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Invalid version"
+msgstr "FPDB バージョン"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "JSON lines (*.jsonl)"
 msgstr "ハンドレビュー (*.json)"
 
@@ -3862,6 +3895,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "NLHE opener fold to 3-bet (explained)"
 msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Newer version"
+msgstr "FPDB バージョン"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3910,6 +3948,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
 msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Older version"
+msgstr "FPDB バージョン"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -4069,6 +4112,10 @@ msgid "Rule version"
 msgstr "FPDB バージョン"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Run the same question twice -- yours and the field's -- side by side."
 msgstr "同じ質問を 2 回実行します — あなたとフィールド — を並べて表示。"
@@ -4136,6 +4183,21 @@ msgstr "直面したベットサイズ"
 msgid "State"
 msgstr "統計"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions"
+msgstr "通貨"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions are unavailable."
+msgstr "通貨"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Street"
@@ -4196,6 +4258,13 @@ msgstr ""
 "タベースメニューから再構築してから、質問を実行してください。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "This measure cannot be limited to the hands before the replayed one."
 msgstr ""
 
@@ -4229,6 +4298,12 @@ msgstr "不明なポーカーサイト"
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "不明なグループ化ディメンション: {names}。既知のもの: {known}。"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown version"
+msgstr "不明なポーカーサイト"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/gui_import_origin.py
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
@@ -4497,6 +4572,15 @@ msgid "Choose a manual tag"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Compare exact matched opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Compare matched strategy…"
+msgstr "フィールドと比較"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Decision threshold not applied to hand counts."
 msgstr ""
 
@@ -4528,6 +4612,11 @@ msgstr ""
 #, python-brace-format
 msgid "Low sample: {count} decisions (recommended minimum {minimum})."
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Matched comparison"
+msgstr "このハンド以降"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -4620,11 +4709,21 @@ msgstr "HUD配置を保存する"
 msgid "Selected population"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Source decision"
+msgstr "あなたのアクション"
+
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyLayouts.py
 #, fuzzy
 #| msgid "Save HUD Layout"
 msgid "Study layouts"
 msgstr "HUD配置を保存する"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "The exact source decision is unavailable."
+msgstr "データベース名が必要です。"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -9370,6 +9469,11 @@ msgid "New output folder"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Next change on page"
+msgstr "次のアクション"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Optional offer for manual review"
 msgstr ""
 
@@ -9419,6 +9523,11 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Previous change on page"
+msgstr "前のアクション"
 
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -13636,6 +13745,13 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "The finding was saved, but the review could not be refreshed."
+msgstr ""
+"このハンドを表示できませんでした:\n"
+"%s"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
 msgid "The scenario could not be matched or saved. Review it again."
 msgstr ""
 
@@ -14147,7 +14263,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 17:12+0100\n"
+"POT-Creation-Date: 2026-12-31 20:35+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -14209,6 +14325,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+msgid "Draws (may overlap; ignores declared dead cards): "
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each opponent range must have a distinct seat"
 msgstr ""
 
@@ -14247,6 +14367,11 @@ msgid "Exhaustive"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Hand features unavailable."
+msgstr "プレビューを更新"
+
+#: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Hero: %(hero)s · Board: %(board)s"
 msgstr ""
@@ -14265,6 +14390,15 @@ msgstr ""
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Legal: %(legal)s · Blocked: %(blocked)s · Zero weight: %(zero)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Made hand / draws"
+msgstr "完成役のランク"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Made hands (remaining weight): "
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -19651,6 +19785,10 @@ msgstr ""
 #~ msgid "Curr."
 #~ msgstr "通貨"
 
+#, fuzzy
+#~ msgid "Current"
+#~ msgstr "通貨"
+
 #~ msgid "DEALT"
 #~ msgstr "DEALT"
 
@@ -20232,6 +20370,10 @@ msgstr ""
 
 #~ msgid "Number of threads:"
 #~ msgstr "スレッド数:"
+
+#, fuzzy
+#~ msgid "Older"
+#~ msgstr "フォルダー"
 
 #~ msgid "Operating System"
 #~ msgstr "OS"

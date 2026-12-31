@@ -69,6 +69,7 @@ from .research_labels import (
     is_expert_only,
     value_label,
 )
+from .statistical_repair import StoredRuleStatus
 
 log = get_logger("research_browser")
 
@@ -874,6 +875,7 @@ class PopulationScope:
     #: game gives one row per game, so warning that it averages them is simply
     #: wrong: the reader is looking at the split.
     grouped: tuple[str, ...] = ()
+    stored_rules: tuple[StoredRuleStatus, ...] | None = None
 
     def _mixed(self, name: str, values: tuple[str, ...]) -> bool:
         return len(values) > 1 and name not in self.grouped

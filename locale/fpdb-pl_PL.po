@@ -590,7 +590,8 @@ msgid "Non-Showdown Winnings"
 msgstr "Wygrane bez wyłożenia"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
-#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/tag_picker.py
+#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/tag_picker.py
 msgid "None"
 msgstr "Żadne"
 
@@ -922,6 +923,28 @@ msgstr "Automatyczny import gotowy.\n"
 #, fuzzy
 msgid "Auto Import Running..."
 msgstr "Automatyczny import w toku..."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import is stopping. New hands may be delayed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database damaged. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database unreachable. New hands may be delayed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Auto Import running · Polling every {seconds} seconds."
+msgstr "przygotowanie do importu zajęło %s sekund"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import stopped · New hands will not arrive."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Clear all declarations"
@@ -3642,6 +3665,11 @@ msgstr "Liczba"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Current version"
+msgstr "Wersja FPDB"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Decision ID"
 msgstr "Decyzje"
 
@@ -3826,6 +3854,11 @@ msgstr "Ile z tych decyzji policzyła miara."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Invalid version"
+msgstr "Wersja FPDB"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "JSON lines (*.jsonl)"
 msgstr "Przegląd rozdania (*.json)"
 
@@ -3866,6 +3899,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "NLHE opener fold to 3-bet (explained)"
 msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Newer version"
+msgstr "Wersja FPDB"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3914,6 +3952,11 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
 msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Older version"
+msgstr "Wersja FPDB"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -4073,6 +4116,10 @@ msgid "Rule version"
 msgstr "Wersja FPDB"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Run the same question twice -- yours and the field's -- side by side."
 msgstr "Zadaje to samo pytanie dwa razy -- twoje i fieldu -- obok siebie."
@@ -4140,6 +4187,21 @@ msgstr "Wielkość napotkanego zakładu"
 msgid "State"
 msgstr "Statystyka"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions"
+msgstr "Waluta"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions are unavailable."
+msgstr "Waluta"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Street"
@@ -4204,6 +4266,13 @@ msgstr ""
 "pytanie."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "This measure cannot be limited to the hands before the replayed one."
 msgstr ""
 
@@ -4237,6 +4306,12 @@ msgstr "Nieznany pokeroom"
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Nieznane wymiary grupowania: {names}. Znane: {known}."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown version"
+msgstr "Nieznany pokeroom"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/gui_import_origin.py
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
@@ -4509,6 +4584,15 @@ msgid "Choose a manual tag"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Compare exact matched opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Compare matched strategy…"
+msgstr "Porównaj z fieldem"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Decision threshold not applied to hand counts."
 msgstr ""
 
@@ -4540,6 +4624,11 @@ msgstr ""
 #, python-brace-format
 msgid "Low sample: {count} decisions (recommended minimum {minimum})."
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Matched comparison"
+msgstr "Rozdania po"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -4632,11 +4721,21 @@ msgstr "Zapisz układ HUD-a"
 msgid "Selected population"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Source decision"
+msgstr "Twoje akcje"
+
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyLayouts.py
 #, fuzzy
 #| msgid "Save HUD Layout"
 msgid "Study layouts"
 msgstr "Zapisz układ HUD-a"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "The exact source decision is unavailable."
+msgstr "Wymagana jest nazwa bazy danych."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -9361,6 +9460,11 @@ msgid "New output folder"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Next change on page"
+msgstr "Następna akcja"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Optional offer for manual review"
 msgstr ""
 
@@ -9410,6 +9514,11 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Previous change on page"
+msgstr "Poprzednia akcja"
 
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -13632,6 +13741,13 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "The finding was saved, but the review could not be refreshed."
+msgstr ""
+"Nie udało się wyświetlić tego rozdania:\n"
+"%s"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
 msgid "The scenario could not be matched or saved. Review it again."
 msgstr ""
 
@@ -14149,7 +14265,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 17:12+0100\n"
+"POT-Creation-Date: 2026-12-31 20:35+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -14213,6 +14329,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+msgid "Draws (may overlap; ignores declared dead cards): "
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each opponent range must have a distinct seat"
 msgstr ""
 
@@ -14251,6 +14371,11 @@ msgid "Exhaustive"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Hand features unavailable."
+msgstr "Odśwież podgląd"
+
+#: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Hero: %(hero)s · Board: %(board)s"
 msgstr ""
@@ -14269,6 +14394,15 @@ msgstr ""
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Legal: %(legal)s · Blocked: %(blocked)s · Zero weight: %(zero)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Made hand / draws"
+msgstr "Ranga gotowego układu"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Made hands (remaining weight): "
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -19696,6 +19830,10 @@ msgstr ""
 #~ msgid "Curr."
 #~ msgstr "Waluta"
 
+#, fuzzy
+#~ msgid "Current"
+#~ msgstr "Waluta"
+
 #~ msgid "DB Name"
 #~ msgstr "Nazwa bazy danych"
 
@@ -20435,6 +20573,10 @@ msgstr ""
 
 #~ msgid "ON"
 #~ msgstr "włącz"
+
+#, fuzzy
+#~ msgid "Older"
+#~ msgstr "Folder"
 
 #~ msgid "Operating System"
 #~ msgstr "System operacyjny"
