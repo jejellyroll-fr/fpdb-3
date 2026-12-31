@@ -291,6 +291,7 @@ def test_sqlite_hand_flags_and_hud_match_independent_paired_expectations(tmp_pat
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
     from tests.helpers import analytics_golden as golden
+    from tests.helpers.declared_history import add_declared_fixture
 
     example = Path(__file__).resolve().parents[1] / "HUD_config.xml.example"
     config = golden.build_config(tmp_path, config_file=example)
@@ -308,7 +309,7 @@ def test_sqlite_hand_flags_and_hud_match_independent_paired_expectations(tmp_pat
         for number, stack in (("99000000005", "1"), ("99000000015", "10")):
             path = tmp_path / f"synthetic-{number}.txt"
             path.write_text(_synthetic_hand(number, stack), encoding="utf-8")
-            assert importer.addImportFile(str(path), "PokerStars")
+            assert add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
             assert importer.runImport()[0] == 1
 
         def check():

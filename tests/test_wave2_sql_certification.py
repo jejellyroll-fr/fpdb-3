@@ -15,6 +15,7 @@ import pytest
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import add_declared_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 FIELDS = (
@@ -229,7 +230,7 @@ def _import(db, config, path):
     importer.database.disconnect()
     importer.database = db
     try:
-        assert importer.addImportFile(str(path), "PokerStars")
+        assert add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
         return importer.runImport()
     finally:
         importer.database = None

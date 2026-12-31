@@ -725,6 +725,14 @@ class PartyPoker(HandHistoryConverter):
             f"Game format determined type: {info['type']}, currency: {info['currency']}",
         )
 
+        if mg.get("CASHBI") and info["type"] == "ring" and info["limitType"] in ("nl", "pl"):
+            blinds = self._cash_blind_evidence(handText, info["currency"])
+            if blinds is not None:
+                sb, bb = blinds
+                info["sb"], info["bb"] = str(sb), str(bb)
+                if not m_20BBmin:
+                    info["buyinType"] = "deep" if Decimal(mg["CASHBI"]) > bb * 100 else "regular"
+
         # Special handling for fixed limit games
         if info.get("limitType") == "fl" and info.get("bb"):
             if info["type"] == "ring":
@@ -752,6 +760,40 @@ class PartyPoker(HandHistoryConverter):
 
         log.debug(f"Game type determination complete game_info: {info}")
         return info
+
+    def _cash_blind_evidence(self, hand_text, currency):
+        """Use a complete pair of live blinds when both seats can cover them."""
+        opening = re.split(r"(?im)^\*\* Dealing down cards \*\*", hand_text, maxsplit=1)[0]
+        seat_matches = [match for line in opening.splitlines() if (match := self.re_PlayerInfo.match(line))]
+        try:
+            seats = {match.group("PNAME"): Decimal(self.clearMoneyString(match.group("CASH"))) for match in seat_matches}
+        except PARTYPOKER_DECIMAL_ERRORS:
+            return None
+        posts = {"small": [], "big": []}
+        pattern = re.compile(
+            r"(?P<name>.+) posts (?P<kind>small|big) blind "
+            r"[\[(]?(?P<symbol>[$€])?(?P<amount>[0-9][0-9,.]*)"
+            r"(?:\s*(?P<currency>USD|EUR))?[\])]?[.]?\s*$"
+        )
+        for line in opening.splitlines():
+            match = pattern.fullmatch(line)
+            if not match or match["name"] not in seats:
+                continue
+            symbol_currency = {"$": "USD", "€": "EUR"}.get(match["symbol"])
+            if any(value and value != currency for value in (symbol_currency, match["currency"])):
+                return None
+            # The final period is a sentence terminator, not part of the amount.
+            try:
+                amount = Decimal(self.clearMoneyString(match["amount"].rstrip(".")))
+            except PARTYPOKER_DECIMAL_ERRORS:
+                return None
+            posts[match["kind"]].append((match["name"], amount))
+        if len(seats) != len(seat_matches) or len(posts["small"]) != 1 or len(posts["big"]) != 1:
+            return None
+        (small, sb), (big, bb) = posts["small"][0], posts["big"][0]
+        if small == big or sb <= 0 or bb != 2 * sb or seats[small] <= sb or seats[big] <= bb:
+            return None
+        return sb, bb
 
     def readHandInfo(self, hand) -> None:
         log.debug(

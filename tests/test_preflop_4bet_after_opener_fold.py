@@ -9,6 +9,7 @@ from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import add_declared_fixture
 
 
 class _Config:
@@ -163,7 +164,7 @@ Seat 4: Big folded before Flop
     database.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
-    importer.addImportFile(str(hand_path), "PokerStars")
+    add_declared_fixture(importer, hand_path, "PokerStars", "PokerStars.COM")
     importer.runImport()
 
     cursor = database.get_cursor()

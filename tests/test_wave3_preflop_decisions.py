@@ -13,6 +13,7 @@ import pytest
 from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.raise_eligibility import hand_decision_timeline
+from tests.helpers.declared_history import add_declared_fixture
 
 FIXTURES = Path(__file__).parent / "fixtures" / "wave3_preflop"
 
@@ -268,7 +269,7 @@ def test_source_decisions_survive_import_duplicate_rebuild_and_reconnect(tmp_pat
         importer.database.disconnect()
         importer.database = database
         try:
-            assert importer.addImportFile(str(path), "PokerStars")
+            assert add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
             return importer.runImport()
         finally:
             importer.database = None

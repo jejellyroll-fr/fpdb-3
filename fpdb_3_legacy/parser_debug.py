@@ -220,10 +220,17 @@ def _probes(identifier: IdentifySite, config: Any, whole_file: str) -> list[Site
     return probes
 
 
-def _forced_file(path: str, site_name: str, config: Any, kodec: str | None) -> FPDBFile | None:
+def _forced_file(
+    path: str, site_name: str, config: Any, kodec: str | None, identifier: IdentifySite, whole_file: str
+) -> FPDBFile | None:
     """The file as the importer would hold it if ``site_name`` had recognised it."""
     hhc = (getattr(config, "hhcs", None) or {}).get(site_name)
     if hhc is None:
+        # Network skins can be named by the importer without an entry in
+        # config.hhcs. Only reuse detection when it confirms the requested site.
+        found = identifier.idSite(path, whole_file, kodec)
+        if isinstance(found, FPDBFile) and found.site is not None and found.site.name == site_name:
+            return found
         return None
     filter_name = hhc.converter.replace("ToFpdb", "")
     fobj = FPDBFile(path)
@@ -252,7 +259,7 @@ def detect(path: str, config: Any, site: str | None = None) -> tuple[Detection, 
         detection.ambiguous = [f"{probe.site} ({probe.converter})" for probe in identified]
 
     if site:
-        fobj = _forced_file(path, site, config, kodec)
+        fobj = _forced_file(path, site, config, kodec, identifier, whole_file)
         detection.forced = True
         if fobj is None:
             detection.message = (

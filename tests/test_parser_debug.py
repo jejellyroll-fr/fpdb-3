@@ -357,6 +357,29 @@ def test_an_unknown_forced_site_lists_the_known_ones(config) -> None:
     assert any(site == "PokerStars.COM" for site in known_sites)
 
 
+def test_replay_accepts_a_detected_skin_missing_from_configured_converters() -> None:
+    config = Config(file=str(ROOT / "HUD_config.xml.example"))
+    text = (
+        "PokerStars Hand #900000000042: Hold'em No Limit ($0.05/$0.10 USD) "
+        "- 2026/12/14 20:42:11 CET [2026/12/14 14:42:11 ET]\n"
+        "Table 'Academy' 6-max Seat #1 is the button\n"
+        "Seat 1: Demo42 ($10 in chips)\n"
+        "Seat 2: Demo17 ($10 in chips)\n"
+        "*** HOLE CARDS ***\n"
+        "Demo42 collected $0.20 from pot\n"
+        "***  SUMMARY ***\n"
+        "Total pot $0.20 | Rake $0\n"
+    )
+    detected = debug_parse_text(text, config, trace_lines=False)
+    assert detected.detection.site == "PokerStars.COM"
+    assert detected.detection.site not in config.hhcs
+    replay = debug_parse_text(text, config, detected.detection.site, trace_lines=False)
+    assert replay.detection.forced
+    assert replay.detection.site == detected.detection.site
+    assert replay.detection.converter == detected.detection.converter
+    assert [hand.status for hand in replay.hands] == [hand.status for hand in detected.hands]
+
+
 def test_a_converter_crash_is_reported_as_one(config, monkeypatch) -> None:
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 

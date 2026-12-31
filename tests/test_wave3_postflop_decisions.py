@@ -11,6 +11,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.player_situations import enumerate_situations
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import add_declared_fixture
 from tests.test_raise_eligibility import _parsed_stats
 from tests.test_wave2_cbet import _multiway_hand
 from tests.test_wave2_postflop_raises import _hand
@@ -180,7 +181,7 @@ def test_native_pot_limit_unknown_survives_sql_and_cache_rebuild(tmp_path):
             assert cursor.fetchone() == (None, None)
 
     try:
-        importer.addImportFile(str(path), "PokerStars")
+        add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
         assert importer.runImport()[0] == 1
         verify()
         for table in ("HudCache", "PositionsCache"):

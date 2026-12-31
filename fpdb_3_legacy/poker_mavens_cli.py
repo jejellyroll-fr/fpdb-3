@@ -39,8 +39,9 @@ def main(argv=None):
         )
     finally:
         db.disconnect()
-    print(f"Stored {result.stored}; duplicates {result.duplicates}; conflicts {result.conflicts}; invalid {result.invalid}")
-    return int(bool(result.conflicts or result.invalid))
+    print(f"Stored {result.stored}; duplicates {result.duplicates}; conflicts {result.conflicts}; invalid {result.invalid}; "
+          f"unsupported {result.unsupported}")
+    return int(bool(result.conflicts or result.invalid or result.unsupported))
 
 
 if __name__ == "__main__":

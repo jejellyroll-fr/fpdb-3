@@ -9,6 +9,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.stats_postflop import check_raise_street
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import add_declared_fixture
 from tests.test_wave2_check_raise import _check_raise_hand
 
 
@@ -27,7 +28,7 @@ def test_unknown_v2_after_incremental_import_and_rebuild(tmp_path, branches):
             path = tmp_path / f"hand-{index}.txt"
             history = _check_raise_hand(1, branch, "Omaha Pot Limit")
             path.write_text(history.replace("99000000160", str(99000000160 + index)), encoding="utf-8")
-            importer.addImportFile(str(path), "PokerStars")
+            add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
             assert importer.runImport()[0] == 1
 
         cursor = db.get_cursor()
