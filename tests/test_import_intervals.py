@@ -201,6 +201,42 @@ def test_gui_poll_does_not_overlap_and_uses_saved_intervals(config):
 
 @pytest.mark.qt
 @pytest.mark.usefixtures("qapp")
+def test_service_status_survives_cycle_and_hud_changes(config):
+    config.set_import_intervals(2, 8)
+    settings = {"db-host": "", "db-user": "", "db-password": "", "db-databaseName": ""}
+    with (
+        patch.object(GuiAutoImport.Importer, "Importer", return_value=MagicMock()),
+        patch.object(GuiAutoImport.GuiAutoImport, "_setup_config_observer"),
+    ):
+        gui = GuiAutoImport.GuiAutoImport(settings, config)
+    try:
+        gui._owns_hud = lambda: True
+        gui.pipe_to_hud = MagicMock()
+        gui.doAutoImportBool = True
+        gui._update_hud_status()
+        assert "HUD running" in gui.hudStatus.text()
+        assert "2 seconds" in gui.importStatus.text()
+        assert "2 seconds" in gui.interval_status.text()
+        gui.import_db_offline()
+        assert "Database unreachable" in gui.importStatus.text()
+        gui.import_finished()
+        assert "2 seconds" in gui.importStatus.text()
+        gui._owns_hud = lambda: False
+        gui.pipe_to_hud = None
+        gui._update_hud_status()
+        assert "8 seconds" in gui.importStatus.text()
+        assert "8 seconds" in gui.interval_status.text()
+        gui.doAutoImportBool = False
+        gui._update_hud_status()
+        assert "New hands will not arrive" in gui.importStatus.text()
+    finally:
+        gui.doAutoImportBool = False
+        gui.pipe_to_hud = None
+        gui.close()
+
+
+@pytest.mark.qt
+@pytest.mark.usefixtures("qapp")
 def test_gui_slow_worker_and_pending_timeout_do_not_start_another(config):
     config.set_import_intervals(1, 4)
     settings = {"db-host": "", "db-user": "", "db-password": "", "db-databaseName": ""}
