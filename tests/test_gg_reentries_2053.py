@@ -151,6 +151,11 @@ def test_freeroll_cash_prize_is_not_a_currency_mismatch(tmp_path):
 def test_hands_summary_and_repeat_do_not_duplicate_entries(tmp_path, order):
     config = build_config(tmp_path, config_file=EXAMPLE_CONFIG)
     Database(config).recreate_tables()
+    check_hands_summary_order(config, tmp_path, order)
+
+
+def check_hands_summary_order(config, tmp_path, order):
+    """Check the same import orders and projections on every SQL backend."""
     summary = tmp_path / "summary.txt"
     summary.write_text(summary_text(2), encoding="utf-8")
     hands = tmp_path / "hands.txt"
@@ -159,13 +164,19 @@ def test_hands_summary_and_repeat_do_not_duplicate_entries(tmp_path, order):
     for path in [*files, summary, hands]:
         importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
         importer.database = Database(config)
-        assert importer.addImportFile(str(path), "auto")
-        importer.runImport()
+        try:
+            assert importer.addImportFile(str(path), "auto")
+            assert importer.runImport()[4] == 0
+        finally:
+            importer.close()
     (row,) = results(config)
     assert row.paid_entries == 3
     assert row.cost == pytest.approx(33)
     assert row.won == pytest.approx(30)
     assert [r[1] for r in graph(config)] == [-300]
+    assert running_curves([row]).roi == pytest.approx([-100 * 3 / 33])
+    (stats,) = detailed(config)
+    assert (stats["spent"], stats["won"], stats["net"]) == pytest.approx((33, 30, -3))
 
 
 def test_hands_alone_have_unknown_result(tmp_path):
@@ -355,6 +366,14 @@ def test_paid_reentries_on_disposable_server(tmp_path, backend):
     assert reimport_summary(config, path, summary_text(1)) == 1
     (row,) = results(config)
     assert (row.paid_entries, row.cost, row.won) == (3, 33, 40)
+
+    for order in ("hands-first", "summary-first"):
+        db = Database(config)
+        try:
+            db.recreate_tables()
+        finally:
+            db.close_connection()
+        check_hands_summary_order(config, tmp_path, order)
 
 
 def test_rejected_reentry_summary_does_not_update_tournament_metadata(tmp_path):
