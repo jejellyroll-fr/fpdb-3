@@ -1810,25 +1810,25 @@ class GuiAutoImport(QWidget):
             # kind of exception - is this possible?
             if self.settings["global_lock"].acquire(wait=False, source="AutoImport"):
                 self._auto_lease = interlocks.ImportLockLease(self.settings["global_lock"])
-                launch_hud = self.pipe_to_hud is not None or not self.import_only_check.isChecked()
-                self.importer.setCallHud(launch_hud)
-                if launch_hud and self.pipe_to_hud is None:
-                    if not self._start_owned_hud():
-                        self.import_only_check.setChecked(True)
-
-                self.addText("\nGlobal lock taken ... Auto Import Started.\n", "lock")
-                # Starting again is the user's word that the database is back (#969).
-                self._storage_fault_shown = False
-                reset_fault = getattr(self.importer, "reset_storage_fault", None)
-                if callable(reset_fault):
-                    reset_fault()
-                self.doAutoImportBool = True
-                self._update_hud_status()
-                self.import_only_check.setEnabled(False)
-                self.progressBar.setVisible(True)
-                self.statusLabel.setText(_("Auto Import Running..."))
-
                 try:
+                    self.doAutoImportBool = True
+                    launch_hud = self.pipe_to_hud is not None or not self.import_only_check.isChecked()
+                    self.importer.setCallHud(launch_hud)
+                    if launch_hud and self.pipe_to_hud is None:
+                        if not self._start_owned_hud():
+                            self.import_only_check.setChecked(True)
+
+                    self.addText("\nGlobal lock taken ... Auto Import Started.\n", "lock")
+                    # Starting again is the user's word that the database is back (#969).
+                    self._storage_fault_shown = False
+                    reset_fault = getattr(self.importer, "reset_storage_fault", None)
+                    if callable(reset_fault):
+                        reset_fault()
+                    self._update_hud_status()
+                    self.import_only_check.setEnabled(False)
+                    self.progressBar.setVisible(True)
+                    self.statusLabel.setText(_("Auto Import Running..."))
+
                     self.updatePaths()
                     self.do_import()
                     self.start_swc_native_capture()

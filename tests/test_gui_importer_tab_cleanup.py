@@ -16,7 +16,10 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock
+
+import pytest
 
 from fpdb_3_legacy import Importer
 from fpdb_3_legacy.GuiAutoImport import GuiAutoImport
@@ -76,6 +79,37 @@ def _bulk_import(*, importing: bool = False):
         tab.import_thread.isRunning.return_value = True
         tab.import_thread.wait.return_value = False
     return tab
+
+
+@pytest.mark.parametrize("failure", ["hud_configuration", "hud_launch"])
+def test_auto_start_failure_before_worker_releases_its_acquisition(failure):
+    lock = MagicMock()
+    lock.acquire.return_value = True
+    button = MagicMock()
+    button.isChecked.side_effect = [True, False]
+    importer = MagicMock()
+    tab = SimpleNamespace(
+        settings={"global_lock": lock}, startButton=button, doAutoImportBool=False,
+        importtimer=None, import_thread=None, _stop_cleanup_pending=False,
+        pipe_to_hud=None, import_only_check=MagicMock(), importer=importer,
+        _start_owned_hud=MagicMock(), addText=MagicMock(), _cancel_swc_attach=MagicMock(),
+        _stop_import_worker=MagicMock(return_value=True),
+    )
+    tab.import_only_check.isChecked.return_value = False
+    if failure == "hud_configuration":
+        importer.setCallHud.side_effect = RuntimeError("configuration failed")
+    else:
+        tab._start_owned_hud.side_effect = RuntimeError("launch failed")
+    def finalize_stop():
+        tab._auto_lease.release()
+
+    tab._finalize_auto_import_stop = finalize_stop
+    button.setChecked.side_effect = lambda _checked: GuiAutoImport.startClicked(tab)
+
+    GuiAutoImport.startClicked(tab)
+
+    lock.release.assert_called_once_with()
+    assert not tab._auto_lease.active
 
 
 # --- Auto Import -------------------------------------------------------------
