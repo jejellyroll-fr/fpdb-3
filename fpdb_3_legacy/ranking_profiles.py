@@ -50,6 +50,16 @@ def _date(value: str | None) -> date | None:
     return date.fromisoformat(value) if value else None
 
 
+def _supports_rule(engine: str, rules: Collection[str], rule_id: str) -> bool:
+    # A string is a collection too, but substring membership cannot establish
+    # an engine capability. Require an explicit collection of rule IDs.
+    return (
+        isinstance(engine, str) and bool(engine.strip())
+        and isinstance(rules, Collection) and not isinstance(rules, (str, bytes))
+        and rule_id in rules
+    )
+
+
 def validate_registry(registry: Mapping[str, Any]) -> None:
     if registry.get("schema_version") != SCHEMA_VERSION or not isinstance(registry.get("rules"), list):
         raise ValueError("Unsupported ranking registry schema")
@@ -160,8 +170,7 @@ def select_profile(
         else:
             validate_registry(registry)
         entry, reason = _matching_entry(registry, room, variant, played_on, game_format)
-        if not reason and (entry is None or not isinstance(engine, str) or not engine.strip()
-                           or entry["rule_id"] not in supported_rules):
+        if not reason and (entry is None or not _supports_rule(engine, supported_rules, entry["rule_id"])):
             reason = "unsupported_engine"
     if reason or entry is None:
         return ProfileSelection(None, None, reason or "no_profile", engine)

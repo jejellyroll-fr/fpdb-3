@@ -74,6 +74,9 @@ def test_documentation_does_not_imply_historical_verification():
         ({"played_on": date(2023, 1, 1)}, "outside_verified_dates"),
         ({"operation": "other"}, "unsupported_operation"),
         ({"supported_rules": {TRIPS}}, "unsupported_engine"),
+        ({"supported_rules": "prefix_" + STRAIGHT}, "unsupported_engine"),
+        ({"supported_rules": None}, "unsupported_engine"),
+        ({"supported_rules": STRAIGHT.encode()}, "unsupported_engine"),
         ({"engine": ""}, "unsupported_engine"),
     ],
 )
