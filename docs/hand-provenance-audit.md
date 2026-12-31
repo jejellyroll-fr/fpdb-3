@@ -25,3 +25,12 @@ from SQL. Other database engines are unsupported by this tool.
 For recovery, retain the original database and independently verified histories.
 Review conflicts and propose any reimport or repair separately on a disposable
 copy. This tool performs no repair, reassignment, deletion, or publication.
+
+## Legacy Full Tilt headers
+
+An explicit Full Tilt header in Stars-format text selects the legacy Full Tilt
+room for compatibility. The header alone does not establish a native source or
+an ID namespace. The parser counts this as explicit, unresolved evidence.
+Until provenance and eligibility are persisted under #1613, legacy statistics
+and HUD ownership use the selected room. Use the read-only audit and independent
+evidence before treating such attribution as verified.

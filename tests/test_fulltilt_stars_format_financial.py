@@ -19,6 +19,7 @@ def test_fulltilt_header_keeps_canonical_identity_without_claiming_native_proof(
     assert hand.source_provenance.reason == SourceReason.EXPLICIT
     assert hand.source_provenance.id_namespace is None
     assert not hand.source_provenance.resolved
+    assert parser.provenance_counts[SourceReason.EXPLICIT.value] == 1
 
 
 def test_fulltilt_and_other_rooms_do_not_share_identity(legacy_config):
@@ -59,6 +60,7 @@ def test_fulltilt_import_and_duplicate_ownership(tmp_path, importer, fresh_db):
         path.write_text(source, encoding="utf-8")
         assert importer.addImportFile(str(path))
         assert importer.runImport()[0] == count
+        assert importer.provenance_counts[SourceReason.EXPLICIT.value] >= index + 1
     cursor = fresh_db.get_cursor()
     cursor.execute(
         "SELECT h.siteHandNo, s.name FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId "
