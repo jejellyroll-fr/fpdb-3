@@ -3,6 +3,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
+from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 
@@ -84,11 +85,12 @@ class TestProcessHandInfoKey(unittest.TestCase):
         self.assertIsNone(self.mock_hand.tourNo)
 
     def test_process_basic_hand_fields_tourno_truncation(self) -> None:
-        """Test processing TOURNO field truncates to last 18 chars when longer."""
+        """A long identifier cannot be silently truncated."""
         info = {"TOURNO": "123456789012345678901234567890"}  # 30 chars
 
-        self.parser._processHandInfoKey("TOURNO", info, self.mock_hand)
-        self.assertEqual(self.mock_hand.tourNo, "345678901234567890")  # Last 18 chars
+        with self.assertRaisesRegex(FpdbParseError, "losslessly"):
+            self.parser._processHandInfoKey("TOURNO", info, self.mock_hand)
+        self.assertIsNone(self.mock_hand.tourNo)
 
     def test_process_tournament_fields_buyin_with_tourno(self) -> None:
         """Test processing BUYIN field when tournament number exists."""
@@ -199,11 +201,12 @@ class TestProcessHandInfoKeyHelperMethods(unittest.TestCase):
         self.assertEqual(self.mock_hand.handid, "987654321")
 
     def test_process_basic_hand_fields_tourno_truncation(self) -> None:
-        """Test _processBasicHandFields truncates TOURNO to last 18 chars."""
+        """The basic field handler rejects an unrepresentable source token."""
         info = {"TOURNO": "123456789012345678901234567890"}  # 30 chars
 
-        self.parser._processBasicHandFields("TOURNO", info, self.mock_hand)
-        self.assertEqual(self.mock_hand.tourNo, "345678901234567890")  # Last 18
+        with self.assertRaisesRegex(FpdbParseError, "losslessly"):
+            self.parser._processBasicHandFields("TOURNO", info, self.mock_hand)
+        self.assertIsNone(self.mock_hand.tourNo)
 
     def test_process_tournament_fields_buyin_conditional(self) -> None:
         """Test _processTournamentFields only processes BUYIN when tourNo exists."""
