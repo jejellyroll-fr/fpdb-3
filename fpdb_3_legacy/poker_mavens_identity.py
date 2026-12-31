@@ -104,3 +104,30 @@ class MavensIdentityPlanner:
         if self.reserved.get(key) != planned.source or self._root(*key) != owner_id:
             raise ExternalIdentityConflict("Poker Mavens root does not match planned identity")
         self.store.bind(planned.source, owner_id)
+
+
+def restore_mavens_identities(db, hand, hand_id, site_id):
+    """Restore source identifiers for display and export after a database read."""
+    cursor = db.get_cursor()
+    try:
+        placeholder = db.sql.query["placeholder"]
+        cursor.execute(f"SELECT tourneyId FROM Hands WHERE id={placeholder}", (hand_id,))  # nosec B608
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
+    if not row or row[0] is None:
+        raise ExternalIdentityConflict("Poker Mavens hand has no tournament root")
+    backend = {db.SQLITE: "sqlite", db.PGSQL: "postgresql", db.MYSQL_INNODB: "mysql"}[db.backend]
+    store = ExternalIdentityStore(db.connection, backend, read_only=True)
+    identities = []
+    for kind, owner, fmt in (
+        ("hand", hand_id, "poker-mavens-hand"),
+        ("tournament", int(row[0]), "poker-mavens-tournament"),
+    ):
+        matches = [i for i in store.for_owner(kind, owner) if i.site_id == site_id and i.format_name == fmt]
+        if len(matches) != 1:
+            raise ExternalIdentityConflict("Poker Mavens source identity is missing or ambiguous")
+        identities.append(matches[0])
+    hand.source_hand_identity, hand.source_tournament_identity = identities
+    hand.handid = identities[0].token
+    hand.tourNo = identities[1].token
