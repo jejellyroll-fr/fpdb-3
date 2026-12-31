@@ -1,0 +1,71 @@
+"""Hand evidence and optional, bounded metadata for Chip Flows."""
+
+from collections import defaultdict
+from dataclasses import dataclass
+from typing import Any
+
+from .Card import valueSuitFromCard
+from .chip_flows import AggregateEdge, FlowSource
+from .parser_contract import hole_card_count
+
+
+@dataclass(frozen=True)
+class InspectedHand:
+    hand_id: int
+    amount: int
+    sources: tuple[FlowSource, ...]
+    date: str = ""
+    cards: str = ""
+
+
+def permitted_cards(category: str, cards: tuple) -> str:
+    """Only display a complete, known holding for a supported variant."""
+    count = hole_card_count(category)
+    if not count or len(cards) < count:
+        return ""
+    values = cards[:count]
+    if any(not isinstance(c, int) or isinstance(c, bool) or not 1 <= c <= 52 for c in values):
+        return ""
+    if len(set(values)) != count:
+        return ""
+    return " ".join(valueSuitFromCard(c) for c in values)
+
+
+def inspect_hands(item: AggregateEdge, *, balance: bool, dates=None, cards=None,
+                  order: str = "amount") -> tuple[InspectedHand, ...]:
+    sources: dict[int, list[FlowSource]] = defaultdict(list)
+    for source in item.sources:
+        sources[source.hand_id].append(source)
+    dates, cards = dates or {}, cards or {}
+    rows = [InspectedHand(hand, sum(s.amount if balance else abs(s.amount) for s in slices),
+                          tuple(slices), dates.get(hand, ""), cards.get(hand, ""))
+            for hand, slices in sources.items()]
+    if order == "date":
+        return tuple(sorted(rows, key=lambda row: (bool(row.date), row.date, row.hand_id), reverse=True))
+    return tuple(sorted(rows, key=lambda row: (-abs(row.amount), row.hand_id)))
+
+
+def load_metadata(db: Any, hand_ids: list[int], config: Any) -> tuple[dict, dict]:
+    """Read dates and configured heroes' known cards in bounded batches."""
+    dates, cards = {}, {}
+    placeholder = db.sql.query["placeholder"]
+    cursor = db.get_cursor()
+    ids = list(dict.fromkeys(hand_ids))
+    for offset in range(0, len(ids), 200):
+        batch = ids[offset:offset + 200]
+        slots = ",".join([placeholder] * len(batch))
+        cursor.execute(
+            "SELECT h.id,h.startTime,g.category,s.name,p.name,"
+            "hp.card1,hp.card2,hp.card3,hp.card4,hp.card5,hp.card6,hp.card7 "
+            "FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
+            "JOIN Sites s ON s.id=g.siteId JOIN HandsPlayers hp ON hp.handId=h.id "
+            "JOIN Players p ON p.id=hp.playerId "
+            f"WHERE h.id IN ({slots})", tuple(batch))
+        for hand, date, category, site, name, *values in cursor.fetchall():
+            if date is not None:
+                dates[hand] = date.isoformat() if hasattr(date, "isoformat") else str(date)
+            if name in config.get_hero_aliases(site):
+                holding = permitted_cards(category, tuple(values))
+                if holding:
+                    cards[hand] = holding
+    return dates, cards
