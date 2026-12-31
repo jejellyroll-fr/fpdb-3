@@ -27,7 +27,9 @@ def summarize_provenance_counts(counts):
     by_reason = {
         reason.value: counts[reason.value]
         for reason in SourceReason
-        if type(counts.get(reason.value)) is int and counts[reason.value] > 0
+        if isinstance(counts.get(reason.value), int)
+        and not isinstance(counts[reason.value], bool)
+        and counts[reason.value] > 0
     }
     return {
         "version": 1,

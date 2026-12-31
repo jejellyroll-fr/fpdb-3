@@ -6,8 +6,10 @@ import pytest
 
 from fpdb_3_legacy import GuiBulkImport
 from fpdb_3_legacy.hand_provenance import summarize_provenance_counts
-from tests.test_bulk_cli_lock_1620 import cli as cli
+from tests import test_bulk_cli_lock_1620
 from tests.test_stars_room_boundaries_2163 import history
+
+cli = test_bulk_cli_lock_1620.cli
 
 
 def test_summary_only_contains_known_positive_integer_counts():
