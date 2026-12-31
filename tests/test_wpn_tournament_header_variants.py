@@ -7,7 +7,7 @@ import pytest
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
+from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.WinningToFpdb import Winning
 from tests.helpers.analytics_golden import build_config
@@ -29,8 +29,8 @@ Beta folds
 Uncalled bet (20.00) returned to Gamma
 Gamma does not show
 *** SUMMARY ***
-Total pot 30.00
-Seat 3: Gamma did not show and won 30.00
+Total pot 50.00
+Seat 3: Gamma did not show and won 50.00
 """
 
 
@@ -46,6 +46,8 @@ def test_tournament_header_variants(prefix, limit):
     assert hand.gametype["sb"] == "10.00"
     assert hand.gametype["bb"] == "20.00"
     assert hand.tablename == "9000000500 1"
+    # Source posts 10 + 20, raise to 40, and return 20.
+    assert hand.totalpot == hand.totalcollected == 10 + 20 + 40 - 20
     if prefix:
         assert hand.buyinCurrency == "NA"
         assert hand.buyin is None
@@ -65,6 +67,21 @@ def test_unknown_betting_limit_is_rejected():
                      in_path="synthetic", autostart=False)
     with pytest.raises(FpdbParseError):
         parser.processHand(HAND.replace("No Limit", "Unknown"))
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        HAND.replace("50.00", "30.00"),
+        HAND.replace("Total pot 50.00", "Total pot 30.00"),
+        HAND.replace("won 50.00", "won 30.00"),
+    ],
+)
+def test_tournament_total_cannot_be_auto_balanced_to_a_conflicting_award(source):
+    parser = Winning(Config(file=str(ROOT / "HUD_config.xml.example")),
+                     in_path="synthetic", autostart=False)
+    with pytest.raises(FpdbHandPartial, match="source total conflicts"):
+        parser.processHand(source)
 
 
 def test_bulk_import_persists_described_tournaments(tmp_path):
