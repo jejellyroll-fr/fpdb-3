@@ -235,6 +235,18 @@ def _forced_file(
             return found
         return None
     filter_name = hhc.converter.replace("ToFpdb", "")
+    # An iPoker room can export either native XML or PokerTracker text.
+    # Keep the requested room while using the format selected by the importer.
+    if filter_name == "iPoker" and re.search(r"(?m)^GAME #[0-9]+", whole_file[:5000]):
+        found = identifier.idSite(path, whole_file, kodec)
+        if (
+            isinstance(found, FPDBFile)
+            and found.ftype == "hh"
+            and found.site is not None
+            and found.site.filter_name == "PokerTracker"
+        ):
+            found.site.name = site_name
+            return found
     fobj = FPDBFile(path)
     fobj.site = Site(site_name, hhc.converter, filter_name, hhc.summaryImporter, get_parser_class(filter_name))
     fobj.ftype = "hh"
