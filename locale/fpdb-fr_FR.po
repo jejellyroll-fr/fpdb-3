@@ -63,7 +63,7 @@ msgstr "Choisir l'une des mains récentes de cette table à mettre en favori"
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/hh_sample_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Close"
@@ -3821,6 +3821,7 @@ msgid "Try one of these:"
 msgstr "Essayez l'une de celles-ci :"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
 #: fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -4778,7 +4779,7 @@ msgstr "Descendre"
 msgid "Move up"
 msgstr "Monter"
 
-#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Open"
 msgstr "Ouvrir"
 
@@ -9250,6 +9251,22 @@ msgstr ""
 "qui n'en écrit pas, ces captures lisent les mains dans le client lui-même. "
 "Chacune reste désactivée tant que vous ne l'activez pas."
 
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "No session quotes in this window"
+msgstr "Aucune bougie de session dans cette période"
+
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "Session candles in big blinds"
+msgstr "Bougies des sessions en grosses blinds"
+
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "Use the left and right arrow keys to inspect sessions."
+msgstr "Utilisez les flèches gauche et droite pour examiner les sessions."
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Big blind"
+msgstr "Grosse blind"
+
 #: fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Cumulative big blinds by session"
 msgstr "Grosses blinds cumulées par session"
@@ -9261,8 +9278,24 @@ msgid ""
 msgstr "Résultat cumulé en bb dans chaque période. Les deux commencent à zéro. L’axe horizontal indique le numéro de session. A est en trait plein et B en pointillés."
 
 #: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "High"
+msgstr "Plus haut"
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Inspect a period and session"
 msgstr "Examiner une période et une session"
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Low"
+msgstr "Plus bas"
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Mixed"
+msgstr "Mixte"
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Session result"
+msgstr "Résultat de session"
 
 #: fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Stakes vary within a period."
@@ -9273,6 +9306,10 @@ msgstr "Les limites varient au sein d’une période."
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "hands"
 msgstr "mains"
+
+#: fpdb_3_legacy/longitudinal_curves.py
+msgid "A big blind is missing in this or an earlier session."
+msgstr "Une grosse blind manque dans cette session ou une session précédente."
 
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py
@@ -12899,7 +12936,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:17+0100\n"
+"POT-Creation-Date: 2026-12-31 15:23+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -19434,9 +19471,6 @@ msgstr ""
 
 #~ msgid "See error log file."
 #~ msgstr "Voir le fichier d'erreurs."
-
-#~ msgid "Session candlestick graph"
-#~ msgstr "Graphique de session en chandelle"
 
 #~ msgid "Set max seats"
 #~ msgstr "Définir le nombre maximum de sièges"
