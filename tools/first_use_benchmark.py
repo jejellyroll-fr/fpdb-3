@@ -18,8 +18,12 @@ def number(value):
     return type(value) in (int, float) and math.isfinite(value) and value >= 0
 
 
+def integer(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def validate_header(row):
-    if row.get("version") != 1 or row.get("route") not in ROUTES:
+    if not integer(row.get("version")) or row["version"] != 1 or row.get("route") not in ROUTES:
         raise ValueError("Unsupported version or route")
     for key in ("attempt_id", "os", "build"):
         if not isinstance(row.get(key), str) or not row[key].strip():
@@ -46,26 +50,29 @@ def validate_times(row):
     if not number(wait) or wait and (route != "hud" or times.get("hud") is None or wait > times["hud"]):
         raise ValueError("Invalid external wait")
     launch_start = row.get("launch_start_seconds")
-    if launch_start is not None and (
-        not number(launch_start)
-        or times.get("install") is not None
-        and launch_start < times["install"]
-        or times.get("launch") is not None
-        and launch_start > times["launch"]
-    ):
-        raise ValueError("Invalid launch start")
+    validate_launch_start(times, launch_start)
     return times, wait, launch_start
+
+
+def validate_launch_start(times, launch_start):
+    if launch_start is not None:
+        if not number(launch_start):
+            raise ValueError("Invalid launch start")
+        if times.get("install") is not None and launch_start < times["install"]:
+            raise ValueError("Invalid launch start")
+        if times.get("launch") is not None and launch_start > times["launch"]:
+            raise ValueError("Invalid launch start")
 
 
 def validate_evidence(row):
     identity = row.get("identity", {})
-    if not isinstance(identity, dict) or any(type(v) is not bool for v in identity.values()):
+    if not isinstance(identity, dict) or any(not isinstance(v, bool) for v in identity.values()):
         raise ValueError("Invalid identity evidence")
     layouts = row.get("layouts", {})
     if not isinstance(layouts, dict):
         raise ValueError("Invalid layout evidence")
     eligible, resolved = layouts.get("eligible"), layouts.get("resolved")
-    if layouts and (type(eligible) is not int or type(resolved) is not int or not 0 <= resolved <= eligible):
+    if layouts and (not integer(eligible) or not integer(resolved) or not 0 <= resolved <= eligible):
         raise ValueError("Invalid layout counts")
     return identity, eligible, resolved
 

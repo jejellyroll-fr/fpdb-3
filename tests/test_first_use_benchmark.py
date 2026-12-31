@@ -61,6 +61,10 @@ def test_duplicate_and_invalid_evidence_rejected():
         score_attempt(attempt(seconds={"install": 100, "launch": 90}))
     with pytest.raises(ValueError, match="layout"):
         score_attempt(attempt(layouts={"eligible": 0, "resolved": 1}))
+    with pytest.raises(ValueError, match="layout"):
+        score_attempt(attempt(layouts={"eligible": True, "resolved": 0}))
+    with pytest.raises(ValueError, match="version"):
+        score_attempt(attempt(version=True))
     with pytest.raises(ValueError, match="wait"):
         score_attempt(attempt(external_wait_seconds=400))
 
