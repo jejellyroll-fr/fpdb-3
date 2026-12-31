@@ -30,7 +30,7 @@ class PokerTableWidget(QWidget):
         # Angles en radians pour chaque configuration (Btn à droite 0.5 rad pour l'esthétique)
         self.angles_by_layout = {
             2: {
-                "SB": math.pi / 2,     # Bas
+                "Btn/SB": math.pi / 2,     # Bas
                 "BB": 3 * math.pi / 2, # Haut
             },
             6: {
@@ -106,7 +106,7 @@ class PokerTableWidget(QWidget):
 
         # Choisir les sièges à afficher selon la taille de table
         if self.table_size == 2:
-            seats_to_show = ["SB", "BB"]
+            seats_to_show = ["Btn/SB", "BB"]
             layout_angles = self.angles_by_layout[2]
         elif self.table_size == 6:
             seats_to_show = ["SB", "BB", "UTG", "MP", "CO", "Btn"]
@@ -269,27 +269,19 @@ class PositionalTab(QWidget):
         table_size = self.detect_table_size(position_stats)
         mapped_stats = self.map_positions_to_layout(position_stats, table_size)
 
-        # 2. Mettre à jour le widget de table
-        self.poker_table.set_mapped_position_data(mapped_stats, table_size)
-
-        # 3. Mettre à jour le graphique barres Matplotlib (ordonné)
-        if table_size == 2:
-            positions = ["SB", "BB"]
-        elif table_size == 6:
-            positions = ["SB", "BB", "UTG", "MP", "CO", "Btn"]
-        else:
-            positions = ["SB", "BB", "UTG", "UTG+1", "MP", "MP+1", "HJ", "CO", "Btn"]
-
-        vpips = []
-        pfrs = []
-        active_positions = []
-        for pos in positions:
-            data = mapped_stats.get(pos)
-            if data:
-                active_positions.append(pos)
-                vpips.append(data.get("vpip", 0.0))
-                pfrs.append(data.get("pfr", 0.0))
-
+        # A physical table can represent one context and one value per role.
+        # Keep every context in the comparison when that is impossible.
+        by_role = {row.get("role", key): row for key, row in mapped_stats.items()}
+        supported = ({"Btn/SB", "BB"} if table_size == 2 else
+                     set(self.poker_table.angles_by_layout[6 if table_size == 6 else 9]))
+        single_context = all(key == row.get("role", key) for key, row in mapped_stats.items())
+        show_table = bool(table_size and single_context and len(by_role) == len(mapped_stats) and set(by_role) <= supported)
+        self.poker_table.setVisible(show_table)
+        self.poker_table.set_mapped_position_data(by_role if show_table else {}, table_size)
+        positions = list(mapped_stats)
+        vpips = [mapped_stats[pos].get("vpip") for pos in positions]
+        pfrs = [mapped_stats[pos].get("pfr") for pos in positions]
+        active_positions = positions
         self.canvas.plot_data(active_positions, vpips, pfrs)
 
     def refresh_theme(self, colors=None, theme_colors=None) -> None:
