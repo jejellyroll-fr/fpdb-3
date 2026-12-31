@@ -84,7 +84,11 @@ def _clubgg_bomb_evidence_matches(text: str, currency: str) -> bool:
     awards: dict[str, Decimal] = {}
     for name, amount in re.findall(rf"^(.+?) collected {symbols}({money}) from ", body, re.MULTILINE):
         awards[name] = awards.get(name, Decimal(0)) + Decimal(amount.replace(",", ""))
-    summaries = re.findall(rf"^Seat (\d+): (.+?) collected \({symbols}({money})\)", summary, re.MULTILINE)
+    summaries = re.findall(
+        rf"^Seat (\d+): (.+?)(?: collected| showed \[[^\]]*\] and (?:won|collected)) \({symbols}({money})\)",
+        summary,
+        re.MULTILINE,
+    )
     if not awards or not summaries or not seats:
         return True
     if not set(awards).issubset(seats.values()):

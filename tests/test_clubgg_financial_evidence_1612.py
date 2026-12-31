@@ -70,3 +70,10 @@ def test_multiple_award_lines_are_summed_by_source_seat():
         ),
         "¥",
     )
+
+
+@pytest.mark.parametrize("verb", ["won", "collected"])
+def test_showdown_summary_awards_match_source_seat(verb):
+    history = HISTORY.replace("Beta collected (¥2.00)", f"Beta showed [As Kc] and {verb} (¥2.00)")
+    assert _clubgg_bomb_evidence_matches(history, "¥")
+    assert not _clubgg_bomb_evidence_matches(history.replace("(¥2.00)", "(¥1.00)"), "¥")
