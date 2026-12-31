@@ -1153,7 +1153,7 @@ msgid "Folder"
 msgstr "フォルダー"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiLongitudinalStudy.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "開始"
@@ -1430,7 +1430,6 @@ msgid "Review errors ({count} entries)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Select a room"
 msgstr "すべて選択"
@@ -1441,8 +1440,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
-"Select one history file and a native room. Unselect configured directories "
-"first."
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -2928,11 +2927,91 @@ msgid "Check the selection and try again."
 msgstr "選択したフィルターに一致するハンドがありません。"
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose a player"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose two bounded calendar periods."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Compare two periods"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Comparison changed. Record consent and compare again to show results."
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Enter an exact player name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Include the entire end date"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Latest observed complete month and preceding month"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "No hands match this window. Change the selection and compute again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No hands selected. Choose one identity and room."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates are available for this player."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates for this player."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected or no matching name."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Observed dates (UTC)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player identity and room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player lookup failed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Review both calendar periods and record consent before comparing."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Several rooms match. Choose the intended identity."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Single period"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Strictly before"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "The two periods must be ordered and must not overlap."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Through date"
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
@@ -12591,10 +12670,6 @@ msgid "Debug parse"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Declare native room"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Derived stats"
 msgstr "サイトを検索..."
@@ -12827,10 +12902,6 @@ msgstr "プリセットを保存"
 #, fuzzy
 msgid "Save the report"
 msgstr "プリセットを保存"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Select the native room before debugging."
-msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
@@ -13671,7 +13742,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:08+0100\n"
+"POT-Creation-Date: 2026-12-31 15:00+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -19721,10 +19792,6 @@ msgstr ""
 #~ "corrupt data etc."
 #~ msgstr ""
 #~ "再作成しない場合、データ欠落などを伴うFPDBのクラッシュを引き起こします。"
-
-#, fuzzy
-#~ msgid "Not read yet for this seat."
-#~ msgstr "この席のハンド数"
 
 #~ msgid "Not using sqlalchemy connection pool."
 #~ msgstr "sqlalchemyのコネクションプールを使いません"

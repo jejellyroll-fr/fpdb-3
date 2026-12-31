@@ -1176,7 +1176,7 @@ msgid "Folder"
 msgstr "Carpeta"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiLongitudinalStudy.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "Des de"
@@ -1458,7 +1458,6 @@ msgid "Review errors ({count} entries)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Select a room"
 msgstr "Selecciona-ho tot"
@@ -1469,8 +1468,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
-"Select one history file and a native room. Unselect configured directories "
-"first."
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -2963,11 +2962,91 @@ msgid "Check the selection and try again."
 msgstr "Cap mà no coincideix amb els filtres seleccionats."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose a player"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose two bounded calendar periods."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Compare two periods"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Comparison changed. Record consent and compare again to show results."
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Enter an exact player name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Include the entire end date"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Latest observed complete month and preceding month"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "No hands match this window. Change the selection and compute again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No hands selected. Choose one identity and room."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates are available for this player."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates for this player."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected or no matching name."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Observed dates (UTC)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player identity and room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player lookup failed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Review both calendar periods and record consent before comparing."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Several rooms match. Choose the intended identity."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Single period"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Strictly before"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "The two periods must be ordered and must not overlap."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Through date"
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
@@ -12598,10 +12677,6 @@ msgid "Debug parse"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Declare native room"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Derived stats"
 msgstr "Cerca sales..."
@@ -12828,10 +12903,6 @@ msgstr "Desa el preajust"
 #, fuzzy
 msgid "Save the report"
 msgstr "Desa el preajust"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Select the native room before debugging."
-msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
@@ -13651,7 +13722,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:08+0100\n"
+"POT-Creation-Date: 2026-12-31 15:00+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -18829,10 +18900,6 @@ msgstr ""
 
 #~ msgid "No tourney types returned from database"
 #~ msgstr "No s'han trobat tipus de torneig a la base de dades"
-
-#, fuzzy
-#~ msgid "Not read yet for this seat."
-#~ msgstr "Mans per a aquest seient"
 
 #~ msgid "OFF"
 #~ msgstr "APAGAT"

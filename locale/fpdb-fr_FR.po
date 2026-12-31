@@ -907,9 +907,7 @@ msgstr "Effacer toutes les déclarations"
 msgid ""
 "Confirm that this folder contains native histories from the selected room. "
 "Converted histories must be imported separately."
-msgstr ""
-"Confirmez que ce dossier contient des historiques natifs de la salle "
-"sélectionnée. Les historiques convertis doivent être importés séparément."
+msgstr "Confirmez que ce dossier contient des historiques natifs de la salle sélectionnée. Les historiques convertis doivent être importés séparément."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Could not save import intervals. See the log for details."
@@ -1112,7 +1110,7 @@ msgid "Folder"
 msgstr "Dossier"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiLongitudinalStudy.py fpdb_3_legacy/GuiStudyExplorer.py
 msgid "From"
 msgstr "De"
 
@@ -1365,7 +1363,6 @@ msgid "Review errors ({count} entries)"
 msgstr "Examiner les erreurs ({count} entrées)"
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Select a room"
 msgstr "Sélectionner une salle"
 
@@ -1377,9 +1374,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
-"Select one history file and a native room. Unselect configured directories "
-"first."
-msgstr "Sélectionnez un historique et une salle native. Désélectionnez d’abord les dossiers configurés."
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
+msgstr ""
+"Sélectionnez un seul fichier d’historique et une salle PokerStars native. "
+"Décochez d’abord les répertoires configurés."
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select one history file and unselect configured directories first."
@@ -2681,16 +2680,96 @@ msgid "Check the selection and try again."
 msgstr "Vérifiez la sélection et réessayez."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose a player"
+msgstr "Choisir un joueur"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose two bounded calendar periods."
+msgstr "Choisissez deux périodes calendaires délimitées."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Compare two periods"
+msgstr "Comparer deux périodes"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Comparison changed. Record consent and compare again to show results."
 msgstr ""
 "La comparaison a changé. Enregistrez le consentement et relancez la "
 "comparaison pour afficher les résultats."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Enter an exact player name"
+msgstr "Saisissez le nom exact du joueur"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Include the entire end date"
+msgstr "Inclure toute la date de fin"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Latest observed complete month and preceding month"
+msgstr "Dernier mois complet observé et mois précédent"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "No hands match this window. Change the selection and compute again."
 msgstr ""
 "Aucune main ne correspond à cette période. Modifiez la sélection et relancez "
 "le calcul."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No hands selected. Choose one identity and room."
+msgstr "Aucune main sélectionnée. Choisissez une identité et une salle."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates are available for this player."
+msgstr "Aucune date observée n’est disponible pour ce joueur."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates for this player."
+msgstr "Aucune date observée pour ce joueur."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected or no matching name."
+msgstr "Aucun joueur sélectionné ou aucun nom correspondant."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected."
+msgstr "Aucun joueur sélectionné."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Observed dates (UTC)"
+msgstr "Dates observées (UTC)"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player identity and room"
+msgstr "Identité et salle du joueur"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player lookup failed."
+msgstr "La recherche du joueur a échoué."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Review both calendar periods and record consent before comparing."
+msgstr "Vérifiez les deux périodes et enregistrez le consentement avant de comparer."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Several rooms match. Choose the intended identity."
+msgstr "Plusieurs salles correspondent. Choisissez l’identité voulue."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Single period"
+msgstr "Période unique"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Strictly before"
+msgstr "Strictement avant"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "The two periods must be ordered and must not overlap."
+msgstr "Les deux périodes doivent être ordonnées et ne pas se chevaucher."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Through date"
+msgstr "Jusqu’au jour inclus"
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Window changed. Compute the study to show current results."
@@ -6219,9 +6298,7 @@ msgstr "Couverture inégale"
 msgid ""
 "{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
 "{cap}"
-msgstr ""
-"{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite "
-"{cap}"
+msgstr "{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite {cap}"
 
 #: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
@@ -7453,9 +7530,7 @@ msgstr "La sélection a changé. Prévisualisez-la à nouveau avant de continuer
 #: fpdb_3_legacy/gui_import_origin.py
 msgid ""
 "This file exceeds the preview size limit. Split it into smaller files first."
-msgstr ""
-"Ce fichier dépasse la limite de prévisualisation. Divisez-le d’abord en "
-"fichiers plus petits."
+msgstr "Ce fichier dépasse la limite de prévisualisation. Divisez-le d’abord en fichiers plus petits."
 
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid "Edit note…"
@@ -8362,9 +8437,7 @@ msgstr "Choisir un dossier d’historiques"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Choose a new destination. Existing files and folders are never overwritten."
-msgstr ""
-"Choisissez une nouvelle destination. Les fichiers et dossiers existants ne "
-"sont jamais écrasés."
+msgstr "Choisissez une nouvelle destination. Les fichiers et dossiers existants ne sont jamais écrasés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a new private ZIP"
@@ -11686,10 +11759,6 @@ msgid "Debug parse"
 msgstr "Analyser"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Declare native room"
-msgstr "Déclarer la salle native"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Derived stats"
 msgstr "Stats dérivées"
 
@@ -11902,10 +11971,6 @@ msgstr "Enregistrer le rapport…"
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Save the report"
 msgstr "Enregistrer le rapport"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Select the native room before debugging."
-msgstr "Sélectionnez la salle native avant le débogage."
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
@@ -12696,7 +12761,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:08+0100\n"
+"POT-Creation-Date: 2026-12-31 15:00+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -15570,9 +15635,7 @@ msgstr "Plus récentes d’abord"
 msgid ""
 "No study panel can preserve this exact position and applied report scope. "
 "Use the source hands list."
-msgstr ""
-"Aucun panneau d’étude ne peut conserver cette position et le périmètre exact "
-"du rapport. Utilisez la liste des mains sources."
+msgstr "Aucun panneau d’étude ne peut conserver cette position et le périmètre exact du rapport. Utilisez la liste des mains sources."
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Oldest first"
@@ -18817,9 +18880,6 @@ msgstr ""
 #~ msgstr ""
 #~ "Ne pas le faire va probablement générer un comportement anormal tel que "
 #~ "des plantages de fpdb ou des corruptions de données,..."
-
-#~ msgid "Not read yet for this seat."
-#~ msgstr "Pas encore lu pour ce siège."
 
 #~ msgid "Not using numpy to define variance in sqlite."
 #~ msgstr "N'utilise pas numpy pour définir la variance dans sqlite"

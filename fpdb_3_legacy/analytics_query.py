@@ -544,6 +544,7 @@ FILTERS: Final[dict[str, _Filter]] = {
     # -- who ---------------------------------------------------------------
     "player": _Filter("P.name", ("P",), "set"),
     "players": _Filter("P.name", ("P",), "set"),
+    "player_id": _Filter("P.id", ("P",), "set"),
     # A linked identity is a (site, alias) pair, not a bare name: the same
     # screen name on two rooms is two different people. The filter is an OR of
     # pairs, which is why it needs its own kind rather than the ``set`` shape.
