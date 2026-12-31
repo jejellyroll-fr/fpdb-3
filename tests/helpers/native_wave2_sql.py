@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import os
 import re
-import xml.etree.ElementTree as ET
 from contextlib import closing, nullcontext
 from pathlib import Path
+
+import defusedxml.ElementTree as ET
 
 import pytest
 
