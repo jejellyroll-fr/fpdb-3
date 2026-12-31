@@ -173,8 +173,8 @@ class GuiRingPlayerStats(QSplitter):
 
         # Onglet 3 : Heatmap des Positions
         self.position_tab = PositionalTab(self.stats_tabs)
-        self._position_dialogs = []
-        self._position_replayers = []
+        self._position_dialogs: list[QDialog] = []
+        self._position_replayers: list[QWidget] = []
         self._position_database_close_pending = False
         self._position_database_closed = False
         self.position_tab.hands_requested.connect(self._open_position_hands)

@@ -113,7 +113,7 @@ class PositionalTab(QWidget):
         self.selected_role = ""
         self._restore_role = ""
         self._buttons: dict[str, QPushButton] = {}
-        self._seat_context = None
+        self._seat_context: tuple[int | None, str | None, int | None] | None = None
         self._updating = False
         root = QVBoxLayout(self)
         controls = QHBoxLayout()
@@ -177,7 +177,8 @@ class PositionalTab(QWidget):
 
     def detect_table_size(self, position_stats: dict[str, dict]) -> int:
         sizes = {v.get("position_seats") for v in position_stats.values()}
-        return next(iter(sizes)) if len(sizes) == 1 and next(iter(sizes)) in range(2, 11) else 0
+        size = next(iter(sizes), 0)
+        return size if len(sizes) == 1 and isinstance(size, int) and size in range(2, 11) else 0
 
     def map_positions_to_layout(self, position_stats: dict[str, dict], table_size: int) -> dict[str, dict]:
         return dict(position_stats)
@@ -250,7 +251,7 @@ class PositionalTab(QWidget):
         base = selected.get("position_base")
         capacity = selected.get("position_capacity")
         self._seat_context = (size, base, capacity)
-        if size not in range(2, 11) or base not in ("hold", "draw"):
+        if size is None or size not in range(2, 11) or base not in ("hold", "draw"):
             return
         roles = {
             2: ["Btn/SB", "BB"], 3: ["SB", "BB", "Btn"], 4: ["SB", "BB", "CO", "Btn"],

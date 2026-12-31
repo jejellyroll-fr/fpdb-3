@@ -742,9 +742,9 @@ class KingsClub(HandHistoryConverter):
             for match in pattern.finditer(hand.handText)
         }
         folded = set()
-        starts = []
-        seen = set()
-        expected = set()
+        starts: list[int] = []
+        seen: set[str] = set()
+        expected: set[str] = set()
         betting = False
         for index, line in enumerate(lines):
             if line.startswith("*** SUMMARY"):

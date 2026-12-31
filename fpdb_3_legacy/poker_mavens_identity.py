@@ -8,8 +8,15 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
+from typing import cast
 
-from fpdb_3_legacy.external_identity_store import ExternalIdentity, ExternalIdentityConflict, ExternalIdentityStore
+from fpdb_3_legacy.external_identity_store import (
+    Backend,
+    ExternalIdentity,
+    ExternalIdentityConflict,
+    ExternalIdentityStore,
+    IdentityKind,
+)
 
 _ROOTS = {
     "hand": "SELECT h.id FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId WHERE g.siteId=? AND h.siteHandNo=?",
@@ -143,13 +150,14 @@ def restore_mavens_identities(db, hand, hand_id, site_id):
         cursor.close()
     if not row or row[0] is None:
         raise ExternalIdentityConflict("Poker Mavens hand has no tournament root")
-    backend = {db.SQLITE: "sqlite", db.PGSQL: "postgresql", db.MYSQL_INNODB: "mysql"}[db.backend]
+    backend = cast(Backend, {db.SQLITE: "sqlite", db.PGSQL: "postgresql", db.MYSQL_INNODB: "mysql"}[db.backend])
     store = ExternalIdentityStore(db.connection, backend, read_only=True)
     identities = []
-    for kind, owner, fmt in (
+    owners: tuple[tuple[IdentityKind, int, str], ...] = (
         ("hand", hand_id, "poker-mavens-hand"),
         ("tournament", int(row[0]), "poker-mavens-tournament"),
-    ):
+    )
+    for kind, owner, fmt in owners:
         matches = [i for i in store.for_owner(kind, owner) if i.site_id == site_id and i.format_name == fmt]
         if len(matches) != 1:
             raise ExternalIdentityConflict("Poker Mavens source identity is missing or ambiguous")

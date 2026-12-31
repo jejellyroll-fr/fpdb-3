@@ -533,7 +533,9 @@ class HandHistoryBatchDialog(QDialog):
         paths = [Path(self._input_path(self.inputs.item(i))).absolute() for i in range(self.inputs.count())]
         selected = set(paths)
         source_paths = {source.path.absolute() for source in preview.items}
-        roots = {path: (path.resolve(), set()) for path in paths if path not in source_paths and path.is_dir()}
+        roots: dict[Path, tuple[Path, set[Path]]] = {
+            path: (path.resolve(), set()) for path in paths if path not in source_paths and path.is_dir()
+        }
         roots.update({path: entry for path, entry in self._folder_selections.items() if entry[1] & selected})
         children: dict[Path, set[Path]] = {root: set() for root in roots}
         for source in preview.items:
