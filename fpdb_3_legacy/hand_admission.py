@@ -17,7 +17,7 @@ def legacy_hand_number(value):
 
 
 def hero_seat(hand):
-    return next((player[0] for player in hand.players if player[1] == hand.hero), 0)
+    return next((legacy_hand_number(player[0]) for player in hand.players if player[1] == hand.hero), 0)
 
 
 def _time(value):
@@ -44,7 +44,10 @@ def stored_blind_cents(value):
 
 def _facts(hand):
     game = hand.gametype
-    players = tuple(sorted((player[0], player[1][:32] if player[1] else " ") for player in hand.players))
+    seats = [legacy_hand_number(player[0]) for player in hand.players]
+    if any(seat is None for seat in seats) or len(set(seats)) != len(seats):
+        return None
+    players = tuple(sorted((seat, player[1][:32] if player[1] else " ") for seat, player in zip(seats, hand.players)))
     sb = stored_blind_cents(game.get("sb"))
     bb = stored_blind_cents(game.get("bb"))
     return (
@@ -85,8 +88,11 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
         if number is None:
             conflicts += 1
             continue
-        key = (number, hand.siteId, hero_seat(hand) if hand.publicDB else None)
         facts = _facts(hand)
+        if facts is None:
+            conflicts += 1
+            continue
+        key = (number, hand.siteId, hero_seat(hand) if hand.publicDB else None)
         if key in known:
             if known[key] == {facts}:
                 duplicates += 1
