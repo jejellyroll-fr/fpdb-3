@@ -33,6 +33,36 @@ def debug_log(msg: str) -> None:
     log.debug(msg)
 
 
+def position_role(code: Any, seats: Any, base: Any = "hold") -> str:
+    """Resolve the stored distance from the button using the hand's player count."""
+    raw = str(code).strip()
+    if base not in ("hold", "draw"):
+        return f"Unclassified ({raw})"
+    try:
+        size = int(seats) if seats is not None else None
+    except (ValueError, TypeError):
+        size = None
+    if size == 2:
+        return {"S": "Btn/SB", "SB": "Btn/SB", "0": "Btn/SB", "Btn": "Btn/SB",
+                "B": "BB", "BB": "BB"}.get(raw, f"Unclassified ({raw})")
+    aliases = {"S": "SB", "SB": "SB", "B": "BB", "BB": "BB", "0": "Btn",
+               "BTN": "Btn", "Btn": "Btn", "CO": "CO", "HJ": "HJ", "UTG": "UTG",
+               "UTG+1": "UTG+1", "MP": "MP", "MP+1": "MP+1"}
+    if raw in aliases:
+        return aliases[raw]
+    backwards = {
+        3: ("Btn",), 4: ("Btn", "CO"), 5: ("Btn", "CO", "UTG"),
+        6: ("Btn", "CO", "MP", "UTG"),
+        7: ("Btn", "CO", "HJ", "MP", "UTG"),
+        8: ("Btn", "CO", "HJ", "MP", "UTG+1", "UTG"),
+        9: ("Btn", "CO", "HJ", "MP+1", "MP", "UTG+1", "UTG"),
+        10: ("Btn", "CO", "HJ", "MP+1", "MP", "UTG+2", "UTG+1", "UTG"),
+    }
+    if size in backwards and raw.isdigit() and int(raw) < len(backwards[size]):
+        return backwards[size][int(raw)]
+    return f"Unclassified ({raw})"
+
+
 def running_under_test() -> bool:
     """True while a test runner is driving this process.
 
@@ -563,18 +593,24 @@ class RingStatsController(QObject):
             idx = column(name)
             return row[idx] if 0 <= idx < len(row) else None
 
+        contexts = {(value(row, "position_seats"), value(row, "position_base")) for row in result}
+        sizes = {size for size, _ in contexts}
         totals: dict[str, dict[str, Any]] = {}
         for row in result:
-            db_pos = str(row[pos_idx])
-            # Laisser la vue mapper les chiffres de sièges de manière dynamique,
-            # mais uniformiser les blinds et le bouton.
-            pos_label = {"S": "SB", "B": "BB", "9": "BB", "8": "BB", "0": "Btn"}.get(db_pos, db_pos)
-            hands = int(row[hands_idx]) if hands_idx != -1 and row[hands_idx] is not None else 1
+            size = value(row, "position_seats")
+            base = value(row, "position_base") if column("position_base") != -1 else "hold"
+            role = position_role(row[pos_idx], size, base)
+            pos_label = f"{size}-max · {role}" if len(sizes) > 1 else role
+            if len({base for _, base in contexts}) > 1:
+                pos_label = f"{base} · {pos_label}"
+            hands = int(row[hands_idx]) if hands_idx != -1 and row[hands_idx] is not None else 0
             entry = totals.setdefault(pos_label, {
                 "n": 0, "net_by_currency": {}, "vpip_hits": 0, "vpip_chances": 0,
                 "vpip_covered": 0, "pfr_hits": 0, "pfr_chances": 0, "pfr_covered": 0,
                 "dashboard_bb_sum": 0.0, "dashboard_bb_hands": 0,
+                "role": role, "position_seats": size, "source_positions": set(),
             })
+            entry["source_positions"].add(str(row[pos_idx]))
             entry["n"] += hands
             for metric in ("vpip", "pfr"):
                 hits, chances, covered = (value(row, f"{metric}_{part}") for part in ("hits", "chances", "covered"))
@@ -597,6 +633,8 @@ class RingStatsController(QObject):
             currency = single_currency(by_currency)
             position_stats[label] = {
                 "n": hands,
+                "role": entry["role"], "position_seats": entry["position_seats"],
+                "source_positions": sorted(entry["source_positions"]),
                 **{f"{metric}_{part}": entry[f"{metric}_{part}"]
                    for metric in ("vpip", "pfr") for part in ("hits", "chances", "covered")},
                 **{metric: 100.0 * entry[f"{metric}_hits"] / entry[f"{metric}_chances"]
@@ -753,7 +791,7 @@ class RingStatsController(QObject):
         if force_position and query == "playerDetailedStats":
             # Keep the existing report columns intact. Pair each flag with its
             # opportunity so NULL or invalid facts cannot become a fold.
-            projection = []
+            projection = [",h.seats AS position_seats", ",gt.base AS position_base"]
             for metric, hit, chance in (
                 ("vpip", "street0VPI", "street0VPIChance"),
                 ("pfr", "street0Aggr", "street0AggrChance"),
@@ -818,7 +856,7 @@ class RingStatsController(QObject):
         # Filtre sièges
         if seats:
             tmp = tmp.replace("<seats_test>", f"between {seats['from']} and {seats['to']}")
-            if "seats" in groups:
+            if "seats" in groups or force_position:
                 tmp = tmp.replace("<groupbyseats>", ",h.seats")
                 tmp = tmp.replace("<orderbyseats>", ",h.seats")
             else:
@@ -826,7 +864,7 @@ class RingStatsController(QObject):
                 tmp = tmp.replace("<orderbyseats>", "")
         else:
             tmp = tmp.replace("<seats_test>", "between 0 and 100")
-            tmp = tmp.replace("<groupbyseats>", "")
+            tmp = tmp.replace("<groupbyseats>", ",h.seats" if force_position else "")
             tmp = tmp.replace("<orderbyseats>", "")
 
         bbtest = filter_widget.get_limits_where_clause(limits)

@@ -42,7 +42,7 @@ def test_position_projection_counts_only_known_paired_facts() -> None:
         ["holdem"], ["EUR"], 0, force_position=True,
     )
     import re
-    projection = re.search(r"count\(1\)\s+AS n(.*?)(?=,case when sum\(cast\(hp.street0VPIChance)", sql, re.S).group(1)
+    projection = re.search(r"(,sum\(case when .*?)(?=,case when sum\(cast\(hp.street0VPIChance)", sql, re.S).group(1)
     db = sqlite3.connect(":memory:")
     try:
         db.execute("create table hp(street0VPI, street0VPIChance, street0Aggr, street0AggrChance)")
@@ -54,6 +54,32 @@ def test_position_projection_counts_only_known_paired_facts() -> None:
         assert (hits, chances, covered, p_hits, p_chances, p_covered) == (1, 2, 3, 1, 2, 3)
     finally:
         db.close()
+
+
+def test_position_roles_preserve_nine_handed_identity_and_sparse_selections() -> None:
+    aggregate = controller.RingStatsController._aggregate_positions
+    columns = ["plposition", "n", "position_seats", "position_base", "currency", "net"]
+    codes = ["S", "B", "0", "1", "2", "3", "4", "5", "6"]
+    rows = [(code, 1, 9, "hold", "EUR", i + 1) for i, code in enumerate(codes)]
+    result = aggregate(rows, columns)
+    assert len(result) == 9
+    assert result["CO"]["net"] == 4
+    assert result["HJ"]["net"] == 5
+    assert sum(r["n"] for r in result.values()) == 9
+    assert sum(r["net"] for r in result.values()) == 45
+    assert aggregate(list(reversed(rows)), columns) == result
+    sparse = aggregate([rows[2], rows[3]], columns)
+    assert set(sparse) == {"Btn", "CO"}
+    six = aggregate([(code, 1, 6, "hold", "EUR", i + 1)
+                     for i, code in enumerate(codes[:6])], columns)
+    assert six["CO"]["net"] == 4 and sum(r["net"] for r in six.values()) == 21
+    mixed = aggregate([("S", 1, 2, "hold", "EUR", 5), ("SB", 1, 6, "hold", "USD", 7),
+                       ("?", 1, 6, "stud", "EUR", 3)], columns)
+    assert len(mixed) == 3
+    assert any(r["role"] == "Btn/SB" for r in mixed.values())
+    assert any("Unclassified" in r["role"] for r in mixed.values())
+    aliases = aggregate([("S", 1, 6, "hold", "EUR", 5), ("SB", 1, 6, "hold", "USD", 7)], columns)
+    assert aliases["SB"]["n"] == 2 and aliases["SB"]["net"] is None
 
 
 def test_debug_log_uses_configured_logger(monkeypatch) -> None:
