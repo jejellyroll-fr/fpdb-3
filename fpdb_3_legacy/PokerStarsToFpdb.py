@@ -492,10 +492,14 @@ class PokerStars(HandHistoryConverter):
         re.MULTILINE | re.VERBOSE,
     )
 
-    re_identify = re.compile(
-        r"(PokerStars|POKERSTARS|Betfair|888Poker|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|(?i:PokerBros|ClubGG|PPPoker|Pokerrr[ ]?2|RedDragon)|MPLPoker|SupremaPoker|1WinPoker|BetPlay|PokerPlanets|StockPoker|Weplay)(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:",
+    _room_header = (
+        r"(?:PokerStars|POKERSTARS|Betfair|888Poker|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|(?i:PokerBros|ClubGG|PPPoker|Pokerrr[ ]?2|RedDragon)|MPLPoker|SupremaPoker|1WinPoker|BetPlay|PokerPlanets|StockPoker|Weplay)"
     )
-    re_split_hands = re.compile("(?:\\s?\n){2,}")
+    _hand_header = r"(?:\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(?:Zoom|Rush)\sHand|\sGAME)\s\#\d+:"
+    re_identify = re.compile(rf"({_room_header})({_hand_header})")
+    # Blank lines can occur inside an exported hand. Split at the next
+    # recognized header instead of treating every blank line as a boundary.
+    re_split_hands = re.compile(rf"\n(?=[ \t]*{_room_header}{_hand_header})")
     re_tail_split_hands = re.compile("(\n\n\n+)")
     re_button = re.compile(r"Seat #(?P<BUTTON>\d+) is the button", re.MULTILINE)
     re_board = re.compile(r"\[(?P<CARDS>.+)\]")
