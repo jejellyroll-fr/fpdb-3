@@ -130,9 +130,35 @@ def test_provisional_hands_do_not_feed_caches_or_live_hud(tmp_path, importer, fr
         fresh_db.rebuild_hand_caches()
         cursor.execute("SELECT SUM(n) FROM HudCache")
         assert cursor.fetchone()[0] == 2
+        _assert_report_filters(cursor, rows[0][0])
     finally:
         cursor.close()
 
+
+def _assert_report_filters(cursor, resolved_id):
+    from fpdb_3_legacy.SQL import Sql
+
+    queries = Sql(db_server="sqlite").query
+    session_query = queries["sessionStats"]
+    for token, value in {
+        "<ampersand_s>": "%s", "<player_test>": "(SELECT id FROM Players)",
+        "<datestest>": "BETWEEN '2000-01-01' AND '2099-12-31'",
+        "<limit_test>": "", "<game_test>": "", "<seats_test>": "", "<currency_test>": "",
+    }.items():
+        session_query = session_query.replace(token, value)
+    cursor.execute(session_query)
+    assert {row[0] for row in cursor.fetchall()} == {resolved_id}
+    cursor.execute("SELECT siteId FROM Gametypes LIMIT 1")
+    site_id = cursor.fetchone()[0]
+    cursor.execute("SELECT name FROM Players WHERE siteId=? LIMIT 1", (site_id,))
+    name = cursor.fetchone()[0]
+    cursor.execute(queries["getCategoryBySiteAndPlayerRing"], (site_id, name))
+    assert cursor.fetchall()
+    cursor.execute("UPDATE Hands SET sourceResolved=FALSE")
+    cursor.execute(queries["getCategoryBySiteAndPlayerRing"], (site_id, name))
+    assert cursor.fetchall() == []
+    cursor.execute(session_query)
+    assert cursor.fetchall() == []
 def test_malformed_provenance_is_ignored(tmp_path, importer, fresh_db):
     import pytest
 
@@ -182,3 +208,33 @@ def test_query_fallback_does_not_change_shared_sql():
     adapt_queries_for_provenance(db)
     assert db.sql.query["report"] == "WHERE 1=1"
     assert "sourceResolved" in sql.query["report"]
+
+
+def test_hud_session_query_filters_other_hands_on_all_backends():
+    from fpdb_3_legacy.database_hud_stats import DatabaseHudStatsMixin
+    from fpdb_3_legacy.SQL import Sql
+
+    def check_backend(backend):
+        queries = Sql(db_server=backend).query
+        seen = []
+
+        class Cursor:
+            description = [("player_id",)]
+
+            def execute(self, query, _params):
+                seen.append(query)
+
+            def fetchone(self):
+                return None
+
+        db = SimpleNamespace(
+            sql=SimpleNamespace(query=queries), db_server=backend,
+            _get_table_columns=lambda _table: {"sourceProvenance", "sourceResolved"},
+            hand_1day_ago=0, get_cursor=Cursor,
+            hero_hands_only_user_ids=lambda: (),
+        )
+        DatabaseHudStatsMixin.get_stats_from_hand_session(db, 1, {}, None, "A", 1, 10, "A", 1, 10)
+        assert "AND (h2.sourceResolved IS NULL OR h2.sourceResolved = TRUE)" in seen[0]
+
+    for backend in ("sqlite", "mysql", "postgresql"):
+        check_backend(backend)

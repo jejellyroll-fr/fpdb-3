@@ -22,6 +22,14 @@ class SourceReason(StrEnum):
     UNVERIFIED = "unverified_declaration"
 
 
+class SourceCertainty(StrEnum):
+    DECLARED = "declared"
+    MARKED = "explicit_marker"
+    PROVISIONAL = "provisional"
+    CONFLICT = "conflict"
+    UNKNOWN = "unknown"
+
+
 @dataclass(frozen=True)
 class SourceDeclaration:
     room: str
@@ -47,6 +55,16 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
     def resolved(self) -> bool:
         return self.reason == SourceReason.DECLARED and self.kind != SourceKind.UNKNOWN
 
+    @property
+    def certainty(self) -> SourceCertainty:
+        """Describe the evidence level without treating a declaration as verification."""
+        return {
+            SourceReason.DECLARED: SourceCertainty.DECLARED,
+            SourceReason.EXPLICIT: SourceCertainty.MARKED,
+            SourceReason.COMPATIBILITY: SourceCertainty.PROVISIONAL,
+            SourceReason.CONFLICT: SourceCertainty.CONFLICT,
+        }.get(self.reason, SourceCertainty.UNKNOWN)
+
     def to_record(self) -> dict:
         """Return a versioned, JSON-compatible storage contract."""
         return {
@@ -59,6 +77,7 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
             "producer": self.producer,
             "kind": self.kind.value,
             "reason": self.reason.value,
+            "certainty": self.certainty.value,
             "evidence": list(self.evidence),
         }
 

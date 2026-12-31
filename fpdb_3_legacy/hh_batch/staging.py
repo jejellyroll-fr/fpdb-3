@@ -337,6 +337,7 @@ def _recover_transaction(stage: Path) -> bool:
         identity = record["identity"]
         if not partial.name.startswith(PARTIAL_PREFIX) or not identity or not identity[1]:
             raise ValueError("invalid publication identity")
+        _check_withdrawn_tree(partial, identity, record["tree"])
         committed = _committed_record(stage, record)
         if _identity(partial) != identity:
             if _identity(destination) != identity:
@@ -354,6 +355,12 @@ def _recover_transaction(stage: Path) -> bool:
     return True
 
 
+def _check_withdrawn_tree(partial, identity, tree):
+    """Keep edits made after an interrupted withdrawal."""
+    if _identity(partial) == identity and _tree(partial) != tree:
+        raise ValueError("withdrawn publication changed")
+
+
 def _restore_displaced_mapping(record):
     """Restore a moved mapping only into a vacant name; retain it on conflict."""
     backup = record.get("mapping_backup")
@@ -366,6 +373,9 @@ def _restore_displaced_mapping(record):
     if os.path.lexists(mapping):
         # Older recovery could have stopped between link and unlink.
         if not mapping.is_symlink() and not backup.is_symlink() and mapping.samefile(backup):
+            previous = record.get("mapping_old")
+            if previous is None or not _matches_stamp(backup, previous) or not _matches_stamp(mapping, previous):
+                raise ValueError("restored mapping changed")
             backup.unlink()
             return True
         raise ValueError("mapping name occupied")
