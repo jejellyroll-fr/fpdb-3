@@ -499,11 +499,15 @@ def test_shared_stake_recomputes_and_restores_all_scope(qtbot, study_db, tmp_pat
     panel.consent_checkbox.setChecked(True)
     panel.compare_button.click()
     assert panel.paired_summary.item(0, 2).text() == "7"
+    assert "/7 (" in panel.paired_summary.item(8, 2).text()
+    assert panel.paired_summary.item(8, 3).text() == "Unavailable"
+    all_ev = panel.paired_summary.item(8, 2).text()
     scope = panel.stake_comparison.scope
     assert scope.count() == 2
     scope.setCurrentIndex(1)
     assert panel.consent_checkbox.isChecked()
     assert panel.paired_summary.item(0, 2).text() == "2"
+    assert panel.paired_summary.item(8, 2).text() != all_ev
     assert len(panel.paired_curves.curves.after) == 1
     assert "USD" in panel.paired_periods.text()
     monkeypatch.setattr(gui.QFileDialog, "getExistingDirectory", lambda *args: str(tmp_path))
@@ -512,6 +516,7 @@ def test_shared_stake_recomputes_and_restores_all_scope(qtbot, study_db, tmp_pat
     assert document["population"]["criteria"]["site_id"] == "[redacted]"
     scope.setCurrentIndex(0)
     assert panel.paired_summary.item(0, 2).text() == "7"
+    assert panel.paired_summary.item(8, 2).text() == all_ev
     panel.after_editor.hands_checkbox.setChecked(True)
     assert scope.count() == 0 and not panel.paired_export_button.isEnabled()
 
@@ -543,7 +548,7 @@ def test_compute_renders_the_hand_checked_report(qtbot, study_db: Database) -> N
     assert "[-50.0, 100.0]" in uncertainty
     assert "unit session" in uncertainty
     assert "2000 replicates" in uncertainty
-    assert panel.report_values["rewards"].text() == "not_recorded"
+    assert panel.report_values["rewards"].text() == "Not recorded"
     assert panel.exposure_table.rowCount() == 1
     assert panel.exposure_table.item(0, 1).text() == "8"
     # The stake column is converted too, not left in raw minor units.
