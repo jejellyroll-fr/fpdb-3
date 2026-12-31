@@ -24,6 +24,11 @@ REPLAY_FILE = "tests/test_replay_context.py"
 REPLAY_NODE = f"{REPLAY_FILE}::test_stored_hand_gives_the_parsed_hand_context"
 #: What pytest may be given besides files. -k, -m and --deselect would narrow the selection.
 PLAIN_OPTIONS = {"-q", "-s", "-rs", "-p", "no:pytest-qt"}
+SQL_CERTIFICATION_STEP = "name: Verify atomic admission on disposable SQL servers"
+SQL_CERTIFICATION_ENV = (
+    "          FPDB_W2_SQL_CONFIG: ${{ runner.temp }}/admission-sql.json\n",
+    '          FPDB_REQUIRE_REPAIR_SQL: "1"\n',
+)
 
 
 def _job() -> str:
@@ -40,6 +45,15 @@ def _gated_test_files() -> set[str]:
     }
 
 
+def _sql_certification_problems(settings: str, arguments: str) -> list[str]:
+    problems = []
+    if not all(setting in settings for setting in SQL_CERTIFICATION_ENV):
+        problems.append(f"{SQL_CERTIFICATION_STEP}: does not require the disposable SQL configuration")
+    if "tests/test_atomic_admission_backends_2166.py" not in arguments.split():
+        problems.append(f"{SQL_CERTIFICATION_STEP}: does not run the atomic admission certification")
+    return problems
+
+
 def _problems(job: str, gated: set[str]) -> list[str]:
     """What keeps the job from running every live test of the gated files on both backends."""
     problems = []
@@ -50,7 +64,9 @@ def _problems(job: str, gated: set[str]) -> list[str]:
         if not command:
             continue
         name = settings.splitlines()[0]
-        if BOTH_BACKENDS not in settings:
+        if name == SQL_CERTIFICATION_STEP:
+            problems.extend(_sql_certification_problems(settings, arguments))
+        elif BOTH_BACKENDS not in settings:
             problems.append(f"{name}: does not ask for both backends")
         for argument in arguments.split():
             if argument.startswith("tests/"):
@@ -119,3 +135,11 @@ def test_a_step_without_both_backends_is_refused(step: int, setting: str) -> Non
         "".join(part + seam for part, seam in zip(parts, seams, strict=False)) + parts[-1], _gated_test_files()
     )
     assert len(problems) == 1 and "both backends" in problems[0]
+
+
+@pytest.mark.parametrize("setting", SQL_CERTIFICATION_ENV)
+def test_atomic_certification_requires_its_disposable_configuration(setting: str) -> None:
+    job = _job()
+    assert job.count(setting) == 1
+    problems = _problems(job.replace(setting, ""), _gated_test_files())
+    assert any("does not require the disposable SQL configuration" in problem for problem in problems)
