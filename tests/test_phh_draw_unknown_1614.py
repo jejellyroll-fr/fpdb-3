@@ -43,6 +43,16 @@ def test_full_discard_preserves_known_final_holding(previous):
     assert result == ["p1 sd ??????????", "d dh p1 2c3d4h5s7c"]
 
 
+def test_partial_holding_does_not_prove_all_four_replacements():
+    hand = SimpleNamespace(
+        actions={"DRAWONE": [("A", "discards", 4)]},
+        holecards={"DRAWONE": {"A": ([], ["2c", "3d", "4h", "5s"])}},
+    )
+    result = []
+    _draw_actions(hand, "DRAWONE", ["A"], {"A": "p1"}, {"A": ["0x"] * 5}, result)
+    assert result == ["p1 sd ????????", "d dh p1 ????????"]
+
+
 @pytest.mark.parametrize("count", [None, True, 0, 6, 1.5, "2"])
 def test_unrepresentable_discard_counts_are_refused(count):
     hand = SimpleNamespace(actions={"DRAWONE": [("A", "discards", count)]}, holecards={})

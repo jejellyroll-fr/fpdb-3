@@ -539,7 +539,7 @@ def _replacement_cards(entry: Any, previous: list[str], count: int) -> list[str]
     drawn = list(entry[0])
     # When every card was discarded, the final holding consists entirely
     # of replacements, including any card that was drawn again.
-    if not drawn and count in (4, 5) and len(entry[1]) == count:
+    if not drawn and count in (4, 5) and len(entry[1]) == count and (len(previous) == count or count == 5):
         return list(entry[1])
     # A newly visible card may have been held in an unknown previous slot.
     # Only infer a replacement from a fully known previous holding.
