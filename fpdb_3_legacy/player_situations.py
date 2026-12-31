@@ -365,13 +365,16 @@ def decision_contexts(
     deliberately unknown here because it depends on the supported betting
     rule timeline (notably fixed-limit caps and reopening).
     """
-    situations = enumerate_situations(hand, handsplayers, handsactions)
-    if not situations:
-        return ()
     stats = getattr(hand, "stats", None)
     players = handsplayers if handsplayers is not None else (stats.getHandsPlayers() if stats else {})
     actions = handsactions if handsactions is not None else (stats.getHandsActions() if stats else {})
     rows = normalized_rows if normalized_rows is not None else _betting_prefix_rows(hand, _ordered_rows(actions))
+    situations = enumerate_situations(hand, players, actions, normalized_rows=rows)
+    if not situations:
+        return ()
+    from .research_action_index import PrefixView
+
+    shared_rows = tuple(rows)
     action_streets = _action_streets(hand)
     street_names = _street_names(hand)
     draw_streets = [name.lower() for name in action_streets if name.upper() in {"DRAWONE", "DRAWTWO", "DRAWTHREE"}]
@@ -379,8 +382,13 @@ def decision_contexts(
     variant = str((getattr(hand, "gametype", {}) or {}).get("category") or "")
     contexts: list[DecisionContext] = []
     row_positions: dict[int, list[int]] = {}
+    street_offsets: list[int] = []
+    street_counts: dict[Any, int] = {}
     for index, row in enumerate(rows):
         row_positions.setdefault(int(row["actionNo"]), []).append(index)
+        street = row.get("street")
+        street_offsets.append(street_counts.get(street, 0))
+        street_counts[street] = street_offsets[-1] + 1
     for situation in situations:
         # A supplied actionNo is authoritative where present, but fallback IDs
         # on legacy/mixed input shapes are only positional. Slice by the
@@ -393,7 +401,12 @@ def decision_contexts(
         if len(positions) != 1:
             continue
         decision_position = positions[0]
-        prefix = rows[:decision_position]
+        # Stud and Draw inspect historical exposure and exchanges repeatedly.
+        # Keep their prefixes as views. Hold'em/Omaha prefixes are short and
+        # list slicing is faster for their single scan.
+        prefix = PrefixView(shared_rows, range(decision_position)) if (
+            variant in STUD_VARIANTS or variant in MAX_DRAW_BY_VARIANT
+        ) else rows[:decision_position]
         folded = {str(r.get("player")) for r in prefix if _word(r) == "folds"}
         active = tuple(sorted(str(name) for name in players if str(name) != situation.player and str(name) not in folded))
         draw_number = draw_round_by_name.get(situation.street_name)
@@ -409,10 +422,7 @@ def decision_contexts(
             street_names,
             variant,
         )
-        raw_street = rows[decision_position].get("street")
-        street_action_index = sum(
-            1 for row in rows[:decision_position] if row.get("street") == raw_street
-        )
+        street_action_index = street_offsets[decision_position]
         decision_key = (
             situation.hand_id,
             situation.player,
@@ -1845,6 +1855,8 @@ def enumerate_situations(
     hand: Any,
     handsplayers: dict[str, dict[str, Any]] | None = None,
     handsactions: dict[Any, dict[str, Any]] | Sequence[dict[str, Any]] | None = None,
+    *,
+    normalized_rows: Sequence[dict[str, Any]] | None = None,
 ) -> tuple[PlayerSituation, ...]:
     """Every decision of one hand, as a named situation.
 
@@ -1872,7 +1884,7 @@ def enumerate_situations(
         handsplayers = stats.getHandsPlayers() if stats is not None else {}
     if handsactions is None:
         handsactions = stats.getHandsActions() if stats is not None else {}
-    rows = _betting_prefix_rows(hand, _ordered_rows(handsactions))
+    rows = normalized_rows if normalized_rows is not None else _betting_prefix_rows(hand, _ordered_rows(handsactions))
     if not rows or not handsplayers:
         return ()
     return tuple(_SituationWalk(hand, handsplayers, rows).run())
