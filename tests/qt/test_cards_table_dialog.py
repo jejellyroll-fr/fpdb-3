@@ -210,6 +210,57 @@ def test_keeping_the_hud_keeps_its_saved_cards(make_dialog, config) -> None:
     assert prefs.resolve_deck_choice(config, prefs.REPLAYER).face == "rodeo_4c"
 
 
+def test_keeping_the_hud_also_covers_later_common_deck_edits(make_dialog, config) -> None:
+    hud_before = prefs.resolve_deck_choice(config, prefs.HUD)
+    dialog = make_dialog()
+    _pick_common_face(dialog, "rodeo_4c")
+    dialog.keep_hud_box.setChecked(True)
+
+    picker = dialog.common_picker
+    picker.back_list.setCurrentRow(picker._row_of(picker.back_list, "back03"))
+
+    assert dialog.keep_hud_box.isChecked()
+    assert dialog.status_label.text() == "Apply changes: Replayer"
+    dialog.apply_button.click()
+    assert prefs.resolve_deck_choice(config, prefs.HUD) == hud_before
+
+
+def test_unkeeping_the_hud_restores_only_what_keeping_pinned(make_dialog) -> None:
+    dialog = make_dialog()
+    _pick_common_face(dialog, "rodeo_4c")
+    dialog.keep_hud_box.setChecked(True)
+    assert dialog.draft.mode(prefs.HUD, prefs.FACE) == prefs.MODE_CUSTOM
+
+    dialog.keep_hud_box.setChecked(False)
+
+    assert dialog.draft.mode(prefs.HUD, prefs.FACE) == dialog.saved.mode(prefs.HUD, prefs.FACE)
+    assert dialog.draft.effective(prefs.HUD, prefs.FACE).value == "rodeo_4c"
+
+
+def test_resetting_the_common_deck_keeps_the_hud_sections_own_edits(make_dialog) -> None:
+    dialog = make_dialog()
+    _pick(dialog, prefs.HUD, prefs.FACE, prefs.MODE_CUSTOM, "goodall")
+    dialog.select_section(COMMON)
+
+    dialog.reset_button.click()
+
+    assert dialog.draft.custom(prefs.HUD, prefs.FACE) == "goodall"
+
+
+def test_resetting_the_common_deck_undoes_the_hud_it_kept(make_dialog) -> None:
+    dialog = make_dialog()
+    _pick(dialog, prefs.HUD, prefs.BACK, prefs.MODE_CUSTOM, "back03")
+    _pick_common_face(dialog, "rodeo_4c")
+    dialog.keep_hud_box.setChecked(True)
+
+    dialog.reset_button.click()
+
+    assert dialog.draft.shared_face == dialog.saved.shared_face
+    assert dialog.draft.mode(prefs.HUD, prefs.FACE) == dialog.saved.mode(prefs.HUD, prefs.FACE)
+    assert dialog.draft.custom(prefs.HUD, prefs.BACK) == "back03", "the HUD section's edit stays"
+    assert not dialog.keep_hud_box.isChecked()
+
+
 def test_a_custom_hud_choice_is_never_touched_by_the_common_deck(make_dialog, config) -> None:
     config.set_deck_override(prefs.HUD, face="jumbo_4c", back="back03")
     dialog = make_dialog()

@@ -332,6 +332,10 @@ class CardsTableDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self._saved = settings.read_draft(config)
         self._draft = self._saved
         self._loading = False
+        # "Keep the HUD's cards" is the user's intent, kept apart from the draft: it is
+        # reapplied after every common-deck edit, and only what it pinned is ever undone.
+        self._keep_hud = False
+        self._hud_pins: dict[str, tuple[str, str | None]] = {}
         self.change: settings.AppearanceChange | None = None
         self._inventory = _Inventory(getattr(config, "graphics_path", None))
         self._paint_preview: PreviewPainter = paint_preview or (lambda _skin: None)
@@ -500,9 +504,13 @@ class CardsTableDialog(QDialog):  # pylint: disable=too-many-instance-attributes
 
     def _screen_edited(self, screen: str, aspect: str, mode: str, custom: object) -> None:
         name = custom if isinstance(custom, str) else None
+        if screen == prefs.HUD:
+            self._hand_hud_back()
         self._set_draft(settings.with_mode(self._draft, screen, aspect, mode, name))
 
     def _follow_common(self, screen: str) -> None:
+        if screen == prefs.HUD:
+            self._hand_hud_back()
         draft = self._draft
         for aspect in (prefs.FACE, prefs.BACK):
             draft = settings.with_mode(draft, screen, aspect, prefs.MODE_COMMON)
@@ -512,13 +520,13 @@ class CardsTableDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         if self._loading:
             return
         shown_face, shown_back = self._common_shown
-        self._set_draft(
-            settings.with_common(
-                self._draft,
-                face=face if face and face != shown_face else None,
-                back=back if back and back != shown_back else None,
-            )
+        draft = self._unpin_hud(self._draft)
+        draft = settings.with_common(
+            draft,
+            face=face if face and face != shown_face else None,
+            back=back if back and back != shown_back else None,
         )
+        self._set_draft(self._pin_hud(draft) if self._keep_hud else draft)
 
     def _skin_changed(self, value: object) -> None:
         self._show_credit(value if isinstance(value, str) else None)
@@ -535,18 +543,43 @@ class CardsTableDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     def _keep_hud_toggled(self, checked: bool) -> None:
         if self._loading:
             return
-        if checked:
-            self._set_draft(settings.keep_screen(self._draft, self._saved, prefs.HUD))
-        else:
-            self._set_draft(settings.release_screen(self._draft, self._saved, prefs.HUD))
+        self._keep_hud = checked
+        draft = self._unpin_hud(self._draft)
+        self._set_draft(self._pin_hud(draft) if checked else draft)
+
+    def _pin_hud(self, draft: settings.AppearanceDraft) -> settings.AppearanceDraft:
+        """The draft with the HUD showing its saved cards, remembering what each pinned aspect was."""
+        pinned = settings.keep_screen(draft, self._saved, prefs.HUD)
+        self._hud_pins = {
+            aspect: (draft.mode(prefs.HUD, aspect), draft.custom(prefs.HUD, aspect))
+            for aspect in (prefs.FACE, prefs.BACK)
+            if (pinned.mode(prefs.HUD, aspect), pinned.custom(prefs.HUD, aspect))
+            != (draft.mode(prefs.HUD, aspect), draft.custom(prefs.HUD, aspect))
+        }
+        return pinned
+
+    def _unpin_hud(self, draft: settings.AppearanceDraft) -> settings.AppearanceDraft:
+        """Undo :meth:`_pin_hud` only: each pinned aspect goes back to what it was before."""
+        for aspect, (mode, custom) in self._hud_pins.items():
+            draft = settings.with_mode(draft, prefs.HUD, aspect, mode, custom)
+        self._hud_pins = {}
+        return draft
+
+    def _hand_hud_back(self) -> None:
+        """An edit in the HUD section is the user's own choice: the keep-HUD pins stop there."""
+        self._keep_hud = False
+        self._hud_pins = {}
 
     def _reset_section(self) -> None:
         """Undo this section's edits in the draft. Nothing is written."""
         section = self.current_section()
         if section == COMMON:
-            draft = settings.reset_common(self._draft, self._saved)
-            draft = settings.release_screen(draft, self._saved, prefs.HUD)
+            draft = self._unpin_hud(self._draft)
+            self._keep_hud = False
+            draft = settings.reset_common(draft, self._saved)
         else:
+            if section == prefs.HUD:
+                self._hand_hud_back()
             draft = settings.reset_screen(self._draft, section)
         self._set_draft(draft)
 
@@ -576,9 +609,8 @@ class CardsTableDialog(QDialog):  # pylint: disable=too-many-instance-attributes
                 self._saved.shared_face,
                 self._saved.shared_back,
             )
-            kept = self._hud_kept()
-            self.keep_hud_box.setVisible(common_changed and (hud_would_change or kept))
-            self.keep_hud_box.setChecked(kept)
+            self.keep_hud_box.setVisible(common_changed and (hud_would_change or self._keep_hud))
+            self.keep_hud_box.setChecked(self._keep_hud)
         finally:
             self._loading = False
         for screen, label in self.usage_labels.items():
@@ -595,21 +627,6 @@ class CardsTableDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         hud_affected = prefs.HUD in affected
         self.hud_effect_label.setText(hud_timing() if hud_affected else "")
         self.hud_effect_label.setVisible(hud_affected)
-
-    def _hud_kept(self) -> bool:
-        """Whether the HUD was set to keep its saved cards in this draft (see ``keep_screen``)."""
-        changed = False
-        for aspect in (prefs.FACE, prefs.BACK):
-            if self._draft.mode(prefs.HUD, aspect) == self._saved.mode(prefs.HUD, aspect) and self._draft.custom(
-                prefs.HUD, aspect
-            ) == self._saved.custom(prefs.HUD, aspect):
-                continue
-            if self._draft.mode(prefs.HUD, aspect) != prefs.MODE_CUSTOM:
-                return False
-            if self._draft.custom(prefs.HUD, aspect) != self._saved.effective(prefs.HUD, aspect).value:
-                return False
-            changed = True
-        return changed
 
     def _usage_text(self, screen: str) -> str:
         face = self._draft.effective(screen, prefs.FACE)

@@ -60,13 +60,13 @@ class _PreviewLabel(QLabel):  # pylint: disable=invalid-name  # overrides Qt met
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
         self.setWordWrap(True)
 
-    def sizeHint(self) -> QSize:  # noqa: N802  # Qt API
+    def sizeHint(self) -> QSize:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         return QSize(PREVIEW_WIDTH, PREVIEW_HEIGHT)
 
-    def hasHeightForWidth(self) -> bool:  # noqa: N802  # Qt API
+    def hasHeightForWidth(self) -> bool:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         return True
 
-    def heightForWidth(self, width: int) -> int:  # noqa: N802  # Qt API
+    def heightForWidth(self, width: int) -> int:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         return max(self.minimumHeight(), round(min(width, PREVIEW_WIDTH) * PREVIEW_HEIGHT / PREVIEW_WIDTH))
 
     def show_image(self, image: QImage | None) -> None:
@@ -92,7 +92,7 @@ class _PreviewLabel(QLabel):  # pylint: disable=invalid-name  # overrides Qt met
         pixmap.setDevicePixelRatio(ratio)
         self.setPixmap(pixmap)
 
-    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802  # Qt API
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802  # pylint: disable=invalid-name  # Qt API
         super().resizeEvent(event)
         if event.size().width() != event.oldSize().width():
             self._rescale()
