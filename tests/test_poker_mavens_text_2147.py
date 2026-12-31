@@ -112,3 +112,14 @@ def test_truncated_middle_hand_does_not_consume_the_next():
     with pytest.raises(ValueError, match="summary"):
         read_mavens_settlement(blocks[1], read_mavens_header(blocks[1]))
     assert read_mavens_settlement(blocks[2], read_mavens_header(blocks[2])).net["Aster"] == 4075
+
+
+def test_unknown_players_and_swapped_seats_are_rejected():
+    text = example()
+    header = read_mavens_header(text)
+    with pytest.raises(ValueError, match="Unknown Poker Mavens player"):
+        read_mavens_settlement(text.replace("Cedar folds", "Unknown calls 1\nCedar folds"), header)
+    with pytest.raises(ValueError, match="seat settlement"):
+        read_mavens_settlement(text.replace("Seat 1: Aster (+7551)", "Seat 9: Aster (+7551)"), header)
+    with pytest.raises(ValueError, match="seat settlement"):
+        read_mavens_settlement(text + "\nSeat 9: unknown", header)

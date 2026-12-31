@@ -20,7 +20,7 @@ _TYPE = re.compile(r"^Type: Tournament \(#(?P<id>\d+)\)\s*$", re.M)
 
 
 @dataclass(frozen=True)
-class MavensHeader:
+class MavensHeader:  # pylint: disable=too-many-instance-attributes
     """Source metadata. Buy-in and fee are separate from table chips."""
 
     hand_number: str = field(repr=False)
@@ -153,6 +153,8 @@ def _read_movements(body, header):
         # Match complete seat names, including names containing spaces.
         player = next((name for name in sorted(names, key=len, reverse=True) if line.startswith(name + " ")), None)
         if player is None:
+            if re.match(r"^.+? (?:posts|calls|bets|raises|refunded|wins|splits)\b", line):
+                raise ValueError("Unknown Poker Mavens player in chip movement")
             continue
         action = line[len(player) + 1:]
         _apply_movement(action, player, (committed, street, returned, awards))
@@ -179,9 +181,13 @@ def read_mavens_settlement(text: str, header: MavensHeader) -> MavensSettlement:
         raise ValueError("Poker Mavens pot does not reconcile")
     net = {name: awards[name] - committed[name] for name in names}
     seen = set()
-    for match in re.finditer(r"^Seat \d+: (.+?) \(([+-]?\d+(?:\.\d+)?)\)", summary, re.M):
-        name, delta = match.groups()
-        if name not in net or name in seen or net[name] != Decimal(delta):
+    seats = {seat: name for seat, name, _stack in header.seats}
+    matches = list(re.finditer(r"^Seat (\d+): (.+?) \(([+-]?\d+(?:\.\d+)?)\)", summary, re.M))
+    if len(matches) != len(re.findall(r"^Seat ", summary, re.M)):
+        raise ValueError("Invalid Poker Mavens seat settlement")
+    for match in matches:
+        seat, name, delta = match.groups()
+        if seats.get(int(seat)) != name or name not in net or name in seen or net[name] != Decimal(delta):
             raise ValueError("Poker Mavens seat settlement does not reconcile")
         seen.add(name)
     if seen != set(names):
