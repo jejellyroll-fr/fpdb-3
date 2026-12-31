@@ -62,5 +62,44 @@ def test_server_summary_cards_do_not_mark_folded_players_as_shown(legacy_config)
         text, builtFrom="HTTP_CAPTURE",
     )
     populate_mavens_holdem(hand, text, server_timezone="UTC")
-    assert "Cedar" in hand.holecards["PREFLOP"]
+    assert "Cedar" not in hand.holecards["PREFLOP"]
     assert "Cedar" not in hand.shown
+
+
+def _hand(legacy_config, text):
+    return HoldemOmahaHand(
+        legacy_config, None, "PokerStars.COM",
+        {"type": "tour", "base": "hold", "category": "holdem", "limitType": "nl", "sb": "500", "bb": "1000"},
+        text, builtFrom="HTTP_CAPTURE",
+    )
+
+
+def test_fold_and_show_and_partial_cards(legacy_config):
+    text = example().replace("Cedar folds", "Cedar folds and shows [Ah]")
+    hand = _hand(legacy_config, text)
+    populate_mavens_holdem(hand, text, server_timezone="UTC")
+    assert "Cedar" in hand.folded and "Cedar" in hand.shown
+    assert hand.holecards["PREFLOP"]["Cedar"][1] == ["Ah", "0x"]
+    assert any(action[0:2] == ("Cedar", "folds") for action in hand.actions["PREFLOP"])
+
+
+@pytest.mark.parametrize("board", [
+    "** Flop ** [2c]", "** Turn ** [Ts]", "** Flop ** [2c 4d 7h]\n** Flop ** [2c 4d 7h]",
+    "** Flop ** [2c 4d 7h]\n** Turn ** [2c]",
+])
+def test_invalid_boards_do_not_mutate_hand(legacy_config, board):
+    text = example().replace("** Hole Cards **", board + "\n** Hole Cards **")
+    hand = _hand(legacy_config, text)
+    with pytest.raises(ValueError, match="board"):
+        populate_mavens_holdem(hand, text, server_timezone="UTC")
+    assert not hand.players
+
+
+def test_combined_blind_preserves_dead_and_live_chips(legacy_config):
+    text = example(True).replace("Aster (9075)", "Aster (9575)").replace(
+        "Aster posts small blind 500\nBeryl posts big blind 1000", "Aster posts small & big blind 1500"
+    ).replace("calls 3000", "calls 4000").replace("refunded 5000", "refunded 5500")
+    hand = _hand(legacy_config, text)
+    _, ledger = populate_mavens_holdem(hand, text, server_timezone="UTC")
+    assert hand.pot.common["Aster"] == 575
+    assert hand.pot.committed["Aster"] + hand.pot.common["Aster"] == ledger.committed["Aster"]
