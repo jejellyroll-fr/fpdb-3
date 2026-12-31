@@ -20522,3 +20522,24 @@ msgstr "Modification précédente sur la page"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Next change on page"
 msgstr "Modification suivante sur la page"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import is stopping. New hands may be delayed."
+msgstr "L’import automatique s’arrête. Les nouvelles mains peuvent être retardées."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import stopped · New hands will not arrive."
+msgstr "Import automatique arrêté · Les nouvelles mains n’arriveront pas."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database damaged. New hands will not arrive."
+msgstr "Import automatique en pause · Base endommagée. Les nouvelles mains n’arriveront pas."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database unreachable. New hands may be delayed."
+msgstr "Import automatique en pause · Base inaccessible. Les nouvelles mains peuvent être retardées."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, python-brace-format
+msgid "Auto Import running · Polling every {seconds} seconds."
+msgstr "Import automatique actif · Vérification toutes les {seconds} secondes."

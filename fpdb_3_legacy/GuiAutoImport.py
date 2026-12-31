@@ -709,6 +709,8 @@ class GuiAutoImport(QWidget):
         controlsLayout.addWidget(self.hudButton)
         self.hudStatus = QLabel()  # pylint: disable=invalid-name
         self.hudStatus.setWordWrap(True)
+        self.importStatus = QLabel()  # pylint: disable=invalid-name
+        self.importStatus.setWordWrap(True)
         self._update_hud_status()
         self.hudTimer = QTimer(self)  # pylint: disable=invalid-name
         self.hudTimer.setInterval(1000)
@@ -727,6 +729,7 @@ class GuiAutoImport(QWidget):
 
         mainLayout.addLayout(controlsLayout)
         mainLayout.addWidget(self.hudStatus)
+        mainLayout.addWidget(self.importStatus)
 
         # Status label
         self.statusLabel = QLabel(_("Ready"))
@@ -923,6 +926,7 @@ class GuiAutoImport(QWidget):
         self.interval_status.setText(
             _("Current import interval: {seconds} seconds").format(seconds=intervals.effective(self._owns_hud()))
         )
+        self._update_import_status()
 
     def _reload_intervals(self) -> None:
         changed = getattr(self.config, "changed_on_disk", None)
@@ -999,6 +1003,7 @@ class GuiAutoImport(QWidget):
             self.addText(_("\nDatabase is back. Auto Import resumed."), "info")
         status = _("Stopping Auto Import...") if self._stop_cleanup_pending else _("Ready")
         self.statusLabel.setText(status)
+        self._update_import_status()
         log.debug("AutoImport: background import cycle finished successfully")
 
     def import_storage_fault(self, error_msg: str) -> None:
@@ -1015,6 +1020,7 @@ class GuiAutoImport(QWidget):
                 "and start Auto Import again.",
             )
             self.addText(message, "error")
+        self._update_import_status()
 
     def import_db_offline(self) -> None:
         """Called when a cycle was skipped because the database is unreachable."""
@@ -1025,6 +1031,7 @@ class GuiAutoImport(QWidget):
             self._db_offline = True
             log.warning("AutoImport: database unreachable, cycles are paused until it returns.")
             self.addText(_("\nDatabase unreachable. Auto Import paused, retrying..."), "error")
+        self._update_import_status()
 
     def _stop_import_worker(self) -> bool:
         """Wait, briefly, for the running import cycle to finish.
@@ -1684,6 +1691,27 @@ class GuiAutoImport(QWidget):
             self.hudStatus.setText(_("HUD running · Auto Import stopped. New hands will not arrive."))
         else:
             self.hudStatus.setText(_("HUD running"))
+        self._update_import_status()
+
+    def _update_import_status(self) -> None:
+        """Keep service state visible even when the cycle status returns to Ready."""
+        label = getattr(self, "importStatus", None)
+        if label is None:
+            return
+        if self._stop_cleanup_pending:
+            message = _("Auto Import is stopping. New hands may be delayed.")
+        elif not self.doAutoImportBool:
+            message = _("Auto Import stopped · New hands will not arrive.")
+        elif self._storage_fault_shown:
+            message = _("Auto Import paused · Database damaged. New hands will not arrive.")
+        elif self._db_offline:
+            message = _("Auto Import paused · Database unreachable. New hands may be delayed.")
+        else:
+            intervals = ImportIntervals.from_settings(self.config.get_import_parameters())
+            message = _("Auto Import running · Polling every {seconds} seconds.").format(
+                seconds=intervals.effective(self._owns_hud())
+            )
+        label.setText(message)
 
     def _start_owned_hud(self) -> bool:
         if self.pipe_to_hud is not None and self.pipe_to_hud.poll() is None:
@@ -1867,6 +1895,7 @@ class GuiAutoImport(QWidget):
                 # Do not touch the Importer, its connection, the HUD process or
                 # the global lock while runUpdated() can still be using them.
                 self._stop_cleanup_pending = True
+                GuiAutoImport._update_import_status(self)
                 self.startButton.setEnabled(False)
                 self.statusLabel.setText(_("Stopping Auto Import..."))
                 lease = getattr(self, "_auto_lease", None)

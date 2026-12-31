@@ -9,6 +9,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiAutoImport import AutoImportThread
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 from tests.helpers.stake_hands import cash_hand
 
 
@@ -57,7 +58,7 @@ def test_multitable_import_continues_after_hud_exit(qapp, tmp_path):
     try:
         for table, path in enumerate(paths, 1):
             path.write_text(hand(9100000000 + table, table), encoding="utf-8")
-            assert importer.addImportFile(str(path), "PokerStars", live=True)
+            assert importer.addImportFile(str(path), "PokerStars", live=True, source_declaration=NATIVE_POKERSTARS)
         # The first scan registers newly observed files for the next cycle.
         cycle()
         cycle()
