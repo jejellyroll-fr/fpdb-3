@@ -91,8 +91,56 @@ def test_changed_archive_is_kept_after_registration(tmp_path, monkeypatch):
     archive.write_bytes(b"replacement")
     monkeypatch.setattr(archive_dialog, "QFile", None)
     with pytest.raises(ValueError, match="changed"):
-        archive_dialog._trash_reviewed_archive(archive, plan.sha256, lambda: False)
+        archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, lambda: False)
     assert archive.read_bytes() == b"replacement"
+
+
+def test_identical_replacement_is_not_trashed(tmp_path, monkeypatch):
+    archive = source_archive(tmp_path / "source.zip")
+    plan = archive_dialog.plan_archive(archive)
+    replacement = tmp_path / "replacement.zip"
+    replacement.write_bytes(archive.read_bytes())
+    archive.rename(tmp_path / "original.zip")
+    replacement.rename(archive)
+    monkeypatch.setattr(archive_dialog, "QFile", None)
+    with pytest.raises(ValueError, match="changed"):
+        archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, lambda: False)
+    assert archive.read_bytes() == (tmp_path / "original.zip").read_bytes()
+
+
+def test_trash_cancelled_or_unavailable_keeps_archive(tmp_path, monkeypatch):
+    archive = source_archive(tmp_path / "source.zip")
+    plan = archive_dialog.plan_archive(archive)
+    original = archive.read_bytes()
+
+    class UnavailableTrash:
+        @staticmethod
+        def moveToTrash(_path):  # pylint: disable=invalid-name
+            return False, ""
+
+    monkeypatch.setattr(archive_dialog, "QFile", UnavailableTrash)
+    with pytest.raises(ValueError, match="cancelled"):
+        archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, lambda: True)
+    with pytest.raises(OSError, match="unavailable"):
+        archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, lambda: False)
+    assert archive.read_bytes() == original
+
+
+def test_archive_replaced_during_cleanup_check_is_kept(tmp_path, monkeypatch):
+    archive = source_archive(tmp_path / "source.zip")
+    plan = archive_dialog.plan_archive(archive)
+    replacement = tmp_path / "replacement.zip"
+    replacement.write_bytes(archive.read_bytes())
+    monkeypatch.setattr(archive_dialog, "QFile", None)
+
+    def replace_before_trash():
+        archive.rename(tmp_path / "original.zip")
+        replacement.rename(archive)
+        return False
+
+    with pytest.raises(ValueError, match="changed"):
+        archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, replace_before_trash)
+    assert archive.exists() and (tmp_path / "original.zip").exists()
 
 
 def test_cancel_review_waits_for_worker(qtbot, tmp_path, monkeypatch):
