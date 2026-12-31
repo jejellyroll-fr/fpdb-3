@@ -777,6 +777,7 @@ class iPokerDetector(SiteDetector):  # noqa: N801
 
     def _detect_skin(self, skin: str) -> dict[str, Any]:  # noqa: C901, PLR0912
         """Detect a specific iPoker skin."""
+        self._warned_protected.discard(skin)
         base_path = None
 
         if self.platform == "Windows":
