@@ -30,15 +30,15 @@ def test_filters_require_reference_player_and_keep_full_ledger():
 def test_filters_precede_limit_and_provisional_hands_are_excluded():
     connection = sqlite3.connect(":memory:")
     connection.executescript("""
-        CREATE TABLE Hands(id, startTime, gametypeId, tourneyId, finalPot, splashPot, bombPot, sourceResolved);
+        CREATE TABLE Hands(id, startTime, gametypeId, tourneyId, finalPot, splashPot, bombPot, sourceResolved, sourceProvenance);
         CREATE TABLE Gametypes(id, type, currency, category, limitType, bigBlind);
         CREATE TABLE HandsPlayers(handId, playerId, seatNo, position, committed, common, winnings, rake, isCashOut);
         CREATE TABLE Players(id, name);
         CREATE TABLE HandsCashout(handId);
         INSERT INTO Gametypes VALUES(1,'ring','EUR','holdem','nl',50),(2,'ring','EUR','omahahi','pl',100);
         INSERT INTO Players VALUES(12,'A'),(13,'B');
-        INSERT INTO Hands VALUES(1,'2026-01-01',1,NULL,200,0,0,NULL),(2,'2026-01-02',1,NULL,200,0,0,0),
-                                (3,'2026-01-03',2,NULL,200,0,0,1);
+        INSERT INTO Hands VALUES(1,'2026-01-01',1,NULL,200,0,0,NULL,NULL),(2,'2026-01-02',1,NULL,200,0,0,0,'provisional'),
+                                (3,'2026-01-03',2,NULL,200,0,0,1,'resolved');
         INSERT INTO HandsPlayers VALUES(1,12,1,'B',100,0,0,0,0),(1,13,2,'S',100,0,195,5,0),
                                        (2,12,1,'B',100,0,0,0,0),(2,13,2,'S',100,0,195,5,0),
                                        (3,12,1,'S',100,0,0,0,0),(3,13,2,'B',100,0,195,5,0);
