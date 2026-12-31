@@ -1494,8 +1494,9 @@ msgstr "Limite de mains"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiGraphViewer.py
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
@@ -1645,8 +1646,9 @@ msgstr "Tournoi"
 msgid "Tournaments"
 msgstr "Tournois"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Unavailable"
@@ -2111,7 +2113,8 @@ msgstr "Sans-showdown"
 msgid "PNG images (*.png)"
 msgstr "Images PNG (*.png)"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/results_calendar.py
 msgid "Profit"
 msgstr "Profit"
 
@@ -2697,8 +2700,28 @@ msgstr ""
 "comparaison pour afficher les résultats."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Edit periods and consent"
+msgstr "Modifier les périodes et le consentement"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Enter an exact player name"
 msgstr "Saisissez le nom exact du joueur"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export comparison"
+msgstr "Exporter la comparaison"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export comparison…"
+msgstr "Exporter la comparaison…"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export single period…"
+msgstr "Exporter la période…"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Game or stake composition differs between periods."
+msgstr "La composition des jeux ou limites diffère entre les périodes."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Include the entire end date"
@@ -3464,7 +3487,7 @@ msgstr "Cartes basses visibles derrière"
 msgid "Matching hands"
 msgstr "Mains correspondantes"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/longitudinal_summary.py
 msgid "Measure"
 msgstr "Mesure"
 
@@ -9216,6 +9239,50 @@ msgstr ""
 "qui n'en écrit pas, ces captures lisent les mains dans le client lui-même. "
 "Chacune reste désactivée tant que vous ne l'activez pas."
 
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "A"
+msgstr "A"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "B"
+msgstr "B"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "B − A"
+msgstr "B − A"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Hands with a big blind"
+msgstr "Mains avec grosse blind"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (bb)"
+msgstr "Baisse maximale (bb)"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (money)"
+msgstr "Baisse maximale (monnaie)"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Period comparison"
+msgstr "Comparaison des périodes"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Realized bb/100"
+msgstr "bb/100 réalisés"
+
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
+msgid "Sessions"
+msgstr "Sessions"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Total bb"
+msgstr "Total bb"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Withheld"
+msgstr "Masqué"
+
 #: fpdb_3_legacy/menu_layout.py
 msgid "About"
 msgstr "À propos"
@@ -11445,10 +11512,6 @@ msgstr "Disposition de navigation"
 #: fpdb_3_legacy/nav_sidebar.py
 msgid "Player stats"
 msgstr "Statistiques du joueur"
-
-#: fpdb_3_legacy/nav_sidebar.py
-msgid "Sessions"
-msgstr "Sessions"
 
 #: fpdb_3_legacy/nav_sidebar.py
 msgid "Settings and more"
