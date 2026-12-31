@@ -614,6 +614,20 @@ class GGPoker(HandHistoryConverter):
                 if line.startswith(name, start) and line[start + len(name) :].startswith((" ", ":")):
                     end = start + len(name)
                     return line[:end] + amount.sub(lambda m: m["c"] + m["n"], line[end:])
+            # Preserve names in dealt-card and returned-bet lines as well.
+            for marker in ("Dealt to ", " returned to "):
+                pos = line.find(marker)
+                if pos < 0:
+                    continue
+                start = pos + len(marker)
+                for name in names:
+                    end = start + len(name)
+                    if line.startswith(name, start) and (end == len(line) or line[end] in " :"):
+                        return (
+                            amount.sub(lambda m: m["c"] + m["n"], line[:start])
+                            + line[start:end]
+                            + amount.sub(lambda m: m["c"] + m["n"], line[end:])
+                        )
             return amount.sub(lambda m: m["c"] + m["n"], line)
 
         head, separator, body = text.partition("\n")

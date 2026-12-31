@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.GGPokerToFpdb import GGPoker
-from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 
 
 def test_suffix_amounts_preserve_hand_and_actions(legacy_config):
@@ -36,8 +36,12 @@ def test_suffix_normalization_keeps_player_names():
     source = (
         "Poker Hand #1: Hold'em No Limit ($1/$2) - date\n"
         "Seat 1: Alpha 5 $ and Beta (10 $ in chips)\n"
-        "Alpha 5 $ and Beta: calls 2 $"
+        "Alpha 5 $ and Beta: calls 2 $\n"
+        "Dealt to Alpha 5 $ and Beta [Ah Kd]\n"
+        "Uncalled bet (2 $) returned to Alpha 5 $ and Beta"
     )
     normalized = GGPoker._normalize_money_suffixes(source)
     assert "Alpha 5 $ and Beta ($10 in chips)" in normalized
     assert "Alpha 5 $ and Beta: calls $2" in normalized
+    assert "Dealt to Alpha 5 $ and Beta [Ah Kd]" in normalized
+    assert "Uncalled bet ($2) returned to Alpha 5 $ and Beta" in normalized
