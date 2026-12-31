@@ -197,6 +197,13 @@ def test_inclusive_dates_build_half_open_window_and_restore(qtbot):
     assert editor.window() == Window(datetime(2024, 2, 28), datetime(2024, 3, 1), 7)
 
 
+def test_single_inclusive_day_does_not_expand_on_enable(qtbot):
+    editor = WindowEditor("Window")
+    qtbot.addWidget(editor)
+    editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 1))
+    assert editor.window() == Window(datetime(2026, 3, 1), datetime(2026, 3, 2))
+
+
 def test_player_homonyms_require_explicit_room_and_revoke_consent(qtbot, study_db):
     cursor = study_db.get_cursor()
     cursor.execute("INSERT INTO Sites (id, name, code) VALUES (?, ?, ?)", (1001, "OtherSynth", "OS"))
