@@ -262,7 +262,7 @@ def replay_hero_estimate(
 
     board: list[str] = []
     visible_streets = set(frame.render_board or ())
-    for street in ("FLOP", "TURN", "RIVER"):
+    for street in ("FLOPET", "FLOP", "TURN", "RIVER"):
         if street in visible_streets:
             board.extend(card for card in (frame.board.get(street) or []) if _is_real_card(card))
     try:
@@ -328,6 +328,9 @@ def best_hand(holecards: list[str], board: list[str], base: str, category: str):
     hole = [c for c in holecards if _is_real_card(c)]
     board = [c for c in board if _is_real_card(c)]
     cat = (category or "").lower()
+    if cat in ("27_razz", "razz"):
+        # Lowball needs its own ranking rules.
+        return (None, frozenset())
     omaha_like = any(k in cat for k in ("omaha", "cour", "fusion", "irish"))
 
     best: tuple[tuple, frozenset[str]] | None = None
@@ -3025,7 +3028,7 @@ class GuiReplayer(QWidget):
                 game,
                 tuple((player.name, tuple(player.holecards), player.action) for player in frame.players),
                 tuple(sorted(frame.render_board)),
-                tuple((street, tuple(frame.board.get(street) or [])) for street in ("FLOP", "TURN", "RIVER")),
+                tuple((street, tuple(frame.board.get(street) or [])) for street in ("FLOPET", "FLOP", "TURN", "RIVER")),
             )
             if key not in cache:
                 cache[key] = replay_hero_estimate(frame, self.Heroes, game)
@@ -4566,6 +4569,8 @@ class TableState:
         self.street = phase
         self.newpot = self.newpot
         self.returned_now = {}
+        if phase == "DEAL" and self.gamebase == "draw" and self.board.get("FLOPET"):
+            self.renderBoard.add("FLOPET")
         if phase in ("BLINDSANTES", "PREFLOP", "DEAL"):
             return
 
@@ -4825,6 +4830,8 @@ class Player:
             # Keep those cards for the end frame, and expose only the up cards
             # while stepping through the hand.
             self.showdown_holecards = list(self.holecards)
+            if hand.gametype["category"] == "sstudhilo":
+                self.showdown_holecards = list(hand.superStudShows.get(name, self.showdown_holecards))
             private_slots = down_card_slots("stud", hand.gametype["category"])
             opening_count = 2 if hand.gametype["category"] == "5_studhi" else 3
             for i, street in enumerate(hand.actionStreets[1:]):
