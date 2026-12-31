@@ -1731,6 +1731,7 @@ msgstr "Turnieje"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
 #: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -5604,6 +5605,7 @@ msgid "Tourneys"
 msgstr "Turniej"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #, fuzzy
 #| msgid "Unknown Site"
 msgid "Unknown date"
@@ -6811,9 +6813,10 @@ msgid ""
 "{cap}"
 msgstr ""
 
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
-#: fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "Rozdanie"
@@ -9956,6 +9959,7 @@ msgid "Stakes vary within a period."
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
@@ -9965,6 +9969,58 @@ msgstr "Rozdania"
 
 #: fpdb_3_legacy/longitudinal_curves.py
 msgid "A big blind is missing in this or an earlier session."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Deepest excursion per bucket"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown by hand in big blinds"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown period"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown unavailable. No hands have a usable big blind."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Maximum drawdown"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "No decline recorded"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Not recovered in this period"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Peak"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Recovery"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Start · 0 bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Trough"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands from peak to trough"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands without a usable big blind are excluded"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_intervals.py
@@ -13911,7 +13967,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:23+0100\n"
+"POT-Creation-Date: 2026-12-31 15:26+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
@@ -20001,10 +20057,6 @@ msgstr ""
 
 #~ msgid "Main"
 #~ msgstr "Plik"
-
-#, fuzzy
-#~ msgid "Maximum recent hands"
-#~ msgstr "Rozdania źródłowe"
 
 #, fuzzy
 #~ msgid "Measure of uncertainty"
