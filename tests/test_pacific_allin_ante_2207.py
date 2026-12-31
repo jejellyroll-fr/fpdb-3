@@ -76,6 +76,14 @@ def test_same_seat_can_win_the_pot_and_receive_a_refund(legacy_config):
     assert hand.handsplayers["Short"]["totalProfit"] == -290000
 
 
+def test_euro_refund_and_player_named_uncalled(legacy_config):
+    source = history(awards=[("Short", 5800)], returned=("Big", 9900))
+    source = source.replace("Big", "Uncalled").replace("[ 9900 ] returned", "[ €9900 ] returned")
+    hand = parse(source, legacy_config)
+    assert hand.pot.returned == {"Uncalled": Decimal(9900)}
+    assert dict(hand.collectees) == {"Short": Decimal(5800)}
+
+
 def test_equal_antes_remain_unchanged(legacy_config):
     hand = parse(history(big=2900), legacy_config)
     assert hand.totalpot == 5800
@@ -149,14 +157,6 @@ def disposable_database(config, backend):
     from fpdb_3_legacy.Database import Database
     from tools.wave9_database_parity import _server
 
-    if backend == "sqlite":
-        db = Database(config)
-        try:
-            db.recreate_tables()
-            yield db
-        finally:
-            db.disconnect()
-        return
     with ExitStack() as stack:
         temporary = stack.enter_context(tempfile.TemporaryDirectory(
             prefix="fpdb-pacific-", dir="/tmp" if os.name == "posix" else None))
@@ -221,11 +221,14 @@ def test_real_import_restart_duplicate_and_conflict(legacy_config, tmp_path, bac
             assert replay.collectees["Short"] == 5800
             assert replay.pot.common == {"Big": Decimal(2900), "Short": Decimal(2900)}
             assert replay.stacks["Big"] == 9900
+            assert replay.pot.returned == {"Big": Decimal(9900)}
             assert import_file(legacy_config, fresh, path)[:2] == (0, 1)
             assert counts(fresh) == before
-            assert import_file(legacy_config, fresh, conflict)[0] == 0
+            conflict_result = import_file(legacy_config, fresh, conflict)
+            assert conflict_result[:5] == (0, 0, 1, 0, 0)
             assert counts(fresh) == before
-            assert import_file(legacy_config, fresh, invalid)[0] == 0
+            invalid_result = import_file(legacy_config, fresh, invalid)
+            assert invalid_result[:5] == (0, 0, 1, 0, 0)
             assert counts(fresh) == before
             assert profits(fresh) == expected
         finally:

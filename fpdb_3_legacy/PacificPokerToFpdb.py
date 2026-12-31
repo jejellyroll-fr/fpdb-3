@@ -235,7 +235,7 @@ class PacificPoker(HandHistoryConverter):
         re.MULTILINE,
     )
     re_UncalledAnte = re.compile(
-        r"^Uncalled (?:ante|bet) \[\s*\$?\s*(?P<AMOUNT>[\d,.]+)\s*\] returned to (?P<PNAME>.+?)\.?\s*$",
+        r"^Uncalled (?:ante|bet) \[\s*[$€]?\s*(?P<AMOUNT>[\d,.]+)\s*\] returned to (?P<PNAME>.+?)\.?\s*$",
         re.MULTILINE | re.IGNORECASE,
     )
 
@@ -732,7 +732,7 @@ class PacificPoker(HandHistoryConverter):
         contested = 2 * antes[low]
         gross = sum(antes.values(), Decimal(0))
         returns = list(self.re_UncalledAnte.finditer(hand.handText))
-        return_lines = re.findall(r"^.*\buncalled\b.*$", hand.handText, re.MULTILINE | re.IGNORECASE)
+        return_lines = re.findall(r"^Uncalled (?:ante|bet)\b.*$", hand.handText, re.MULTILINE | re.IGNORECASE)
         if len(return_lines) != len(returns) or len(returns) > 1:
             raise FpdbHandPartial("Ambiguous Pacific all-in ante return")
         if returns and (returns[0].group("PNAME") != high or
