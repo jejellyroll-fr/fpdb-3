@@ -1109,6 +1109,7 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Site"
 msgstr ""
 
@@ -1885,6 +1886,7 @@ msgid "Field actions"
 msgstr ""
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/study_catalog_messages.py
 msgid "Source hands"
 msgstr ""
@@ -1909,6 +1911,7 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Loading hands…"
 msgstr ""
 
@@ -2092,6 +2095,7 @@ msgid "Filter: "
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/review_filter_bar.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "All hands"
 msgstr ""
 
@@ -2640,6 +2644,7 @@ msgid "Space"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Next"
 msgstr ""
 
@@ -2931,10 +2936,12 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Hand ID"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Player ID"
 msgstr ""
 
@@ -6901,6 +6908,7 @@ msgid "Table preview unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/hand_preview.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Previous"
 msgstr ""
 
@@ -11640,7 +11648,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:46+0100\n"
+"POT-Creation-Date: 2026-12-31 10:59+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -11796,6 +11804,7 @@ msgid "table edge"
 msgstr ""
 
 #: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "seats"
 msgstr ""
 
@@ -13900,6 +13909,11 @@ msgid "Starting Hands"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "The applied selection has changed. Select the position again."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
 msgid ""
 "Showing the hand report: the filtered range does not apply the detailed "
 "filters."
@@ -14196,7 +14210,19 @@ msgid "Profit graph unavailable."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "players"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Unclassified"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Scale"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "View hands"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
@@ -14218,6 +14244,44 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "known"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "VPIP opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "PFR opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "VPIP without a raise"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Newest first"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Oldest first"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Open in Replayer"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid ""
+"No study panel can preserve this exact position and applied report scope. "
+"Use the source hands list."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Page"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "observations"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
