@@ -18,8 +18,7 @@ SOURCE = Path(__file__).parent / "fixtures/hands/pokerstars/stud/razz.txt"
 
 def _rules(_hand):
     return {
-        i: FixedLimitRules(Decimal(size), 4, rule_provenance="synthetic door control",
-                           stud_bring_in=Decimal(".02"))
+        i: FixedLimitRules(Decimal(size), 4, rule_provenance="synthetic door control", stud_bring_in=Decimal(".02"))
         for i, size in enumerate((".04", ".04", ".08"))
     }
 
@@ -27,7 +26,8 @@ def _rules(_hand):
 def _facts(rows):
     return tuple(
         replace(row, hand_id=0, database_hand_id=None, site=None)
-        for row in rows if row.player == "Player1" and row.street == 0
+        for row in rows
+        if row.player == "Player1" and row.street == 0
     )
 
 
@@ -49,8 +49,9 @@ def test_ace_door_comparisons_survive_reload(
     direct = _facts(razz_public_decisions(hand, rules_by_street=_rules(hand)))
     assert [row.metric for row in direct] == ["razz_low_door_complete", extra_metric]
     assert all(row.action_no == 4 and row.eligible is True and row.occurred for row in direct)
-    assert all(row.own_ranks == (1,) and row.door_relation == relation and row.low_behind == low_behind
-               for row in direct)
+    assert all(
+        row.own_ranks == (1,) and row.door_relation == relation and row.low_behind == low_behind for row in direct
+    )
 
     importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
