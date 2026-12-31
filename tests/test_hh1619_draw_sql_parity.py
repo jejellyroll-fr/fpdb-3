@@ -10,6 +10,7 @@ import hashlib
 import json
 from contextlib import closing
 from decimal import Decimal
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -17,11 +18,14 @@ import pytest
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
 from tests.helpers.hh1619_disposable_db import require_hh1619_disposable_backend
-from tests.helpers.native_wave2_sql import _import
+from tests.helpers.native_wave2_sql import _import as _import_native
 from tests.test_hh1619_draw_research import SYNTHETIC_HAND
 from tools.make_demo_db import write_config
+
+_import = partial(_import_native, source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
 
 
 def _triple(hand_id: int, *, missing: bool = False) -> str:
