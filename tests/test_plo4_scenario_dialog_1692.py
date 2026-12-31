@@ -79,3 +79,46 @@ def test_selection_changed_during_file_picker_never_seeks_another_hand(monkeypat
     seek.assert_not_called()
     extract.assert_not_called()
     warning.warning.assert_called_once()
+
+
+@pytest.mark.parametrize("failure", ["write", "refresh", "navigation"])
+def test_finding_failure_preserves_current_state(monkeypatch, failure):
+    target = SimpleNamespace(action_no=8)
+    review = object()
+    repo = MagicMock()
+    pane = SimpleNamespace(repo=repo, dirty=False, refresh=MagicMock(), annotations_changed=MagicMock())
+    seek_back = MagicMock()
+    current = {"action": target}
+    owner = SimpleNamespace(
+        shared_hand=object(), shared_hand_id=1, Heroes="Hero", review_pane=pane,
+        _pause_playback=lambda: None, _frame_on_screen=lambda: 3, _seek_slider=seek_back,
+        current_hand_id=lambda: 1, replay_context=lambda: SimpleNamespace(next_action=current["action"]),
+    )
+    monkeypatch.setattr(dialog, "_choose_inputs", lambda _: ("bundle", "key"))
+    monkeypatch.setattr(dialog, "_load_review", lambda *_: (b"key", {}, review))
+    monkeypatch.setattr(dialog, "_target_action", lambda *_: target)
+    monkeypatch.setattr(dialog, "_seek_target", lambda *_: True)
+    monkeypatch.setattr(dialog, "_can_save", lambda *_: failure != "navigation")
+    monkeypatch.setattr(dialog, "finding_text", lambda _: "finding")
+    prompt = MagicMock()
+    prompt.StandardButton = SimpleNamespace(Yes=1, No=2)
+    prompt.StandardButton.Yes = 1
+    prompt.return_value.exec.return_value = 1
+    if failure == "write":
+        repo.append_note_if_unchanged.side_effect = OSError("write failed")
+    elif failure == "refresh":
+        pane.refresh.side_effect = RuntimeError("refresh failed")
+    else:
+        current["action"] = SimpleNamespace(action_no=9)
+    monkeypatch.setattr(dialog, "QMessageBox", prompt)
+    dialog.review_scenario(owner)
+    if failure == "write":
+        repo.append_note_if_unchanged.assert_called_once()
+        seek_back.assert_called_once_with(3)
+    elif failure == "refresh":
+        repo.append_note_if_unchanged.assert_called_once()
+        seek_back.assert_not_called()
+        assert "was saved" in prompt.warning.call_args.args[2]
+    else:
+        repo.append_note_if_unchanged.assert_not_called()
+        seek_back.assert_not_called()

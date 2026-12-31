@@ -11980,6 +11980,10 @@ msgstr ""
 msgid "The finding could not be saved."
 msgstr ""
 
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "The finding was saved, but the review could not be refreshed."
+msgstr ""
+
 #: fpdb_3_legacy/pt4hud_dialogs.py
 #, python-format
 msgid "Imported '%s'."
