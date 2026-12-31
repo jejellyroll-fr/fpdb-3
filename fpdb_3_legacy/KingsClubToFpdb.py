@@ -771,6 +771,10 @@ class KingsClub(HandHistoryConverter):
                 not action["CARDS"] or not 1 <= len(action["CARDS"].split()) <= 5
             ):
                 raise FpdbHandPartial("Invalid Archie discard")
+            if kind == "discards" and action["DRAWS1"] is not None and (
+                action["DRAWS2"] is not None or len(action["DRAWS1"].split()) != len(action["CARDS"].split())
+            ):
+                raise FpdbHandPartial("Inconsistent Archie replacement count")
             if not starts or betting or name in seen:
                 if starts and seen != expected:
                     raise FpdbHandPartial("Ambiguous Archie draw boundary")
@@ -1100,6 +1104,14 @@ class KingsClub(HandHistoryConverter):
                     street, deal.group("PNAME"), **({"closed": card} if street == "SEVENTH" else {"open": card})
                 )
 
+    def _read_stand_pat(self, hand, street, action) -> None:
+        player = action.group("PNAME")
+        cards = action.group("CARDS")
+        if hand.gametype["category"] == "archie" and not cards:
+            laststreet = hand.allStreets[hand.allStreets.index(street) - 1]
+            cards = hand.join_holecards(player, street=laststreet)
+        hand.addStandsPat(street, player, cards)
+
     def readAction(self, hand, street) -> None:
         # A split hand deals two boards and bets them together. KingsClub writes
         # the street's betting lines after the second board's line, so the plain
@@ -1218,7 +1230,7 @@ class KingsClub(HandHistoryConverter):
                     self.clearMoneyString(action.group("BET")),
                 )
             elif action.group("ATYPE") == " stands pat":
-                hand.addStandsPat(street, action.group("PNAME"), action.group("CARDS"))
+                self._read_stand_pat(hand, street, action)
             else:
                 log.debug(
                     f"DEBUG: Unimplemented {'readAction'}: '{action.group('PNAME')}' '{action.group('ATYPE')}'",

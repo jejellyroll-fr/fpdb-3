@@ -97,6 +97,19 @@ def test_no_betting_between_complete_draws(legacy_config):
     assert dict(hand.collectees) == {"Alpha": Decimal(19), "Beta": Decimal(19)}
 
 
+def test_archie_pat_preserves_known_cards_for_next_exchange(legacy_config):
+    source = history().replace("Alpha draws 1", "Alpha discards [7c] draws [6c]")
+    hand = parse(legacy_config, source)
+    assert set(hand.join_holecards("Alpha", True, "DRAWTWO")) == {"As", "2d", "4h", "5s", "7c"}
+    assert set(hand.join_holecards("Alpha", True, "DRAWTHREE")) == {"As", "2d", "4h", "5s", "6c"}
+
+
+def test_archie_rejects_mismatched_replacements(legacy_config):
+    source = history().replace("draws [5s 7c]", "draws [5s 7c 8c]")
+    with pytest.raises(FpdbHandPartial, match="replacement count"):
+        parse(legacy_config, source)
+
+
 def test_all_in_and_folded_seat_do_not_create_extra_draws(legacy_config):
     source = history().replace("Alpha ($100.00)", "Alpha ($20.00)").replace("Beta ($100.00)", "Beta ($20.00)")
     source = source.replace("Seat 2: Beta ($20.00)", "Seat 2: Beta ($20.00)\nSeat 3: Gamma ($100.00)")
