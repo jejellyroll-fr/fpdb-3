@@ -4,7 +4,19 @@ import pytest
 
 from fpdb_3_legacy.Hand import HoldemOmahaHand
 from fpdb_3_legacy.poker_mavens_hand import _utc_time, populate_mavens_holdem
+from fpdb_3_legacy.poker_mavens_text import read_mavens_file
 from tests.test_poker_mavens_text_2147 import example
+
+
+def test_legacy_file_context_reaches_hand_model(legacy_config):
+    text = example().replace("Version: PM8.00\n", "").replace("Type: Tournament (#42)\n", "")
+    record = read_mavens_file("Starting tournament 42\n" + text)[0]
+    hand = _hand(legacy_config, record.text)
+    with pytest.raises(ValueError, match="run identity"):
+        populate_mavens_holdem(hand, record.text, server_timezone="UTC")
+    assert not hand.players
+    header, _ = populate_mavens_holdem(hand, record.text, server_timezone="UTC", tournament=record.tournament)
+    assert hand.tourNo == header.tournament == "42"
 
 
 @pytest.mark.parametrize("refund", [False, True])
