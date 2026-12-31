@@ -119,3 +119,37 @@ def test_sorted_filtered_mixed_tournament_follows_replay_and_graph(qtbot, import
     check(8015, "studhi")
     graph.close()
     replayer.close()
+
+
+def test_mixed_selection_and_transport_survive_half_screen_sizes(qtbot, importer, fresh_db, legacy_config, tmp_path):
+    """Resize a filtered mixed tournament without changing its replay or selection."""
+    viewer, ids, expected = _mixed_viewer(qtbot, importer, fresh_db, legacy_config, tmp_path)
+    replayer = viewer.replayer
+    qtbot.addWidget(replayer)
+    viewer.open_chip_graph()
+    graph = viewer.chip_graph_window
+    qtbot.addWidget(graph)
+    try:
+        for width, height in ((960, 1040), (900, 620), (768, 540), (683, 500), (640, 480), (1440, 900)):
+            replayer.resize(width, height)
+            QApplication.processEvents()
+            assert (replayer.width(), replayer.height()) == (width, height)
+            assert replayer.canvas.width() >= 560
+            assert replayer.canvas.isVisible()
+            assert replayer.playPauseButton.isVisible()
+            replayer.next_hand_clicked()
+            hand_id = replayer.current_hand_id()
+            assert hand_id in expected
+            selected = viewer.view.selectionModel().selectedRows()
+            assert len(selected) == 1
+            assert int(viewer.filterModel.index(selected[0].row(), 11).data()) == hand_id
+            assert graph.hand_cursor.value() == graph.series.number_for(hand_id)
+            assert viewer.displayed_hand_ids() == expected
+        assert replayer.current_hand_id() == ids[8017]
+        for hand_id in reversed(expected[:-1]):
+            replayer.prev_hand_clicked()
+            assert replayer.current_hand_id() == hand_id
+            assert graph.hand_cursor.value() == graph.series.number_for(hand_id)
+    finally:
+        graph.close()
+        replayer.close()

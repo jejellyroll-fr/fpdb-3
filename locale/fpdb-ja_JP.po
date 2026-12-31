@@ -1430,7 +1430,6 @@ msgid "Review errors ({count} entries)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Select a room"
 msgstr "すべて選択"
@@ -1441,8 +1440,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
-"Select one history file and a native room. Unselect configured directories "
-"first."
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -1728,6 +1727,7 @@ msgstr "トーナメント"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -4364,7 +4364,7 @@ msgid "Profit: {profit} · Currency/hour: {hour}"
 msgstr "利益: {profit} · 通貨/時: {hour}"
 
 #: fpdb_3_legacy/GuiSessionViewer.py fpdb_3_legacy/hud_options_panel.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py fpdb_3_legacy/research_labels.py
 msgid "Session"
 msgstr "このセッション"
 
@@ -9916,6 +9916,32 @@ msgid ""
 "until you turn it on."
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Cumulative big blinds by session"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid ""
+"Cumulative result within each period in bb. Both start at zero. Horizontal "
+"axis shows session number. A is solid and B is dashed."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Inspect a period and session"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Stakes vary within a period."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Hands"
+msgid "hands"
+msgstr "ハンド数"
+
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "A"
@@ -12775,10 +12801,6 @@ msgid "Debug parse"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Declare native room"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Derived stats"
 msgstr "サイトを検索..."
@@ -13011,10 +13033,6 @@ msgstr "プリセットを保存"
 #, fuzzy
 msgid "Save the report"
 msgstr "プリセットを保存"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Select the native room before debugging."
-msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
@@ -13855,7 +13873,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:38+0100\n"
+"POT-Creation-Date: 2026-12-31 15:17+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -17023,13 +17041,6 @@ msgstr ""
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "bb/100"
 msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-#| msgid "Hands"
-msgid "hands"
-msgstr "ハンド数"
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "known"

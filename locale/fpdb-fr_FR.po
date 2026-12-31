@@ -907,7 +907,9 @@ msgstr "Effacer toutes les déclarations"
 msgid ""
 "Confirm that this folder contains native histories from the selected room. "
 "Converted histories must be imported separately."
-msgstr "Confirmez que ce dossier contient des historiques natifs de la salle sélectionnée. Les historiques convertis doivent être importés séparément."
+msgstr ""
+"Confirmez que ce dossier contient des historiques natifs de la salle "
+"sélectionnée. Les historiques convertis doivent être importés séparément."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Could not save import intervals. See the log for details."
@@ -1363,7 +1365,6 @@ msgid "Review errors ({count} entries)"
 msgstr "Examiner les erreurs ({count} entrées)"
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Select a room"
 msgstr "Sélectionner une salle"
 
@@ -1375,9 +1376,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
-"Select one history file and a native room. Unselect configured directories "
-"first."
-msgstr "Sélectionnez un historique et une salle native. Désélectionnez d’abord les dossiers configurés."
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
+msgstr ""
+"Sélectionnez un seul fichier d’historique et une salle PokerStars native. "
+"Décochez d’abord les répertoires configurés."
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select one history file and unselect configured directories first."
@@ -1648,6 +1651,7 @@ msgstr "Tournois"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -4029,7 +4033,7 @@ msgid "Profit: {profit} · Currency/hour: {hour}"
 msgstr "Profit : {profit} · Devise/heure : {hour}"
 
 #: fpdb_3_legacy/GuiSessionViewer.py fpdb_3_legacy/hud_options_panel.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py fpdb_3_legacy/research_labels.py
 msgid "Session"
 msgstr "Session"
 
@@ -6322,7 +6326,9 @@ msgstr "Couverture inégale"
 msgid ""
 "{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
 "{cap}"
-msgstr "{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite {cap}"
+msgstr ""
+"{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite "
+"{cap}"
 
 #: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
@@ -7554,7 +7560,9 @@ msgstr "La sélection a changé. Prévisualisez-la à nouveau avant de continuer
 #: fpdb_3_legacy/gui_import_origin.py
 msgid ""
 "This file exceeds the preview size limit. Split it into smaller files first."
-msgstr "Ce fichier dépasse la limite de prévisualisation. Divisez-le d’abord en fichiers plus petits."
+msgstr ""
+"Ce fichier dépasse la limite de prévisualisation. Divisez-le d’abord en "
+"fichiers plus petits."
 
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid "Edit note…"
@@ -8461,7 +8469,9 @@ msgstr "Choisir un dossier d’historiques"
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Choose a new destination. Existing files and folders are never overwritten."
-msgstr "Choisissez une nouvelle destination. Les fichiers et dossiers existants ne sont jamais écrasés."
+msgstr ""
+"Choisissez une nouvelle destination. Les fichiers et dossiers existants ne "
+"sont jamais écrasés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a new private ZIP"
@@ -9240,6 +9250,30 @@ msgstr ""
 "qui n'en écrit pas, ces captures lisent les mains dans le client lui-même. "
 "Chacune reste désactivée tant que vous ne l'activez pas."
 
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Cumulative big blinds by session"
+msgstr "Grosses blinds cumulées par session"
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid ""
+"Cumulative result within each period in bb. Both start at zero. Horizontal "
+"axis shows session number. A is solid and B is dashed."
+msgstr "Résultat cumulé en bb dans chaque période. Les deux commencent à zéro. L’axe horizontal indique le numéro de session. A est en trait plein et B en pointillés."
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Inspect a period and session"
+msgstr "Examiner une période et une session"
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Stakes vary within a period."
+msgstr "Les limites varient au sein d’une période."
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "hands"
+msgstr "mains"
+
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "A"
@@ -9262,13 +9296,7 @@ msgid ""
 "Dependence across periods is not modeled. Overlap of the individual "
 "intervals does not determine the interval of the change. These figures "
 "describe the observed sample and do not establish a change in skill."
-msgstr ""
-"Chaque intervalle rééchantillonne les sessions de sa période. L’intervalle "
-"du changement rééchantillonne les deux périodes et calcule leur différence à "
-"chaque répétition. La dépendance entre périodes n’est pas modélisée. Le "
-"chevauchement des intervalles individuels ne détermine pas celui du "
-"changement. Ces chiffres décrivent l’échantillon observé et ne démontrent "
-"pas un changement de niveau."
+msgstr "Chaque intervalle rééchantillonne les sessions de sa période. L’intervalle du changement rééchantillonne les deux périodes et calcule leur différence à chaque répétition. La dépendance entre périodes n’est pas modélisée. Le chevauchement des intervalles individuels ne détermine pas celui du changement. Ces chiffres décrivent l’échantillon observé et ne démontrent pas un changement de niveau."
 
 #: fpdb_3_legacy/longitudinal_intervals.py
 msgid "How to read these intervals"
@@ -11869,10 +11897,6 @@ msgid "Debug parse"
 msgstr "Analyser"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Declare native room"
-msgstr "Déclarer la salle native"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Derived stats"
 msgstr "Stats dérivées"
 
@@ -12085,10 +12109,6 @@ msgstr "Enregistrer le rapport…"
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Save the report"
 msgstr "Enregistrer le rapport"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Select the native room before debugging."
-msgstr "Sélectionnez la salle native avant le débogage."
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
@@ -12879,7 +12899,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:38+0100\n"
+"POT-Creation-Date: 2026-12-31 15:17+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -15753,7 +15773,9 @@ msgstr "Plus récentes d’abord"
 msgid ""
 "No study panel can preserve this exact position and applied report scope. "
 "Use the source hands list."
-msgstr "Aucun panneau d’étude ne peut conserver cette position et le périmètre exact du rapport. Utilisez la liste des mains sources."
+msgstr ""
+"Aucun panneau d’étude ne peut conserver cette position et le périmètre exact "
+"du rapport. Utilisez la liste des mains sources."
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Oldest first"
@@ -15798,11 +15820,6 @@ msgstr "Voir les mains"
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "bb/100"
 msgstr "BB/100"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-#: fpdb_3_legacy/stat_editor_dialog.py
-msgid "hands"
-msgstr "mains"
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "known"
