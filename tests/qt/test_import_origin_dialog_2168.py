@@ -1,0 +1,122 @@
+import time
+
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QDialog, QDialogButtonBox
+
+from fpdb_3_legacy.gui_import_origin import ImportOriginDialog
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+from fpdb_3_legacy.import_origin_preview import PreviewCancelled
+from tests.test_stars_room_boundaries_2163 import history
+
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
+
+
+def ok_button(dialog):
+    return dialog.buttons.button(QDialogButtonBox.StandardButton.Ok)
+
+
+def test_native_preview_requires_current_file_and_selection(qtbot, tmp_path, legacy_config):
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    dialog = ImportOriginDialog(path, legacy_config)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    assert not ok_button(dialog).isEnabled()
+    dialog.mode.setCurrentIndex(dialog.mode.findData("native"))
+    assert not dialog.preview_button.isEnabled()
+    dialog.room.setCurrentIndex(dialog.room.findData("PokerStars.FR"))
+    dialog.preview_button.click()
+    qtbot.waitUntil(lambda: dialog.worker is None, timeout=30000)
+    assert ok_button(dialog).isEnabled(), dialog.status.text()
+    dialog.room.setCurrentIndex(dialog.room.findData("PokerStars.COM"))
+    assert not ok_button(dialog).isEnabled()
+    dialog.preview_button.click()
+    qtbot.waitUntil(lambda: dialog.worker is None, timeout=30000)
+    path.write_text(history("PokerStars", 1002))
+    dialog.accept()
+    assert dialog.result() != QDialog.DialogCode.Accepted
+    assert not ok_button(dialog).isEnabled()
+    dialog.preview_button.click()
+    qtbot.waitUntil(lambda: dialog.worker is None, timeout=30000)
+    dialog.accept()
+    assert dialog.result() == QDialog.DialogCode.Accepted
+    assert dialog.declaration == SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+
+
+def test_converted_and_conflicting_previews_cannot_be_approved(qtbot, tmp_path, legacy_config):
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    dialog = ImportOriginDialog(path, legacy_config)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog.mode.setCurrentIndex(dialog.mode.findData("converted"))
+    dialog.original_room.setText("PokerNow")
+    dialog.producer.setText("converter")
+    dialog.preview_button.click()
+    qtbot.waitUntil(lambda: dialog.worker is None, timeout=30000)
+    assert not ok_button(dialog).isEnabled()
+    assert "Converted identity storage is unavailable" in dialog.details.toPlainText()
+    dialog.accept()
+    assert dialog.result() != QDialog.DialogCode.Accepted
+    path.write_text(history("PokerBros", 1001))
+    dialog.mode.setCurrentIndex(dialog.mode.findData("native"))
+    dialog.room.setCurrentIndex(dialog.room.findData("PokerStars.FR"))
+    dialog.preview_button.click()
+    qtbot.waitUntil(lambda: dialog.worker is None, timeout=30000)
+    assert not ok_button(dialog).isEnabled()
+    assert "conflicts with an explicit header" in dialog.details.toPlainText()
+
+
+def test_cancel_waits_for_worker_without_returning_a_selection(qtbot, tmp_path, legacy_config, monkeypatch):
+    def slow_preview(*args, cancelled, **kwargs):
+        while not cancelled():
+            time.sleep(0.01)
+        raise PreviewCancelled
+
+    monkeypatch.setattr("fpdb_3_legacy.gui_import_origin.preview_stars_origins", slow_preview)
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    dialog = ImportOriginDialog(path, legacy_config)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog.preview_button.click()
+    dialog.reject()
+    qtbot.waitUntil(lambda: dialog.worker is None, timeout=30000)
+    assert dialog.result() == QDialog.DialogCode.Rejected
+    assert dialog.declaration is None
+
+
+def test_origin_controls_are_keyboard_accessible(qtbot, tmp_path, legacy_config):
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    dialog = ImportOriginDialog(path, legacy_config)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog.activateWindow()
+    dialog.mode.setFocus()
+    qtbot.waitUntil(dialog.mode.hasFocus, timeout=3000)
+    qtbot.keyClick(dialog.mode, Qt.Key.Key_Down)
+    assert dialog.mode.currentData() == "native"
+    qtbot.keyClick(dialog.mode, Qt.Key.Key_Tab)
+    qtbot.waitUntil(dialog.room.hasFocus, timeout=3000)
+    qtbot.keyClick(dialog.room, Qt.Key.Key_Down)
+    assert dialog.room.currentData()
+
+
+def test_origin_dialog_uses_french_catalog(qtbot, tmp_path, legacy_config, monkeypatch):
+    import gettext
+    import io
+    from pathlib import Path
+
+    from fpdb_3_legacy.i18n_compile import generate_mo, parse_po
+
+    catalog = Path(__file__).resolve().parents[2] / "locale" / "fpdb-fr_FR.po"
+    french = gettext.GNUTranslations(io.BytesIO(generate_mo(parse_po(catalog))))
+    monkeypatch.setattr("builtins._", french.gettext, raising=False)
+    dialog = ImportOriginDialog(tmp_path / "synthetic.txt", legacy_config)
+    qtbot.addWidget(dialog)
+    assert dialog.windowTitle() == "Prévisualiser l’origine de l’import"
+    assert dialog.mode.itemText(0) == "Détection automatique"
+    assert dialog.buttons.button(QDialogButtonBox.StandardButton.Cancel).text() == "Annuler"
+    assert french.gettext("Hand {number} · {reason}").format(number=2, reason="test") == "Main 2 · test"

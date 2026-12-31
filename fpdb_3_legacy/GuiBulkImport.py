@@ -31,6 +31,7 @@ from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
     QComboBox,
+    QDialog,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -112,14 +113,29 @@ class BulkImportThread(QThread):
     progress_updated = Signal(str, str)
     progress_completed = Signal()
 
-    def __init__(self, importer, import_sources, declared_source=None) -> None:
+    def __init__(self, importer, import_sources, declared_source=None, preview_file=None) -> None:
         super().__init__()
         self.importer = importer
         self.import_sources = import_sources
         self.declared_source = declared_source
+        self.preview_file = preview_file
+
+    def _check_preview_file(self):
+        if self.preview_file is None:
+            return
+        from fpdb_3_legacy.gui_import_origin import file_stamp
+
+        path, stamp = self.preview_file
+        try:
+            unchanged = file_stamp(path) == stamp
+        except OSError:
+            unchanged = False
+        if not unchanged:
+            raise ValueError("The selected file changed. Preview it again before importing.")
 
     def run(self) -> None:
         try:
+            self._check_preview_file()
             self.importer.clearFileList()
             for import_dir, site in self.import_sources:
                 if self.declared_source and import_dir == self.declared_source[0]:
@@ -152,6 +168,7 @@ class BulkImportThread(QThread):
             )
 
             # Run the actual import
+            self._check_preview_file()
             res = self.importer.runImport()
             self.finished.emit((file_count, res, unreadable))
         except Exception as e:  # intentional broad catch: Qt worker thread surfaces any failure via the error signal
@@ -167,6 +184,16 @@ class GuiBulkImport(QWidget):
 
     def load_clicked(self) -> None:
         """Handle load button click event by spawning a background thread."""
+        if getattr(self, "_origin_preview_required", False):
+            from fpdb_3_legacy.gui_import_origin import file_stamp
+
+            try:
+                current = self._origin_preview_stamp == file_stamp(self.importDir.text())
+            except OSError:
+                current = False
+            if not current or not self._single_preview_file():
+                QMessageBox.warning(self, _("Bulk Import"), _("Preview the selected file again before importing."))
+                return
         if self.declare_native.isChecked() and not self._valid_declared_file():
             QMessageBox.warning(
                 self, _("Bulk Import"),
@@ -200,6 +227,33 @@ class GuiBulkImport(QWidget):
         root = self.import_tree.invisibleRootItem()
         return (Path(self.importDir.text()).is_file() and bool(self.declared_room.currentData())
                 and all(root.child(i).checkState(0) != Qt.CheckState.Checked for i in range(root.childCount())))
+
+    def _single_preview_file(self):
+        root = self.import_tree.invisibleRootItem()
+        return (Path(self.importDir.text()).is_file()
+                and all(root.child(i).checkState(0) != Qt.CheckState.Checked for i in range(root.childCount())))
+
+    def _preview_origin_clicked(self):
+        from fpdb_3_legacy.gui_import_origin import ImportOriginDialog
+
+        if not self._single_preview_file():
+            QMessageBox.information(self, _("Bulk Import"), _("Select one history file and unselect configured directories first."))
+            return
+        dialog = ImportOriginDialog(self.importDir.text(), self.config, self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        declaration = dialog.declaration
+        self.declare_native.setChecked(declaration is not None)
+        if declaration is not None:
+            self.declared_room.setCurrentIndex(self.declared_room.findData(declaration.room))
+        else:
+            self.declared_room.setCurrentIndex(0)
+        self._origin_preview_required = True
+        self._origin_preview_stamp = dialog.stamp
+
+    def _invalidate_origin_preview(self, *_):
+        if getattr(self, "_origin_preview_required", False):
+            self._origin_preview_stamp = None
 
     def _start_bulk_import(self) -> bool:
         import_sources = []
@@ -255,7 +309,10 @@ class GuiBulkImport(QWidget):
             declared_source = (
                 custom_dir, SourceDeclaration(self.declared_room.currentData(), SourceKind.NATIVE)
             )
-        self.import_thread = BulkImportThread(self.importer, import_sources, declared_source)
+        preview_file = None
+        if getattr(self, "_origin_preview_required", False):
+            preview_file = (self.importDir.text(), self._origin_preview_stamp)
+        self.import_thread = BulkImportThread(self.importer, import_sources, declared_source, preview_file)
         self._bulk_relay = _BulkResultRelay(self, self._bulk_lease)
         self.import_thread.finished.connect(self._bulk_relay.finished, Qt.ConnectionType.QueuedConnection)
         self.import_thread.error.connect(self._bulk_relay.error, Qt.ConnectionType.QueuedConnection)
@@ -550,9 +607,14 @@ class GuiBulkImport(QWidget):
             self.declared_room.addItem(room, room)
         self.declared_room.setEnabled(False)
         self.declare_native.toggled.connect(self.declared_room.setEnabled)
+        self.declare_native.toggled.connect(self._invalidate_origin_preview)
+        self.declared_room.currentIndexChanged.connect(self._invalidate_origin_preview)
         self.importDir.textChanged.connect(self._reset_native_declaration)
         declaration_layout.addWidget(self.declare_native)
         declaration_layout.addWidget(self.declared_room)
+        self.preview_origin_button = QPushButton(_("Preview import origin…"))
+        self.preview_origin_button.clicked.connect(self._preview_origin_clicked)
+        declaration_layout.addWidget(self.preview_origin_button)
         self.main_layout.addLayout(declaration_layout)
 
         # Optional: relocate files once processed (backend in Importer).
@@ -630,6 +692,8 @@ class GuiBulkImport(QWidget):
         """A changed path needs a fresh confirmation for that file."""
         self.declare_native.setChecked(False)
         self.declared_room.setCurrentIndex(0)
+        self._origin_preview_required = False
+        self._origin_preview_stamp = None
 
     def _build_move_row(self, label: str, *, checked: bool, directory: str) -> tuple[QCheckBox, QLineEdit]:
         """Build a "move files to <dir>" row (checkbox + path field + Browse) and add it.
