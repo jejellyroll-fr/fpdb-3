@@ -50,7 +50,7 @@ from fpdb_3_legacy.longitudinal_curves import SessionSample, session_samples
 from fpdb_3_legacy.longitudinal_intervals import LongitudinalIntervals
 from fpdb_3_legacy.longitudinal_stake_widget import StakeComparisonWidget, stake_label
 from fpdb_3_legacy.longitudinal_stakes import StakeIdentity
-from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary, ev_text, rake_text, rewards_text
+from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary, ev_text, rake_text, rewards_text  # pylint: disable=wrong-import-position
 from fpdb_3_legacy.research_longitudinal import Window, WindowReport, _report_from_rows, read_series
 from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
 from fpdb_3_legacy.research_longitudinal_paired import (
