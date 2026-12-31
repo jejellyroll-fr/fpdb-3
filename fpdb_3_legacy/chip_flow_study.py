@@ -63,7 +63,7 @@ def cohort_from_selection(selection, hand_ids, unit, player_id, cap, *, dates=("
     if not selection.available:
         raise ValueError(selection.unavailable_reason)
     hand_ids = tuple(hand_ids)
-    study_filter(selection.effective_filters, player_id=player_id, hand_ids=hand_ids, cap=cap)
+    # The IDs already resolve the applied filters, which remain provenance only.
     return StudyCohort(hand_ids, unit, player_id, selection.effective_filters, cap, dates, truncated)
 
 
@@ -90,13 +90,14 @@ def period_balance(cohort: StudyCohort, report: FlowReport) -> PeriodBalance:
     if any(group.unit != cohort.unit for group in report.groups):
         raise ValueError("Incompatible study unit")
     group = next(iter(report.groups), None)
-    if group and any(b.hand_id not in cohort.hand_ids for b in group.balances):
+    requested = set(cohort.hand_ids)
+    if group and any(b.hand_id not in requested for b in group.balances):
         raise ValueError("Report contains hands outside the study cohort")
     balances = [b for b in group.balances if b.player_id == cohort.player_id] if group else []
     return PeriodBalance(sum(b.amount for b in balances) if balances else None,
                          tuple(sorted(b.hand_id for b in balances)),
                          tuple(sorted(b.hand_id for b in balances if b.amount == 0)),
-                         sum(count for _, count in report.exclusions), cohort.cap, cohort.truncated)
+                         len(requested - {b.hand_id for b in balances}), cohort.cap, cohort.truncated)
 
 
 def compare_periods(a: StudyCohort, report_a: FlowReport, b: StudyCohort, report_b: FlowReport) -> PeriodComparison:
@@ -104,6 +105,6 @@ def compare_periods(a: StudyCohort, report_a: FlowReport, b: StudyCohort, report
         raise ValueError("Study periods require the same unit and player identity")
     left, right = period_balance(a, report_a), period_balance(b, report_b)
     delta = right.amount - left.amount if left.amount is not None and right.amount is not None else None
-    return PeriodComparison(left, right, delta, tuple(sorted(set(a.hand_ids) & set(b.hand_ids))),
+    return PeriodComparison(left, right, delta, tuple(sorted(set(left.hand_ids) & set(right.hand_ids))),
                             (left.cap, len(left.hand_ids), left.excluded, left.truncated) !=
                             (right.cap, len(right.hand_ids), right.excluded, right.truncated))

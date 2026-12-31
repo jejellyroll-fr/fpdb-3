@@ -25,6 +25,7 @@ class FlowComparisonDialog(QDialog):
                 text += " · " + _("Truncated")
             text += " · " + _("Stake scope {scope}").format(scope=cohort.filters.get("stake_bb", _("All stakes")))
             heading = QLabel(text)
+            heading.setTextFormat(Qt.TextFormat.PlainText)
             heading.setWordWrap(True)
             column.addWidget(heading)
             hands = QListWidget()

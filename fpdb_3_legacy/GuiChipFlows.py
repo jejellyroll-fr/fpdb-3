@@ -183,6 +183,7 @@ class _FlowWorker(QThread):
                             other, _ = load_flows(db, second.query())
                             comparison = compare_periods(first, report, second, other)
                         except Exception:  # noqa: BLE001 - keep the first period available.
+                            logging.getLogger(__name__).exception("Second study period unavailable")
                             comparison = False
                     metadata = (*((metadata + ({},))[:3]), comparison)
             self.ready.emit(report, names, metadata)
@@ -213,6 +214,7 @@ class GuiChipFlows(QWidget):
         self._study = None
         self._comparison = None
         self._return_to_study = None
+        self._comparison_dialog = None
         self._replayers: list[Any] = []
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
@@ -307,6 +309,7 @@ class GuiChipFlows(QWidget):
         root.addLayout(row)
         study_row = QHBoxLayout()
         self.study_status = QLabel()
+        self.study_status.setTextFormat(Qt.TextFormat.PlainText)
         self.study_status.setWordWrap(True)
         study_row.addWidget(self.study_status)
         self.compare_button = QPushButton(_("Compare periods"))
@@ -381,6 +384,9 @@ class GuiChipFlows(QWidget):
         self.privacy.toggled.connect(self._privacy_changed)
 
     def _privacy_changed(self, enabled: bool) -> None:
+        if enabled and self._comparison_dialog is not None:
+            self._comparison_dialog.close()
+            self._comparison_dialog = None
         self.privacy_notice.setVisible(enabled)
         for control in self.controls:
             if control is not self.run_button:
@@ -552,12 +558,15 @@ class GuiChipFlows(QWidget):
             return
         self._study = None
         self._comparison = None
+        self._return_to_study = None
+        self.return_button.hide()
         self.study_status.clear()
         self.compare_button.hide()
         self._start_query(filters)
 
     def load_study(self, first, second=None, *, return_to_study=None) -> None:
         """Entry point for an Explorer caller with already resolved cohorts."""
+        translated_chips = _('chips')
         if second and (first.unit != second.unit or first.player_id != second.player_id):
             raise ValueError(_("Study periods require the same unit and player identity."))
         self._generation += 1
@@ -567,8 +576,9 @@ class GuiChipFlows(QWidget):
         self._return_to_study = return_to_study
         self.return_button.setVisible(not self.privacy.isChecked() and callable(return_to_study))
         self.compare_button.hide()
-        self.study_status.setText(_("Study · {player} · {hands} hands · cap {cap} · {filters}").format(
-            player=first.player_id, hands=len(first.hand_ids), cap=first.cap, filters=dict(first.filters)))
+        unit = first.unit.currency if first.unit.kind == "cash" else f"{first.unit.event_id} · {translated_chips}"
+        self.study_status.setText(_("Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}").format(
+            player=first.player_id, hands=len(first.hand_ids), cap=first.cap, unit=unit, filters=dict(first.filters)))
         self.study_status.setVisible(not self.privacy.isChecked())
         self._start_query(first.query())
 
@@ -667,8 +677,14 @@ class GuiChipFlows(QWidget):
             return
         from .chip_flow_comparison import FlowComparisonDialog  # noqa: PLC0415
 
-        dialog = FlowComparisonDialog(self._comparison, self._study, _signed, self.open_hand, self)
-        dialog.exec()
+        unit = self._study[0].unit
+        label = unit.currency if unit.kind == "cash" else str(unit.event_id) + " · " + _("chips")
+        dialog = FlowComparisonDialog(self._comparison, self._study, lambda value: f"{_signed(value)} {label}",
+                                      self.open_hand, self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.show()
+        self._comparison_dialog = dialog
+        dialog.destroyed.connect(lambda: setattr(self, "_comparison_dialog", None))
 
     def _return_to_explorer(self) -> None:
         if not self.privacy.isChecked() and callable(self._return_to_study):
