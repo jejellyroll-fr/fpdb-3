@@ -50,7 +50,7 @@ from fpdb_3_legacy.longitudinal_curves import SessionSample, session_samples
 from fpdb_3_legacy.longitudinal_intervals import LongitudinalIntervals
 from fpdb_3_legacy.longitudinal_stake_widget import StakeComparisonWidget, stake_label
 from fpdb_3_legacy.longitudinal_stakes import StakeIdentity
-from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary
+from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary, ev_text, rake_text, rewards_text  # pylint: disable=wrong-import-position
 from fpdb_3_legacy.research_longitudinal import Window, WindowReport, _report_from_rows, read_series
 from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
 from fpdb_3_legacy.research_longitudinal_paired import (
@@ -767,16 +767,11 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         values["drawdown"].setText(
             f"{_money(report.max_drawdown_minor, report.currency)} · {_fmt(report.max_drawdown_bb, 2, ' bb')}"
         )
-        if len(report.currencies) > 1:
-            values["rake"].setText("withheld (multiple currencies)")
-        else:
-            values["rake"].setText(_money(report.rake_minor, report.currency))
-        values["rewards"].setText(report.rewards_status)
+        values["rake"].setText(rake_text(report))
+        values["rewards"].setText(rewards_text(report))
 
     def _ev_text(self, report: WindowReport) -> str:
-        ev = report.ev
-        coverage = f"{ev.coverage:.0%}" if ev.coverage is not None else "—"
-        return f"{ev.status} · coverage {coverage} · {_fmt(ev.ev_bb_per_100, 2, ' bb/100')}"
+        return ev_text(report.ev)
 
     def _uncertainty_text(self, report: WindowReport) -> str:
         uncertainty = report.uncertainty

@@ -2686,7 +2686,7 @@ msgid "Raised"
 msgstr "Przebił"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/longitudinal_summary.py
 #, fuzzy
 msgid "Rake"
 msgstr "Rake"
@@ -10215,6 +10215,10 @@ msgid "seats"
 msgstr "miejsca"
 
 #: fpdb_3_legacy/longitudinal_summary.py
+msgid "All-in adjusted EV"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Hands with a big blind"
 msgstr ""
 
@@ -10227,11 +10231,23 @@ msgid "Maximum drop (money)"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
+msgid "Not recorded"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Period comparison"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
+msgid "Priced hands with a usable blind"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Realized bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Rewards / rakeback"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
@@ -10246,6 +10262,15 @@ msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Withheld"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Withheld (multiple currencies)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "—"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -12314,10 +12339,6 @@ msgstr ""
 "{profile} — żadna reguła nie pasuje, więc obowiązuje domyślny profil gry"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "—"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "● Unsaved changes"
 msgstr "Niezapisane zmiany"
@@ -14114,7 +14135,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 17:00+0100\n"
+"POT-Creation-Date: 2026-12-31 17:12+0100\n"
 "PO-Revision-Date: 2011-10-08 08:58+0000\n"
 "Last-Translator: greg20 <greg20@hushmail.com>\n"
 "Language-Team: Polish (Poland) (http://www.transifex.net/projects/p/fpdb/"
