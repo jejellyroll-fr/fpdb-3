@@ -34,7 +34,7 @@ def stake_identity(row: HandRow) -> StakeIdentity | None:
             or not row.currency or row.currency == "UNKNOWN" or not isfinite(row.big_blind_minor)
             or row.big_blind_minor <= 0):
         return None
-    return StakeIdentity(row.site_id, row.game, row.limit_type, row.currency, row.tournament,
+    return StakeIdentity(row.site_id, row.game, row.limit_type, row.stored_currency or row.currency, row.tournament,
                          row.max_seats, row.big_blind_minor)
 
 

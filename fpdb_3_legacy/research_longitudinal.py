@@ -180,6 +180,7 @@ class HandRow:  # pylint: disable=too-many-instance-attributes  # one recorded f
     site_id: int | None = None
     limit_type: str | None = None
     max_seats: int | None = None
+    stored_currency: str | None = None
 
     def session_row(self) -> tuple[Any, ...]:
         """The ``session_analytics.build_sessions`` row shape for this hand."""
@@ -272,6 +273,7 @@ def read_series(db: Any, filters: Mapping[str, Any], window: Window) -> list[Han
                 site_id=int(row["siteid"]) if row["siteid"] is not None else None,
                 limit_type=str(row["limittype"]) if row["limittype"] else None,
                 max_seats=int(row["maxseats"]) if row["maxseats"] is not None else None,
+                stored_currency=str(row["currency"]) if row["currency"] else None,
             )
         )
     players = {row.player_id for row in rows}
