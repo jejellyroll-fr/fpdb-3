@@ -56,9 +56,10 @@ def test_disconnected_allin_is_not_a_zero_chip_call(qtbot, tmp_path, rebuilt):
         if rebuilt:
             db.rebuild_cache(None, None, "HudCache")
         [(hand_id,)] = db.connection.execute("SELECT id FROM Hands").fetchall()
-        assert db.connection.execute(
-            "SELECT amount, allIn FROM HandsActions WHERE handId=? AND actionId=6 AND allIn=1", (hand_id,)
-        ).fetchall() == [(0, 1)]
+        [(action_no, amount, all_in)] = db.connection.execute(
+            "SELECT actionNo, amount, allIn FROM HandsActions WHERE handId=? AND actionId=6 AND allIn=1", (hand_id,)
+        ).fetchall()
+        assert (amount, all_in) == (0, 1)
         widget = GuiReplayer(config, db.sql, MagicMock(), [hand_id], db=db)
         qtbot.addWidget(widget)
         widget.play_hand(0)
@@ -68,6 +69,8 @@ def test_disconnected_allin_is_not_a_zero_chip_call(qtbot, tmp_path, rebuilt):
         assert [entry.amount for entry in entries if entry.action == "calls"] == [Decimal(40), Decimal(40)]
         [marker] = [entry for entry in entries if entry.action == "all-in"]
         assert marker.allin and marker.amount is None
+        assert model.steps[marker.index].actions_applied == action_no
+        assert model.steps[marker.index].action == "calls"
         assert model.states[marker.index].players["Player0"].allin
         assert (
             model.states[marker.index].players["Player0"].stack
