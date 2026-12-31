@@ -18,6 +18,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.local_first_sync import LocalFirstSync
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import add_declared_fixture
 from tests.test_database_backend_integration import _enabled_backends
 
 REPO = Path(__file__).resolve().parent.parent
@@ -381,7 +382,11 @@ def tourney_db(tmp_path):
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=db.config, sql=None)
     importer.database = db
     importer.setCallHud(False)
-    assert importer.addImportFile(str(TOURNEY_FILE), "auto")
+    template = (REPO / "tests/fixtures/hands/pokerstars/holdem/tournament_ko.txt").read_text(encoding="utf-8")
+    path = tmp_path / "synthetic-tournament.txt"
+    path.write_text("\n\n".join(template.replace("2234567890", str(2234567890 + i)) for i in range(4)),
+                    encoding="utf-8")
+    assert add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     stored, *_rest = importer.runImport()
     assert stored >= 2
     yield db
@@ -519,8 +524,9 @@ def test_pushed_hud_cache_matches_a_full_rebuild(tmp_path, server_db, batch_size
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=local.config, sql=None)
     importer.database = local
     importer.setCallHud(False)
-    for path in (ONE_FILE, TOURNEY_FILE):
-        assert importer.addImportFile(str(path), "auto")
+    fixtures = REPO / "tests/fixtures/hands/pokerstars/holdem"
+    for path in (fixtures / "cash_nl_6max.txt", fixtures / "tournament_ko.txt"):
+        assert add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     stored, *_rest = importer.runImport()
     assert stored >= 2
 
@@ -542,7 +548,41 @@ def test_pushed_hud_cache_matches_a_full_rebuild(tmp_path, server_db, batch_size
     srv.disconnect()
 
 
-def test_pushing_a_hand_twice_counts_it_once_in_the_hud_cache(local_db, server_db) -> None:
+def test_unresolved_pushed_hand_does_not_enter_hud_cache(tmp_path, server_db) -> None:
+    local = _sqlite_db(tmp_path, "unresolved")
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=local.config, sql=None)
+    importer.database = local
+    importer.setCallHud(False)
+    path = REPO / "tests/fixtures/hands/pokerstars/holdem/cash_nl_6max.txt"
+    assert importer.addImportFile(str(path), "PokerStars")
+    assert importer.runImport()[0] == 1
+    cursor = local.get_cursor()
+    cursor.execute("SELECT sourceResolved FROM Hands")
+    assert cursor.fetchone() == (0,)
+    sync = LocalFirstSync(local, server_db, local_db_path=local.db_path)
+    try:
+        sync.mark(_local_hand_ids(local))
+        assert sync.push_once() == 1
+    finally:
+        sync.stop()
+        local.disconnect()
+    srv = server_db()
+    try:
+        assert _hud_cache(srv) == []
+        srv.rebuild_cache()
+        assert _hud_cache(srv) == []
+    finally:
+        srv.disconnect()
+
+
+def test_pushing_a_hand_twice_counts_it_once_in_the_hud_cache(tmp_path, server_db) -> None:
+    local_db = _sqlite_db(tmp_path, "declared")
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=local_db.config, sql=None)
+    importer.database = local_db
+    importer.setCallHud(False)
+    path = REPO / "tests/fixtures/hands/pokerstars/holdem/cash_nl_6max.txt"
+    assert add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
+    assert importer.runImport()[0] == 1
     local_ids = _local_hand_ids(local_db)[:1]
     sync = LocalFirstSync(local_db, server_db, batch_size=1000)
     sync.mark(local_ids)
@@ -561,6 +601,8 @@ def test_pushing_a_hand_twice_counts_it_once_in_the_hud_cache(local_db, server_d
     srv = server_db()
     assert _hud_cache(srv) == before
     srv.disconnect()
+    sync.stop()
+    local_db.disconnect()
 
 
 def test_a_failed_batch_leaves_no_hud_cache_behind(local_db, server_db, monkeypatch) -> None:

@@ -491,6 +491,12 @@ class LocalFirstSync:
         the server's own: HudCache rows are never copied, since another machine
         may be adding to the same ones. ``hand`` has its server ids already.
         """
+        # Match hand_provenance.STATISTICS_ELIGIBILITY_H used by cache
+        # rebuilds. Copy the hand for replay, but never count unresolved
+        # provenance in the HUD merely because it arrived through sync.
+        resolved = hand.get("sourceResolved")
+        if resolved != 1 and not (resolved is None and hand.get("sourceProvenance") is None):
+            return
         lc = self._local_conn().cursor()
         lc.execute(f"SELECT * FROM HandsPlayers WHERE handId = {self._ph()}", (local_id,))  # nosec B608  # nosemgrep
         cols = [d[0] for d in lc.description]
