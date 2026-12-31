@@ -20,9 +20,18 @@ QT_QPA_PLATFORM=offscreen python -m pytest -o addopts= -q \
 ```
 
 Cette exécution ne renouvelle pas la certification des paquets Windows ou macOS.
-Le remplacement d’un mapping existant conserve le contrôle de son empreinte
-avant remplacement. Un processus extérieur qui modifie ce fichier exactement
-entre les deux opérations reste un risque à traiter.
+
+## Remplacement du mapping privé
+
+Le remplacement déplace d’abord le fichier précédent vers un emplacement
+privé inscrit dans le journal. Son empreinte est vérifiée après déplacement.
+La nouvelle entrée est créée sans écraser un nom apparu entre-temps. En cas
+d’interruption, la reprise restaure le fichier déplacé uniquement si le nom
+est libre. Si un autre fichier occupe ce nom, les deux sont conservés et la
+reprise signale un échec nécessitant une intervention locale.
+Sur macOS, 247 tests ont réussi avec la commande ci-dessus après ce changement.
+Les tests couvrent aussi l’arrêt du processus après déplacement, le refus des
+liens physiques et l’apparition d’un fichier tiers pendant la restauration.
 
 ## Exécution depuis les sources
 

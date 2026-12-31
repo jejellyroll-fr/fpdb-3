@@ -428,6 +428,60 @@ def test_changed_mapping_withdraws_unchanged_published_directory(tmp_path, revie
     assert not destination.exists()
 
 
+def test_mapping_replaced_between_check_and_move_is_restored(tmp_path, reviewed, monkeypatch):
+    preview, _source, _output, mapping = reviewed
+    destination = tmp_path / "saved"
+    rename = staging.os.rename
+
+    def rename_with_race(source, target):
+        if source == mapping:
+            mapping.write_bytes(b"foreign replacement")
+        return rename(source, target)
+
+    monkeypatch.setattr(staging.os, "rename", rename_with_race)
+    with pytest.raises(BatchError, match="save.mapping_conflict"):
+        staging.commit(preview, destination)
+    assert mapping.read_bytes() == b"foreign replacement"
+    assert not destination.exists()
+
+
+def test_mapping_created_after_move_preserves_both_files(tmp_path, reviewed, monkeypatch):
+    preview, _source, _output, mapping = reviewed
+    original = mapping.read_bytes()
+    destination = tmp_path / "saved"
+    link = staging.os.link
+
+    def link_with_race(source, target, **kwargs):
+        if target == mapping and source.name == "map-private.json":
+            mapping.write_bytes(b"foreign replacement")
+        return link(source, target, **kwargs)
+
+    monkeypatch.setattr(staging.os, "link", link_with_race)
+    with pytest.raises(BatchError, match="save.rollback_failed"):
+        staging.commit(preview, destination)
+    assert mapping.read_bytes() == b"foreign replacement"
+    assert not destination.exists()
+    backups = list(tmp_path.glob(".fpdb-anon-*/previous-private.json"))
+    assert len(backups) == 1 and backups[0].read_bytes() == original
+    mapping.unlink()
+    assert staging._recover_transaction(preview.staging_dir)
+    assert mapping.read_bytes() == original
+
+
+def test_unsupported_mapping_links_leave_original_in_place(tmp_path, reviewed, monkeypatch):
+    preview, _source, _output, mapping = reviewed
+    original = mapping.read_bytes()
+
+    def unsupported(*args, **kwargs):
+        raise OSError("hard links unavailable")
+
+    monkeypatch.setattr(staging.os, "link", unsupported)
+    with pytest.raises(BatchError, match="save.mapping_failed"):
+        staging.commit(preview, tmp_path / "saved")
+    assert mapping.read_bytes() == original
+    assert not (tmp_path / "saved").exists()
+
+
 @pytest.mark.parametrize("kind", ["hand", "tournament", "table"])
 def test_stale_previews_cannot_reuse_an_allocated_alias(tmp_path, reviewed, kind):
     preview, _source, _output, mapping = reviewed
@@ -452,7 +506,8 @@ phase = os.environ["SAVE_PHASE"]
 target = Path(os.environ["SAVE_TARGET"])
 mapping = Path(os.environ["SAVE_MAPPING"])
 publish = staging._publish_directory
-replace = staging.os.replace
+install = staging._install_mapping
+rename = staging.os.rename
 def barrier():
     Path(os.environ["SAVE_READY"]).touch()
     time.sleep(600)
@@ -465,17 +520,22 @@ def publish_boundary(source, destination):
             barrier()
     else:
         publish(source, destination)
-def replace_boundary(source, destination):
-    replace(source, destination)
-    if destination == mapping and phase == "after_mapping":
+def install_boundary(*args):
+    install(*args)
+    if args[1] == mapping and phase == "after_mapping":
+        barrier()
+def rename_boundary(source, destination):
+    rename(source, destination)
+    if source == mapping and phase == "after_move":
         barrier()
 staging._publish_directory = publish_boundary
-staging.os.replace = replace_boundary
+staging._install_mapping = install_boundary
+staging.os.rename = rename_boundary
 raise SystemExit(worker.main())
 """
 
 
-@pytest.mark.parametrize("phase", ["before_publish", "after_publish", "after_mapping", "foreign_output", "unmapped"])
+@pytest.mark.parametrize("phase", ["before_publish", "after_publish", "after_move", "after_mapping", "foreign_output", "unmapped"])
 def test_killed_save_recovers_only_its_own_publication(tmp_path, reviewed, monkeypatch, phase):
     preview, source, _output, mapping = reviewed
     if phase == "unmapped":
