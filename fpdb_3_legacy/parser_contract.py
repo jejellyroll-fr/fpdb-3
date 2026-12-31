@@ -921,10 +921,17 @@ def _betting_order_check(hand: Any) -> Check:
             starting_stacks[str(player[1])] = stack
     streets = getattr(hand, "actionStreets", None) or list(_actions(hand))
     state = _BettingState(remaining=dict(starting_stacks))
+    # Tournament gametypes can retain the opening level. A non-all-in
+    # big-blind post records the level actually used in this hand.
+    posted_big_blinds = [
+        _action_contribution(action, "big blind")
+        for action in _actions(hand).get("BLINDSANTES", [])
+        if len(action) >= 4 and action[1] == "big blind" and not action[3]
+    ]
+    big_blind = max(posted_big_blinds, default=to_decimal(_gametype(hand).get("bb")) or Decimal(0))
     for street in dict.fromkeys(["BLINDSANTES", *streets]):
         state.committed = {}
-        big_blind = to_decimal(_gametype(hand).get("bb"))
-        state.current_bet = (big_blind or Decimal(0)) if street == "PREFLOP" else Decimal(0)
+        state.current_bet = big_blind if street == "PREFLOP" else Decimal(0)
         state.last_raise = state.current_bet
         for action in _actions(hand).get(street, []):
             _check_one_betting_action(street, action, state)
