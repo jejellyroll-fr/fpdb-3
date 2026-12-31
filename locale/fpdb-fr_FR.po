@@ -1379,7 +1379,9 @@ msgstr ""
 msgid ""
 "Select one history file and a native room. Unselect configured directories "
 "first."
-msgstr "Sélectionnez un historique et une salle native. Désélectionnez d’abord les dossiers configurés."
+msgstr ""
+"Sélectionnez un historique et une salle native. Désélectionnez d’abord les "
+"dossiers configurés."
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select one history file and unselect configured directories first."
@@ -3050,7 +3052,9 @@ msgstr "Cotes de tous les joueurs"
 msgid ""
 "Open Research on the player to act, counting only the hands that started "
 "before this one"
-msgstr "Ouvrir Research sur le joueur qui doit agir, en ne comptant que les mains commencées avant celle-ci"
+msgstr ""
+"Ouvrir Research sur le joueur qui doit agir, en ne comptant que les mains "
+"commencées avant celle-ci"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "PLO4 scenario..."
@@ -3236,7 +3240,9 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "this hand has no start time, so the hands played before it are unknown"
-msgstr "cette main n'a pas d'heure de début, les mains jouées avant elle sont donc inconnues"
+msgstr ""
+"cette main n'a pas d'heure de début, les mains jouées avant elle sont donc "
+"inconnues"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "|< Hand"
@@ -3258,7 +3264,9 @@ msgstr "?"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid ""
 "A comparison with the field cannot keep the replayed player's population."
-msgstr "Une comparaison avec le champ ne peut pas conserver la population du joueur rejoué."
+msgstr ""
+"Une comparaison avec le champ ne peut pas conserver la population du joueur "
+"rejoué."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "A gap is only as good as the smaller of the two samples beside it."
@@ -3322,7 +3330,9 @@ msgstr "Retour au replay"
 msgid ""
 "Before {cutoff} UTC: the hands of {player} on {site} that started before "
 "replayed hand {hand}."
-msgstr "Avant {cutoff} UTC : les mains de {player} sur {site} commencées avant la main rejouée {hand}."
+msgstr ""
+"Avant {cutoff} UTC : les mains de {player} sur {site} commencées avant la "
+"main rejouée {hand}."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Break down by"
@@ -3605,7 +3615,9 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid ""
 "Not available here: it cannot be limited to the hands before the replayed one"
-msgstr "Indisponible ici : impossible de le limiter aux mains antérieures à la main rejouée"
+msgstr ""
+"Indisponible ici : impossible de le limiter aux mains antérieures à la main "
+"rejouée"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Numerator"
@@ -3669,7 +3681,7 @@ msgstr ""
 msgid "Pick one of the answers this workbench knows how to show."
 msgstr "Choisissez une des réponses que cet atelier sait afficher."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Player ID"
 msgstr "ID du joueur"
@@ -3804,7 +3816,8 @@ msgstr "Afficher les noms de filtres du moteur et les valeurs en texte libre."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Show the replayed hand again, at the frame before this decision"
-msgstr "Afficher de nouveau la main rejouée, à l'étape juste avant cette décision"
+msgstr ""
+"Afficher de nouveau la main rejouée, à l'étape juste avant cette décision"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -3881,7 +3894,9 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "This measure cannot be limited to the hands before the replayed one."
-msgstr "Cette mesure ne peut pas être limitée aux mains antérieures à la main rejouée."
+msgstr ""
+"Cette mesure ne peut pas être limitée aux mains antérieures à la main "
+"rejouée."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -9133,6 +9148,7 @@ msgid "HORSE — Razz, Stud and Hold’em"
 msgstr "HORSE — Razz, Stud et Hold’em"
 
 #: fpdb_3_legacy/historical_fx_dialog.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Historical currency projection"
 msgstr "Projection monétaire historique"
 
@@ -9159,6 +9175,10 @@ msgstr "Date UTC"
 #: fpdb_3_legacy/historical_fx_dialog.py
 msgid "Unit"
 msgstr "Unité"
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+msgid "Unknown or undated"
+msgstr "Inconnu ou sans date"
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
@@ -9357,7 +9377,10 @@ msgstr "Grosses blinds cumulées par session"
 msgid ""
 "Cumulative result within each period in bb. Both start at zero. Horizontal "
 "axis shows session number. A is solid and B is dashed."
-msgstr "Résultat cumulé en bb dans chaque période. Les deux commencent à zéro. L’axe horizontal indique le numéro de session. A est en trait plein et B en pointillés."
+msgstr ""
+"Résultat cumulé en bb dans chaque période. Les deux commencent à zéro. L’axe "
+"horizontal indique le numéro de session. A est en trait plein et B en "
+"pointillés."
 
 #: fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "High"
@@ -9408,7 +9431,8 @@ msgstr "Période de baisse"
 
 #: fpdb_3_legacy/longitudinal_drawdown_widget.py
 msgid "Drawdown unavailable. No hands have a usable big blind."
-msgstr "Baisse indisponible. Aucune main ne possède de grosse blind utilisable."
+msgstr ""
+"Baisse indisponible. Aucune main ne possède de grosse blind utilisable."
 
 #: fpdb_3_legacy/longitudinal_drawdown_widget.py
 msgid "Maximum drawdown"
@@ -9468,7 +9492,13 @@ msgid ""
 "Dependence across periods is not modeled. Overlap of the individual "
 "intervals does not determine the interval of the change. These figures "
 "describe the observed sample and do not establish a change in skill."
-msgstr "Chaque intervalle rééchantillonne les sessions de sa période. L’intervalle du changement rééchantillonne les deux périodes et calcule leur différence à chaque répétition. La dépendance entre périodes n’est pas modélisée. Le chevauchement des intervalles individuels ne détermine pas celui du changement. Ces chiffres décrivent l’échantillon observé et ne démontrent pas un changement de niveau."
+msgstr ""
+"Chaque intervalle rééchantillonne les sessions de sa période. L’intervalle "
+"du changement rééchantillonne les deux périodes et calcule leur différence à "
+"chaque répétition. La dépendance entre périodes n’est pas modélisée. Le "
+"chevauchement des intervalles individuels ne détermine pas celui du "
+"changement. Ces chiffres décrivent l’échantillon observé et ne démontrent "
+"pas un changement de niveau."
 
 #: fpdb_3_legacy/longitudinal_intervals.py
 msgid "How to read these intervals"
@@ -9526,7 +9556,10 @@ msgstr "B mains / part"
 msgid ""
 "Composition across all stakes. Only identities present in both periods can "
 "be compared. Room, game, limit, currency, format and table size must match."
-msgstr "Composition de toutes les limites. Seules les identités présentes dans les deux périodes sont comparables. La salle, le jeu, la limite, la devise, le format et la taille de table doivent correspondre."
+msgstr ""
+"Composition de toutes les limites. Seules les identités présentes dans les "
+"deux périodes sont comparables. La salle, le jeu, la limite, la devise, le "
+"format et la taille de table doivent correspondre."
 
 #: fpdb_3_legacy/longitudinal_stake_widget.py
 msgid "Not comparable"
@@ -13154,7 +13187,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 16:04+0100\n"
+"POT-Creation-Date: 2026-12-31 17:12+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -13379,7 +13412,9 @@ msgstr "Poids nul (exclu)"
 msgid ""
 "the next action is not a betting decision: step to the action you want to "
 "study"
-msgstr "l'action suivante n'est pas une décision de mise : avancez jusqu'à l'action à étudier"
+msgstr ""
+"l'action suivante n'est pas une décision de mise : avancez jusqu'à l'action "
+"à étudier"
 
 #: fpdb_3_legacy/replay_research_handoff.py
 msgid "this frame belongs to another hand than the one the HUD read"
@@ -13391,7 +13426,8 @@ msgstr "cette étape n'a pas de contexte de replay"
 
 #: fpdb_3_legacy/replay_research_handoff.py
 msgid "this frame waits for no decision: step to the action you want to study"
-msgstr "cette étape n'attend aucune décision : avancez jusqu'à l'action à étudier"
+msgstr ""
+"cette étape n'attend aucune décision : avancez jusqu'à l'action à étudier"
 
 #: fpdb_3_legacy/replay_research_handoff.py
 #, python-brace-format
@@ -14708,6 +14744,10 @@ msgstr "Restreindre la population à un ensemble de joueurs."
 #: fpdb_3_legacy/research_labels.py
 msgid "Restrict the population to one player."
 msgstr "Restreindre la population à un joueur."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "Restrict the population to players with these database IDs."
+msgstr "Restreindre la population aux joueurs possédant ces identifiants de base de données."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Restrict to a linked (site, alias) identity."

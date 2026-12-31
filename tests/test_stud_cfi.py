@@ -1,3 +1,4 @@
+
 from decimal import Decimal
 from pathlib import Path
 
@@ -5,6 +6,7 @@ from fpdb_3_legacy import analytics_definitions
 from fpdb_3_legacy.analytics_query import Query, run_query
 from fpdb_3_legacy.fixed_limit_eligibility import fixed_limit_timeline
 from fpdb_3_legacy.stud_cfi import stud_cfi_decisions, summarize_stud_cfi
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 
 def test_stud_cfi_skips_forced_bringin_and_stops_after_first_caller():
@@ -188,7 +190,7 @@ def test_stud_cfi_raw_ledger_and_research_definition_reconcile():
 
 def test_stud_cfi_definition_matches_native_parser_action_rows(importer, fresh_db):
     fixture = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "7stud.txt"
-    importer.addImportFile(str(fixture), "PokerStars")
+    importer.addImportFile(str(fixture), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     stored, *_ = importer.runImport()
     assert stored == 1
 
@@ -225,7 +227,7 @@ def test_stud_cfi_definition_matches_native_parser_action_rows(importer, fresh_d
 
 def test_native_razz_completion_raise_to_small_bet_is_recorded(importer, fresh_db):
     fixture = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "razz.txt"
-    importer.addImportFile(str(fixture), "PokerStars")
+    importer.addImportFile(str(fixture), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     stored, *_ = importer.runImport()
     assert stored == 1
     cursor = fresh_db.get_cursor()
@@ -261,7 +263,7 @@ def test_native_razz_completion_raise_to_small_bet_is_recorded(importer, fresh_d
 def test_first_in_filter_negates_the_whole_window(importer, fresh_db):
     """Answering No keeps every decision made after the window closed."""
     fixture = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "razz.txt"
-    importer.addImportFile(str(fixture), "PokerStars")
+    importer.addImportFile(str(fixture), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     stored, *_ = importer.runImport()
     assert stored == 1
 
