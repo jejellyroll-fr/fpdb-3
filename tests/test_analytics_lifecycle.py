@@ -63,8 +63,7 @@ def _corpus_db(tmp_path: Path) -> tuple[Database, golden.GoldenCorpus]:
 
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
-    for path in golden.golden_files():
-        importer.addImportFile(str(path), "PokerStars")
+    golden.queue_files(importer)
     importer.runImport()
     # Keep the importer alive: its __del__ closes the database connection, so
     # the returned db dies with it (the golden helper holds a reference too).

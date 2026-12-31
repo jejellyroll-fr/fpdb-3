@@ -40,8 +40,7 @@ def browser_db(tmp_path_factory) -> Database:
     db.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
-    for path in golden.golden_files():
-        importer.addImportFile(str(path), "PokerStars")
+    golden.queue_files(importer)
     importer.runImport()
     # The importer's destructor closes the database connection; keep it alive.
     _MODULE_STATE.append(importer)

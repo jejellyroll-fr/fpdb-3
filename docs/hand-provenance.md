@@ -53,6 +53,12 @@ introducing overlapping watched folders revokes the declaration. Restarting
 the application requires a new declaration. Tournament summaries and other
 text formats are not covered.
 
+Study Explorer analytics, hand and decision drill-downs, and aggregate caches
+exclude unresolved provenance. Historical rows with no provenance remain
+eligible. Databases without the provenance columns retain the historical
+behavior until migration. The analytics cache version changes when this
+eligibility rule changes so older aggregates are rebuilt.
+
 The headless import accepts `--provenance-json` to print an additional JSON
 line containing a versioned `hand_provenance` summary. Its `by_reason` counts
 cover recorded source decisions for that run, including refused hands.

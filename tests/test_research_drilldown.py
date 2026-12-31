@@ -36,8 +36,7 @@ def golden_db(tmp_path_factory) -> Database:
     database.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
-    for path in golden.golden_files():
-        importer.addImportFile(str(path), "PokerStars")
+    golden.queue_files(importer)
     importer.runImport()
     _IMPORTERS.append(importer)
     return database

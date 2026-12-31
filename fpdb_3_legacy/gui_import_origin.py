@@ -211,6 +211,8 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
 
     def _preview_finished(self):
         worker, self.worker = self.worker, None
+        if worker is None:
+            return
         current_selection = worker.selection_revision == self._selection_revision
         if self._closing:
             worker.deleteLater()

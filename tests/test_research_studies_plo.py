@@ -17,6 +17,7 @@ from fpdb_3_legacy.research_studies import (
 from fpdb_3_legacy.research_study_dashboard import StudyDashboardModel
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 from fpdb_3_legacy.spr_buckets import SPR_BUCKETS, spr_bucket_of
+from tests.helpers import analytics_golden as golden
 from tests.helpers import plo_golden as plo
 
 _IMPORTERS: list[Importer] = []
@@ -32,8 +33,7 @@ def plo_db(tmp_path_factory) -> Database:
     database.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
-    for path in plo.plo_files():
-        importer.addImportFile(str(path), "PokerStars")
+    golden.queue_files(importer, plo.plo_files())
     importer.runImport()
     _IMPORTERS.append(importer)
     return database

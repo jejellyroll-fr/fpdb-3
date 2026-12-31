@@ -33,7 +33,7 @@ points, effective stack in hundredths of a big blind (``docs/action-event-model.
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any, Final
 
@@ -41,6 +41,7 @@ from .action_lines import BETTING_ACTIONS
 from .action_lines import action_line as resolve_action_line
 from .board_features import FLAG_BITS
 from .bubble_factor_buckets import bubble_factor_bucket_expression
+from .hand_provenance import STATISTICS_ELIGIBILITY_H, statistics_eligibility_sql
 from .hand_state import BLOCKER_BITS, DRAW_BITS
 from .holdem_classes import class_ids as holdem_class_ids
 from .holdem_classes import holdem_class_expression
@@ -1563,6 +1564,17 @@ def _opportunities_sql(spec: _Metric) -> str:
     return "COUNT(*) AS opportunities"
 
 
+def for_database(db: Any, compiled: CompiledQuery) -> CompiledQuery:
+    """Keep analytical reads compatible with databases lacking provenance columns."""
+    if statistics_eligibility_sql(db) != "1=1":
+        return compiled
+    return replace(
+        compiled,
+        sql=compiled.sql.replace(STATISTICS_ELIGIBILITY_H, "1=1"),
+        player_sql=compiled.player_sql.replace(STATISTICS_ELIGIBILITY_H, "1=1") if compiled.player_sql else None,
+    )
+
+
 def compile_query(
     query: Query,
     placeholder: str = "%s",
@@ -1585,9 +1597,9 @@ def compile_query(
         _expression, dimension_aliases = _dimension(dimension)
         aliases.update(dimension_aliases)
     _apply_cutoff(query, where, where_params, aliases, placeholder)
+    where.append(STATISTICS_ELIGIBILITY_H)
 
-    needed = _expand_sources(aliases | {"A"})
-    from_clause = _from_clause(needed)
+    from_clause = _from_clause(_expand_sources(aliases | {"A", "H"}))
 
     params: list[Any] = []
     select: list[str] = []
@@ -1720,7 +1732,8 @@ def compile_hand_ids(
     # drilled into through a query that never joins it.
     aliases.update(_spec.aliases)
     _apply_cutoff(query, where, where_params, aliases, placeholder)
-    needed = _expand_sources(aliases | {"A"})
+    where.append(STATISTICS_ELIGIBILITY_H)
+    needed = _expand_sources(aliases | {"A", "H"})
     sql_parts = [
         "SELECT DISTINCT A.handId AS handId",
         _from_clause(needed),
@@ -1768,7 +1781,8 @@ def compile_decision_ids(
     where, params, aliases = compile_filters(filters, placeholder, backend)
     aliases.update(set(spec.aliases) | {"P"})
     _apply_cutoff(query, where, params, aliases, placeholder)
-    needed = _expand_sources(aliases | {"A"})
+    where.append(STATISTICS_ELIGIBILITY_H)
+    needed = _expand_sources(aliases | {"A", "H"})
     sql_parts = [
         "SELECT DISTINCT A.handId AS handId, P.name AS playerName, A.actionNo AS actionNo",
         _from_clause(needed),
@@ -1857,7 +1871,7 @@ def run_query(db: Any, query: Query) -> QueryResult:
     """Compile and execute a query against a Database, merging player money."""
     backend = _backend_name(db)
     placeholder = _placeholder(db)
-    compiled = compile_query(query, placeholder, backend)
+    compiled = for_database(db, compile_query(query, placeholder, backend))
     cursor = db.get_cursor()
     cursor.execute(compiled.sql, compiled.params)  # nosec B608  # nosemgrep
     columns = [description[0] for description in cursor.description]
@@ -1905,7 +1919,7 @@ def run_query(db: Any, query: Query) -> QueryResult:
 
 def run_hand_ids(db: Any, query: Query, include_numerator: bool = False) -> list[int]:
     """The matching hand ids, the drill-down entry point of a result row."""
-    compiled = compile_hand_ids(query, _placeholder(db), _backend_name(db), include_numerator)
+    compiled = for_database(db, compile_hand_ids(query, _placeholder(db), _backend_name(db), include_numerator))
     cursor = db.get_cursor()
     cursor.execute(compiled.sql, compiled.params)
     return [int(row[0]) for row in cursor.fetchall()]
@@ -1913,7 +1927,7 @@ def run_hand_ids(db: Any, query: Query, include_numerator: bool = False) -> list
 
 def run_decision_ids(db: Any, query: Query) -> list[tuple[int, str, int]]:
     """Return unique `(handId, playerName, actionNo)` rows matching filters."""
-    compiled = compile_decision_ids(query, _placeholder(db), _backend_name(db))
+    compiled = for_database(db, compile_decision_ids(query, _placeholder(db), _backend_name(db)))
     cursor = db.get_cursor()
     cursor.execute(compiled.sql, compiled.params)
     return [(int(hand_id), str(player_name), int(action_no)) for hand_id, player_name, action_no in cursor.fetchall()]

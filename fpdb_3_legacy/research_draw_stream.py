@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .analytics_query import Query, _backend_name, _placeholder, compile_decision_ids
+from .analytics_query import Query, _backend_name, _placeholder, compile_decision_ids, for_database
 from .draw_advantage import estimate_draw_rate
 from .research_draw_advantage import (
     _DRAW_EVIDENCE_FILTERS,
@@ -35,9 +35,9 @@ def _selection_pages(db: Any, filters: Mapping[str, Any], size: int) -> Iterator
     """Page by database hand key, then read all selected actions for those hands."""
     action_filters = {k: v for k, v in filters.items() if k not in _DRAW_EVIDENCE_FILTERS}
     marker = _placeholder(db)
-    compiled = compile_decision_ids(
+    compiled = for_database(db, compile_decision_ids(
         Query(metric="opportunities", filters=action_filters), marker, _backend_name(db)
-    )
+    ))
     last = -1
     while True:
         cursor = db.get_cursor()
