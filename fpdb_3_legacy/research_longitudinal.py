@@ -177,6 +177,10 @@ class HandRow:  # pylint: disable=too-many-instance-attributes  # one recorded f
     currency: str
     game: str
     tournament: bool
+    site_id: int | None = None
+    limit_type: str | None = None
+    max_seats: int | None = None
+    stored_currency: str | None = None
 
     def session_row(self) -> tuple[Any, ...]:
         """The ``session_analytics.build_sessions`` row shape for this hand."""
@@ -225,7 +229,7 @@ def _compile_series(query: Query, placeholder: str, backend: str) -> tuple[str, 
         "  HP.totalProfit AS totalprofit, HP.allInEV AS allinev,\n"
         "  HP.allInEVCalculated AS allinevcalculated, HP.rake AS rake,\n"
         "  G.bigBlind AS bigblind, G.currency AS currency, G.category AS category,\n"
-        "  H.tourneyId AS tourneyid\n"
+        "  H.tourneyId AS tourneyid, G.siteId AS siteid, G.limitType AS limittype, G.maxSeats AS maxseats\n"
         f"{from_clause}\n"
         "JOIN HandsPlayers HP ON HP.handId = A.handId AND HP.playerId = A.playerId\n"
         f"WHERE {conditions}\n"
@@ -266,6 +270,10 @@ def read_series(db: Any, filters: Mapping[str, Any], window: Window) -> list[Han
                 currency=str(row["currency"] or "UNKNOWN").upper(),
                 game=str(row["category"] or "unknown"),
                 tournament=row["tourneyid"] is not None,
+                site_id=int(row["siteid"]) if row["siteid"] is not None else None,
+                limit_type=str(row["limittype"]) if row["limittype"] else None,
+                max_seats=int(row["maxseats"]) if row["maxseats"] is not None else None,
+                stored_currency=str(row["currency"]) if row["currency"] else None,
             )
         )
     players = {row.player_id for row in rows}

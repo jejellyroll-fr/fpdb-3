@@ -114,7 +114,7 @@ IDENTITY_DIMENSIONS: Final[frozenset[str]] = frozenset({"player", "session"})
 
 #: Room names are not account identifiers, but they are not needed to read a
 #: rate either: they are exported only when the caller explicitly permits it.
-ROOM_FILTERS: Final[frozenset[str]] = frozenset({"site"})
+ROOM_FILTERS: Final[frozenset[str]] = frozenset({"site", "site_id"})
 ROOM_DIMENSIONS: Final[frozenset[str]] = frozenset({"site"})
 
 #: Stake levels are aggregate game metadata, but a breakdown row or a criteria

@@ -80,7 +80,7 @@ def test_converted_source_is_not_silently_written_as_stars(legacy_config):
 
 def test_import_exposes_sanitized_reason_counts(tmp_path, importer):
     path = tmp_path / "synthetic.txt"
-    path.write_text("\n".join([history("PokerStars", 1001), history("MPLPoker", 1002)]))
+    path.write_text("\n".join([history("PokerStars", 1001), history("888Poker", 1002)]))
     assert importer.addImportFile(str(path))
     assert importer.runImport()[0] == 1
     assert importer.provenance_counts == {"format_compatibility": 1, "unsupported_room": 1}
@@ -90,7 +90,7 @@ def test_import_exposes_sanitized_reason_counts(tmp_path, importer):
     [
         (SourceDeclaration("PokerBros", SourceKind.UNKNOWN), "conflicting", SourceReason.CONFLICT),
         (SourceDeclaration("PokerStars.COM", SourceKind.UNKNOWN), "Unverified", SourceReason.UNVERIFIED),
-        (SourceDeclaration("PokerBros", SourceKind.NATIVE), "Unsupported", SourceReason.UNSUPPORTED),
+        (SourceDeclaration("888Poker", SourceKind.NATIVE), "Unsupported", SourceReason.UNSUPPORTED),
         (SourceDeclaration("PokerStars on Paddy Power", SourceKind.NATIVE), "not open", SourceReason.CONFLICT),
     ],
 )

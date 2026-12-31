@@ -1,6 +1,5 @@
 """Compare native report totals with a synthetic ledger on disposable SQL engines."""
 
-import os
 from decimal import Decimal
 from unittest.mock import MagicMock
 
@@ -10,7 +9,8 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.historical_fx import RateBook, project_totals
 from fpdb_3_legacy.native_room_totals import DatedNativeLedger, NativeUnit, native_cash_totals, native_tourney_totals
 from tests.helpers import stake_hands
-from tests.helpers.native_wave2_sql import _config, _import, _server_settings
+from tests.helpers.fx2059_disposable_db import fx_config
+from tests.helpers.native_wave2_sql import _config, _import
 
 
 @pytest.mark.parametrize("totals", [native_cash_totals, native_tourney_totals])
@@ -50,28 +50,7 @@ def test_native_query_rejects_untrusted_filter_expressions(details, cards):
 @pytest.mark.integration
 @pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mysql"])
 def test_native_sql_report_parity(tmp_path, backend):
-    if backend != "sqlite":
-        if os.environ.get("FPDB_2059_SQL_CERT") != "1":
-            pytest.skip("requires a fresh disposable SQL certification database")
-        host, name, user, password, port = _server_settings(backend)
-        if backend == "postgresql":
-            import psycopg
-
-            connection = psycopg.connect(host=host, dbname=name, user=user, password=password, port=port)
-            catalogue = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public'"
-        else:
-            import pymysql
-
-            connection = pymysql.connect(host=host, database=name, user=user, password=password, port=port)
-            catalogue = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute(catalogue)
-                assert cursor.fetchone()[0] == 0, "refusing to replace an existing database"
-        finally:
-            connection.close()
-
-    config = _config(tmp_path, backend, False)
+    config = _config(tmp_path, backend, False) if backend == "sqlite" else fx_config(tmp_path, backend)
     db = Database(config)
     try:
         db.recreate_tables()

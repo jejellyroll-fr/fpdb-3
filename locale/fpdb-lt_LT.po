@@ -1513,8 +1513,8 @@ msgid "Board {id}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Cash"
 msgstr "Cash"
@@ -1735,7 +1735,8 @@ msgid "Today"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
@@ -5889,7 +5890,8 @@ msgstr ""
 msgid "Reading the folder…"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Room"
 msgstr ""
 
@@ -6879,10 +6881,12 @@ msgid "{name} (missing, {fallback} is shown)"
 msgstr ""
 
 #: fpdb_3_legacy/chip_flow_comparison.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py
 msgid "Absent"
 msgstr ""
 
 #: fpdb_3_legacy/chip_flow_comparison.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py
 msgid "All stakes"
 msgstr ""
 
@@ -9838,9 +9842,8 @@ msgid "Unit"
 msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
-#, fuzzy
 msgid "Unknown or undated"
-msgstr "Nežinoma svetainė"
+msgstr ""
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
@@ -10166,6 +10169,59 @@ msgstr ""
 #: fpdb_3_legacy/longitudinal_intervals.py
 msgid "resamples"
 msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A hands / share"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B hands / share"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid ""
+"Composition across all stakes. Only identities present in both periods can "
+"be compared. Room, game, limit, currency, format and table size must match."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Not comparable"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Stake and room"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Stake scope for both periods"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Unknown identity"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#, fuzzy
+msgid "seats"
+msgstr "vietos"
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Hands with a big blind"
@@ -14033,7 +14089,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 16:48+0100\n"
+"POT-Creation-Date: 2026-12-31 17:00+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -14349,12 +14405,6 @@ msgstr "Sistema:"
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "felt"
 msgstr ""
-
-#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-#, fuzzy
-msgid "seats"
-msgstr "vietos"
 
 #: fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
@@ -15664,9 +15714,8 @@ msgid "Restrict the population to one player."
 msgstr "Apriboti populiaciją vienu žaidėju."
 
 #: fpdb_3_legacy/research_labels.py
-#, fuzzy
 msgid "Restrict the population to players with these database IDs."
-msgstr "Apriboti populiaciją vienu žaidėju."
+msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy

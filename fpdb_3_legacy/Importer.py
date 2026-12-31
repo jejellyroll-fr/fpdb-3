@@ -45,7 +45,7 @@ from fpdb_3_legacy.import_failure_cache import SIDECAR_EXTENSIONS, FailureCache
 from fpdb_3_legacy.import_review import MAX_FILE_BYTES, ImportReviewBatch, file_digest, source_stamp
 from fpdb_3_legacy.iPoker.dispatcher import get_parser_class_for_path as get_ipoker_parser_class_for_path
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.offline_club_rooms import OFFLINE_CLUB_SITES
+from fpdb_3_legacy.offline_stars_rooms import OFFLINE_STARS_SITES
 from fpdb_3_legacy.parser_registry import get_parser_class, get_summary_class
 from fpdb_3_legacy.phh_import import PHH_SITE_NAME, PHHImportResult, is_phh_path, phh_file_name
 from fpdb_3_legacy.phh_import import import_file as import_phh_file
@@ -2037,7 +2037,7 @@ class Importer:
                             if eligible_for_statistics(hand) and not (
                                 hand.source_provenance is not None
                                 and hand.source_provenance.text_format == "PokerStars"
-                                and hand.sitename in OFFLINE_CLUB_SITES
+                                and hand.sitename in OFFLINE_STARS_SITES
                             ):
                                 to_hud.append(hand.dbid_hands)
                                 log.info(f"Hand {hand.dbid_hands} added to HUD queue")
