@@ -1495,8 +1495,9 @@ msgstr "Limite de mains"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiGraphViewer.py
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
@@ -1646,8 +1647,9 @@ msgstr "Tournoi"
 msgid "Tournaments"
 msgstr "Tournois"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Unavailable"
@@ -2112,7 +2114,8 @@ msgstr "Sans-showdown"
 msgid "PNG images (*.png)"
 msgstr "Images PNG (*.png)"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/results_calendar.py
 msgid "Profit"
 msgstr "Profit"
 
@@ -2698,8 +2701,34 @@ msgstr ""
 "comparaison pour afficher les résultats."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Edit periods and consent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Enter an exact player name"
 msgstr "Saisissez le nom exact du joueur"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+#, fuzzy
+#| msgid "Export Warning"
+msgid "Export comparison"
+msgstr "Avertissement d'export"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+#, fuzzy
+#| msgid "Export report…"
+msgid "Export comparison…"
+msgstr "Exporter le rapport…"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+#, fuzzy
+#| msgid "Single period"
+msgid "Export single period…"
+msgstr "Période unique"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Game or stake composition differs between periods."
+msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Include the entire end date"
@@ -2749,7 +2778,8 @@ msgstr "La recherche du joueur a échoué."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Review both calendar periods and record consent before comparing."
-msgstr "Vérifiez les deux périodes et enregistrez le consentement avant de comparer."
+msgstr ""
+"Vérifiez les deux périodes et enregistrez le consentement avant de comparer."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Several rooms match. Choose the intended identity."
@@ -3464,7 +3494,7 @@ msgstr "Cartes basses visibles derrière"
 msgid "Matching hands"
 msgstr "Mains correspondantes"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/longitudinal_summary.py
 msgid "Measure"
 msgstr "Mesure"
 
@@ -9216,6 +9246,58 @@ msgstr ""
 "qui n'en écrit pas, ces captures lisent les mains dans le client lui-même. "
 "Chacune reste désactivée tant que vous ne l'activez pas."
 
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "A"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+#, fuzzy
+#| msgid "BB"
+msgid "B"
+msgstr "BB"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "B − A"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+#, fuzzy
+#| msgid "posts big blind"
+msgid "Hands with a big blind"
+msgstr "poste la grosse blinde"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (bb)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (money)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Period comparison"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+#, fuzzy
+#| msgid "Realized result"
+msgid "Realized bb/100"
+msgstr "Résultat réalisé"
+
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
+msgid "Sessions"
+msgstr "Sessions"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+#, fuzzy
+#| msgid "Total Pot"
+msgid "Total bb"
+msgstr "Pot total"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Withheld"
+msgstr ""
+
 #: fpdb_3_legacy/menu_layout.py
 msgid "About"
 msgstr "À propos"
@@ -11447,10 +11529,6 @@ msgid "Player stats"
 msgstr "Statistiques du joueur"
 
 #: fpdb_3_legacy/nav_sidebar.py
-msgid "Sessions"
-msgstr "Sessions"
-
-#: fpdb_3_legacy/nav_sidebar.py
 msgid "Settings and more"
 msgstr "Réglages et autres menus"
 
@@ -12761,7 +12839,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:00+0100\n"
+"POT-Creation-Date: 2026-12-31 15:07+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
