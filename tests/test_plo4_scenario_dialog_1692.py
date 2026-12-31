@@ -54,3 +54,28 @@ def test_finding_requires_confirmation_and_same_selection(public, tmp_path, monk
     if saved:
         assert saved[0][0:2] == (1, None)
         assert "conditional model scenario" in saved[0][2]
+
+
+def test_selection_changed_during_file_picker_never_seeks_another_hand(monkeypatch):
+    state = {"hand_id": 1}
+    seek = MagicMock()
+    extract = MagicMock()
+    owner = SimpleNamespace(
+        shared_hand=object(), shared_hand_id=1, Heroes="Hero",
+        review_pane=SimpleNamespace(repo=object(), dirty=False),
+        _pause_playback=lambda: None, _frame_on_screen=lambda: 3,
+        current_hand_id=lambda: state["hand_id"], seek_before_action=seek,
+    )
+
+    def choose(_owner):
+        state["hand_id"] = 2
+        return ("unused.json", "unused.key")
+
+    monkeypatch.setattr(dialog, "_choose_inputs", choose)
+    monkeypatch.setattr(dialog, "extract_closing_prefix", extract)
+    warning = MagicMock()
+    monkeypatch.setattr(dialog, "QMessageBox", warning)
+    dialog.review_scenario(owner)
+    seek.assert_not_called()
+    extract.assert_not_called()
+    warning.warning.assert_called_once()
