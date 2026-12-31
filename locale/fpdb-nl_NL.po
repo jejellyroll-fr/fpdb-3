@@ -1291,6 +1291,16 @@ msgstr "Kies een doelmap"
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, fuzzy
+msgid "Choose a hand-history file"
+msgstr "Pad naar de handgeschiedenissen"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, fuzzy
+msgid "Choose file..."
+msgstr "Pad naar de handgeschiedenissen"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, fuzzy
 msgid "Configured Import Directories:"
 msgstr "Ingestelde importmappen:"
 
@@ -1309,6 +1319,10 @@ msgid ""
 "PokerCraft. Closing the client does not grant permission. CoinPoker supports "
 "personal study subject to its rules. Neither room supports the fpdb HUD or "
 "Auto Import."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "I confirm this file is native to"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -1401,7 +1415,18 @@ msgid "Review errors ({count} entries)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
+#, fuzzy
+msgid "Select a room"
+msgstr "Alles selecteren"
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid ""
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1454,20 +1479,12 @@ msgid "Custom dates"
 msgstr "Eigen regels"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Diagram"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Filters changed. Analyze the selection to update the report."
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Flow"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1497,7 +1514,7 @@ msgid "Hands"
 msgstr "Handen"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up duels"
+msgid "Heads-up net transfers"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1527,20 +1544,20 @@ msgstr ""
 msgid "No heads-up net transfers"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "No resolved flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Player balance"
-msgstr ""
+#, fuzzy
+msgid "Player net changes"
+msgstr "Gebruikersnaam"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Pot"
 msgstr "Poort:"
@@ -1585,7 +1602,7 @@ msgstr "Toernooi"
 msgid "Tournaments"
 msgstr "Toernooi"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
+#: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Use the table to inspect these flows."
 msgstr "Dubbelklik op de rij om de handen ervan te laden."
@@ -6308,10 +6325,6 @@ msgstr "SwC Poker - Opnameconsole en replayer"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
-
-#: fpdb_3_legacy/chip_flow_sankey.py
-msgid "Flow diagram"
-msgstr ""
 
 #: fpdb_3_legacy/database_health_dialog.py
 #, fuzzy
@@ -12989,7 +13002,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:35+0100\n"
+"POT-Creation-Date: 2026-12-31 08:37+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -18097,10 +18110,6 @@ msgstr ""
 #~ "PartyPokerToFpdb.determineGameType: NLim_Blinds_20bb has no lookup for "
 #~ "'%s' - '%s'"
 #~ msgstr "Speltype niet te vinden in '%s'"
-
-#, fuzzy
-#~ msgid "Player net changes"
-#~ msgstr "Gebruikersnaam"
 
 #~ msgid "Please check that the MySQL service has been started"
 #~ msgstr "Controleer aub of de MySQL service gestart is"

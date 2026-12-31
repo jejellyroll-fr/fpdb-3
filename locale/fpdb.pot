@@ -1114,6 +1114,12 @@ msgid "Bulk Import"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
+msgid ""
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
 
@@ -1198,6 +1204,18 @@ msgid "Browse..."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
+msgid "Choose file..."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "I confirm this file is native to"
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "Select a room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid "Move imported files to:"
 msgstr ""
 
@@ -1210,19 +1228,22 @@ msgid "Please choose the path that you want to Auto Import"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
+msgid "Choose a hand-history file"
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid "Choose a destination directory"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "No resolved flows"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Use the table to inspect these flows."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Pot"
 msgstr ""
 
@@ -1305,23 +1326,15 @@ msgid "Currency or tournament"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Player balance"
+msgid "Player net changes"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up duels"
+msgid "Heads-up net transfers"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Pot contributions and collections"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Flow"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Chord"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/historical_fx_dialog.py
@@ -1347,7 +1360,7 @@ msgid "Filters changed. Analyze the selection to update the report."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Diagram"
+msgid "Chord"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
@@ -5471,10 +5484,6 @@ msgstr ""
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "Cards:"
-msgstr ""
-
-#: fpdb_3_legacy/chip_flow_sankey.py
-msgid "Flow diagram"
 msgstr ""
 
 #: fpdb_3_legacy/database_health_dialog.py
@@ -11473,7 +11482,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:35+0100\n"
+"POT-Creation-Date: 2026-12-31 08:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
