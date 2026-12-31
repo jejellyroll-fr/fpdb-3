@@ -17,6 +17,7 @@ import pytest
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.database_caches import DatabaseCachesMixin
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
 from tools import repair_session_gametypes as repair_tool
@@ -100,7 +101,15 @@ def _import(config) -> None:
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
     for path in FILES:
-        importer.addImportFile(str(path), "auto")
+        # Simulate the caller declarations for these archived test inputs.
+        # The declarations do not certify their historical provenance.
+        room = {
+            FILES[3]: "PokerStars.COM",
+            FILES[4]: "Run It Once Poker",
+            FILES[5]: "PokerStars.COM",
+        }.get(path)
+        declaration = SourceDeclaration(room, SourceKind.NATIVE) if room else None
+        assert importer.addImportFile(str(path), "auto", source_declaration=declaration)
     importer.runImport()
 
 
