@@ -45,6 +45,21 @@ def test_invalid_declaration_is_not_silently_ignored(tmp_path, importer):
         importer.addImportFile(str(path), source_declaration="PokerStars.FR")
 
 
+@pytest.mark.parametrize("file_type", ["summary", "both"])
+def test_declarations_do_not_apply_to_tournament_summaries(tmp_path, importer, monkeypatch, file_type):
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    process_file = importer.idsite.processFile
+
+    def identify(filename):
+        process_file(filename)
+        importer.idsite.filelist[filename].ftype = file_type
+
+    monkeypatch.setattr(importer.idsite, "processFile", identify)
+    with pytest.raises(ValueError, match="hand-history-only"):
+        importer.addImportFile(str(path), source_declaration=SourceDeclaration("PokerStars.FR", SourceKind.NATIVE))
+
+
 def test_cli_declaration_requires_supported_skin_and_single_file(tmp_path):
     from fpdb_3_legacy.GuiBulkImport import _validate_cli_args
 

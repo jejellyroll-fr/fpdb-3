@@ -870,6 +870,8 @@ class Importer:
             return False
         if source_declaration is not None and (fpdbfile.site is None or fpdbfile.site.filter_name != "PokerStars"):
             raise ValueError("Source declarations require the PokerStars-format converter")
+        if source_declaration is not None and fpdbfile.ftype != "hh":
+            raise ValueError("Source declarations require a hand-history-only file")
         fpdbfile.source_declaration = source_declaration
         self.addFileToList(fpdbfile)
         self.filelist[filename] = fpdbfile
