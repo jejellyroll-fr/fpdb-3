@@ -34,7 +34,7 @@ class CurvePlot(QWidget):
         self.curves = curves
         self.update()
 
-    def paintEvent(self, event):  # noqa: N802  # Qt override
+    def paintEvent(self, _event):  # noqa: N802  # pylint: disable=invalid-name  # Qt override
         if not self.curves.before and not self.curves.after:
             return
         painter = QPainter(self)
