@@ -39,6 +39,7 @@ from fpdb_3_legacy.database_migrations import WIDEN_GAMETYPE_CATEGORY_MYSQL as W
 from fpdb_3_legacy.database_migrations import WIDEN_GAMETYPE_CATEGORY_SQL as WIDEN_GAMETYPE_CATEGORY_SQL
 from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.offline_club_rooms import OFFLINE_CLUB_SITES
 
 log = get_logger("db")
 
@@ -550,6 +551,9 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('29', 'PokerBros', 'PB')")
         c.execute("INSERT INTO Sites (id,name,code) VALUES ('30', 'Unibet', 'UN')")
         insert_site = INSERT_SITE_QMARK if self.sql.query["placeholder"] == "?" else INSERT_SITE_FORMAT
+        for name, (site_id, code) in OFFLINE_CLUB_SITES.items():
+            if site_id != 29:
+                c.execute(insert_site, (site_id, name, code))
         for name, site_id in EVENBET_ROOMS.items():
             c.execute(insert_site, (site_id, name, "EB"))
         # c.execute("INSERT INTO Sites (id,name,code) VALUES ('31', 'PMU Poker', 'PM')")

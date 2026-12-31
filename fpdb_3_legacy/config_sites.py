@@ -29,6 +29,7 @@ from fpdb_3_legacy.disabled_sites import is_site_disabled, is_site_import_only
 from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS
 from fpdb_3_legacy.hud_profiles import HudContext, HudProfileResolver
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.offline_club_rooms import OFFLINE_CLUB_SITES
 
 log = get_logger("configuration")
 
@@ -644,6 +645,7 @@ class ConfigSitesMixin(ConfigBase):
                 "PokerMavens": 155,
             }
             fallbacks.update(EVENBET_ROOMS)
+            fallbacks.update({name: site_id for name, (site_id, _code) in OFFLINE_CLUB_SITES.items()})
             return fallbacks.get(site, 2)
         return self.site_ids[site]
 

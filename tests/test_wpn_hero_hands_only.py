@@ -224,7 +224,8 @@ def _rebuilder(user_ids: list[int]) -> object:
 
 def test_the_hud_cache_rebuild_keeps_the_users_wpn_hands_only() -> None:
     sql = _rebuilder([5]).rebuild_sql("ring", "HudCache", "WHERE g.type = 'ring'")
-    assert sql.endswith("WHERE g.type = 'ring'" + policy.hero_hands_only_sql([5]))
+    # This schema-free mock takes the pre-migration provenance fallback.
+    assert sql.endswith("WHERE g.type = 'ring' AND 1=1" + policy.hero_hands_only_sql([5]))
 
 
 def test_other_caches_are_rebuilt_unchanged() -> None:

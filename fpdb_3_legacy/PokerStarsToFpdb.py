@@ -44,6 +44,7 @@ from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS, canonical_evenbet_room, n
 from fpdb_3_legacy.hand_provenance import HandProvenance, SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.offline_club_rooms import OFFLINE_CLUB_SITES, canonical_club_room
 
 if TYPE_CHECKING:
     from fpdb_3_legacy.Hand import Hand
@@ -441,7 +442,7 @@ class PokerStars(HandHistoryConverter):
     # Static regexes
     re_game_info = re.compile(
         """
-          (?P<SITE>PokerStars|POKERSTARS|Betfair|888Poker|Hive\\sPoker|Full\\sTilt|PokerMaster|Run\\sIt\\sOnce\\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker|1WinPoker|BetPlay|PokerPlanets|StockPoker|Weplay)(?P<TITLE>\\sGame|\\sHand|\\sHome\\sGame|\\sHome\\sGame\\sHand|Game|\\s(Zoom|Rush)\\sHand|\\sGAME|\\s\\#\\sVersion:)\\s\\#?(?P<HID>[0-9]+):?\\s+
+          (?P<SITE>PokerStars|POKERSTARS|Betfair|888Poker|Hive\\sPoker|Full\\sTilt|PokerMaster|Run\\sIt\\sOnce\\sPoker|BetOnline|(?i:PokerBros|ClubGG|PPPoker|Pokerrr[ ]?2|RedDragon)|MPLPoker|SupremaPoker|1WinPoker|BetPlay|PokerPlanets|StockPoker|Weplay)(?P<TITLE>\\sGame|\\sHand|\\sHome\\sGame|\\sHome\\sGame\\sHand|Game|\\s(Zoom|Rush)\\sHand|\\sGAME|\\s\\#\\sVersion:)\\s\\#?(?P<HID>[0-9]+):?\\s+
           (\\{{.*\\}}\\s+)?((?P<TOUR>((Zoom|Rush)\\s)?(Tournament|TOURNAMENT))\\s\\#                # tournament info
           (?P<TOURNO>\\d+),\\s(Table\\s\\#(?P<HIVETABLE>\\d+),\\s)?
           # here's how I plan to use LS
@@ -492,7 +493,7 @@ class PokerStars(HandHistoryConverter):
     )
 
     re_identify = re.compile(
-        r"(PokerStars|POKERSTARS|Betfair|888Poker|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|PokerBros|MPLPoker|SupremaPoker|1WinPoker|BetPlay|PokerPlanets|StockPoker|Weplay)(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:",
+        r"(PokerStars|POKERSTARS|Betfair|888Poker|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|(?i:PokerBros|ClubGG|PPPoker|Pokerrr[ ]?2|RedDragon)|MPLPoker|SupremaPoker|1WinPoker|BetPlay|PokerPlanets|StockPoker|Weplay)(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:",
     )
     re_split_hands = re.compile("(?:\\s?\n){2,}")
     re_tail_split_hands = re.compile("(\n\n\n+)")
@@ -919,7 +920,7 @@ class PokerStars(HandHistoryConverter):
         # Restrict this check to explicit side-pot totals, since legacy
         # single-pot exports can have incomplete action ledgers.
         ordinary = (
-            self.sitename.startswith("PokerStars") or self.sitename in EVENBET_ROOMS
+            self.sitename.startswith("PokerStars") or self.sitename in EVENBET_ROOMS or self.sitename in OFFLINE_CLUB_SITES
         ) and hand.gametype.get("base") == "hold"
         declared = ordinary and getattr(hand, "rake_parsed", False) and hand.totalpot is not None
         single_board = declared and not getattr(hand, "cashedOut", False) and not hand.runItTimes and not hand.pot.stp
@@ -1381,9 +1382,9 @@ class PokerStars(HandHistoryConverter):
         elif room := canonical_evenbet_room(mg["SITE"]):
             self.sitename = room
             self.site_id = EVENBET_ROOMS[room]
-        elif mg["SITE"] == "PokerBros":
-            self.sitename = "PokerBros"
-            self.site_id = 29
+        elif room := canonical_club_room(mg["SITE"]):
+            self.sitename = room
+            self.site_id = OFFLINE_CLUB_SITES[room][0]
         elif mg["SITE"] == "Full Tilt":
             # Some legacy Full Tilt exports use the PokerStars text format.
             # Keep their explicit room identity when parsing that format.
@@ -1484,6 +1485,8 @@ class PokerStars(HandHistoryConverter):
             return
         generic = header in ("PokerStars", "POKERSTARS")
         declaration = self.source_declaration
+        if declaration and (club_room := canonical_club_room(declaration.room)):
+            declaration = replace(declaration, room=club_room)
         header_room = "PokerStars" if generic else self.sitename
         decision = resolve_provenance(
             text_format="PokerStars",
@@ -1502,14 +1505,19 @@ class PokerStars(HandHistoryConverter):
             self._count_provenance(reason)
             raise FpdbParseError("Unverified or conflicting hand source declaration")
         if declaration and declaration.kind == SourceKind.NATIVE and generic:
-            if declaration.room not in POKERSTARS_SKIN_IDS:
+            club_room = canonical_club_room(declaration.room)
+            if club_room:
+                self.sitename = club_room
+                self.site_id = OFFLINE_CLUB_SITES[club_room][0]
+            elif declaration.room not in POKERSTARS_SKIN_IDS:
                 self._count_provenance(SourceReason.UNSUPPORTED)
                 raise FpdbParseError("Unsupported declared PokerStars skin")
-            if not self._skinWasOpen(declaration.room, hand_text):
+            elif not self._skinWasOpen(declaration.room, hand_text):
                 self._count_provenance(SourceReason.CONFLICT)
                 raise FpdbParseError("Declared PokerStars skin was not open")
-            self.sitename = declaration.room
-            self.site_id = POKERSTARS_SKIN_IDS[declaration.room]
+            else:
+                self.sitename = declaration.room
+                self.site_id = POKERSTARS_SKIN_IDS[declaration.room]
         self.hand_provenance = decision
         self._count_provenance(decision.reason)
         # Keep provisional hands available for review without treating them as native.
