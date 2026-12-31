@@ -284,7 +284,10 @@ class WindowEditor(QWidget):
         self.start_edit.setEnabled(checked)
         self.end_edit.setEnabled(checked)
         self.inclusive_checkbox.setEnabled(checked)
-        if checked and self.start_edit.dateTime() >= self.end_edit.dateTime():
+        if checked and self.inclusive_checkbox.isChecked():
+            if self.start_edit.date() > self.end_edit.date():
+                self.end_edit.setDate(self.start_edit.date())
+        elif checked and self.start_edit.dateTime() >= self.end_edit.dateTime():
             self.end_edit.setDateTime(self.start_edit.dateTime().addDays(1))
 
     def _on_hands_toggled(self, checked: bool) -> None:
