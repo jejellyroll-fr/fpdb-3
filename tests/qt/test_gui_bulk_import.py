@@ -187,7 +187,8 @@ def test_native_declaration_preserves_exact_file_path(bulk_import_widget, tmp_pa
 
 
 @pytest.mark.qt
-def test_worker_forwards_only_explicit_declaration(qtbot):
+@pytest.mark.usefixtures("qtbot")
+def test_worker_forwards_only_explicit_declaration():
     from unittest.mock import Mock
 
     from fpdb_3_legacy.GuiBulkImport import BulkImportThread

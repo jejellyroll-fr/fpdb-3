@@ -536,7 +536,7 @@ class GuiBulkImport(QWidget):
         self.chooseButton.clicked.connect(self.browseClicked)
         custom_dir_layout.addWidget(self.chooseButton)
         self.choose_file_button = QPushButton(_("Choose file..."))
-        self.choose_file_button.clicked.connect(self.browseFileClicked)
+        self.choose_file_button.clicked.connect(self.browse_file_clicked)
         custom_dir_layout.addWidget(self.choose_file_button)
         self.main_layout.addLayout(custom_dir_layout)
 
@@ -620,7 +620,7 @@ class GuiBulkImport(QWidget):
         if newdir:
             self.importDir.setText(newdir)
 
-    def browseFileClicked(self) -> None:
+    def browse_file_clicked(self) -> None:
         """Select a single history for an explicit source declaration."""
         filename, _filter = QFileDialog.getOpenFileName(self, _("Choose a hand-history file"), self.importDir.text())
         if filename:
