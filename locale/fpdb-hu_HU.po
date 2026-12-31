@@ -8813,19 +8813,28 @@ msgid "Cards"
 msgstr "Lapok:"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the file permissions or choose a readable copy, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Check the output names, destination and retained information before "
 "approving. Distinctive play can still identify a hand."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
+msgid "Choose a file containing complete hands, then retry."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Choose a history folder"
 msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Choose a new destination. Existing files and folders are never overwritten."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a new private ZIP"
@@ -8864,6 +8873,10 @@ msgid "Configurable"
 msgstr "HUD beállítása"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Confirm private ZIP"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
 msgstr ""
 
@@ -8889,6 +8902,10 @@ msgstr ""
 #, fuzzy
 msgid "Create private package…"
 msgstr "Téma létrehozása"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Create the private ZIP at the selected destination?"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixture — identifiers retained"
@@ -9070,7 +9087,15 @@ msgid "Processing cancelled."
 msgstr "Lekérdezés megszakítva."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing cancelled. Retry the preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing locally…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Proposed output names"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -9097,6 +9122,16 @@ msgstr "{} osztály kiválasztva"
 #, fuzzy
 msgid "Remove"
 msgstr "Eltávolítás"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Remove the duplicate file and retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Remove this file or choose a complete history in a supported format, then "
+"retry."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13466,7 +13501,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:22+0100\n"
+"POT-Creation-Date: 2026-12-31 11:29+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"

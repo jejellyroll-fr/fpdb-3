@@ -18,7 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from fpdb_3_legacy.hh_batch.contracts import COLLECTION_CODES, FileState, PreviewResult, Selection
+from fpdb_3_legacy.hh_batch.contracts import COLLECTION_CODES, FileState, PreviewResult, Profile, Selection
 from fpdb_3_legacy.i18n import gettext as _
 
 
@@ -44,6 +44,7 @@ class PackageSelectionDialog(QDialog):
 
     def __init__(self, preview: PreviewResult, parent: QWidget | None = None) -> None:  # noqa: PLR0915
         super().__init__(parent)
+        self._profile = preview.options.profile
         self.setWindowTitle(_("Select hands for private review"))
         self.resize(650, 400)
         self._files = [file for file in preview.report.files if file.state is FileState.VALIDATED]
@@ -134,6 +135,8 @@ class PackageSelectionDialog(QDialog):
         )
 
     def _accept_selection(self) -> None:
+        if self._profile is not Profile.CONTRIBUTOR or not self.approve.isChecked():
+            return
         try:
             selected = self._current_selection()
         except ValueError:
