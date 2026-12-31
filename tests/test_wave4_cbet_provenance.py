@@ -9,6 +9,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.player_situations import enumerate_situations
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import add_declared_fixture
 from tests.test_raise_eligibility import _parsed_stats
 from tests.test_wave2_cbet import _multiway_hand
 
@@ -108,7 +109,7 @@ def test_research_and_live_hud_agree_on_exact_cbet_response(tmp_path, response):
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
     try:
-        importer.addImportFile(str(path), "PokerStars")
+        add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
         assert importer.runImport()[0] == 1
         cursor = database.get_cursor()
         cursor.execute("SELECT id FROM Hands")
