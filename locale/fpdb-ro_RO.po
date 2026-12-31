@@ -1745,6 +1745,7 @@ msgstr "Turnee"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -4398,7 +4399,7 @@ msgid "Profit: {profit} · Currency/hour: {hour}"
 msgstr "Profit: {profit} · Monedă/oră: {hour}"
 
 #: fpdb_3_legacy/GuiSessionViewer.py fpdb_3_legacy/hud_options_panel.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Session"
 msgstr "Sesiuni"
@@ -9929,6 +9930,32 @@ msgid ""
 "until you turn it on."
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Cumulative big blinds by session"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid ""
+"Cumulative result within each period in bb. Both start at zero. Horizontal "
+"axis shows session number. A is solid and B is dashed."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Inspect a period and session"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Stakes vary within a period."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Hands"
+msgid "hands"
+msgstr "Miini"
+
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "A"
@@ -13870,7 +13897,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:12+0100\n"
+"POT-Creation-Date: 2026-12-31 15:17+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -17054,13 +17081,6 @@ msgstr ""
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "bb/100"
 msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-#| msgid "Hands"
-msgid "hands"
-msgstr "Miini"
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "known"

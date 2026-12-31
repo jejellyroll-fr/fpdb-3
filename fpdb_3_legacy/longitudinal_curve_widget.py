@@ -71,8 +71,9 @@ class CurvePlot(QWidget):
 def sample_text(sample: SessionSample) -> str:
     quote = sample.quote
     value = (_("Unavailable") if sample.close_bb is None else format_number(sample.close_bb, 2, show_plus=True))
-    return (f"{sample.period} · {_('Session')} {quote.number} · {format_date(quote.start)} · "
-            f"{value} bb · {quote.hands} {_('hands')}")
+    session, hands = _("Session"), _("hands")
+    return (f"{sample.period} · {session} {quote.number} · {format_date(quote.start)} · "
+            f"{value} bb · {quote.hands} {hands}")
 
 
 class PairedCurveWidget(QWidget):
