@@ -33,6 +33,7 @@ from fpdb_3_legacy.replay_research_handoff import (
     handoff_for_frame,
     missing_filters,
 )
+from fpdb_3_legacy.research_labels import position_token
 from tests.helpers.analytics_golden import build_config
 
 SESSION = Path(__file__).resolve().parent.parent / (
@@ -377,7 +378,8 @@ def test_the_spot_is_the_seat_and_the_street_before_the_action(futures) -> None:
     )
     position = position_code(cursor.fetchone()[0])
     handoff = _handoff(db, hand, player, position=position, street="FLOP")
-    assert handoff.spot == {"street": "flop", "position": position}
+    assert handoff.spot == {"street": "flop", "position": position_token(position)}
+    assert isinstance(handoff.spot["position"], str)
     assert handoff.origin == ReplayOrigin("window-a", hand, handoff.origin.site_hand_no, 4, player, "FLOP", 4)
     assert CUTOFF_FILTER not in handoff.population
 
@@ -394,3 +396,24 @@ def test_a_limited_hud_window_is_carried_as_the_population_start(futures) -> Non
     )
     assert handoff.population["date_from"] == question.window_start(hero=False).strftime("%Y-%m-%d %H:%M:%S")
     assert _handoff(db, hand, player).population.get("date_from") is None
+
+
+def test_the_locked_population_reads_as_a_sentence() -> None:
+    """The HUD's blind band and identity pair are shown as words, not as Python values."""
+    summary = rb.describe_preset(
+        {
+            "metric": "opportunities",
+            "filters": {
+                "identity": [["GGPoker", "be54fa91"], ["PokerStars", "alt"]],
+                "big_blind": [100 / 3, 300.0],
+                "position": position_token(3),
+            },
+            "group_by": ["action_taken"],
+        }
+    )
+    assert "be54fa91 on GGPoker or alt on PokerStars" in summary
+    assert "33.33-300" in summary
+    assert "[" not in summary and "33.333" not in summary
+    assert "from LJ" in summary
+    assert position_token(3) == "lj" and position_token(0) == "btn" and position_token(-2) == "bb"
+    assert position_token(42) == 42

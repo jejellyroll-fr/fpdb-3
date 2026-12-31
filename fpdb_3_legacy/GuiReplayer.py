@@ -1610,6 +1610,8 @@ class GuiReplayer(QWidget):
         # When the HUD's numbers are from, or why there are none (#986).
         self.hud_status_label = QLabel("")
         self.hud_status_label.setObjectName("replayHudStatus")
+        # A refusal can quote a player name from the hand history: plain text only.
+        self.hud_status_label.setTextFormat(Qt.TextFormat.PlainText)
         self.hud_status_label.setWordWrap(True)
         self.hud_status_label.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.hud_status_label.setVisible(False)

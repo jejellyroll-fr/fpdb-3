@@ -43,6 +43,7 @@ from .replay_context import KIND_DECISION, PHASE_PRE_ACTION, ReplayContext
 from .replay_hud_stats import _BEGINNING, ReplayHudQuestion
 from .replay_population import spec_for_hand
 from .research_browser import cutoff_to_preset
+from .research_labels import position_token
 
 #: The filter that carries the cutoff on the paths that take filters only.
 CUTOFF_FILTER: Final = "hand_before"
@@ -227,7 +228,7 @@ def handoff_for_frame(  # pylint: disable=too-many-arguments  # one frame needs 
     if street:
         spot["street"] = street
     if seat.position is not None:
-        spot["position"] = int(seat.position)
+        spot["position"] = position_token(int(seat.position))
     return ResearchHandoff(
         origin=ReplayOrigin(
             window=window,

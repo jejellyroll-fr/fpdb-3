@@ -45,6 +45,7 @@ result. Closing a tab waits until every owned worker has finished.
 from __future__ import annotations
 
 import contextlib
+import html
 import os
 import tempfile
 from collections.abc import Mapping, Sequence
@@ -1066,6 +1067,8 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         filters_layout.addWidget(self.shared_history_button)
 
         self.summary_label = QLabel("")
+        # Player names come from hand histories: never let one be read as markup.
+        self.summary_label.setTextFormat(Qt.TextFormat.PlainText)
         self.summary_label.setWordWrap(True)
         set_theme_ink(self._ink_sites, self.summary_label, "muted_text", "font-size: 11px; font-style: italic;")
         self.summary_label.setToolTip(_("The question the controls above currently ask."))
@@ -1099,6 +1102,7 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         banner_layout = QHBoxLayout(self.historical_banner)
         banner_layout.setContentsMargins(0, 0, 0, 6)
         self.historical_label = QLabel("")
+        self.historical_label.setTextFormat(Qt.TextFormat.PlainText)
         self.historical_label.setWordWrap(True)
         set_theme_ink(self._ink_sites, self.historical_label, "text", "font-weight: bold; font-size: 11px;")
         banner_layout.addWidget(self.historical_label, 1)
@@ -1133,11 +1137,11 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
                 cutoff=cutoff, player=handoff.player, site=handoff.site, hand=handoff.origin.site_hand_no,
             )
         )
-        self.historical_label.setToolTip(
-            _("Locked: {filters}").format(
-                filters=", ".join(f"{name}={value}" for name, value in sorted(handoff.locked_filters().items()))
-            )
+        locked = _("Locked: {filters}").format(
+            filters=", ".join(f"{name}={value}" for name, value in sorted(handoff.locked_filters().items()))
         )
+        # A tooltip has no plain-text mode: escape the player names it carries.
+        self.historical_label.setToolTip(f"<qt>{html.escape(locked)}</qt>")
         self.historical_banner.setVisible(True)
         # Both read populations of their own, which the cutoff cannot reach.
         for button in (self.scatter_button, self.shared_history_button):

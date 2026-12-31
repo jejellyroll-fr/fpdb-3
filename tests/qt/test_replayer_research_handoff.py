@@ -13,6 +13,7 @@ import shutil
 from unittest.mock import MagicMock
 
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QMessageBox
 
 from fpdb_3_legacy import research_browser as rb
@@ -111,6 +112,10 @@ def test_a_decision_opens_a_research_window_bound_to_its_past(qtbot, open_replay
     # Post-session populations of their own cannot be bounded: they are not offered.
     assert not browser.scatter_button.isEnabled()
     assert not browser.shared_history_button.isEnabled()
+    # Player names come from hand histories: they are shown, never interpreted as markup.
+    for label in (browser.historical_label, browser.summary_label, replayer.hud_status_label):
+        assert label.textFormat() == Qt.TextFormat.PlainText
+    assert browser.historical_label.toolTip().startswith("<qt>")
 
 
 def test_presets_views_and_filters_never_widen_the_bound(qtbot, open_replayer, hands) -> None:
