@@ -809,7 +809,7 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
         if self.native_check.isChecked() and not room:
             self.verdict_label.setText(_("Select the native room before debugging."))
             return
-        source_options = {"source_declaration": SourceDeclaration(room, SourceKind.NATIVE)} if room else {}
+        declaration = SourceDeclaration(room, SourceKind.NATIVE) if room else None
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             if self.loaded_path is not None and text == self.loaded_text:
@@ -819,7 +819,7 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
                     site,
                     trace_lines=self.trace_check.isChecked(),
                     derived=self.derived_check.isChecked(),
-                    **source_options,
+                    source_declaration=declaration,
                 )
             else:
                 report = parser_debug.debug_parse_text(
@@ -829,7 +829,7 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
                     name=self._captured_name,
                     trace_lines=self.trace_check.isChecked(),
                     derived=self.derived_check.isChecked(),
-                    **source_options,
+                    source_declaration=declaration,
                 )
         except (TypeError, ValueError) as exc:
             self.verdict_label.setText(str(exc))

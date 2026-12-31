@@ -1063,6 +1063,8 @@ def _set_debug_source(
         return
     if fobj.ftype != "hh":
         raise ValueError("Source declarations require a hand-history-only file")
+    if fobj.site is None:
+        raise ValueError("Source declaration requires a detected site")
     filter_name = fobj.site.filter_name
     gg_declaration = filter_name == "GGPoker" and (
         declaration.room == "GGPoker" or canonical_evenbet_room(declaration.room)
