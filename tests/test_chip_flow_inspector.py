@@ -31,6 +31,9 @@ def test_metadata_is_batched_and_only_configured_heroes_get_cards():
         def execute(self, _sql, params):
             self.batches.append(params)
 
+        def close(self):
+            pass
+
         def fetchall(self):
             return [(1, "2026-01-01", "holdem", "Site", "Hero", 14, 28, 0, 0, 0, 0, 0),
                     (2, "2026-01-02", "holdem", "Site", "Other", 15, 29, 0, 0, 0, 0, 0)]
@@ -39,5 +42,6 @@ def test_metadata_is_batched_and_only_configured_heroes_get_cards():
     db = SimpleNamespace(sql=SimpleNamespace(query={"placeholder": "?"}), get_cursor=lambda: cursor)
     config = SimpleNamespace(get_hero_aliases=lambda _site: ["Hero"])
     dates, cards = load_metadata(db, list(range(201)), config)
-    assert [len(batch) for batch in cursor.batches] == [200, 1]
+    assert [len(batch) for batch in cursor.batches] == [200, 200]
+    assert cursor.batches[1][0] == 200 and all(value is None for value in cursor.batches[1][1:])
     assert dates[1] == "2026-01-01" and cards == {1: permitted_cards("holdem", (14, 28))}
