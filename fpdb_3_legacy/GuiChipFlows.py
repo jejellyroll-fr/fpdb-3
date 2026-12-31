@@ -409,6 +409,7 @@ class GuiChipFlows(QWidget):
             self._set_summary(self.report)
             self.render()
         elif enabled:
+            self.unit.clear()
             self.status.setText(_("Choose a sample and load flows."))
 
     def _display_names(self) -> dict[int, str]:
@@ -675,6 +676,10 @@ class GuiChipFlows(QWidget):
     def _compare_periods(self) -> None:
         if self.privacy.isChecked() or not self._comparison or not self._study:
             return
+        if self._comparison_dialog is not None:
+            self._comparison_dialog.raise_()
+            self._comparison_dialog.activateWindow()
+            return
         from .chip_flow_comparison import FlowComparisonDialog  # noqa: PLC0415
 
         unit = self._study[0].unit
@@ -684,7 +689,8 @@ class GuiChipFlows(QWidget):
         dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         dialog.show()
         self._comparison_dialog = dialog
-        dialog.destroyed.connect(lambda: setattr(self, "_comparison_dialog", None))
+        dialog.destroyed.connect(lambda: setattr(self, "_comparison_dialog", None)
+                                 if self._comparison_dialog is dialog else None)
 
     def _return_to_explorer(self) -> None:
         if not self.privacy.isChecked() and callable(self._return_to_study):
@@ -791,8 +797,8 @@ class GuiChipFlows(QWidget):
         index = keys.index(key)
         self.chord.selected = index
         self.chord.update()
-        self.sankey.current = key
-        self.sankey.setAccessibleDescription(self.sankey._description(key))
+        self.sankey.current = key if key in self.sankey.keys else None
+        self.sankey.setAccessibleDescription(self.sankey._description(key) if key in self.sankey.keys else "")
         self.sankey.update()
         for row in range(self.table.rowCount()):
             if self.table.item(row, 0).data(Qt.ItemDataRole.UserRole) == key:

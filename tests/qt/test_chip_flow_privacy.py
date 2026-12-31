@@ -83,3 +83,36 @@ def test_privacy_closes_open_study_comparison(qtbot):
     assert dialog.isVisible() and not dialog.isModal()
     window.privacy.setChecked(True)
     assert not dialog.isVisible()
+
+
+def test_privacy_clears_stale_unit_and_reuses_comparison(qtbot):
+    from fpdb_3_legacy.chip_flow_study import StudyCohort, compare_periods
+
+    unit = FlowUnit("tournament", "chips", 987654)
+    report = aggregate_flows([HandLedger(85126, unit, (SeatLedger(1, 1, 100, 0),
+                                                      SeatLedger(2, 2, 100, 195)), 200, 5)])
+    window = GuiChipFlows(None, None, None, db=object())
+    qtbot.addWidget(window)
+    window.loaded(report, {1: "A", 2: "B"})
+    cohort = StudyCohort((85126,), unit, 1, {}, 10)
+    window._study = (cohort, cohort)
+    window._comparison = compare_periods(cohort, report, cohort, report)
+    window._compare_periods()
+    dialog = window._comparison_dialog
+    window._compare_periods()
+    assert window._comparison_dialog is dialog
+    window.report = None
+    window.privacy.setChecked(True)
+    assert window.unit.count() == 0 and not dialog.isVisible()
+
+
+def test_selection_without_diagram_edges_is_safe(qtbot):
+    unit = FlowUnit("cash", "EUR")
+    report = aggregate_flows([HandLedger(85126, unit, (SeatLedger(1, 1, 100, 0),
+                                                      SeatLedger(2, 2, 100, 195)), 200, 5)])
+    window = GuiChipFlows(None, None, None, db=object())
+    qtbot.addWidget(window)
+    window.loaded(report, {1: "A", 2: "B"})
+    window.bb.setChecked(True)
+    assert not window.sankey.keys
+    assert window.sankey.accessibleDescription() == ""
