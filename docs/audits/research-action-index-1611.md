@@ -24,3 +24,42 @@ The comparison retains all prefixes, as the Draw decision report does.
 The index has overhead for short histories and the measured CPU time was higher
 in both cases. Long retained histories used less peak memory. These timings
 are a microbenchmark and do not establish end-to-end throughput.
+
+## Extended profiling
+
+The benchmark now covers four streets with non-contiguous source numbers,
+rotating actors, and distinct draw and betting actions. It checks prefix
+contents at street boundaries and all cutoffs for the short workload.
+Run `python -m tools.benchmark_research_action_index --sizes 30 1500 5000
+--runs 5` (on one line). CPU medians are measured without tracing, and peak
+allocations in a separate run. The two paths retain all prefixes.
+
+One macOS ARM64 run with Python 3.11.16 produced the following results.
+The longer histories are synthetic stress cases and do not represent typical
+legal hands.
+
+| Actions | Legacy CPU | Indexed CPU | Legacy peak | Indexed peak |
+| ---: | ---: | ---: | ---: | ---: |
+| 30 | 0.000013 s | 0.000106 s | 4,840 B | 17,152 B |
+| 1,500 | 0.001516 s | 0.005015 s | 2,489,876 B | 871,068 B |
+| 5,000 | 0.018870 s | 0.015037 s | 25,819,156 B | 3,202,308 B |
+
+For persisted end-to-end measurements, run
+`python -m tools.benchmark_wave9_draw_research --hands 1 10 40 --runs 3 --warmups 1 --memory`.
+The isolated SQLite workload uses explicitly declared synthetic copies of a
+repository fixture. The benchmark checks cold and warm report digests and
+counts SQL statements. It does not certify the fixture's historical origin.
+On the same host with SQLite 3.55.0:
+
+| Hands | Decisions | Median elapsed | Peak traced | Warm SELECTs | Cold SELECTs |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 7 | 14.627 ms | 347,836 B | 9 | 10 |
+| 10 | 70 | 195.272 ms | 1,609,871 B | 81 | 91 |
+| 40 | 280 | 695.929 ms | 7,005,973 B | 10 | 10 |
+
+These are complete Research runs, including selection, loading and
+classification. The query counts reflect the automatic batch threshold.
+The existing context benchmark also exercises real parsed Hold'em, Draw and
+Stud fixtures with `python -m tools.benchmark_research_contexts --iterations 20`.
+These measurements do not establish a production latency budget or certify
+other database engines. Results vary with host load.

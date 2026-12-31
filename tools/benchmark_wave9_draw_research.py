@@ -47,6 +47,7 @@ def _arguments():
 def _database(root: Path, folder: Path, count: int):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
     from fpdb_3_legacy.Importer import Importer
 
     folder.mkdir()
@@ -71,7 +72,10 @@ def _database(root: Path, folder: Path, count: int):
     for index in range(count):
         path = folder / f"hand_{index:05d}.txt"
         path.write_text(source.replace(SOURCE_ID, str(98000000000 + index), 1), encoding="utf-8")
-        importer.addImportFile(str(path), "PokerStars")
+        # This isolated synthetic workload declares its fixture origin for
+        # analytics selection. It does not certify archived hand provenance.
+        importer.addImportFile(str(path), "PokerStars",
+                               source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     with contextlib.redirect_stdout(io.StringIO()):
         imported = importer.runImport()[0]
     # Importer.__del__ closes its database. Ownership returns to this benchmark.
