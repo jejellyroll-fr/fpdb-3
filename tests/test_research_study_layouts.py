@@ -8,7 +8,7 @@ import pytest
 from fpdb_3_legacy.analytics_query import Query, run_hand_ids, run_query
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
-from fpdb_3_legacy.research_studies import builtin_studies
+from fpdb_3_legacy.research_studies import StudyRegistry, builtin_studies
 from fpdb_3_legacy.research_study_dashboard import CrossFilter, StudyDashboardModel
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 from fpdb_3_legacy.research_study_layouts import (
@@ -97,7 +97,7 @@ def test_bad_imports_and_failed_updates_leave_store_untouched(tmp_path):
         store.save(replace(layout, panels=(replace(layout.panels[0], id="removed"),)), overwrite=True)
     assert store.path.read_bytes() == before
     raw = json.loads(encode_layout(layout, registry))
-    for version in (0, 2, True, "1"):
+    for version in (0, 3, True, "1"):
         with pytest.raises(ValueError, match="version"):
             decode_layout(json.dumps({**raw, "version": version}), registry)
     for field in ("hand_ids", "notes", "path", "cohort_members"):
@@ -109,6 +109,29 @@ def test_bad_imports_and_failed_updates_leave_store_untouched(tmp_path):
         validate_layout(replace(layout, panels=(replace(layout.panels[0], grouping=("unknown",)),)), registry)
     with pytest.raises(ValueError, match="Filter conflicts"):
         validate_layout(replace(layout, filters=(CrossFilter("street", "river", ""),)), registry)
+
+
+def test_layout_pins_installed_study_semantics_and_reads_legacy():
+    registry = builtin_studies()
+    layout = layout_from_model(model_for(), "Portable")
+    raw = json.loads(encode_layout(layout, registry))
+    assert raw["version"] == 2 and raw["dependency"]["sha256"].startswith("sha256:")
+    study = registry.get(layout.study_id)
+    panel = study.panels[0]
+    changed = replace(study, panels=(replace(panel, filters={"position": "BTN"}), *study.panels[1:]))
+    translated = replace(study, title="Translated", panels=(replace(panel, title="Translated"), *study.panels[1:]))
+
+    def installed(spec):
+        return StudyRegistry(tuple(spec if s.id == study.id else s for s in registry.studies))
+
+    with pytest.raises(ValueError, match="dependency has changed"):
+        decode_layout(json.dumps(raw), installed(changed))
+    assert decode_layout(json.dumps(raw), installed(translated)) == layout
+    legacy = {key: value for key, value in raw.items() if key != "dependency"}
+    legacy["version"] = 1
+    assert decode_layout(json.dumps(legacy), registry) == layout
+    with pytest.raises(ValueError, match="version or fields"):
+        decode_layout(json.dumps({**raw, "version": 1}), registry)
 
 
 def test_nlhe_and_plo4_linked_sizing_matches_underlying_queries(corpus):
