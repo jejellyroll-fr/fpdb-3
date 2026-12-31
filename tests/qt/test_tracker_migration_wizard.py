@@ -81,6 +81,63 @@ class FakeImporter:
         self.closed = True
 
 
+@pytest.mark.qt
+@pytest.mark.parametrize("failure", ["configuration", "worker_start"])
+def test_failed_launch_releases_only_its_lock_and_can_retry(qtbot, config, monkeypatch, failure):
+    from fpdb_3_legacy import GuiBulkImport
+
+    importer, lock = FakeImporter(), FakeLock()
+    wizard = open_wizard(qtbot, config, importer, lock)
+
+    def fail(*_args, **_kwargs):
+        raise RuntimeError("launch failed")
+
+    if failure == "configuration":
+        monkeypatch.setattr(importer, "setMode", fail)
+    else:
+        class FailedThread:
+            def __init__(self, *_args):
+                self.progress_started = SimpleNamespace(connect=lambda *_: None)
+                self.progress_updated = SimpleNamespace(connect=lambda *_: None)
+                self.finished = SimpleNamespace(connect=lambda *_: None)
+                self.error = SimpleNamespace(connect=lambda *_: None)
+
+            def start(self):
+                fail()
+
+            def isRunning(self):
+                return False
+
+        monkeypatch.setattr(GuiBulkImport, "BulkImportThread", FailedThread)
+
+    wizard.start_import()
+    assert not lock.held
+    assert not wizard.lock_held
+    assert not wizard.import_page.isComplete()
+    assert lock.acquire(source="other")
+    lock.release()
+
+    launched = []
+    monkeypatch.setattr(wizard, "_launch_import", lambda: launched.append(True))
+    wizard.start_import()
+    assert launched == [True] and lock.held
+    wizard._release_lock()
+    assert not lock.held
+
+
+@pytest.mark.qt
+def test_accept_does_not_release_a_running_migration(qtbot, config):
+    importer, lock = FakeImporter(), FakeLock()
+    wizard = open_wizard(qtbot, config, importer, lock)
+    lock.acquire(source="migration")
+    wizard.lock_held = True
+    wizard.import_thread = SimpleNamespace(isRunning=lambda: True)
+    wizard.accept()
+    assert lock.held and wizard.lock_held and not importer.closed
+    wizard.import_thread = None
+    wizard._release_lock()
+
+
 @pytest.fixture(scope="module")
 def config():
     return Config(file=str(ROOT / "HUD_config.xml"))

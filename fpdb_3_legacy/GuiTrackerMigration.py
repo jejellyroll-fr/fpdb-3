@@ -594,8 +594,8 @@ class GuiTrackerMigration(QWizard):
         return Importer.Importer(self, self.settings, self.config, self.sql, self)
 
     def start_import(self) -> None:
-        from fpdb_3_legacy.GuiBulkImport import BulkImportThread
-
+        if self.import_running() or self.lock_held:
+            return
         lock = self.settings.get("global_lock") if isinstance(self.settings, dict) else None
         if lock is not None:
             if not lock.acquire(wait=False, source="GuiTrackerMigration"):
@@ -604,6 +604,19 @@ class GuiTrackerMigration(QWizard):
                 self.import_page.completeChanged.emit()
                 return
             self.lock_held = True
+        try:
+            self._launch_import()
+        except Exception as exc:
+            log.exception("Could not start tracker migration")
+            # A worker that did start still owns the acquisition until it
+            # delivers its result. Setup failures have no worker to release it.
+            if not self.import_running():
+                self._release_lock()
+                self.import_error(str(exc))
+
+    def _launch_import(self) -> None:
+        from fpdb_3_legacy.GuiBulkImport import BulkImportThread
+
         if self.importer is None:
             self.importer = self._make_importer()
         importer = self.importer
@@ -673,6 +686,8 @@ class GuiTrackerMigration(QWizard):
         super().reject()
 
     def accept(self) -> None:
+        if self.import_running():
+            return
         self._close_importer()
         super().accept()
 
