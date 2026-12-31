@@ -32,12 +32,13 @@ def mark_streets(hand):
     parts = re.split(
         r"^\*\*\* (3RD STREET|4TH STREET|5TH STREET|6TH STREET|7TH STREET|SHOW DOWN|SUMMARY) \*\*\*\s*$",
         hand.handText,
-        flags=re.MULTILINE,
+        flags=re.MULTILINE | re.IGNORECASE,
     )
-    if len(parts) < 3 or parts[1] != MARKERS[0]:
+    if len(parts) < 3 or parts[1].upper() != MARKERS[0]:
         raise FpdbHandPartial("Phenom Stud lacks third street")
     expected = 0
     for marker, body in zip(parts[1::2], parts[2::2], strict=True):
+        marker = marker.upper()
         if marker in ("SHOW DOWN", "SUMMARY"):
             break
         if expected >= len(MARKERS) or marker != MARKERS[expected]:
