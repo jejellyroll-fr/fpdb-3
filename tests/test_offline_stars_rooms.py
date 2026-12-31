@@ -5,6 +5,7 @@ import pytest
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason, native_room_names
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.IdentifySite import IdentifySite
+from fpdb_3_legacy.pokerstars_export import export_file
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.test_stars_room_boundaries_2163 import history
 
@@ -46,6 +47,18 @@ def test_conflicting_declaration_is_refused(legacy_config, room):
     )
     with pytest.raises(FpdbParseError, match="Conflicting"):
         parser.processHand(history(room, 1001))
+
+
+@pytest.mark.parametrize("room", ["MPLPoker", "SupremaPoker"])
+def test_export_retains_source_in_provenance(tmp_path, legacy_config, room):
+    source = tmp_path / "source.txt"
+    destination = tmp_path / "converted.txt"
+    source.write_text(history(room, 1001), encoding="utf-8")
+    manifest = export_file(source, destination, legacy_config)
+    assert manifest["source_room"] == room
+    assert len(manifest["hands"]) == 1
+    assert destination.read_text(encoding="utf-8").startswith(("PokerStars Hand #", "PokerStars Game #"))
+    assert destination.with_name(destination.name + ".provenance.json").is_file()
 
 
 def test_existing_database_registers_sites_without_overwriting_conflicts(fresh_db):
