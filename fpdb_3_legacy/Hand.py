@@ -2900,6 +2900,9 @@ class HoldemOmahaHand(Hand):
                     if run == 1:
                         for act in self.actions.get(street) or self.actions.get(street + "1", []):
                             fh.write(f"{self.actionString(act)}\n")
+                if run == 1:
+                    for name, amount in self.pot.returned.items():
+                        fh.write(f"Uncalled bet ({self.sym}{amount}) returned to {name}\n")
 
         # Current PS format has the lines:
         # Uncalled bet ($111.25) returned to s0rrow
@@ -2908,10 +2911,9 @@ class HoldemOmahaHand(Hand):
         # stervels collected $45.35 from main pot
         # Immediately before the summary.
         # The current importer uses those lines for importing winning rather than the summary
-        for name in self.pot.returned:
-            fh.write(
-                f"Uncalled bet ({self.sym}{self.pot.returned[name]}) returned to {name}\n",
-            )
+        if split_at == len(streets):
+            for name in self.pot.returned:
+                fh.write(f"Uncalled bet ({self.sym}{self.pot.returned[name]}) returned to {name}\n")
 
         self._write_showdown(fh)
 
