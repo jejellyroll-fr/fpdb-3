@@ -1817,7 +1817,8 @@ class Winning(HandHistoryConverter):
                     pot = Decimal(total["pot"].replace(",", ""))
                     rake = Decimal(total["rake"].replace(",", ""))
                     awards = sum(hand.collectees.values(), Decimal(0))
-                    if pot < rake or awards != pot - rake:
+                    # WPN also emits summaries whose pot is already net of rake.
+                    if pot < rake or awards not in (pot, pot - rake):
                         raise FpdbHandPartial("WPN cash awards conflict with declared pot and rake")
         log.debug("Finished readCollectPot")
 

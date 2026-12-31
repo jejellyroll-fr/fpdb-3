@@ -81,6 +81,16 @@ def test_next_hand_recovers_after_refusal():
     assert reader.processHand(history()).collectees["Alpha"] == Decimal(".29")
 
 
+@pytest.mark.parametrize("filename,award", [
+    ("7Stud-8max-USD-0.04-0.08-201907.CASHID-TN-Gorham GAMETYPE.txt", ".36"),
+    ("7StudHL-8max-USD-0.10-0.20-202607.five.card.showdown.CASHID-TN-Braselton GAMETYPE.txt", ".74"),
+])
+def test_existing_net_pot_stud_summaries(filename, award):
+    source = (Path(__file__).resolve().parents[1] / "regression-test-files/cash/Winning/Stud" / filename).read_text().split("\n\nHand #", 1)[0]
+    hand = parse(Winning, source)
+    assert sum(hand.collectees.values(), Decimal(0)) == Decimal(award)
+
+
 def test_contradictory_award_is_refused():
     with pytest.raises(FpdbHandPartial, match="awards conflict"):
         parse(Winning, history().replace("won $0.29", "won $0.28"))
