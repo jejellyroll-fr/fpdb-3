@@ -117,6 +117,32 @@ def test_cancelled_package_is_not_written(reviewed, tmp_path):
     assert not target.exists()
 
 
+@pytest.mark.parametrize("fail_verification", [False, True])
+def test_replaced_archive_is_never_removed_or_accepted(reviewed, tmp_path, monkeypatch, fail_verification):
+    import fpdb_3_legacy.hh_batch.package as package
+
+    _, preview = reviewed
+    target = tmp_path / "private.zip"
+    replacement = tmp_path / "replacement.zip"
+    verify = package._verify_archive
+    contents = []
+
+    def replace_before_verification(path, entries, cancel):
+        # Even an identical archive at the same path belongs to another operation.
+        contents.append(path.read_bytes())
+        replacement.write_bytes(contents[0])
+        replacement.replace(path)
+        if fail_verification:
+            raise OSError("verification failed")
+        return verify(path, entries, cancel)
+
+    monkeypatch.setattr(package, "_verify_archive", replace_before_verification)
+    with pytest.raises(BatchError, match="package.write_failed|package.archive_invalid"):
+        build_package(preview, [Selection(1)], target)
+    assert target.read_bytes() == contents[0]
+    assert not replacement.exists()
+
+
 @pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
 def test_direct_package_is_private_from_creation(reviewed, tmp_path, monkeypatch):
     _, preview = reviewed

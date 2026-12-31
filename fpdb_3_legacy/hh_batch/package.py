@@ -283,13 +283,14 @@ def build_package(  # noqa: C901, PLR0912, PLR0915
     }
     manifest_data = (json.dumps(manifest, ensure_ascii=True, indent=2) + "\n").encode("utf-8")
     _cancel(should_cancel)
-    created = False
+    created_identity = None
     try:
         # A package is private even when the caller uses this function
         # directly outside the worker's private staging directory.
         handle = os.open(destination_zip, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
-        created = True
         with os.fdopen(handle, "wb") as stream:
+            info = os.fstat(stream.fileno())
+            created_identity = [info.st_dev, info.st_ino]
             archive_entries = [*entries, ("privacy-report.json", manifest_data)]
             with zipfile.ZipFile(stream, "w") as archive:
                 for name, data in archive_entries:
@@ -297,13 +298,17 @@ def build_package(  # noqa: C901, PLR0912, PLR0915
                     _write_entry(archive, name, data)
             stream.flush()
             os.fsync(stream.fileno())
+        if staging._identity(destination_zip) != created_identity:
+            raise BatchError("package.archive_invalid")
         archive_sha256 = _verify_archive(Path(destination_zip), archive_entries, should_cancel)
         staging.check_sources(preview, should_cancel=should_cancel)
+        if staging._identity(destination_zip) != created_identity:
+            raise BatchError("package.archive_invalid")
         _cancel(should_cancel)
         if progress:
             progress(Progress("save", 1, 1))
     except BaseException as error:
-        if created:
+        if created_identity is not None and staging._identity(destination_zip) == created_identity:
             Path(destination_zip).unlink(missing_ok=True)
         if isinstance(error, BatchError):
             raise
