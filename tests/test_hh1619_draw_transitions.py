@@ -10,6 +10,7 @@ from fpdb_3_legacy.draw_transitions import (
     summarize_draw_transitions,
 )
 from fpdb_3_legacy.research_draw_advantage import _transition_breakdown
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 
 def event(no, street, player, action, count=None, price=None, all_in=False):
@@ -206,7 +207,7 @@ def test_persisted_research_transition_reconnect_and_rebuild(importer, fresh_db,
     )
     path = tmp_path / "synthetic-triple.txt"
     path.write_text(source, encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
 
     def report(filters):
@@ -328,7 +329,7 @@ def test_all_in_actor_without_betting_decision_remains_in_transition_filter(
     )
     path = tmp_path / "synthetic-all-in.txt"
     path.write_text(source, encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
 
     def report(filters):
@@ -360,7 +361,7 @@ def test_all_in_actor_without_betting_decision_remains_in_transition_filter(
     missing = source.replace("4234567891", "4234567892").replace("Player1: discards 2 cards\n", "")
     missing_path = tmp_path / "synthetic-missing.txt"
     missing_path.write_text(missing, encoding="utf-8")
-    importer.addImportFile(str(missing_path), "PokerStars")
+    importer.addImportFile(str(missing_path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
     unknown = report({"game": ["27_3draw"], "player": "Player1", "draw_number": [1, 1]})
     first = [r for r in unknown.transition_ledger if r["kind"] == "break_pat"]
@@ -428,3 +429,38 @@ def test_late_counterpart_draw_does_not_invent_bettor_count():
     )
     row = next(r for r in rows if r.kind == "call_then_pat")
     assert (row.outcome, row.bettor, row.bettor_next_count) == ("pat", "B", None)
+
+
+def test_folded_bettor_cannot_supply_a_later_draw_or_final_action():
+    events = [
+        event(1, 2, "A", "discards", 2), event(2, 2, "B", "stands pat"),
+        event(3, 2, "C", "discards", 1), event(4, 2, "B", "bets", price=0),
+        event(5, 2, "A", "calls", price=2), event(6, 2, "B", "folds", price=2),
+        event(7, 3, "B", "discards", 1), event(8, 3, "C", "discards", 2),
+        event(9, 3, "A", "stands pat"), event(10, 3, "B", "checks", price=0),
+    ]
+    rows = transitions(events, {5: True})
+    call = next(r for r in rows if r.kind == "call_then_pat")
+    assert (call.player_id, call.outcome, call.bettor) == ("A", "pat", "B")
+    assert call.bettor_next_count is None
+    assert call.evidence.bettor_final_action_no is None
+    assert call.evidence.bettor_final_action is None
+    summary = next(r for r in summarize_draw_transitions(rows) if r["metric"] == "call_then_pat")
+    assert (summary["decisions"], summary["numerator"], summary["denominator"]) == (1, 1, 1)
+
+
+def test_multiway_counterpart_uses_last_aggressor_and_only_its_draw():
+    events = [
+        event(1, 2, "A", "discards", 2), event(2, 2, "B", "stands pat"),
+        event(3, 2, "C", "discards", 1), event(4, 2, "B", "bets", price=0),
+        event(5, 2, "A", "calls", price=2), event(6, 2, "C", "raises", price=2),
+        event(7, 2, "A", "calls", price=4), event(8, 3, "B", "discards", 1),
+        event(9, 3, "C", "discards", 2), event(10, 3, "A", "stands pat"),
+        event(11, 3, "B", "checks", price=0), event(12, 3, "C", "bets", price=0),
+    ]
+    rows = transitions(events, {5: True, 7: True})
+    call = next(r for r in rows if r.kind == "call_then_pat")
+    assert (call.source_action_no, call.bettor, call.bettor_next_count) == (7, "C", 2)
+    assert (call.evidence.bettor_final_action_no, call.evidence.bettor_final_action) == (12, "bets")
+    summary = next(r for r in summarize_draw_transitions(rows) if r["metric"] == "call_then_pat")
+    assert (summary["facing_kind"], summary["decisions"], summary["denominator"]) == ("raise", 1, 1)
