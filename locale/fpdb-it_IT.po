@@ -930,6 +930,16 @@ msgid "Auto Import Running..."
 msgstr "Importazione automatica in corso..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Clear all declarations"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"Confirm that this folder contains native histories from the selected room. "
+"Converted histories must be imported separately."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Could not save import intervals. See the log for details."
 msgstr ""
@@ -957,6 +967,10 @@ msgstr ""
 #, fuzzy
 msgid "Database unreachable - retrying"
 msgstr "Database irraggiungibile - nuovo tentativo"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Declare a native PokerStars history folder"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1017,6 +1031,18 @@ msgid "Log"
 msgstr "Registro"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native folders declared for this session"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native history folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "No folders declared for this session"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Ready"
@@ -1026,6 +1052,10 @@ msgstr "Pronto"
 #, fuzzy
 msgid "Save import intervals"
 msgstr "Filtri di importazione"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Select a configured folder"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1044,6 +1074,10 @@ msgstr "Inizio"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Stop Importazione Automatica"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Stop Auto Import before changing declarations."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1220,6 +1254,7 @@ msgstr "Cerca"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Site"
 msgstr "Sito"
 
@@ -1465,6 +1500,10 @@ msgstr ""
 msgid "Chord"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_comparison.py
+msgid "Compare periods"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 #| msgid "Add Tournament"
@@ -1616,11 +1655,28 @@ msgid "Replay unavailable: {message}"
 msgstr "Aggiorna anteprima"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Return to Study Explorer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Sample period"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Second period unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Source"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Study periods require the same unit and player identity."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
@@ -2124,6 +2180,7 @@ msgid "Field population"
 msgstr "Popolazione del field"
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Loading hands…"
 msgstr "Caricamento delle mani…"
@@ -2140,6 +2197,7 @@ msgid "Select a row to see the hands behind both sides of it."
 msgstr "Seleziona una riga per vedere le mani dietro entrambi i lati."
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/study_catalog_messages.py
 #, fuzzy
 msgid "Source hands"
@@ -2279,6 +2337,7 @@ msgid "Advanced review filters"
 msgstr "Filtri di revisione avanzati"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/review_filter_bar.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "All hands"
 msgstr "Tutte le mani"
@@ -3110,6 +3169,7 @@ msgid "More options…"
 msgstr "Cerca siti..."
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Next"
 msgstr "Successivo"
@@ -3605,6 +3665,7 @@ msgstr "Scarto"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Hand ID"
 msgstr "Hand ID"
 
@@ -3752,6 +3813,7 @@ msgid "Pick one of the answers this workbench knows how to show."
 msgstr "Scegli una delle risposte che questo banco di lavoro sa mostrare."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Player ID"
 msgstr "Giocatore"
@@ -6372,6 +6434,52 @@ msgstr "SwC Poker - Console di cattura e riproduttore"
 msgid "TOP :"
 msgstr "TOP:"
 
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Absent"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "All stakes"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "B − A · {delta}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Overlapping hands {count}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period A"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period B"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Stake scope {scope}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Truncated"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Unequal coverage"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid ""
+"{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
+"{cap}"
+msgstr ""
+
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr ""
@@ -7903,6 +8011,7 @@ msgid "Open in replayer"
 msgstr "Apri riproduttore del DB"
 
 #: fpdb_3_legacy/hand_preview.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Previous"
 msgstr "◀ Precedente"
@@ -13208,7 +13317,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:29+0100\n"
+"POT-Creation-Date: 2026-12-31 11:00+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -13514,6 +13623,7 @@ msgid "felt"
 msgstr ""
 
 #: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "seats"
 msgstr "posti"
@@ -16006,6 +16116,11 @@ msgid "Stats Tables"
 msgstr "Tabelle di statistiche"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "The applied selection has changed. Select the position again."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/__init__.py
 msgid "and"
 msgstr "e"
 
@@ -16330,11 +16445,53 @@ msgid "All positions"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Newest first"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid ""
+"No study panel can preserve this exact position and applied report scope. "
+"Use the source hands list."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Oldest first"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Open in Replayer"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "PFR opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Page"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Scale"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Unclassified"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Unknown currency"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "VPIP opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "VPIP without a raise"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "View hands"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
@@ -16350,6 +16507,14 @@ msgstr "Mani"
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "known"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "observations"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "players"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py

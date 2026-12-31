@@ -127,6 +127,7 @@ def replayer_queries() -> dict[str, str]:
                     hp.seatno,
                     round(hp.winnings / 100.0,2) as winnings,
                     hp.committed AS committed_cents,
+                    hp.common AS common_cents,
                     p.name,
                     round(hp.startCash / 100.0,2) as chips,
                     hp.card1,hp.card2,hp.card3,hp.card4,hp.card5,
