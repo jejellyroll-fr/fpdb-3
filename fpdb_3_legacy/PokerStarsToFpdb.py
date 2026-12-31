@@ -1435,8 +1435,11 @@ class PokerStars(HandHistoryConverter):
         mg = m.groupdict()
         info: dict[str, Any] = self._parseBasicGameInfo(mg)
         info.update(self._parseGameFlags(mg))
-        if self._evenbet_room and mg.get("ISO"):
-            info["currency"] = mg["ISO"]
+        if self._evenbet_room:
+            if mg.get("TOUR"):
+                info["currency"] = "T$"
+            elif mg.get("ISO"):
+                info["currency"] = mg["ISO"]
 
         # Site detection
         if "SITE" in mg:

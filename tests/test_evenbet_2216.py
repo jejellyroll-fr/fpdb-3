@@ -53,6 +53,35 @@ def test_generic_header_never_proves_evenbet_or_gg(legacy_config):
     assert gg.source_provenance.resolved and gg.sitename == "GGPoker"
 
 
+def test_betplay_tournament_buyin_does_not_change_chip_currency(legacy_config):
+    source = re.sub(r"\$(\d+(?:\.\d+)?)", lambda m: str(Decimal(m[1]) * 100), history("BetPlay", 9022))
+    source = source.replace(
+        "Hold'em No Limit (5.00/10.00 USD)",
+        "Tournament #123456789, $5.50+$0.50 USD Hold'em No Limit - Level I (5/10)",
+    )
+    normalized, _room = normalize_evenbet(source)
+    assert "(5/10 COP)" not in normalized
+    hand = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False).processHand(source)
+    assert hand.gametype["currency"] == "T$"
+
+
+def test_named_evenbet_files_are_rejected_for_live_import(evenbet_db, legacy_config, tmp_path):
+    from fpdb_3_legacy.Importer import Importer
+
+    importer = Importer(None, {"testData": False, "threads": 1}, legacy_config)
+    importer.database.disconnect()
+    importer.database = evenbet_db
+    try:
+        for room in EVENBET_ROOMS:
+            path = tmp_path / f"{room}.txt"
+            path.write_text(export(room), encoding="utf-8")
+            assert not importer.addImportFile(str(path), live=True), room
+            assert importer.addImportFile(str(path)), room
+    finally:
+        importer.database = None
+        importer.close()
+
+
 def test_origin_preview_handles_generic_declarations(legacy_config):
     from fpdb_3_legacy.import_origin_preview import PreviewStatus, preview_stars_origins
 

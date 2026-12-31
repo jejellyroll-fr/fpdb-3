@@ -192,10 +192,17 @@ class IdentifySite:
 
     def _select_pokerstars_skin_site(self, path, whole_file, fallback_site):
         """Return the configured PokerStars skin site for this file."""
+        from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
+        from fpdb_3_legacy.offline_club_rooms import canonical_club_room
         from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
         ps = PokerStars(self.config, in_path=path, autostart=False)
-        skin_name, _skin_id = ps.detectPokerStarsSkin(whole_file, path)
+        header = PokerStars.re_identify.search(whole_file[:10000])
+        explicit_room = (canonical_evenbet_room(header[1]) or canonical_club_room(header[1])) if header else None
+        if explicit_room:
+            skin_name = explicit_room
+        else:
+            skin_name, _skin_id = ps.detectPokerStarsSkin(whole_file, path)
 
         for _sid, site in list(self.sitelist.items()):
             if site.name == skin_name:

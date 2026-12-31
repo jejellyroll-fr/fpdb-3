@@ -45,7 +45,8 @@ def normalize_evenbet(text, declared_room=None):
     text = _BARE_STREET.sub(lambda m: "*** " + m[1] + " ***", text)
     head, sep, body = text.partition("\n")
     head = re.sub(r"[ \t]+", " ", head)
-    if room == "BetPlay" and "$" in head and not re.search(r"\b[A-Z]{3}\s*\)", head):
+    cash_dollar_stakes = re.search(r"\(\$[\d,.]+/\$?[\d,.]+\)(?= - )", head)
+    if room == "BetPlay" and cash_dollar_stakes and not re.search(r"\bTournament\s+#", head, re.IGNORECASE):
         head = re.sub(r"(\([^()]*\))(?= - )", lambda m: m[1][:-1] + " COP)", head, count=1)
     text = head + sep + body
     text = _normalize_blind_walk(text)
