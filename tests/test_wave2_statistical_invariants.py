@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import pytest
 
+from tests.helpers.financial_corpus_sources import declare_native_stars_fixture
 from tests.test_corpus_action_oracle import FIXTURE, FIXTURE_REL, ROOT, _raw_rfi_decisions
 from tests.test_corpus_stats import _raw_unopened_call_decisions
 from tools.corpus import fetch
@@ -108,6 +109,7 @@ def test_candidate_partition_preserves_primary_reasons_and_rejects_duplicate_joi
 
 
 def test_real_parser_hand_player_projection_matches_independent_rfi_and_limp(monkeypatch):
+    declare_native_stars_fixture(monkeypatch, ROOT)
     # These are hand/player projections, not source-action identities. The
     # existing raw oracles independently derive these two distinct definitions.
     expected = {}
