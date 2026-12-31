@@ -8409,9 +8409,9 @@ msgid " · %d hands"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy, python-format
+#, python-format
 msgid " · %d rejected"
-msgstr "選択されたクラス: {}"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
@@ -8419,9 +8419,8 @@ msgid " · %d skipped"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid " · Validated"
-msgstr "ルールの重複"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
@@ -8447,9 +8446,8 @@ msgid "Add"
 msgstr "追加"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Add files or folders"
-msgstr "ハンドを選択…"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8475,9 +8473,8 @@ msgid "Anonymize Hand Histories"
 msgstr "ハンド履歴ファイルのパス"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Back to preview"
-msgstr "ハンドレビューを保存"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8538,9 +8535,8 @@ msgid "Choose files or folders to begin."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Choose hand histories"
-msgstr "ハンド履歴ファイルのパス"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8626,10 +8622,8 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-#| msgid "Filters"
 msgid "Files and settings"
-msgstr "フィルタ"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
@@ -8646,9 +8640,8 @@ msgid "Highlight masked fields"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "History files"
-msgstr "ハンド履歴ファイルのパス"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
@@ -8744,9 +8737,8 @@ msgid "Privacy fields"
 msgstr "レポートをコピー"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Privacy profile"
-msgstr "レポートをコピー"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8800,9 +8792,8 @@ msgid "Rebuild preview"
 msgstr "ハンドレビューを保存"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Refresh preview"
-msgstr "フィルターを更新"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8855,9 +8846,8 @@ msgid "Reveal original locally"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Review and export"
-msgstr "ハンドを保存"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13170,7 +13160,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:55+0100\n"
+"POT-Creation-Date: 2026-12-31 10:09+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"

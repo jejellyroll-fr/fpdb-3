@@ -7733,14 +7733,17 @@ msgid " weeks earlier"
 msgstr " semaines plus tôt"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
 msgid " · %d hands"
 msgstr " · %d mains"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
 msgid " · %d rejected"
 msgstr " · %d refusés"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
 msgid " · %d skipped"
 msgstr " · %d ignorés"
 
@@ -7825,7 +7828,10 @@ msgstr "Vérifiez les permissions ou choisissez une copie lisible, puis réessay
 msgid ""
 "Check the output names, destination and retained information before "
 "approving. Distinctive play can still identify a hand."
-msgstr "Vérifiez les noms de sortie, la destination et les informations conservées avant d’approuver. Un jeu distinctif peut encore permettre d’identifier une main."
+msgstr ""
+"Vérifiez les noms de sortie, la destination et les informations conservées "
+"avant d’approuver. Un jeu distinctif peut encore permettre d’identifier une "
+"main."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a file containing complete hands, then retry."
@@ -7903,7 +7909,9 @@ msgstr "Données de test développeur — identifiants conservés"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixtures retain IDs and timestamps. Keep them private."
-msgstr "Les données de test développeur conservent les identifiants et horodatages. Gardez-les privés."
+msgstr ""
+"Les données de test développeur conservent les identifiants et horodatages. "
+"Gardez-les privés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
@@ -8025,7 +8033,9 @@ msgstr "Numéro de la main à prévisualiser"
 msgid ""
 "Preview has blocking checks. Open the privacy report to review affected "
 "files."
-msgstr "Des contrôles bloquent l’aperçu. Ouvrez le rapport de confidentialité pour examiner les fichiers concernés."
+msgstr ""
+"Des contrôles bloquent l’aperçu. Ouvrez le rapport de confidentialité pour "
+"examiner les fichiers concernés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
@@ -12149,7 +12159,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:55+0100\n"
+"POT-Creation-Date: 2026-12-31 10:09+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -17261,6 +17271,10 @@ msgstr ""
 #~ msgid "Cat."
 #~ msgstr "Cat."
 
+#~ msgid "Check this file's format and completeness, then rebuild the preview."
+#~ msgstr ""
+#~ "Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
+
 #~ msgid "Choose the hand-history file to inspect:"
 #~ msgstr "Choisissez le fichier d’historique à examiner :"
 
@@ -17875,6 +17889,9 @@ msgstr ""
 
 #~ msgid "Hands/status print:"
 #~ msgstr "Mains/statut impression :"
+
+#~ msgid "Heads-up net transfers"
+#~ msgstr "Transferts nets en heads-up"
 
 #~ msgid "Hero cards %s: %s"
 #~ msgstr "Cartes Hero %s: %s"

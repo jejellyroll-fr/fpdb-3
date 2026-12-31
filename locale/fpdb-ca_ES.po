@@ -8427,9 +8427,9 @@ msgid " · %d hands"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy, python-format
+#, python-format
 msgid " · %d rejected"
-msgstr "{} classes seleccionades"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
@@ -8437,9 +8437,8 @@ msgid " · %d skipped"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid " · Validated"
-msgstr "Regla duplicada"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
@@ -8466,9 +8465,8 @@ msgid "Add"
 msgstr "Afegeix"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Add files or folders"
-msgstr "Tria les mans…"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8494,9 +8492,8 @@ msgid "Anonymize Hand Histories"
 msgstr "Camí dels historials de mans"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Back to preview"
-msgstr "Desa la revisió de mà"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8555,9 +8552,8 @@ msgid "Choose files or folders to begin."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Choose hand histories"
-msgstr "Camí dels historials de mans"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8638,9 +8634,8 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Files and settings"
-msgstr "Filtres"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
@@ -8656,9 +8651,8 @@ msgid "Highlight masked fields"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "History files"
-msgstr "Camí dels historials de mans"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
@@ -8752,9 +8746,8 @@ msgid "Privacy fields"
 msgstr "Copia l'informe"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Privacy profile"
-msgstr "Copia l'informe"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8808,9 +8801,8 @@ msgid "Rebuild preview"
 msgstr "Desa la revisió de mà"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Refresh preview"
-msgstr "Actualitza els filtres"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8863,9 +8855,8 @@ msgid "Reveal original locally"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Review and export"
-msgstr "Desa la mà"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13151,7 +13142,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:55+0100\n"
+"POT-Creation-Date: 2026-12-31 10:09+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"

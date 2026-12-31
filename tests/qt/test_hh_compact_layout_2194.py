@@ -86,3 +86,104 @@ def test_empty_compact_state_and_profile_controls(qtbot):
     dialog.profile.setCurrentIndex(0)
     dialog.custom_shift.setChecked(True)
     assert dialog.shift_weeks.isVisible()
+
+
+def test_cancelled_picker_and_duplicate_inputs_preserve_snapshot(qtbot, tmp_path, monkeypatch):
+    source = tmp_path / "synthetic.txt"
+    source.write_text(HORSE_TRANSCRIPT, encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog._add([str(source)])
+    dialog.review.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    snapshot = dialog._preview
+    assert snapshot and snapshot.report.ready
+    monkeypatch.setattr(dialog, "_settings_changed", lambda: pytest.fail("Unchanged inputs must not rebuild"))
+    dialog._add([])
+    dialog._add([str(source)])
+    assert dialog._preview is snapshot
+
+
+def test_rejected_then_retried_eight_game_and_stale_result(qtbot, tmp_path):
+    from fpdb_3_legacy.hh_samples import AMBIGUOUS, EIGHT_GAME
+
+    good, bad = tmp_path / "eight.txt", tmp_path / "bad.txt"
+    good.write_text(EIGHT_GAME, encoding="utf-8")
+    bad.write_text(AMBIGUOUS, encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog._add([str(good), str(bad)])
+    dialog.review.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert dialog._preview and not dialog._preview.report.ready
+    assert not dialog.review_export.isEnabled()
+    current = dialog._preview
+    dialog._finished(object(), "preview")
+    assert dialog._preview is current
+    bad.write_text(HORSE_TRANSCRIPT, encoding="utf-8")
+    dialog.review.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert dialog._preview and dialog._preview.report.ready
+    assert len(dialog._preview.report.files) == 2
+
+
+def test_fixture_profile_cannot_export_private_zip(qtbot, tmp_path):
+    source = tmp_path / "synthetic.txt"
+    source.write_text(HORSE_TRANSCRIPT, encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.profile.setCurrentIndex(1)
+    dialog._add([str(source)])
+    dialog.review.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert dialog._preview and dialog._preview.report.ready
+    dialog.review_export.click()
+    dialog.approve.setChecked(True)
+    assert not dialog.package.isVisible() or not dialog.package.isEnabled()
+
+
+@pytest.mark.parametrize("language", ["en", "fr"])
+@pytest.mark.parametrize("dark", [False, True])
+def test_compact_translated_themes(qtbot, tmp_path, monkeypatch, language, dark):
+    import builtins
+    import os
+    from pathlib import Path
+
+    from PySide6.QtGui import QColor, QPalette
+
+    from fpdb_3_legacy.i18n_compile import read_entries
+
+    app = QApplication.instance()
+    if os.environ.get("HH_NATIVE_PLATFORM"):
+        assert app.platformName() == os.environ["HH_NATIVE_PLATFORM"]
+    if language == "fr":
+        catalog = Path(__file__).resolve().parents[2] / "locale" / "fpdb-fr_FR.po"
+        translations = {entry.msgid: entry.msgstr for entry in read_entries(catalog) if not entry.fuzzy}
+        monkeypatch.setattr(builtins, "_", lambda text: translations.get(text) or text, raising=False)
+    original_palette = app.palette()
+    palette = QPalette(original_palette)
+    background, foreground = ("#252525", "#eeeeee") if dark else ("#ffffff", "#202020")
+    for role in (QPalette.ColorRole.Window, QPalette.ColorRole.Base, QPalette.ColorRole.Button):
+        palette.setColor(role, QColor(background))
+    for role in (QPalette.ColorRole.WindowText, QPalette.ColorRole.Text, QPalette.ColorRole.ButtonText):
+        palette.setColor(role, QColor(foreground))
+    app.setPalette(palette)
+    try:
+        source = tmp_path / "synthetic.txt"
+        source.write_text(HORSE_TRANSCRIPT, encoding="utf-8")
+        dialog = HandHistoryBatchDialog()
+        qtbot.addWidget(dialog)
+        dialog.resize(640, 560)
+        dialog.show()
+        dialog._add([str(source)])
+        dialog.review.click()
+        qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+        assert dialog._preview and dialog._preview.report.ready
+        assert _inside(dialog, dialog.review_export)
+        dialog.settings_toggle.click()
+        qtbot.keyClick(dialog.settings_toggle, Qt.Key.Key_Space)
+        dialog.review_export.click()
+        assert _inside(dialog, dialog.save)
+        dialog.close()
+    finally:
+        app.setPalette(original_palette)

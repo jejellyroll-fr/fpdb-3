@@ -41,7 +41,8 @@ def main():
             "device_pixel_ratio": window.devicePixelRatioF(),
             "platform": app.platformName(),
         }
-        assert window.grab().save(str(args.out / (name + ".png")))
+        if not window.grab().save(str(args.out / (name + ".png"))):
+            raise RuntimeError("Could not save the Qt capture")
 
     with tempfile.TemporaryDirectory(prefix="fpdb-synthetic-") as directory:
         source = Path(directory) / "synthetic-horse.txt"

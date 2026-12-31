@@ -8386,9 +8386,9 @@ msgid " · %d hands"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy, python-format
+#, python-format
 msgid " · %d rejected"
-msgstr "已选择的类别: {}"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
@@ -8396,9 +8396,8 @@ msgid " · %d skipped"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid " · Validated"
-msgstr "规则重复"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
@@ -8425,9 +8424,8 @@ msgid "Add"
 msgstr "添加"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Add files or folders"
-msgstr "选择手牌…"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8453,9 +8451,8 @@ msgid "Anonymize Hand Histories"
 msgstr "处理输入历史记录"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Back to preview"
-msgstr "保存手牌复盘"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8514,9 +8511,8 @@ msgid "Choose files or folders to begin."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Choose hand histories"
-msgstr "处理输入历史记录"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8597,9 +8593,8 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Files and settings"
-msgstr "筛选"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
@@ -8615,9 +8610,8 @@ msgid "Highlight masked fields"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "History files"
-msgstr "处理输入历史记录"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
@@ -8711,9 +8705,8 @@ msgid "Privacy fields"
 msgstr "复制报告"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Privacy profile"
-msgstr "复制报告"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8767,9 +8760,8 @@ msgid "Rebuild preview"
 msgstr "保存手牌复盘"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Refresh preview"
-msgstr "刷新筛选"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8822,9 +8814,8 @@ msgid "Reveal original locally"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Review and export"
-msgstr "保存手牌"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13055,7 +13046,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:55+0100\n"
+"POT-Creation-Date: 2026-12-31 10:09+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"

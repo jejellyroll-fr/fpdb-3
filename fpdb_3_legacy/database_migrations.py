@@ -786,7 +786,11 @@ class DatabaseMigrationsMixin:
             c.execute(f"PRAGMA table_info({table})")  # nosemgrep
             return {row[1] for row in c.fetchall()}
         if self.backend == self.MYSQL_INNODB:
-            c.execute(f"SHOW COLUMNS FROM {table}")  # nosemgrep
+            c.execute(
+                "SELECT COLUMN_NAME FROM information_schema.COLUMNS "
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s",
+                (table,),
+            )
             return {row[0] for row in c.fetchall()}
 
         c.execute(

@@ -8422,9 +8422,9 @@ msgid " · %d hands"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy, python-format
+#, python-format
 msgid " · %d rejected"
-msgstr "Pasirinkta klasių: {}"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, python-format
@@ -8432,9 +8432,8 @@ msgid " · %d skipped"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid " · Validated"
-msgstr "Pasikartojanti taisyklė"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
@@ -8461,9 +8460,8 @@ msgid "Add"
 msgstr "Pridėti"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Add files or folders"
-msgstr "Pasirinkti rankas…"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8489,9 +8487,8 @@ msgid "Anonymize Hand Histories"
 msgstr "Kelias iki rankų istorijų failų"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Back to preview"
-msgstr "Įrašyti rankos peržiūrą"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8550,9 +8547,8 @@ msgid "Choose files or folders to begin."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Choose hand histories"
-msgstr "Kelias iki rankų istorijų failų"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8633,9 +8629,8 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Files and settings"
-msgstr "Filtrai"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
@@ -8651,9 +8646,8 @@ msgid "Highlight masked fields"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "History files"
-msgstr "Kelias iki rankų istorijų failų"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "I reviewed this output and its retained information"
@@ -8747,9 +8741,8 @@ msgid "Privacy fields"
 msgstr "Kopijuoti ataskaitą"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Privacy profile"
-msgstr "Kopijuoti ataskaitą"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8803,9 +8796,8 @@ msgid "Rebuild preview"
 msgstr "Įrašyti rankos peržiūrą"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Refresh preview"
-msgstr "Atnaujinti filtrus"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8858,9 +8850,8 @@ msgid "Reveal original locally"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Review and export"
-msgstr "Įrašyti ranką"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13147,7 +13138,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:55+0100\n"
+"POT-Creation-Date: 2026-12-31 10:09+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"

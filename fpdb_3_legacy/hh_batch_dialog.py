@@ -297,6 +297,7 @@ class HandHistoryBatchDialog(QDialog):
         workspace_layout.setContentsMargins(0, 0, 0, 0)
         workspace_layout.addWidget(self.settings_toggle)
         self.workspace_split = QSplitter(Qt.Orientation.Horizontal)
+        self.workspace_split.setChildrenCollapsible(False)
         self.workspace_split.addWidget(self.settings_scroll)
         self.preview_area = QStackedWidget()
         self.preview_area.addWidget(self._empty_preview(menu))
@@ -362,12 +363,14 @@ class HandHistoryBatchDialog(QDialog):
             footer.addWidget(button)
         layout.addLayout(footer)
 
-    def resizeEvent(self, event) -> None:
+    # pylint: disable-next=invalid-name
+    def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         if hasattr(self, "workspace_split"):
             self._set_compact(event.size().width())
 
-    def showEvent(self, event) -> None:
+    # pylint: disable-next=invalid-name
+    def showEvent(self, event) -> None:  # noqa: N802
         super().showEvent(event)
         handle = self.windowHandle()
         if handle and not getattr(self, "_screen_connected", False):
@@ -1233,9 +1236,11 @@ class HandHistoryBatchDialog(QDialog):
         return path.is_absolute() and path.parent.is_dir() and not path.exists() and not path.is_symlink()
 
     def _package(self) -> None:
-        if (self._active is not None or self.pages.currentIndex() != 1
-                or self._preview is None or not self._preview.report.ready or not self.approve.isChecked()
-                or self._preview.options.profile is not Profile.CONTRIBUTOR):
+        if self._active is not None or self.pages.currentIndex() != 1:
+            return
+        if self._preview is None or not self._preview.report.ready or not self.approve.isChecked():
+            return
+        if self._preview.options.profile is not Profile.CONTRIBUTOR:
             return
         from fpdb_3_legacy.hh_package_dialog import PackageSelectionDialog
 

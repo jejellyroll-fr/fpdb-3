@@ -86,6 +86,24 @@ def test_failure_after_admission_rolls_back_file(tmp_path, importer, fresh_db, m
     assert not getattr(importer, "_touched_tourneys", set())
 
 
+def test_conflicting_tournament_does_not_create_tournament_rows(tmp_path, importer, fresh_db):
+    cash = tmp_path / "cash.txt"
+    cash.write_text(history("PokerStars", 1001))
+    assert importer.addImportFile(str(cash))
+    assert importer.runImport()[0] == 1
+    before = counts(fresh_db)
+
+    tournament = tmp_path / "tournament.txt"
+    tournament.write_text(history("PokerStars", 1001).replace(
+        "Hold'em No Limit ($0.05/$0.10 USD) -",
+        "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
+    ))
+    assert importer.addImportFile(str(tournament))
+    result = importer.runImport()
+    assert result[0] == 0 and result[2] == 1
+    assert counts(fresh_db) == before
+
+
 def test_same_number_in_independent_rooms_and_conflicting_reuse(tmp_path, importer, fresh_db):
     path = tmp_path / "rooms.txt"
     path.write_text("\n".join([history("PokerStars", 1001), history("PokerBros", 1001)]))
