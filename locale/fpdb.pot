@@ -2898,6 +2898,16 @@ msgid "Send this hand's preflop decisions to PreflopAdvisor"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Research this decision..."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Open Research on the player to act, counting only the hands that started "
+"before this one"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "PLO4 scenario..."
 msgstr ""
 
@@ -3035,6 +3045,28 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-brace-format
 msgid "HUD statistics as they were before this hand, {cutoff}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "this hand has no start time, so the hands played before it are unknown"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-brace-format
+msgid "Research is not available here: {reason}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-brace-format
+msgid "Research · {player} before hand {hand}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "The replayed hand is no longer in this replayer's list"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "The decision could not be found again in this hand"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
@@ -3254,6 +3286,45 @@ msgid "The question the controls above currently ask."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Back to the replay"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Show the replayed hand again, at the frame before this decision"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid ""
+"Before {cutoff} UTC: the hands of {player} on {site} that started before "
+"replayed hand {hand}."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Locked: {filters}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Not available here: it cannot be limited to the hands before the replayed one"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "This measure cannot be limited to the hands before the replayed one."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"A comparison with the field cannot keep the replayed player's population."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "This question would lose the replayed population ({names})."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Shared history"
 msgstr ""
 
@@ -3415,6 +3486,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "NLHE opener fold to 3-bet (explained)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Only hands that started before {cutoff} UTC. {summary}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -12401,7 +12477,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:26+0100\n"
+"POT-Creation-Date: 2026-12-31 15:52+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12460,6 +12536,29 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/replay_weighted_equity.py
 msgid "Multiway pot economics are unverified"
+msgstr ""
+
+#: fpdb_3_legacy/replay_research_handoff.py
+msgid "this frame has no replay context"
+msgstr ""
+
+#: fpdb_3_legacy/replay_research_handoff.py
+msgid "this frame waits for no decision: step to the action you want to study"
+msgstr ""
+
+#: fpdb_3_legacy/replay_research_handoff.py
+msgid ""
+"the next action is not a betting decision: step to the action you want to "
+"study"
+msgstr ""
+
+#: fpdb_3_legacy/replay_research_handoff.py
+msgid "this frame belongs to another hand than the one the HUD read"
+msgstr ""
+
+#: fpdb_3_legacy/replay_research_handoff.py
+#, python-brace-format
+msgid "{player} has no seat at this table"
 msgstr ""
 
 #: fpdb_3_legacy/replay_scene.py
