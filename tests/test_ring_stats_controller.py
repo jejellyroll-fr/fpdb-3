@@ -125,12 +125,12 @@ def test_position_source_pages_match_independent_actor_hand_oracle(tmp_path, qtb
     path = tmp_path / "synthetic.sqlite"
     conn = sqlite3.connect(path)
     conn.executescript("""
-        create table Hands(id, seats, sourceResolved);
+        create table Hands(id, seats, sourceResolved, startTime);
         create table Gametypes(id, base);
         create table Sites(id, name);
         create table HandsPlayers(handId, playerId, position, street0VPI, street0VPIChance,
                                   street0Aggr, street0AggrChance, game, site);
-        insert into Hands values(1,6,1),(2,6,1),(3,6,0),(4,9,1),(5,6,1),(6,6,1),(7,6,1),(8,6,1);
+        insert into Hands values(1,6,1,10),(2,6,1,2),(3,6,0,3),(4,9,1,4),(5,6,1,5),(6,6,1,6),(7,6,1,7),(8,6,1,8);
         insert into Gametypes values(1,'hold');
         insert into Sites values(1,'Room A'),(2,'Room B');
         insert into HandsPlayers values
@@ -155,10 +155,10 @@ def test_position_source_pages_match_independent_actor_hand_oracle(tmp_path, qtb
     conn = sqlite3.connect(path)
     try:
         assert [(h, p) for h, p, _ in conn.execute(sql("all"))] == [
-            (8, 11), (7, 11), (6, 11), (2, 11), (1, 12), (1, 11)]
+            (1, 12), (1, 11), (8, 11), (7, 11), (6, 11), (2, 11)]
         assert [(h, p) for h, p, _ in conn.execute(sql("vpip_no_raise"))] == [(1, 11)]
         assert [(h, p) for h, p, _ in conn.execute(sql("pfr"))] == [(1, 12)]
-        assert [(h, p) for h, p, _ in conn.execute(sql("all", 1, 1, False))] == [(1, 12)]
+        assert [(h, p) for h, p, _ in conn.execute(sql("all", 1, 1, False))] == [(6, 11)]
     finally:
         conn.close()
     db = SimpleNamespace(create_worker_connection=lambda: sqlite3.connect(path))
@@ -381,3 +381,22 @@ def test_position_unknown_blinds_and_invalid_codes_are_preserved() -> None:
     missing = controller.RingStatsController._aggregate_positions(
         [("S", "EUR", 3)], ["plposition", "currency", "net"])
     assert missing["SB"]["n"] == 1
+
+
+def test_position_replay_keeps_database_until_refused_close_finishes() -> None:
+    from types import MethodType, SimpleNamespace
+    from unittest.mock import Mock
+
+    from fpdb_3_legacy.ring_stats import GuiRingPlayerStats
+
+    player = Mock()
+    player.close.return_value = False
+    host = SimpleNamespace(_position_replayers=[player], _position_database_close_pending=False,
+                           _position_database_closed=False, db=Mock())
+    host._position_replayer_closed = MethodType(GuiRingPlayerStats._position_replayer_closed, host)
+    host.close_owned_database = MethodType(GuiRingPlayerStats.close_owned_database, host)
+    host.close_owned_database()
+    host.db.disconnect.assert_not_called()
+    assert host._position_database_close_pending
+    host._position_replayer_closed(player)
+    host.db.disconnect.assert_called_once()

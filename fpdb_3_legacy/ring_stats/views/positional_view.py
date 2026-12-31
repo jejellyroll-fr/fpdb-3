@@ -397,17 +397,14 @@ class PositionHandsDialog(QDialog):
         self.previous = QPushButton(_("Previous"))
         self.next = QPushButton(_("Next"))
         self.replay = QPushButton(_("Open in Replayer"))
-        study = QPushButton(_("Study Explorer"))
-        study.setEnabled(False)
         reason = _("No study panel can preserve this exact position and applied report scope. Use the source hands list.")
-        study.setToolTip(reason)
         explanation = QLabel(reason)
         explanation.setWordWrap(True)
         layout.addWidget(explanation)
         self.previous.clicked.connect(lambda: self._step(-1))
         self.next.clicked.connect(lambda: self._step(1))
         self.replay.clicked.connect(self._activate)
-        for button in (self.previous, self.next, self.replay, study):
+        for button in (self.previous, self.next, self.replay):
             buttons.addWidget(button)
         layout.addLayout(buttons)
         self.subset.currentIndexChanged.connect(self._reset)

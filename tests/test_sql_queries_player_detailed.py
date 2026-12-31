@@ -162,6 +162,7 @@ def test_position_report_engine_corpus(engine):  # noqa: C901, PLR0912, PLR0915
         cursor.execute(sql)
         columns = [d[0].lower() for d in cursor.description]
         stats = RingStatsController._aggregate_positions(cursor.fetchall(), columns)
+        assert "9 players · CO" in stats, stats.keys()
         co = stats["9 players · CO"]
         assert (co["n"], co["vpip_hits"], co["vpip_chances"], co["pfr_hits"], co["pfr_chances"]) == (3, 2, 3, 1, 1)
         assert co["net_by_currency"] == {"EUR": 0, "USD": 2}
@@ -179,6 +180,15 @@ def test_position_report_engine_corpus(engine):  # noqa: C901, PLR0912, PLR0915
         cursor.execute(position_source_sql(sql, co, "all", mysql=dialect == "mysql",
                                            limit=100, offset=0, currency="USD"))
         assert {(int(r[0]), int(r[1])) for r in cursor.fetchall()} == {(3, 12)}
+        minimum_sql = RingStatsController._get_refined_sql(
+            host, "playerDetailedStats", False, SimpleNamespace(get_limits_where_clause=lambda _: ""),
+            [11, 12], [1, 2], [], None, ["allplayers"], ["2020-01-01", "2030-01-01"],
+            ["holdem"], ["EUR", "USD"], 1, force_position=True,
+        )
+        cursor.execute(minimum_sql)
+        columns = [d[0].lower() for d in cursor.description]
+        minimum_stats = RingStatsController._aggregate_positions(cursor.fetchall(), columns)
+        assert minimum_stats["9 players · CO"]["n"] == 2
     finally:
         cursor.close()
         connection.close()

@@ -34,7 +34,7 @@ acteur et cette même main. Le Replayer reçoit uniquement l’identifiant inter
 de la main. Aucun saut vers une action non vérifiée n’est proposé.
 
 Le catalogue actuel de Study Explorer ne garantit pas la conservation de
-tous les filtres de ce rapport et de son sous-ensemble. Le bouton explique
+tous les filtres de ce rapport et de son sous-ensemble. Le texte explique
 cette limite et la liste exacte reste disponible. Aucun identifiant d’étude
 par défaut ni liste privée persistante n’est créé.
 

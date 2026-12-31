@@ -9715,7 +9715,6 @@ msgid "Stats Guide"
 msgstr "Statisztikai útmutató"
 
 #: fpdb_3_legacy/menu_layout.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Study Explorer"
 msgstr "Study Explorer"
@@ -13216,7 +13215,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:32+0100\n"
+"POT-Creation-Date: 2026-12-31 10:42+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"

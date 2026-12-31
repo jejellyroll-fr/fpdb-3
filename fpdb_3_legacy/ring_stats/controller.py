@@ -122,12 +122,14 @@ def position_source_sql(source: str, row: dict, subset: str, *, mysql: bool, lim
         currency_filter = f" and gt.currency = '{currency}'" if currency else " and (gt.currency is null or gt.currency = '')"
     order = "desc" if descending else "asc"
     return (
-        "select distinct hp.handId as hand_id, hp.playerId as player_id, s.name as site_name "
+        "select hand_id, player_id, site_name from ("
+        "select distinct hp.handId as hand_id, hp.playerId as player_id, s.name as site_name, h.startTime as played_at "
         + body[0] + position_filter + f" and h.seats = {seats}"
         + f" and gt.base = '{base}'"
         + capacity_filter + currency_filter
         + f" and ({predicates[subset]})"
-        + f" order by hp.handId {order}, hp.playerId {order}, s.name limit {limit} offset {offset}"
+        + f") position_hands order by played_at {order}, hand_id {order}, player_id {order}, "
+        + f"site_name limit {limit} offset {offset}"
     )
 
 
@@ -676,7 +678,7 @@ class RingStatsController(QObject):
             pos_label = f"{size} players · {role}" if len(sizes) > 1 else role
             capacity = value(row, "position_capacity")
             if len(capacities) > 1:
-                pos_label = f"{capacity}-seat · {pos_label}"
+                pos_label = f"{capacity if capacity is not None else '—'}-seat · {pos_label}"
             if len({base for _, base, _ in contexts}) > 1:
                 pos_label = f"{base} · {pos_label}"
             hands = int(row[hands_idx]) if hands_idx != -1 and row[hands_idx] is not None else 1
@@ -992,6 +994,17 @@ class RingStatsController(QObject):
         else:
             tmp = tmp.replace("<position>", "gt.base")
             plposition_column[colshow] = False
+
+        if force_position and query == "playerDetailedStats" and "allplayers" in groups and num_hands:
+            # Apply the minimum to each player over the same filtered population
+            # before grouping positions. The inner aliases are scoped locally.
+            source = re.search(r"(?is)\bfrom\s+HandsPlayers\s+hp\b(.*?)(?=\s+group\s+by\b)", tmp)
+            if source:
+                scope = source.group(0)
+                minimum = int(num_hands)
+                predicate = (f" and hp.playerId in (select hp.playerId {scope}"
+                             f" group by hp.playerId having count(1) > {minimum}) ")
+                tmp = tmp[:source.end()] + predicate + tmp[source.end():]
 
         if self.db.backend == 2:  # MySQL InnoDB
             tmp = tmp.replace("<signed>", "signed ")

@@ -175,6 +175,8 @@ class GuiRingPlayerStats(QSplitter):
         self.position_tab = PositionalTab(self.stats_tabs)
         self._position_dialogs = []
         self._position_replayers = []
+        self._position_database_close_pending = False
+        self._position_database_closed = False
         self.position_tab.hands_requested.connect(self._open_position_hands)
         self.stats_tabs.addTab(self.position_tab, _("Positions"))
 
@@ -252,7 +254,9 @@ class GuiRingPlayerStats(QSplitter):
             player.play_hand(0)
             player.raise_()
             player.activateWindow()
+            player.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
             self._position_replayers.append(player)
+            player.destroyed.connect(lambda _obj=None, p=player: self._position_replayer_closed(p))
 
         dialog = PositionHandsDialog(db, query, current, replay, role, metric, self)
         self._position_dialogs.append(dialog)
@@ -267,10 +271,25 @@ class GuiRingPlayerStats(QSplitter):
         if pending is not None:
             self.filters.mark_displayed(pending)
 
+    def _position_replayer_closed(self, player) -> None:
+        if player in self._position_replayers:
+            self._position_replayers.remove(player)
+        if self._position_database_close_pending and not self._position_replayers:
+            self.close_owned_database()
+
     def close_owned_database(self) -> None:
-        """Release the connection created for this tab."""
-        with contextlib.suppress(Exception):
-            self.db.disconnect()
+        """Keep the connection alive if a replay refuses to close."""
+        if self._position_database_closed:
+            return
+        self._position_database_close_pending = True
+        for player in tuple(self._position_replayers):
+            if player.close():
+                self._position_replayer_closed(player)
+        if not self._position_replayers and not self._position_database_closed:
+            with contextlib.suppress(Exception):
+                self.db.disconnect()
+            self._position_database_closed = True
+            self._position_database_close_pending = False
 
     def handle_no_data_found(self, reason: str = "") -> None:
         """Explique pourquoi l'onglet est vide (filtre incomplet, base vide, ...)."""
