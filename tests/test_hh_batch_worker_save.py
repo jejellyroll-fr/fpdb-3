@@ -384,6 +384,96 @@ def test_synchronous_save_remains_compatible(tmp_path, reviewed):
         session.release()
 
 
+@pytest.mark.parametrize("boundary", ["after_publish", "before_link"])
+def test_new_mapping_never_replaces_a_concurrent_file(tmp_path, reviewed, monkeypatch, boundary):
+    preview, _source, _output, _mapping = reviewed
+    target = tmp_path / "new-private-map.json"
+    preview = replace(preview, options=replace(preview.options, mapping_path=target))
+    destination = tmp_path / "saved"
+    publish = staging._publish_directory
+    def publish_with_race(source, dest):
+        if boundary == "before_link" and dest == target:
+            target.write_bytes(b"unrelated file")
+        publish(source, dest)
+        if boundary == "after_publish" and dest == destination:
+            target.write_bytes(b"unrelated file")
+
+    monkeypatch.setattr(staging, "_publish_directory", publish_with_race)
+    with pytest.raises(BatchError, match="save.mapping_conflict"):
+        staging.commit(preview, destination)
+    assert target.read_bytes() == b"unrelated file"
+    assert not destination.exists()
+
+
+def test_changed_mapping_withdraws_unchanged_published_directory(tmp_path, reviewed, monkeypatch):
+    preview, _source, _output, mapping = reviewed
+    destination = tmp_path / "saved"
+    publish = staging._publish_directory
+
+    def publish_with_race(source, dest):
+        publish(source, dest)
+        if dest == destination:
+            mapping.write_bytes(b"unrelated replacement")
+
+    monkeypatch.setattr(staging, "_publish_directory", publish_with_race)
+    with pytest.raises(BatchError, match="save.mapping_conflict"):
+        staging.commit(preview, destination)
+    assert mapping.read_bytes() == b"unrelated replacement"
+    assert not destination.exists()
+
+
+def test_mapping_replaced_between_check_and_move_is_restored(tmp_path, reviewed, monkeypatch):
+    preview, _source, _output, mapping = reviewed
+    destination = tmp_path / "saved"
+    publish = staging._publish_directory
+
+    def publish_with_race(source, target):
+        if source == mapping:
+            mapping.write_bytes(b"foreign replacement")
+        return publish(source, target)
+
+    monkeypatch.setattr(staging, "_publish_directory", publish_with_race)
+    with pytest.raises(BatchError, match="save.mapping_conflict"):
+        staging.commit(preview, destination)
+    assert mapping.read_bytes() == b"foreign replacement"
+    assert not destination.exists()
+
+
+def test_mapping_created_after_move_preserves_both_files(tmp_path, reviewed, monkeypatch):
+    preview, _source, _output, mapping = reviewed
+    original = mapping.read_bytes()
+    destination = tmp_path / "saved"
+    publish = staging._publish_directory
+
+    def publish_with_race(source, target):
+        if target == mapping and source.name == "map-private.json":
+            mapping.write_bytes(b"foreign replacement")
+        return publish(source, target)
+
+    monkeypatch.setattr(staging, "_publish_directory", publish_with_race)
+    with pytest.raises(BatchError, match="save.rollback_failed"):
+        staging.commit(preview, destination)
+    assert mapping.read_bytes() == b"foreign replacement"
+    assert not destination.exists()
+    backups = list(tmp_path.glob(".fpdb-anon-*/previous-private.json"))
+    assert len(backups) == 1 and backups[0].read_bytes() == original
+    mapping.unlink()
+    assert staging._recover_transaction(preview.staging_dir)
+    assert mapping.read_bytes() == original
+
+
+def test_mapping_save_works_without_hardlinks(tmp_path, reviewed, monkeypatch):
+    preview, _source, _output, mapping = reviewed
+
+    def unsupported(*args, **kwargs):
+        raise OSError("hard links unavailable")
+
+    monkeypatch.setattr(staging.os, "link", unsupported)
+    staging.commit(preview, tmp_path / "saved")
+    assert mapping.exists()
+    assert (tmp_path / "saved").is_dir()
+
+
 @pytest.mark.parametrize("kind", ["hand", "tournament", "table"])
 def test_stale_previews_cannot_reuse_an_allocated_alias(tmp_path, reviewed, kind):
     preview, _source, _output, mapping = reviewed
@@ -408,7 +498,7 @@ phase = os.environ["SAVE_PHASE"]
 target = Path(os.environ["SAVE_TARGET"])
 mapping = Path(os.environ["SAVE_MAPPING"])
 publish = staging._publish_directory
-replace = staging.os.replace
+install = staging._install_mapping
 def barrier():
     Path(os.environ["SAVE_READY"]).touch()
     time.sleep(600)
@@ -421,17 +511,19 @@ def publish_boundary(source, destination):
             barrier()
     else:
         publish(source, destination)
-def replace_boundary(source, destination):
-    replace(source, destination)
-    if destination == mapping and phase == "after_mapping":
+        if source == mapping and phase == "after_move":
+            barrier()
+def install_boundary(*args):
+    install(*args)
+    if args[1] == mapping and phase == "after_mapping":
         barrier()
 staging._publish_directory = publish_boundary
-staging.os.replace = replace_boundary
+staging._install_mapping = install_boundary
 raise SystemExit(worker.main())
 """
 
 
-@pytest.mark.parametrize("phase", ["before_publish", "after_publish", "after_mapping", "foreign_output", "unmapped"])
+@pytest.mark.parametrize("phase", ["before_publish", "after_publish", "after_move", "after_mapping", "foreign_output", "unmapped"])
 def test_killed_save_recovers_only_its_own_publication(tmp_path, reviewed, monkeypatch, phase):
     preview, source, _output, mapping = reviewed
     if phase == "unmapped":
@@ -596,3 +688,80 @@ def test_noncanonical_stage_remains_private(tmp_path, reviewed):
         staging.check_destination(preview, stage / "saved")
     with pytest.raises(BatchError, match="save.mapping_unsafe"):
         staging._mapping_target(preview, tmp_path / "saved")
+
+
+def test_mapping_publication_does_not_require_hardlinks(tmp_path, monkeypatch):
+    partial, destination = tmp_path / "partial", tmp_path / "output"
+    destination.mkdir()
+    (destination / "hand.txt").write_text("hand")
+    private = tmp_path / "private"
+    private.mkdir()
+    temporary, mapping = private / "new.json", tmp_path / "mapping.json"
+    temporary.write_text("new")
+    mapping.write_text("old")
+    previous = staging._stamp(mapping)
+    identity, tree = staging._identity(destination), staging._tree(destination)
+
+    def unsupported(*_args, **_kwargs):
+        raise OSError("hard links unsupported")
+
+    monkeypatch.setattr(staging.os, "link", unsupported)
+    staging._install_mapping(temporary, mapping, previous, partial, destination, identity, tree)
+    assert mapping.read_text() == "new"
+    assert (private / "previous-private.json").read_text() == "old"
+
+
+@pytest.mark.parametrize("occupant", ["file", "directory", "symlink"])
+def test_mapping_race_withdraws_unchanged_output(tmp_path, monkeypatch, occupant):
+    partial, destination = tmp_path / "partial", tmp_path / "output"
+    destination.mkdir()
+    (destination / "hand.txt").write_text("hand")
+    temporary, mapping = tmp_path / "new.json", tmp_path / "mapping.json"
+    temporary.write_text("new")
+    original = staging._publish_directory
+
+    def race(source, target):
+        if source == temporary and target == mapping:
+            if occupant == "file":
+                mapping.write_text("other")
+            elif occupant == "directory":
+                mapping.mkdir()
+            else:
+                mapping.symlink_to(tmp_path / "missing")
+        return original(source, target)
+
+    monkeypatch.setattr(staging, "_publish_directory", race)
+    with pytest.raises(BatchError, match="save.mapping_conflict"):
+        staging._install_mapping(temporary, mapping, None, partial, destination,
+                                 staging._identity(destination), staging._tree(destination))
+    assert not destination.exists()
+    assert (partial / "hand.txt").read_text() == "hand"
+    assert os.path.lexists(mapping)
+
+
+def test_withdrawal_preserves_a_concurrent_edit(tmp_path, monkeypatch):
+    destination, partial = tmp_path / "output", tmp_path / "partial"
+    destination.mkdir()
+    (destination / "hand.txt").write_text("original")
+    identity, tree = staging._identity(destination), staging._tree(destination)
+    original = staging._publish_directory
+
+    def race(source, target):
+        original(source, target)
+        if source == destination:
+            (target / "new.txt").write_text("concurrent")
+
+    monkeypatch.setattr(staging, "_publish_directory", race)
+    with pytest.raises(BatchError, match="save.rollback_failed"):
+        staging._withdraw_publication(destination, partial, identity, tree)
+    assert (destination / "new.txt").read_text() == "concurrent"
+    assert not partial.exists()
+
+
+def test_restore_resumes_after_legacy_link_interruption(tmp_path):
+    backup, mapping = tmp_path / "backup", tmp_path / "mapping"
+    backup.write_text("old")
+    os.link(backup, mapping)
+    assert staging._restore_displaced_mapping({"mapping_backup": str(backup), "mapping": str(mapping)})
+    assert mapping.read_text() == "old"
+    assert not backup.exists()
