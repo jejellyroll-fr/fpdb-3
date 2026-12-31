@@ -7,6 +7,7 @@ import re
 import subprocess  # nosec B404 - fixed local test commands
 import sys
 import textwrap
+from pathlib import Path
 
 GUI = "fpdb_3_legacy.GuiVersionInfo"
 VERSION = "fpdb_3_legacy.version_info"
@@ -167,7 +168,10 @@ if os.environ.get("FPDB_DESKTOP_MUTATION"):
 
 def main():
     failed = False
-    for name, _module, _target, _replacements, test in MUTATIONS:
+    for name, module, _target, _replacements, test in MUTATIONS:
+        if module == SETUP and not Path(test.split("::", 1)[0]).is_file():
+            print(f"{name}: first-run proposal not present")
+            continue
         env = dict(
             os.environ,
             FPDB_DESKTOP_MUTATION=name,

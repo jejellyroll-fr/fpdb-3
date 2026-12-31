@@ -122,7 +122,9 @@ Les verdicts #1732 et #1885 restent inchangés.
 
 Sur l'intégration `32d`, 259 tests ont été collectés, sans erreur ni échec,
 avec un xfail attendu pour le budget des trois onglets.
-Les douze mutations de bureau sont détectées dans `bcb-desktop.txt`.
+Les douze mutations de bureau sont détectées dans `bcb-desktop.txt` sur
+l'intégration expérimentale. Le script ignore les deux mutations du premier
+démarrage lorsque la proposition locale est absente de la version publiée.
 Ruff passe sur les fichiers concernés. Les commandes et les sources sont
 reproductibles avec `tools/measure_qt_tabs_2157.py`,
 `tools/measure_version_probes_2156.py`,
