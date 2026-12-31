@@ -1350,7 +1350,7 @@ msgstr "Montant"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Amounts may still identify a session."
-msgstr ""
+msgstr "Les montants peuvent encore permettre d’identifier une session."
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/filter_presentation.py
@@ -1379,10 +1379,8 @@ msgid "Cash"
 msgstr "Cash"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
-#| msgid "The statistics could not be loaded:"
 msgid "Chip flows could not be loaded."
-msgstr "Les statistiques n'ont pas pu être chargées :"
+msgstr "Impossible de charger les flux de jetons."
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Choose a sample and load flows."
@@ -1520,10 +1518,8 @@ msgid "Pot {id}"
 msgstr "Pot {id}"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
-#| msgid "Privacy fields"
 msgid "Privacy mode"
-msgstr "Champs de confidentialité"
+msgstr "Mode confidentialité"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Reference player"
@@ -1559,10 +1555,9 @@ msgid "Study periods require the same unit and player identity."
 msgstr "Les périodes d’étude doivent utiliser la même unité et le même joueur."
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy, python-brace-format
-#| msgid "Study · {player} · {hands} hands · cap {cap} · {filters}"
+#, python-brace-format
 msgid "Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}"
-msgstr "Étude · {player} · {hands} mains · limite {cap} · {filters}"
+msgstr "Étude · {player} · {hands} mains · limite {cap} · {unit} · {filters}"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
