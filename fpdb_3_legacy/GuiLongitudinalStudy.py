@@ -252,6 +252,13 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
     # -- construction -----------------------------------------------------
 
     def _build_ui(self) -> None:
+        palette = get_theme_palette()
+        # Keep labels on the same readable foreground as their group surface,
+        # including themes whose material and Qt palettes differ.
+        self.setStyleSheet(
+            f"QGroupBox {{ background-color: {palette['panel']}; color: {palette['window_text']}; }}"
+            f"QGroupBox QLabel, QGroupBox QCheckBox {{ color: {palette['window_text']}; }}"
+        )
         outer = QVBoxLayout(self)
         scroll = self.study_scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -486,7 +493,8 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
             if len(choices) == 1:
                 self.player_choice.setCurrentIndex(1)
         except Exception as error:  # show local lookup failures without selecting a stale identity
-            self.coverage_label.setText(f"{_('Player lookup failed.')} {error}")
+            message = _("Player lookup failed.")
+            self.coverage_label.setText(f"{message} {error}")
             return
         finally:
             self.player_choice.blockSignals(False)
@@ -495,7 +503,8 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
     def _show_player_coverage(self) -> None:
         choice = self.player_choice.currentData()
         if isinstance(choice, PlayerChoice) and choice.first and choice.last:
-            self.coverage_label.setText(f"{_('Observed dates (UTC)')} · {choice.first.date()} – {choice.last.date()}")
+            label = _("Observed dates (UTC)")
+            self.coverage_label.setText(f"{label} · {choice.first.date()} – {choice.last.date()}")
         elif isinstance(choice, PlayerChoice):
             self.coverage_label.setText(_("No observed dates for this player."))
         elif self.player_choice.count() > 2:
@@ -663,7 +672,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self._clear_paired()
         try:
             before, after = self.before_editor.window(), self.after_editor.window()
-            if any(bound is None for bound in (before.start, before.end, after.start, after.end)):
+            if before.start is None or before.end is None or after.start is None or after.end is None:
                 raise ValueError(_("Choose two bounded calendar periods."))
             if before.end > after.start:
                 raise ValueError(_("The two periods must be ordered and must not overlap."))
