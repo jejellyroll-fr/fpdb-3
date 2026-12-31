@@ -34,7 +34,8 @@ def main():
             start = time.process_time_ns()
             contexts = decision_contexts(hand, players, actions)
             timings.append((time.process_time_ns() - start) / 1e6)
-            assert contexts == reference
+            if contexts != reference:
+                raise RuntimeError("Decision contexts changed between iterations")
         tracemalloc.start()
         decision_contexts(hand, players, actions)
         _, peak = tracemalloc.get_traced_memory()
