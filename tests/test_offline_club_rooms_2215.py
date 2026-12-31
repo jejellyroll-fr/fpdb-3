@@ -15,6 +15,13 @@ from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.test_stars_room_boundaries_2163 import history
 
 
+def test_unspaced_pokerrr_header(legacy_config):
+    parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
+    hand = parser.processHand(history("Pokerrr2", 5000))
+    assert (hand.sitename, hand.siteId) == ("Pokerrr 2", OFFLINE_CLUB_SITES["Pokerrr 2"][0])
+    assert hand.source_provenance.reason == SourceReason.EXPLICIT
+
+
 @pytest.mark.parametrize("room", OFFLINE_CLUB_SITES)
 def test_explicit_and_declared_club_identity(legacy_config, room):
     parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
