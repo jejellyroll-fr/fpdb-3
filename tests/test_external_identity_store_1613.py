@@ -191,7 +191,30 @@ def test_fpdb_server_schema_and_upgrade(tmp_path, legacy_config, backend):
             db.disconnect()
 
 
-def test_concurrent_bind_retries_after_unique_conflict(tmp_path):
+def test_bind_handles_insert_between_lookups(tmp_path):
+    with connection_for("sqlite", tmp_path) as (connection, _):
+        connection.execute("CREATE TABLE Hands (id INTEGER PRIMARY KEY)")
+        connection.execute("CREATE TABLE Tourneys (id INTEGER PRIMARY KEY)")
+        for statement in schema_statements("sqlite"):
+            connection.execute(statement)
+        connection.execute("INSERT INTO Hands VALUES (1), (2)")
+        identity = ExternalIdentity("hand", 1, "test", "same", comparison="first")
+        ExternalIdentityStore(connection, "sqlite").bind(identity, 1)
+
+        class StaleStore(ExternalIdentityStore):
+            def lookup(self, identity):
+                return None
+
+        store = StaleStore(connection, "sqlite")
+        store.bind(identity, 1)
+        with pytest.raises(ExternalIdentityConflict, match="different record"):
+            store.bind(identity, 2)
+        with pytest.raises(ExternalIdentityConflict, match="different comparison"):
+            store.bind(replace(identity, comparison="second"), 1)
+        assert connection.execute("SELECT COUNT(*) FROM HandExternalIds").fetchone()[0] == 1
+
+
+def test_concurrent_bind_is_idempotent_or_retries_after_unique_conflict(tmp_path):
     path = tmp_path / "race.sqlite3"
     with sqlite3.connect(path) as connection:
         connection.execute("PRAGMA foreign_keys=ON")
@@ -230,4 +253,8 @@ def test_concurrent_bind_retries_after_unique_conflict(tmp_path):
     for thread in threads:
         thread.join(timeout=15)
         assert not thread.is_alive()
-    assert set(results) == {"inserted", 1}
+    assert len(results) == 2
+    assert "inserted" in results
+    assert all(result in ("inserted", 1) for result in results)
+    with sqlite3.connect(path) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM HandExternalIds").fetchone()[0] == 1

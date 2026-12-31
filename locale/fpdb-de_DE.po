@@ -926,6 +926,16 @@ msgid "Auto Import Running..."
 msgstr "Auto-Import läuft..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Clear all declarations"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"Confirm that this folder contains native histories from the selected room. "
+"Converted histories must be imported separately."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Could not save import intervals. See the log for details."
 msgstr ""
@@ -953,6 +963,10 @@ msgstr ""
 #, fuzzy
 msgid "Database unreachable - retrying"
 msgstr "Datenbank nicht erreichbar – neuer Versuch"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Declare a native PokerStars history folder"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1013,6 +1027,18 @@ msgid "Log"
 msgstr "Protokoll"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native folders declared for this session"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native history folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "No folders declared for this session"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Ready"
@@ -1022,6 +1048,10 @@ msgstr "Bereit"
 #, fuzzy
 msgid "Save import intervals"
 msgstr "Importfilter"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Select a configured folder"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1040,6 +1070,10 @@ msgstr "Anfang"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Autoimport Anhalten"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Stop Auto Import before changing declarations."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1458,6 +1492,10 @@ msgstr ""
 msgid "Chord"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_comparison.py
+msgid "Compare periods"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 #| msgid "Add Tournament"
@@ -1609,11 +1647,28 @@ msgid "Replay unavailable: {message}"
 msgstr "Vorschau aktualisieren"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Return to Study Explorer"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Sample period"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Second period unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Source"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Study periods require the same unit and player identity."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
@@ -6366,6 +6421,52 @@ msgstr "SwC Poker – Aufzeichnungskonsole & Replayer"
 msgid "TOP :"
 msgstr "TOP:"
 
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Absent"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "All stakes"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "B − A · {delta}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Overlapping hands {count}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period A"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period B"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Stake scope {scope}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Truncated"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Unequal coverage"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid ""
+"{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
+"{cap}"
+msgstr ""
+
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr ""
@@ -8544,19 +8645,14 @@ msgid "Cards"
 msgstr "Karten:"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check the file permissions or choose a readable copy, then retry."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Check the output names, destination and retained information before "
 "approving. Distinctive play can still identify a hand."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Choose a file containing complete hands, then retry."
-msgstr "Wählen Sie eine Dimension, nach der das Ergebnis aufgeteilt wird."
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8600,11 +8696,6 @@ msgid "Configurable"
 msgstr "HUD-Konfigurator"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Confirm private ZIP"
-msgstr "Überschreiben bestätigen"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
 msgstr ""
 
@@ -8630,10 +8721,6 @@ msgstr ""
 #, fuzzy
 msgid "Create private package…"
 msgstr "Theme erstellen"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Create the private ZIP at the selected destination?"
-msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixture — identifiers retained"
@@ -8816,18 +8903,8 @@ msgid "Processing cancelled."
 msgstr "Abfrage abgebrochen."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Processing cancelled. Retry the preview."
-msgstr "Abfrage abgebrochen."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing locally…"
 msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Proposed output names"
-msgstr "Problem melden"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
@@ -8853,17 +8930,6 @@ msgstr "{} Klassen ausgewählt"
 #, fuzzy
 msgid "Remove"
 msgstr "Entfernen"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Remove the duplicate file and retry."
-msgstr "Auswahl aktualisieren"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Remove this file or choose a complete history in a supported format, then "
-"retry."
-msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13232,7 +13298,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:46+0100\n"
+"POT-Creation-Date: 2026-12-31 10:55+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"

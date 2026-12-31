@@ -781,6 +781,14 @@ msgstr ""
 msgid "Do not start HUD with Auto Import"
 msgstr ""
 
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Declare a native PokerStars history folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "No folders declared for this session"
+msgstr ""
+
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Log"
 msgstr ""
@@ -800,6 +808,32 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Auto Import Ready.\n"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native history folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Stop Auto Import before changing declarations."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Clear all declarations"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Select a configured folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"Confirm that this folder contains native histories from the selected room. "
+"Converted histories must be imported separately."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native folders declared for this session"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -1344,6 +1378,14 @@ msgstr ""
 msgid "Big blinds"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_comparison.py
+msgid "Compare periods"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Return to Study Explorer"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Flow"
 msgstr ""
@@ -1427,18 +1469,31 @@ msgstr ""
 msgid "Table"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
+msgid "chips"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Study periods require the same unit and player identity."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Loading flows…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Second period unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
 #: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Tournament"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
-msgid "chips"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -5556,6 +5611,52 @@ msgstr ""
 msgid "Cards:"
 msgstr ""
 
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period A"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period B"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Absent"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid ""
+"{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
+"{cap}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Truncated"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "All stakes"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Stake scope {scope}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "B − A · {delta}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Overlapping hands {count}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Unequal coverage"
+msgstr ""
+
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr ""
@@ -7508,10 +7609,6 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Proposed output names"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Output folder"
 msgstr ""
 
@@ -7609,10 +7706,6 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Processing cancelled. Retry the preview."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing cancelled."
 msgstr ""
 
@@ -7659,6 +7752,10 @@ msgid "Skipped"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Masked fields"
 msgstr ""
 
@@ -7696,24 +7793,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Remove the duplicate file and retry."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check the file permissions or choose a readable copy, then retry."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Choose a file containing complete hands, then retry."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Remove this file or choose a complete history in a supported format, then "
-"retry."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7828,14 +7907,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Could not start the private package. Choose a new destination."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Confirm private ZIP"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Create the private ZIP at the selected destination?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
@@ -11636,7 +11707,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:46+0100\n"
+"POT-Creation-Date: 2026-12-31 10:55+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

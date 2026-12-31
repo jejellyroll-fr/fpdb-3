@@ -900,6 +900,16 @@ msgid "Auto Import Running..."
 msgstr "Import automatique en cours…"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Clear all declarations"
+msgstr "Effacer toutes les déclarations"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"Confirm that this folder contains native histories from the selected room. "
+"Converted histories must be imported separately."
+msgstr "Confirmez que ce dossier contient des historiques natifs de la salle sélectionnée. Les historiques convertis doivent être importés séparément."
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Could not save import intervals. See the log for details."
 msgstr ""
 "Impossible d’enregistrer les intervalles d’import. Consultez le journal."
@@ -920,6 +930,10 @@ msgstr "Base endommagée - imports arrêtés"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database unreachable - retrying"
 msgstr "Base de données injoignable - nouvelle tentative"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Declare a native PokerStars history folder"
+msgstr "Déclarer un dossier d’historiques natifs PokerStars"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Do not start HUD with Auto Import"
@@ -972,6 +986,18 @@ msgid "Log"
 msgstr "Journal"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native folders declared for this session"
+msgstr "Dossiers natifs déclarés pour cette session"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native history folder"
+msgstr "Dossier d’historiques natifs"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "No folders declared for this session"
+msgstr "Aucun dossier déclaré pour cette session"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Ready"
 msgstr "Prêt"
@@ -979,6 +1005,10 @@ msgstr "Prêt"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Save import intervals"
 msgstr "Enregistrer les intervalles d’import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Select a configured folder"
+msgstr "Sélectionner un dossier configuré"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Settings"
@@ -995,6 +1025,10 @@ msgstr "Démarrer le HUD"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Arrêter l'Auto Import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Stop Auto Import before changing declarations."
+msgstr "Arrêtez l’import automatique avant de modifier les déclarations."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop HUD"
@@ -1383,6 +1417,10 @@ msgstr "Choisissez un échantillon et chargez les flux."
 msgid "Chord"
 msgstr "Diagramme"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_comparison.py
+msgid "Compare periods"
+msgstr "Comparer les périodes"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Currency or tournament"
 msgstr "Devise ou tournoi"
@@ -1522,12 +1560,29 @@ msgid "Replay unavailable: {message}"
 msgstr "Replay indisponible : {message}"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Return to Study Explorer"
+msgstr "Retour à l’explorateur d’études"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Sample period"
 msgstr "Période de l’échantillon"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Second period unavailable"
+msgstr "Deuxième période indisponible"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Source"
 msgstr "Source"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Study periods require the same unit and player identity."
+msgstr "Les périodes d’étude doivent utiliser la même unité et le même joueur."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}"
+msgstr "Étude · {player} · {hands} mains · limite {cap} · {unit} · {filters}"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
@@ -5859,6 +5914,52 @@ msgstr "SwC Poker - Console de capture et rejoueur"
 msgid "TOP :"
 msgstr "TOP :"
 
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Absent"
+msgstr "Absent"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "All stakes"
+msgstr "Toutes les limites"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "B − A · {delta}"
+msgstr "B − A · {delta}"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Overlapping hands {count}"
+msgstr "Mains communes {count}"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period A"
+msgstr "Période A"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period B"
+msgstr "Période B"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Stake scope {scope}"
+msgstr "Limites {scope}"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Truncated"
+msgstr "Tronqué"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Unequal coverage"
+msgstr "Couverture inégale"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid ""
+"{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
+"{cap}"
+msgstr "{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite {cap}"
+
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr "Diagramme des flux"
@@ -7849,10 +7950,6 @@ msgid "Cards"
 msgstr "Cartes"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check the file permissions or choose a readable copy, then retry."
-msgstr "Vérifiez les permissions ou choisissez une copie lisible, puis réessayez."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Check the output names, destination and retained information before "
 "approving. Distinctive play can still identify a hand."
@@ -7862,8 +7959,9 @@ msgstr ""
 "main."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Choose a file containing complete hands, then retry."
-msgstr "Choisissez un fichier contenant des mains complètes, puis réessayez."
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
+"Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a history folder"
@@ -7902,10 +8000,6 @@ msgid "Configurable"
 msgstr "Configurable"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Confirm private ZIP"
-msgstr "Confirmer le ZIP privé"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
 msgstr "Contributeur — identifiants masqués"
 
@@ -7926,10 +8020,6 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Create private package…"
 msgstr "Créer un paquet privé…"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Create the private ZIP at the selected destination?"
-msgstr "Créer le ZIP privé à la destination choisie ?"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixture — identifiers retained"
@@ -8109,16 +8199,8 @@ msgid "Processing cancelled."
 msgstr "Traitement annulé."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Processing cancelled. Retry the preview."
-msgstr "Traitement annulé. Relancez l’aperçu."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing locally…"
 msgstr "Traitement local…"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Proposed output names"
-msgstr "Noms de sortie proposés"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
@@ -8143,16 +8225,6 @@ msgstr "Refusé"
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Remove"
 msgstr "Retirer"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Remove the duplicate file and retry."
-msgstr "Retirez le fichier en double et réessayez."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Remove this file or choose a complete history in a supported format, then "
-"retry."
-msgstr "Retirez ce fichier ou choisissez un historique complet dans un format pris en charge, puis réessayez."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Removed lines"
@@ -12188,7 +12260,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:46+0100\n"
+"POT-Creation-Date: 2026-12-31 10:55+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -17317,10 +17389,6 @@ msgstr ""
 
 #~ msgid "Cat."
 #~ msgstr "Cat."
-
-#~ msgid "Check this file's format and completeness, then rebuild the preview."
-#~ msgstr ""
-#~ "Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
 
 #~ msgid "Choose the hand-history file to inspect:"
 #~ msgstr "Choisissez le fichier d’historique à examiner :"
