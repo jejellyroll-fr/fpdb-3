@@ -587,6 +587,7 @@ msgid "Players"
 msgstr "Joueurs"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Positions"
 msgstr "Positions"
 
@@ -1421,6 +1422,7 @@ msgstr "Limite de mains"
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
 #: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Mains"
@@ -1504,7 +1506,8 @@ msgstr "Table"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "The exact selection could not be opened in Hand Viewer."
-msgstr "La sélection exacte n’a pas pu être ouverte dans le visualiseur de mains."
+msgstr ""
+"La sélection exacte n’a pas pu être ouverte dans le visualiseur de mains."
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Through"
@@ -2251,6 +2254,7 @@ msgstr "Nb joueurs"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Net"
 msgstr "Net"
 
@@ -2291,6 +2295,7 @@ msgstr "Joueurs dans la main"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Position"
 msgstr "Position"
 
@@ -2479,6 +2484,7 @@ msgstr ""
 "le filtre."
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "VPIP"
 msgstr "VPIP"
 
@@ -3285,7 +3291,9 @@ msgstr "Mains correspondantes"
 msgid "Measure"
 msgstr "Mesure"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Metric"
 msgstr "Mesure"
 
@@ -11349,6 +11357,7 @@ msgid "Trace lines"
 msgstr "Tracer les lignes"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Value"
 msgstr "Valeur"
 
@@ -12068,7 +12077,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:41+0100\n"
+"POT-Creation-Date: 2026-12-31 10:12+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -14206,6 +14215,7 @@ msgid "Open selected action"
 msgstr "Ouvrir l’action sélectionnée"
 
 #: fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "PFR"
 msgstr "PFR"
 
@@ -14623,10 +14633,6 @@ msgid "Hand Filters:"
 msgstr "Filtres de Mains:"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-msgid "Position Heatmap"
-msgstr "Carte de chaleur par position"
-
-#: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Restrict to hand types:"
 msgstr "Limiter aux mains de types:"
 
@@ -14935,6 +14941,31 @@ msgstr ""
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid "Select one currency to display the profit graph."
 msgstr "Sélectionnez une seule devise pour afficher le graphique du résultat."
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "All positions"
+msgstr "Toutes les positions"
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Scale"
+msgstr "Échelle"
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Unknown currency"
+msgstr "Devise inconnue"
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "bb/100"
+msgstr "BB/100"
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "hands"
+msgstr "mains"
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "known"
+msgstr "connues"
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
 #, python-brace-format
@@ -15339,10 +15370,6 @@ msgstr "Valeur (JSON)"
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "decisions"
 msgstr "décisions"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-msgid "hands"
-msgstr "mains"
 
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
@@ -18332,6 +18359,9 @@ msgstr ""
 #, fuzzy
 #~ msgid "PokerTrackerToFpdb.readHandInfo: Failed to detect currency."
 #~ msgstr "Impossible de déterminer la devise."
+
+#~ msgid "Position Heatmap"
+#~ msgstr "Carte de chaleur par position"
 
 #~ msgid "Position and Statistic"
 #~ msgstr "Position et statistique"

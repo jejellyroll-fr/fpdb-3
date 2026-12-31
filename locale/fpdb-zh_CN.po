@@ -647,6 +647,7 @@ msgid "Players"
 msgstr "人数"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
 msgid "Positions"
 msgstr "位置:"
@@ -1527,6 +1528,7 @@ msgstr "手牌"
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
 #: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Hands"
@@ -2492,6 +2494,7 @@ msgstr "人数"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Net"
 msgstr "下一个"
@@ -2537,6 +2540,7 @@ msgstr "文件名：%s"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Position"
 msgstr "位置"
@@ -2741,6 +2745,7 @@ msgid "Use Database → Rebuild Analytics Data, then retry the filter."
 msgstr "请使用 数据库 → 重建分析数据，然后重新运行筛选。"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "VPIP"
 msgstr "VPIP"
@@ -3623,7 +3628,9 @@ msgstr "匹配的手牌"
 msgid "Measure"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Metric"
 msgstr "指标"
@@ -12215,6 +12222,7 @@ msgid "Trace lines"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Value"
 msgstr ""
 
@@ -12961,7 +12969,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:41+0100\n"
+"POT-Creation-Date: 2026-12-31 10:12+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -15251,6 +15259,7 @@ msgid "Open selected action"
 msgstr "更新所选"
 
 #: fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "PFR"
 msgstr "SPR"
@@ -15700,11 +15709,6 @@ msgstr "手牌筛选:"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
-msgid "Position Heatmap"
-msgstr "位置热力图"
-
-#: fpdb_3_legacy/ring_stats/__init__.py
-#, fuzzy
 msgid "Restrict to hand types:"
 msgstr "限制手牌类型:"
 
@@ -16051,6 +16055,32 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid "Select one currency to display the profit graph."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "All positions"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Scale"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Unknown currency"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "hands"
+msgstr "手牌"
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "known"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
@@ -16500,11 +16530,6 @@ msgstr ""
 #, fuzzy
 msgid "decisions"
 msgstr "决策"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-msgid "hands"
-msgstr "手牌"
 
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
@@ -18099,6 +18124,10 @@ msgstr ""
 #~ "PokerTrackerToFpdb.determineGameType: Lim_Blinds has no lookup for '%s' - "
 #~ "'%s'"
 #~ msgstr "无法识别的游戏类型：‘%s’"
+
+#, fuzzy
+#~ msgid "Position Heatmap"
+#~ msgstr "位置热力图"
 
 #, fuzzy
 #~ msgid "Position and Statistic"
