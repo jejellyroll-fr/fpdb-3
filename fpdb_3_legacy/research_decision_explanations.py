@@ -183,10 +183,11 @@ def _nlhe_filters(filters: Mapping[str, Any]) -> dict[str, Any]:
     if any(filters.get(key) is not None for key in _DRAW_EVIDENCE_FILTERS):
         raise ValueError("Explained NLHE rates do not support draw filters")
     effective = dict(filters)
-    for key, value in (("game", "holdem"), ("limit", "nl")):
+    for key, value in (("game", "holdem"), ("limit", "nl"), ("street", "preflop")):
         supplied = effective.get(key)
-        if supplied and value not in (supplied if isinstance(supplied, (list, tuple, set)) else [supplied]):
-            raise ValueError("These explanations require NLHE")
+        values = supplied if isinstance(supplied, (list, tuple, set)) else [supplied]
+        if supplied and any(item != value for item in values):
+            raise ValueError("These explanations require NLHE preflop filters")
         effective[key] = [value]
     return effective
 

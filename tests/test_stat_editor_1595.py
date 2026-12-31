@@ -196,6 +196,52 @@ def test_legal_comparison_uses_source_bound_rules(importer, fresh_db, tmp_path):
     assert four["rate"] is None
 
 
+@pytest.mark.parametrize("filters", [
+    {"game": ["holdem", "plo4"]},
+    {"limit": ["nl", "pl"]},
+    {"street": ["preflop", "flop"]},
+    {"street": "flop"},
+])
+def test_legal_preview_rejects_mixed_or_unavailable_population(filters):
+    from fpdb_3_legacy import research_decision_explanations as explanations
+
+    with pytest.raises(ValueError, match="NLHE preflop"):
+        explanations._nlhe_filters(filters)
+
+
+def test_builtin_clone_and_pack_preserve_preview_decision_ids(importer, fresh_db, tmp_path):
+    import shutil
+
+    from fpdb_3_legacy import research_decision_explanations as explanations
+    from tests.test_wave3_preflop_decisions import FIXTURES
+
+    path = tmp_path / "99000000005.txt"
+    shutil.copyfile(FIXTURES / path.name, path)
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
+    assert importer.runImport()[0] > 0
+    registry = definitions.load_default_registry(include_packs=False)
+    source = next(d for d in registry.all() if d.name == "fold_to_3bet_preflop")
+    data = editor.editable_data(source, registry.fragments)
+    data["display"]["label"] = {"en": "My fold", "fr": "Mon fold"}
+    data["display"]["min_sample"] = 1
+    clone = editor.draft_definition(data)
+    pack = editor.save_draft(data, "fold", tmp_path / "first")
+    archive = tmp_path / "fold.fpdbstats"
+    stat_packs.export_pack(pack.id, archive, tmp_path / "first")
+    imported = stat_packs.install_pack(archive, tmp_path / "second").definitions[0]
+    original = editor.preview(fresh_db, source, {})
+    assert original["decisions"]
+    for definition in (clone, imported):
+        result = editor.preview(fresh_db, definition, {})
+        assert result["decisions"] == original["decisions"]
+        assert (result["eligible"], result["numerator"]) == (original["eligible"], original["numerator"])
+    # Legal comparisons remain source-bound and independent of display changes.
+    before = editor.legal_preview(fresh_db, source, explanations.OPENER_FOUR_BET)
+    after = editor.legal_preview(fresh_db, imported, explanations.OPENER_FOUR_BET)
+    assert before["decisions"] and before["decisions"] == after["decisions"]
+    assert before["excluded"] == after["excluded"] == 1
+
+
 def test_preview_values_are_readable():
     from fpdb_3_legacy.stat_editor_dialog import format_preview_values
 
