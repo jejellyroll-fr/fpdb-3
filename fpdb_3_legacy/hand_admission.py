@@ -6,7 +6,7 @@ from decimal import Decimal
 
 def legacy_hand_number(value):
     """Reject IDs the numeric schema cannot represent without losing information."""
-    if type(value) is int:
+    if isinstance(value, int) and not isinstance(value, bool):
         return value if 0 <= value <= 2**63 - 1 else None
     if isinstance(value, str) and value.isascii() and value.isdecimal():
         if len(value) > 19 or (len(value) > 1 and value.startswith("0")):
@@ -61,13 +61,13 @@ def _facts(hand):
     )
 
 
-def classify_hands(hands, stored_rows):
+def classify_hands(hands, stored_rows, duplicate_hands=None):
     """Return accepted hands and counts of duplicates and conflicting IDs.
 
     The room and ID form the legacy namespace. Additional facts can disprove
     equivalence but are never used to merge different room/ID keys.
     """
-    known = {}
+    known: dict[tuple, set[tuple]] = {}
     for row in stored_rows:
         number, site, seat, start, game_type, base, category, limit, *game_facts, players = row
         facts = (_time(start), *_game_facts(game_type, base, category, limit, *game_facts), players)
@@ -85,6 +85,8 @@ def classify_hands(hands, stored_rows):
         if key in known:
             if known[key] == {facts}:
                 duplicates += 1
+                if duplicate_hands is not None:
+                    duplicate_hands.append(hand)
             else:
                 conflicts += 1
             continue

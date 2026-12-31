@@ -1907,6 +1907,7 @@ class Importer:
 
             # Initialize variables that are used later in the function
             (phands, ahands, ihands, to_hud) = ([], [], [], [])
+            duplicate_hands: list[Any] = []
 
             if stored > 0:
                 with self.database.hand_admission_guard(), self.database.transaction():
@@ -1922,7 +1923,7 @@ class Importer:
 
                     id = self.database.lock_hand_admission()
                     existing = self.database.stored_hand_identities(handlist)
-                    handlist, early_duplicates, conflicts = classify_hands(handlist, existing)
+                    handlist, early_duplicates, conflicts = classify_hands(handlist, existing, duplicate_hands)
                     duplicates += early_duplicates
                     partial += conflicts
                     stored -= conflicts
@@ -2053,8 +2054,9 @@ class Importer:
         # Mark file for summary processing if it's a tournament with summary in file
         # Process even if stored=0 (duplicates) to ensure tournament summaries are processed
         # Use phands instead of ihands to include duplicates
-        if len(phands) > 0:
-            gametype = phands[0].gametype
+        summary_hands = phands or duplicate_hands
+        if summary_hands:
+            gametype = summary_hands[0].gametype
             log.debug("Checking summary conditions:")
             log.debug(f"  len(phands): {len(phands)}")
             log.debug(f"  gametype: {gametype}")

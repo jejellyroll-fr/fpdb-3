@@ -6,25 +6,25 @@ from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.hand_admission import classify_hands, legacy_hand_number
 from tests.test_stars_room_boundaries_2163 import history
 
-TABLES = (
-    "Hands",
-    "Players",
-    "Gametypes",
-    "Tourneys",
-    "TourneyTypes",
-    "TourneysPlayers",
-    "HandsPlayers",
-    "HudCache",
-    "CardsCache",
-    "PositionsCache",
-)
+TABLES = {
+    "Hands": "SELECT COUNT(*) FROM Hands",
+    "Players": "SELECT COUNT(*) FROM Players",
+    "Gametypes": "SELECT COUNT(*) FROM Gametypes",
+    "Tourneys": "SELECT COUNT(*) FROM Tourneys",
+    "TourneyTypes": "SELECT COUNT(*) FROM TourneyTypes",
+    "TourneysPlayers": "SELECT COUNT(*) FROM TourneysPlayers",
+    "HandsPlayers": "SELECT COUNT(*) FROM HandsPlayers",
+    "HudCache": "SELECT COUNT(*) FROM HudCache",
+    "CardsCache": "SELECT COUNT(*) FROM CardsCache",
+    "PositionsCache": "SELECT COUNT(*) FROM PositionsCache",
+}
 
 
 def counts(db):
     cursor = db.get_cursor()
     result = {}
-    for table in TABLES:
-        cursor.execute(f"SELECT COUNT(*) FROM {table}")
+    for table, query in TABLES.items():
+        cursor.execute(query)
         result[table] = cursor.fetchone()[0]
     return result
 
@@ -158,3 +158,21 @@ def test_two_connections_importing_same_hand_are_serialized(tmp_path, legacy_con
         results = list(pool.map(run, paths))
     assert sorted(results) == [(0, 1), (1, 0)]
     assert counts(fresh_db)["Hands"] == 1
+
+
+def test_duplicate_tournament_still_marks_embedded_summary(tmp_path, importer, monkeypatch):
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    monkeypatch.setattr(PokerStars, "summaryInFile", True)
+    tournament = history("PokerStars", 1001).replace(
+        "Hold'em No Limit ($0.05/$0.10 USD) -",
+        "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
+    )
+    first, repeat = tmp_path / "first.txt", tmp_path / "repeat.txt"
+    first.write_text(tournament)
+    repeat.write_text(tournament)
+    assert importer.addImportFile(str(first))
+    assert importer.runImport()[0] == 1
+    assert importer.addImportFile(str(repeat))
+    assert importer.runImport()[:2] == (0, 1)
+    assert importer.filelist[str(repeat)].ftype == "both"

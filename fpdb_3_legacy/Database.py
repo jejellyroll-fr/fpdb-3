@@ -790,15 +790,14 @@ class Database(
             yield
             return
         cursor = self.get_cursor()
-        lock_name = "CONCAT('fpdb_hands_', LEFT(SHA2(DATABASE(), 256), 32))"
-        cursor.execute(f"SELECT GET_LOCK({lock_name}, 30)")
+        cursor.execute("SELECT GET_LOCK(CONCAT('fpdb_hands_', LEFT(SHA2(DATABASE(), 256), 32)), 30)")
         if cursor.fetchone()[0] != 1:
             raise RuntimeError("Could not acquire hand admission lock")
         try:
             yield
         finally:
             try:
-                cursor.execute(f"SELECT RELEASE_LOCK({lock_name})")
+                cursor.execute("SELECT RELEASE_LOCK(CONCAT('fpdb_hands_', LEFT(SHA2(DATABASE(), 256), 32)))")
             except Exception:
                 log.exception("Could not release hand admission lock")
 
@@ -814,13 +813,17 @@ class Database(
         from fpdb_3_legacy.hand_admission import legacy_hand_number
 
         numbers = sorted({n for hand in hands if (n := legacy_hand_number(hand.handid)) is not None})
-        rows = {}
+        rows: dict[int, tuple[tuple, list[tuple]]] = {}
         cursor = self.get_cursor()
         placeholder = self.sql.query["placeholder"]
+        if placeholder not in ("?", "%s"):
+            raise ValueError("Unsupported SQL parameter placeholder")
         for offset in range(0, len(numbers), 250):
             batch = numbers[offset : offset + 250]
             slots = ",".join([placeholder] * len(batch))
-            cursor.execute(
+            # Only validated parameter placeholders are interpolated. IDs are bound separately.
+            # nosemgrep
+            cursor.execute(  # nosec B608
                 "SELECT h.id,h.siteHandNo,g.siteId,h.heroSeat,h.startTime,g.type,g.base,g.category,g.limitType,"
                 "hp.seatNo,p.name,g.currency,g.smallBlind,g.bigBlind,g.smallBet,g.bigBet,g.ante,g.mix "
                 "FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
