@@ -3042,6 +3042,12 @@ msgid "Odds for all players"
 msgstr "Cotes de tous les joueurs"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid ""
+"Open Research on the player to act, counting only the hands that started "
+"before this one"
+msgstr "Ouvrir Research sur le joueur qui doit agir, en ne comptant que les mains commencées avant celle-ci"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "PLO4 scenario..."
 msgstr "Scénario PLO4..."
 
@@ -3080,6 +3086,20 @@ msgstr "Main précédente"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Reading the hands played before this one..."
 msgstr "Lecture des mains jouées avant celle-ci..."
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-brace-format
+msgid "Research is not available here: {reason}"
+msgstr "Research n'est pas disponible ici : {reason}"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Research this decision..."
+msgstr "Étudier cette décision dans Research..."
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, python-brace-format
+msgid "Research · {player} before hand {hand}"
+msgstr "Research · {player} avant la main {hand}"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Review a local conditional-EV scenario for this hand"
@@ -3148,6 +3168,14 @@ msgid "The HUD's statistics could not be read: {reason}"
 msgstr "Les statistiques du HUD n'ont pas pu être lues : {reason}"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "The decision could not be found again in this hand"
+msgstr "La décision n'a pas pu être retrouvée dans cette main"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "The replayed hand is no longer in this replayer's list"
+msgstr "La main rejouée n'est plus dans la liste de ce replayer"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "This configuration has no HUD profile to read"
 msgstr "Cette configuration n'a aucun profil de HUD à lire"
 
@@ -3202,6 +3230,10 @@ msgstr ""
 "fermé"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "this hand has no start time, so the hands played before it are unknown"
+msgstr "cette main n'a pas d'heure de début, les mains jouées avant elle sont donc inconnues"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "|< Hand"
 msgstr "|< Main"
 
@@ -3217,6 +3249,11 @@ msgstr "-- préréglages enregistrés --"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "?"
 msgstr "?"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"A comparison with the field cannot keep the replayed player's population."
+msgstr "Une comparaison avec le champ ne peut pas conserver la population du joueur rejoué."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "A gap is only as good as the smaller of the two samples beside it."
@@ -3270,6 +3307,17 @@ msgstr "Poser une question de poker"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Ask your own question"
 msgstr "Posez votre propre question"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Back to the replay"
+msgstr "Retour au replay"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid ""
+"Before {cutoff} UTC: the hands of {player} on {site} that started before "
+"replayed hand {hand}."
+msgstr "Avant {cutoff} UTC : les mains de {player} sur {site} commencées avant la main rejouée {hand}."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Break down by"
@@ -3481,6 +3529,11 @@ msgid "JSON lines (*.jsonl)"
 msgstr "Lignes JSON (*.jsonl)"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Locked: {filters}"
+msgstr "Verrouillé : {filters}"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Low doors behind"
 msgstr "Cartes basses visibles derrière"
 
@@ -3544,6 +3597,11 @@ msgid "No matching hands were found for either population."
 msgstr ""
 "Aucune main correspondante n'a été trouvée pour l'une ou l'autre population."
 
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"Not available here: it cannot be limited to the hands before the replayed one"
+msgstr "Indisponible ici : impossible de le limiter aux mains antérieures à la main rejouée"
+
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Numerator"
 msgstr "Numérateur"
@@ -3551,6 +3609,11 @@ msgstr "Numérateur"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
 msgstr "Couches observées (%)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Only hands that started before {cutoff} UTC. {summary}"
+msgstr "Uniquement les mains commencées avant {cutoff} UTC. {summary}"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Only the hands where the metric fired"
@@ -3735,6 +3798,10 @@ msgid "Show the engine's own filter names and free-text values."
 msgstr "Afficher les noms de filtres du moteur et les valeurs en texte libre."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Show the replayed hand again, at the frame before this decision"
+msgstr "Afficher de nouveau la main rejouée, à l'étape juste avant cette décision"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
 msgid "Showing the first 100 of {count} decisions."
 msgstr "Affichage des 100 premières décisions sur {count}."
@@ -3806,6 +3873,15 @@ msgstr ""
 "Ces questions nécessitent la reconstruction des tables d'analyse avant de "
 "pouvoir répondre : {subsystems}. Reconstruisez-les depuis le menu Base de "
 "données, puis lancez une question."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "This measure cannot be limited to the hands before the replayed one."
+msgstr "Cette mesure ne peut pas être limitée aux mains antérieures à la main rejouée."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "This question would lose the replayed population ({names})."
+msgstr "Cette question perdrait la population rejouée ({names})."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -12825,7 +12901,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:07+0100\n"
+"POT-Creation-Date: 2026-12-31 15:32+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -13045,6 +13121,29 @@ msgstr "Simulation pondérée"
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Zero weight (excluded)"
 msgstr "Poids nul (exclu)"
+
+#: fpdb_3_legacy/replay_research_handoff.py
+msgid ""
+"the next action is not a betting decision: step to the action you want to "
+"study"
+msgstr "l'action suivante n'est pas une décision de mise : avancez jusqu'à l'action à étudier"
+
+#: fpdb_3_legacy/replay_research_handoff.py
+msgid "this frame belongs to another hand than the one the HUD read"
+msgstr "cette étape appartient à une autre main que celle lue par le HUD"
+
+#: fpdb_3_legacy/replay_research_handoff.py
+msgid "this frame has no replay context"
+msgstr "cette étape n'a pas de contexte de replay"
+
+#: fpdb_3_legacy/replay_research_handoff.py
+msgid "this frame waits for no decision: step to the action you want to study"
+msgstr "cette étape n'attend aucune décision : avancez jusqu'à l'action à étudier"
+
+#: fpdb_3_legacy/replay_research_handoff.py
+#, python-brace-format
+msgid "{player} has no seat at this table"
+msgstr "{player} n'a pas de siège à cette table"
 
 #: fpdb_3_legacy/replay_scene.py
 #, python-format

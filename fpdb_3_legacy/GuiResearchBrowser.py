@@ -48,6 +48,7 @@ import contextlib
 import os
 import tempfile
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final
 
@@ -95,6 +96,12 @@ from fpdb_3_legacy.GuiDrillDown import (
 from fpdb_3_legacy.GuiResearchViews import CompositionWidget, MoneyWidget, RangeGridWidget
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.replay_research_handoff import (
+    UNBOUNDED_METRICS,
+    ResearchHandoff,
+    bind_preset,
+    missing_filters,
+)
 from fpdb_3_legacy.research_decision_dialog import ResearchExplanationDialog
 from fpdb_3_legacy.research_decision_explanations import (
     OPENER_FOLD_TO_THREE_BET,
@@ -821,8 +828,11 @@ class _BreakdownPicker(QWidget):
 class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attributes
     """The three-pane research browser tab (issues #303 and #329)."""
 
-    def __init__(self, config, querylist, mainwin, db=None) -> None:
-        super().__init__()
+    #: "Back to the replay" (#987): the origin of the handoff this window holds.
+    replay_return_requested = Signal(object)
+
+    def __init__(self, config, querylist, mainwin, db=None, parent=None) -> None:
+        super().__init__(parent)
         self.conf = config
         self.main_window = mainwin
         self.sql = querylist
@@ -869,6 +879,10 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         # Widget-local inks derived from the theme, registered as they are written
         # so refresh_theme can re-derive them when the theme changes (Review P2, #1316).
         self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
+        # A Replayer decision this window asks about, before its hand (#987).
+        # Set once, by ``bind_to_replay``, and never cleared: every question the
+        # window then asks is bound to it.
+        self._historical: ResearchHandoff | None = None
 
         self._build_ui()
         self._refresh_presets()
@@ -937,6 +951,8 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
             sizes=PANE_WIDTHS,
         )
         self.narrow_view_bar = self.pane_switcher.bar
+        # Above the panes, so the bound is in view whichever pane is shown (#987).
+        self._build_historical_banner(layout)
         layout.addWidget(self.narrow_view_bar)
         layout.addWidget(self.splitter)
         self.splitter.stacked_changed.connect(self._on_stacked_changed)
@@ -999,9 +1015,9 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         self.view_question.setWordWrap(True)
         set_theme_ink(self._ink_sites, self.view_question, "muted_text", "font-size: 11px;")
         filters_layout.addWidget(self.view_question)
-        scatter_button = QPushButton(_("Player scatter plot…"))
-        scatter_button.clicked.connect(self.open_player_scatter)
-        filters_layout.addWidget(scatter_button)
+        self.scatter_button = QPushButton(_("Player scatter plot…"))
+        self.scatter_button.clicked.connect(self.open_player_scatter)
+        filters_layout.addWidget(self.scatter_button)
         self.view_combo.currentIndexChanged.connect(self.on_view_changed)
 
     def open_player_scatter(self) -> None:
@@ -1075,6 +1091,79 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         filters_layout.addWidget(self.preset_note)
         filters_layout.addStretch(1)
         return filters_pane
+
+    def _build_historical_banner(self, parent_layout: QVBoxLayout) -> None:
+        """The bound a Replayer handoff puts on every question, and the way back (#987)."""
+        self.historical_banner = QWidget()
+        self.historical_banner.setObjectName("researchHistoricalBound")
+        banner_layout = QHBoxLayout(self.historical_banner)
+        banner_layout.setContentsMargins(0, 0, 0, 6)
+        self.historical_label = QLabel("")
+        self.historical_label.setWordWrap(True)
+        set_theme_ink(self._ink_sites, self.historical_label, "text", "font-weight: bold; font-size: 11px;")
+        banner_layout.addWidget(self.historical_label, 1)
+        self.replay_return_button = QPushButton(_("Back to the replay"))
+        self.replay_return_button.setToolTip(_("Show the replayed hand again, at the frame before this decision"))
+        self.replay_return_button.clicked.connect(self._return_to_replay)
+        banner_layout.addWidget(self.replay_return_button)
+        self.historical_banner.setVisible(False)
+        parent_layout.addWidget(self.historical_banner)
+
+    @property
+    def historical_handoff(self) -> ResearchHandoff | None:
+        """The Replayer decision every question here is bound to, or ``None``."""
+        return self._historical
+
+    def bind_to_replay(self, handoff: ResearchHandoff, *, run: bool = True) -> None:
+        """Ask about one replayed decision, with only the hands played before it.
+
+        The population and the cutoff are locked for the life of the window: a
+        preset, a view or an edited filter narrows the question, never widens it
+        (:func:`replay_research_handoff.bind_preset`). The spot -- the street and
+        the seat -- fills ordinary filter rows the reader may change.
+        """
+        if self._historical is not None and self._historical != handoff:
+            raise ValueError("This Research window is already bound to another replayed decision")
+        self._historical = handoff
+        preset = handoff.preset()
+        self._fill_builder({**preset, "filters": dict(handoff.spot)})
+        cutoff = handoff.cutoff_text
+        self.historical_label.setText(
+            _("Before {cutoff} UTC: the hands of {player} on {site} that started before replayed hand {hand}.").format(
+                cutoff=cutoff, player=handoff.player, site=handoff.site, hand=handoff.origin.site_hand_no,
+            )
+        )
+        self.historical_label.setToolTip(
+            _("Locked: {filters}").format(
+                filters=", ".join(f"{name}={value}" for name, value in sorted(handoff.locked_filters().items()))
+            )
+        )
+        self.historical_banner.setVisible(True)
+        # Both read populations of their own, which the cutoff cannot reach.
+        for button in (self.scatter_button, self.shared_history_button):
+            button.setEnabled(False)
+            button.setToolTip(_("Not available here: it cannot be limited to the hands before the replayed one"))
+        self._update_summary()
+        if run:
+            self.run_query()
+
+    def _return_to_replay(self) -> None:
+        if self._historical is not None:
+            self.replay_return_requested.emit(self._historical.origin)
+
+    def _historical_refusal(self, preset: Mapping[str, Any]) -> str:
+        """Why the bound window cannot ask ``preset``, or ``""`` when it can."""
+        handoff = self._historical
+        if handoff is None:
+            return ""
+        if preset["metric"] in UNBOUNDED_METRICS or preset["metric"] in VERSIONS:
+            return _("This measure cannot be limited to the hands before the replayed one.")
+        if self.compare_check.isChecked():
+            return _("A comparison with the field cannot keep the replayed player's population.")
+        missing = missing_filters(preset, handoff)
+        if missing:
+            return _("This question would lose the replayed population ({names}).").format(names=", ".join(missing))
+        return ""
 
     def _open_shared_history(self):
         from .research_shared_dialog import SharedHistoryDialog
@@ -1633,6 +1722,10 @@ texture*. The label already existed; nothing called it. Technical names
     def _update_summary(self) -> None:
         """Restate the active question in the language the controls use."""
         summary = rb.describe_preset(self.current_preset())
+        if self._historical is not None:
+            summary = _("Only hands that started before {cutoff} UTC. {summary}").format(
+                cutoff=self._historical.cutoff_text, summary=summary,
+            )
         self.summary_label.setText(summary)
 
     # -- the query -----------------------------------------------------------
@@ -1654,10 +1747,17 @@ texture*. The label already existed; nothing called it. Technical names
         }
         if self._numerator:
             preset["numerator"] = dict(self._numerator)
+        if self._historical is not None:
+            # The replayed population and its cutoff win over the controls (#987).
+            preset = bind_preset(preset, self._historical)
         return preset
 
-    def run_query(self) -> None:
+    def run_query(self) -> None:  # noqa: C901 - one dispatch per kind of answer
         preset = self.current_preset()
+        refusal = self._historical_refusal(preset)
+        if refusal:
+            QMessageBox.warning(self, _("Research browser"), refusal)
+            return
         is_draw_advantage = preset["metric"] == _DRAW_ADVANTAGE_METRIC
         is_razz_public = preset["metric"] == _RAZZ_PUBLIC_METRIC
         is_explained = preset["metric"] in VERSIONS
@@ -1709,6 +1809,10 @@ texture*. The label already existed; nothing called it. Technical names
             # into is the preset's own -- the query ``run_comparison`` runs
             # twice -- and not the shaped view's.
             self._current_query = rb.preset_to_query(preset)
+        if "cutoff" in preset and self._current_query is not None:
+            # A view's query is built from the filters only; its drill-down and
+            # source hands read this one, so the cutoff goes on it as a field.
+            self._current_query = replace(self._current_query, cutoff=rb.cutoff_from_preset(preset["cutoff"]))
         self._explained_running_serial = self._query_serial + 1 if is_explained else None
         self._start_task(self._task_for(preset))
 

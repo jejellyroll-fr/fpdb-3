@@ -38,6 +38,8 @@ from .analytics_query import (
     DIMENSIONS,
     FILTERS,
     KNOWN_METRICS,
+    PROVENANCE_START_TIME,
+    Cutoff,
     Query,
     _backend_name,
     _expand_sources,
@@ -50,6 +52,7 @@ from .analytics_query import (
 )
 from .Configuration import CONFIG_PATH
 from .db_rows import rows_by_alias
+from .hud_day import SQL_TIME_FORMAT, as_utc, parse_time
 from .loggingFpdb import get_logger
 from .research_decision_explanations import VERSIONS as EXPLAINED_METRICS
 from .research_labels import (
@@ -302,6 +305,36 @@ DRAW_ADVANTAGE_METRIC: Final = "draw_advantage"
 RAZZ_PUBLIC_METRIC: Final = "razz_public"
 
 
+def cutoff_from_preset(raw: Any) -> Cutoff | None:
+    """A preset's ``cutoff`` as the engine's :class:`Cutoff`, or ``ValueError``.
+
+    A preset is JSON, so the instant is the text the rows store it as -- naive
+    UTC, seconds -- and the provenance is named. Only a hand's start time can be
+    compiled (:func:`analytics_query.cutoff_condition`); anything else is refused
+    here rather than read as one (#987).
+    """
+    if raw is None:
+        return None
+    if not isinstance(raw, Mapping):
+        raise ValueError(f"cutoff must be a mapping, not {type(raw).__name__}")
+    provenance = str(raw.get("provenance", PROVENANCE_START_TIME))
+    if provenance != PROVENANCE_START_TIME:
+        raise ValueError(f"Unknown cutoff provenance {provenance!r}; known: {PROVENANCE_START_TIME!r}")
+    text = raw.get("start_time")
+    try:
+        start = parse_time(text) if isinstance(text, str) else None
+    except ValueError:
+        start = None
+    if start is None:
+        raise ValueError(f"cutoff needs a start_time like '2026-05-01 12:00:00', not {text!r}")
+    return Cutoff(start, provenance)
+
+
+def cutoff_to_preset(cutoff: Cutoff) -> dict[str, str]:
+    """The JSON form of a cutoff, the one :func:`cutoff_from_preset` reads back."""
+    return {"start_time": as_utc(cutoff.start_time).strftime(SQL_TIME_FORMAT), "provenance": cutoff.provenance}
+
+
 def validate_preset(payload: Mapping[str, Any]) -> dict[str, Any]:  # noqa: C901
     """One preset to its canonical form, or ``ValueError`` with the reason.
 
@@ -338,13 +371,21 @@ def validate_preset(payload: Mapping[str, Any]) -> dict[str, Any]:  # noqa: C901
         raise ValueError("Draw Advantage presets do not support a numerator filter")
     if is_draw_advantage and group_by:
         raise ValueError("Draw Advantage presets use per-variant rows and do not support group_by")
-    return {
+    clean = {
         "metric": metric,
         "filters": dict(filters),
         "numerator": dict(numerator),
         "group_by": group_by,
         "description": str(payload.get("description", "")).strip(),
     }
+    # A historical bound (#987) survives a save and a load. It is written only
+    # when there is one, so every unbounded preset keeps its exact form.
+    cutoff = cutoff_from_preset(payload.get("cutoff"))
+    if cutoff is not None:
+        if metric in EXPLAINED_METRICS or is_draw_advantage or is_razz_public:
+            raise ValueError(f"{metric} cannot be bounded by a cutoff")
+        clean["cutoff"] = cutoff_to_preset(cutoff)
+    return clean
 
 
 def _group_by_dimensions(raw: Any) -> tuple[str, ...]:
@@ -472,6 +513,7 @@ def preset_to_query(preset: Mapping[str, Any]) -> Query:
         filters=clean["filters"],
         numerator=clean["numerator"],
         group_by=clean["group_by"],
+        cutoff=cutoff_from_preset(clean.get("cutoff")),
     )
 
 
@@ -629,13 +671,9 @@ def execute_preset(db: Any, preset: Mapping[str, Any], limit: int | None = None)
     """
     query = preset_to_query(preset)
     if limit is not None:
-        query = Query(
-            metric=query.metric,
-            filters=query.filters,
-            numerator=query.numerator,
-            group_by=query.group_by,
-            limit=limit,
-        )
+        # ``replace`` rather than a new query: the cutoff is a field, and a
+        # rebuilt query that forgot it would page the whole history (#987).
+        query = replace(query, limit=limit)
     started = time.monotonic()
     try:
         result = run_query(db, query)
@@ -644,10 +682,7 @@ def execute_preset(db: Any, preset: Mapping[str, Any], limit: int | None = None)
         # states is the population's, from a separate ungrouped count.
         totals = result
         if limit is not None and query.group_by:
-            totals = run_query(
-                db,
-                Query(metric=query.metric, filters=query.filters, numerator=query.numerator),
-            )
+            totals = run_query(db, replace(query, group_by=(), limit=None, offset=0))
     except ValueError as exc:
         # A known metric that this population cannot support: the refusal is
         # the result, stated where the table would have been.
@@ -715,6 +750,7 @@ def drill_query(row_query: Query, group: Mapping[str, Any], numerator_only: bool
         filters={**row_query.filters, **dict(group)},
         numerator=row_query.numerator if numerator_only else {},
         group_by=(),
+        cutoff=row_query.cutoff,
     )
 
 
@@ -996,6 +1032,7 @@ def run_comparison(db: Any, preset: Mapping[str, Any]) -> Comparison:
                 filters=filters,
                 numerator=dict(query.numerator),
                 group_by=tuple(query.group_by),
+                cutoff=query.cutoff,
             ),
         )
 
@@ -1212,6 +1249,8 @@ __all__ = [
     "ResearchPresets",
     "ResearchResult",
     "ResultColumn",
+    "cutoff_from_preset",
+    "cutoff_to_preset",
     "describe_preset",
     "DRAW_ADVANTAGE_METRIC",
     "RAZZ_PUBLIC_METRIC",
