@@ -34,6 +34,7 @@ import contextlib
 import datetime
 import os
 import re
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -1454,6 +1455,8 @@ class PokerStars(HandHistoryConverter):
     def _resolve_hand_provenance(self, header, hand_text):
         generic = header in ("PokerStars", "POKERSTARS")
         declaration = self.source_declaration
+        if declaration and (club_room := canonical_club_room(declaration.room)):
+            declaration = replace(declaration, room=club_room)
         header_room = "PokerStars" if generic else self.sitename
         decision = resolve_provenance(
             text_format="PokerStars",

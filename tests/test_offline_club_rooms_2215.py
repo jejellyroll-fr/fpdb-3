@@ -22,10 +22,11 @@ def test_explicit_and_declared_club_identity(legacy_config, room):
     assert (hand.sitename, hand.siteId) == (room, OFFLINE_CLUB_SITES[room][0])
     assert hand.source_provenance.reason == SourceReason.EXPLICIT
     assert not hand.source_provenance.resolved
-    parser.source_declaration = SourceDeclaration(room, SourceKind.NATIVE, id_namespace=room)
+    parser.source_declaration = SourceDeclaration(room.swapcase(), SourceKind.NATIVE, id_namespace=room)
     declared = parser.processHand(history("PokerStars", 5002))
     assert (declared.sitename, declared.siteId) == (room, OFFLINE_CLUB_SITES[room][0])
     assert declared.source_provenance.resolved
+    assert declared.source_provenance.room == room
     assert declared.source_provenance.id_namespace == room
     other = next(name for name in OFFLINE_CLUB_SITES if name != room)
     with pytest.raises(FpdbParseError, match="Conflicting"):
@@ -48,10 +49,19 @@ def club_db(request, legacy_config):
         yield db
 
 
-def test_club_import_mixed_retry_and_conflict(club_db, legacy_config, tmp_path):
+def test_club_import_mixed_retry_and_conflict(club_db, legacy_config, tmp_path, monkeypatch):
+    import fpdb_3_legacy.Importer as importer_module
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
     from tests.test_atomic_hand_admission_2166 import counts
+
+    notifications = []
+
+    class Sender:
+        def send_hand_id(self, hand_id, *args):
+            notifications.append(hand_id)
+
+    monkeypatch.setattr(importer_module, "ZMQSender", Sender)
 
     def run(db, filename, content, declaration=None):
         path = tmp_path / filename
@@ -59,6 +69,7 @@ def test_club_import_mixed_retry_and_conflict(club_db, legacy_config, tmp_path):
         importer = Importer(None, {"testData": False, "threads": 1}, legacy_config)
         importer.database.disconnect()
         importer.database = db
+        importer.setCallHud(True)
         try:
             assert importer.addImportFile(str(path), source_declaration=declaration)
             return importer.runImport()
@@ -96,6 +107,7 @@ def test_club_import_mixed_retry_and_conflict(club_db, legacy_config, tmp_path):
         conflict = history("PokerStars", 6100).replace("$10.00 in chips", "$11.00 in chips", 1)
         assert run(fresh, "conflict.txt", conflict, declaration)[0] == 0
         assert counts(fresh) == before
+        assert notifications == []
     finally:
         fresh.disconnect()
 
@@ -141,7 +153,7 @@ Seat 3: Gamma lost
 
 
 @pytest.mark.parametrize(("room", "cards", "tournament"), [
-    ("ClubGG", 5, False), ("PPPoker", 6, True),
+    ("ClubGG", 5, False), ("ClubGG", 5, True), ("PPPoker", 6, True),
 ])
 def test_omaha_side_pot_and_tournament(legacy_config, room, cards, tournament):
     hand = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False).processHand(
@@ -170,3 +182,22 @@ def test_clubgg_two_boards_preserve_each_board(legacy_config):
     assert hand.board["FLOP2"] == ["6c", "7d", "8h"]
     assert hand.totalpot == 28
     assert dict(hand.collectees) == {"Alpha": 24, "Beta": 4}
+
+
+def test_clubgg_ante_bomb_pot_has_no_preflop_betting(legacy_config):
+    source = omaha_side_pot("ClubGG", 5).replace("Alpha ($8.00", "Alpha ($10.00")
+    source = source.replace(
+        "Beta: posts small blind $0.05\nGamma: posts big blind $0.10",
+        "Alpha: posts the ante $10.00\nBeta: posts the ante $10.00\nGamma: posts the ante $10.00",
+    ).replace(
+        "Alpha: raises $7.90 to $8.00 and is all-in\n"
+        "Beta: raises $2.00 to $10.00 and is all-in\nGamma: calls $9.90 and is all-in\n", "",
+    )
+    source = source.replace("Alpha collected $24.00", "Alpha collected $15.00")
+    source = source.replace("Beta collected $4.00", "Beta collected $15.00")
+    source = source.replace("Total pot $28.00 Main pot $24.00. Side pot $4.00.", "Total pot $30.00")
+    source = source.replace("($24.00)", "($15.00)").replace("($4.00)", "($15.00)")
+    hand = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False).processHand(source)
+    assert hand.totalpot == 30
+    assert dict(hand.collectees) == {"Alpha": 15, "Beta": 15}
+    assert not hand.actions.get("PREFLOP")
