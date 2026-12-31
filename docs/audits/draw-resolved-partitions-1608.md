@@ -72,7 +72,7 @@ The ordered identity chain is
 `531bcb6a536c917e5a144865d57c43ffdea9d7934c74559906b8022a2d628d89`.
 These are single-sample partition statistics. They cannot establish
 full-population latency, memory scaling or p95. Server coverage and the
-remaining 38,000 hands remain open.
+remaining 38,000 hands were still open at that interruption.
 
 To resume, copy the helper and partial file outside the source checkout,
 then use a clean worktree at the recorded revision. The helper validates
@@ -87,4 +87,47 @@ cp docs/benchmarks/draw-1608/sqlite-100k-resumed-partial.jsonl /tmp/draw-partial
 git worktree add --detach /tmp/fpdb-draw-source 97b86d63912fc81545eed9ef4537f9498e2c19f4
 cd /tmp/fpdb-draw-source
 python /tmp/resume_draw_partitions.py --partial /tmp/draw-partial.jsonl --output /tmp/draw-completed.jsonl --source-revision 97b86d63912fc81545eed9ef4537f9498e2c19f4
+~~~
+
+## Completed 100k partition run
+
+The [complete raw records](../benchmarks/draw-1608/sqlite-100k-resolved-complete.jsonl)
+and [verified summary](../benchmarks/draw-1608/sqlite-100k-resolved-complete-summary.json)
+reconcile 100,000 distinct persisted hands across 100 independent partitions.
+The run resumed from the 62k prefix above at the same clean revision
+97b86d63912fc81545eed9ef4537f9498e2c19f4. All 100 bounded and materialized
+digests matched. The population contained 1,866,228 selected action IDs
+and 633,966 decision contexts. The run used an Apple M5, 16 GiB RAM,
+macOS ARM64, Python 3.11.16 and SQLite 3.55.0.
+
+| Partition metric | Median ms | p95 across partitions ms |
+| --- | ---: | ---: |
+| Setup | 5,123.867 | 5,710.680 |
+| Summary | 4,304.012 | 4,889.038 |
+| First page | 4,305.983 | 4,890.199 |
+| Enumeration | 5,290.978 | 5,991.382 |
+| CPU | 5,267.026 | 5,978.973 |
+
+Each partition has one sample. These p95 values describe variation among
+partitions and do not establish repeated-run p95. Maximum process RSS was
+388,464,640 bytes and maximum detail spool was 128,303,104 bytes.
+The ordered identity chain is
+c3e638ed298fd6c1c5b08f8904f15e20b9aa857464fd6c71453574c55d3d8624.
+The raw SHA-256 is
+0d7121d1632475165f91bf0f2a701d42b67a5ecc24c37f104e505b1bd15196d7.
+
+A separate [1k stage run](../benchmarks/draw-1608/sqlite-1000-resolved-stages.jsonl)
+recorded 2,947 ms aggregation/spooling, 1,529 ms decision context,
+1,138 ms enumeration/serialization, 186 ms hand construction, 84 ms
+SQL/transfer and 5 ms selection. Aggregation/spooling was the largest
+measured stage in that sample. Do not sum separate passes or infer a
+combined 100k database memory curve. Keep the 1 GiB temporary reserve and
+measure actual production workloads before setting budgets. Native-server
+coverage for this corrected population and full-population latency remain
+unverified.
+
+Verify the published records without rebuilding the databases.
+
+~~~sh
+python -m tools.verify_draw_partitions docs/benchmarks/draw-1608/sqlite-100k-resolved-complete.jsonl docs/benchmarks/draw-1608/sqlite-100k-resolved-complete-summary.json
 ~~~
