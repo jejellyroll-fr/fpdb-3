@@ -48,7 +48,7 @@ def load_blinds(db, hand_ids):
             cursor.execute(
                 "SELECT a.handId,a.amount,g.bigBlind,g.base FROM HandsActions a "
                 "JOIN Hands h ON h.id=a.handId JOIN Gametypes g ON g.id=h.gametypeId "
-                f"WHERE a.actionType='big blind' AND a.handId IN ({slots})", tuple(batch))  # nosec B608  # nosemgrep
+                f"WHERE a.actionId=4 AND a.handId IN ({slots})", tuple(batch))  # nosec B608  # nosemgrep
             candidates = {}
             for hand, amount, nominal, base in cursor.fetchall():
                 candidates.setdefault(hand, []).append((amount, nominal, base))
