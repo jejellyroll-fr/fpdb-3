@@ -1,3 +1,4 @@
+# pylint: disable=invalid-name
 """Read-only view of a verified, scoped preflop frequency comparison."""
 
 from __future__ import annotations
