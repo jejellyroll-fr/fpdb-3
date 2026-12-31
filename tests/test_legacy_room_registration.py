@@ -8,7 +8,7 @@ import defusedxml.minidom
 import pytest
 
 from fpdb_3_legacy.config_migrations import upgrade_document
-from fpdb_3_legacy.Configuration import CONFIG_VERSION, Config
+from fpdb_3_legacy.Configuration import CONFIG_VERSION
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.IdentifySite import IdentifySite
 from fpdb_3_legacy.Importer import Importer
@@ -23,7 +23,9 @@ CASES = (
 )
 
 
-@pytest.mark.parametrize("filename", ("HUD_config.xml", "HUD_config.xml.example", "fpdb_3_legacy/HUD_config.xml.example"))
+@pytest.mark.parametrize(
+    "filename", ("HUD_config.xml", "HUD_config.xml.example", "fpdb_3_legacy/HUD_config.xml.example")
+)
 def test_shipped_room_registrations_are_unique(filename):
     document = defusedxml.minidom.parse(str(ROOT / filename))
     for tag, key in (("site", "site_name"), ("hhc", "site")):
@@ -46,7 +48,8 @@ def test_shipped_room_registrations_are_unique(filename):
 )
 def test_historical_room_is_detected_and_parses(tmp_path, folder, converter):
     source = next(
-        p for p in sorted((ROOT / "regression-test-files" / "cash" / folder).rglob("*"))
+        p
+        for p in sorted((ROOT / "regression-test-files" / "cash" / folder).rglob("*"))
         if p.is_file() and p.suffix.lower() in (".txt", ".xml", ".dat")
     )
     config = make_legacy_config(tmp_path)
