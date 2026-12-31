@@ -4,7 +4,7 @@ Synthetic certification at `c06a47ae33dc19eaa6067e81f85630f66ca146a8`, Python 3.
 
 | Backend | Version | Result |
 | --- | --- | --- |
-| SQLite | Python bundled | Passed |
+| SQLite | 3.55.0 | Passed |
 | PostgreSQL | 16.16 | Passed |
 | MariaDB | 13.1.2 | Passed |
 | MySQL | 8.4.13 | Passed |
