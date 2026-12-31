@@ -8,6 +8,19 @@ from .Card import valueSuitFromCard
 from .chip_flows import AggregateEdge, FlowSource
 from .parser_contract import hole_card_count
 
+_METADATA_QUERY = (
+    'SELECT h.id,h.startTime,g.category,s.name,p.name,hp.card1,hp.card2,hp.card3,hp.card4,hp.card5,hp.card6,hp.card7 FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId JOIN Sites s ON s.id=g.siteId JOIN HandsPlayers hp ON hp.handId=h.id JOIN Players p ON p.id=hp.playerId WHERE h.id IN ('
+    '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'
+    '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'
+    '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'
+    '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'
+    '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'
+    '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'
+    '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'
+    '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'
+    '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'
+    '?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+)
 
 @dataclass(frozen=True)
 class InspectedHand:
@@ -51,21 +64,18 @@ def load_metadata(db: Any, hand_ids: list[int], config: Any) -> tuple[dict, dict
     placeholder = db.sql.query["placeholder"]
     cursor = db.get_cursor()
     ids = list(dict.fromkeys(hand_ids))
-    for offset in range(0, len(ids), 200):
-        batch = ids[offset:offset + 200]
-        slots = ",".join([placeholder] * len(batch))
-        cursor.execute(
-            "SELECT h.id,h.startTime,g.category,s.name,p.name,"
-            "hp.card1,hp.card2,hp.card3,hp.card4,hp.card5,hp.card6,hp.card7 "
-            "FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
-            "JOIN Sites s ON s.id=g.siteId JOIN HandsPlayers hp ON hp.handId=h.id "
-            "JOIN Players p ON p.id=hp.playerId "
-            f"WHERE h.id IN ({slots})", tuple(batch))
-        for hand, date, category, site, name, *values in cursor.fetchall():
-            if date is not None:
-                dates[hand] = date.isoformat() if hasattr(date, "isoformat") else str(date)
-            if name in config.get_hero_aliases(site):
-                holding = permitted_cards(category, tuple(values))
-                if holding:
-                    cards[hand] = holding
+    try:
+        for offset in range(0, len(ids), 200):
+            batch = ids[offset:offset + 200]
+            query = _METADATA_QUERY.replace("?", placeholder)
+            cursor.execute(query, (*batch, *([None] * (200 - len(batch)))))
+            for hand, date, category, site, name, *values in cursor.fetchall():
+                if date is not None:
+                    dates[hand] = date.isoformat() if hasattr(date, "isoformat") else str(date)
+                if name in config.get_hero_aliases(site):
+                    holding = permitted_cards(category, tuple(values))
+                    if holding:
+                        cards[hand] = holding
+    finally:
+        cursor.close()
     return dates, cards
