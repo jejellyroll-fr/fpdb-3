@@ -31,7 +31,7 @@ def test_declared_generic_history_is_debugged_like_import(tmp_path, legacy_confi
         assert report.hands[0].lines
 
 
-def test_cli_accepts_explicit_native_room(tmp_path, legacy_config, capsys):
+def test_cli_accepts_explicit_native_room(tmp_path, capsys):
     from pathlib import Path
 
     source = tmp_path / "synthetic.txt"
