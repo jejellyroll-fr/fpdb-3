@@ -281,33 +281,33 @@ def _crash_recovery(folder):
     else:
         command = [sys.executable, "-m", "tools.hh_wave3_frozen_smoke"]
         env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
-    owner = subprocess.Popen(  # nosec B603  # nosemgrep
+    with subprocess.Popen(  # nosec B603  # nosemgrep
         command, cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-    )
-    try:
-        ready = root / "ready.json"
-        deadline = time.monotonic() + 150
-        while not ready.is_file():
-            if owner.poll() is not None or time.monotonic() >= deadline:
-                raise AssertionError("crash owner did not reach worker progress")
-            time.sleep(0.02)
-        job_dir = Path(json.loads(ready.read_text(encoding="utf-8"))["job"])
-        if not job_dir.is_dir() or root.resolve() not in job_dir.resolve().parents:
-            raise AssertionError("crash worker did not use private staging")
-        original = hashlib.sha256((root / "large-synthetic.txt").read_bytes()).digest()
-        owner.kill()
-        owner.wait(timeout=20)
-        deadline = time.monotonic() + 90
-        while job_dir.exists() or lock_path(job_dir).exists():
-            if time.monotonic() >= deadline:
-                raise AssertionError("crash worker retained private staging")
-            time.sleep(0.05)
-        if hashlib.sha256((root / "large-synthetic.txt").read_bytes()).digest() != original:
-            raise AssertionError("crash recovery changed the source")
-        return "owner_killed_and_staging_removed"
-    finally:
-        if owner.poll() is None:
+    ) as owner:
+        try:
+            ready = root / "ready.json"
+            deadline = time.monotonic() + 150
+            while not ready.is_file():
+                if owner.poll() is not None or time.monotonic() >= deadline:
+                    raise AssertionError("crash owner did not reach worker progress")
+                time.sleep(0.02)
+            job_dir = Path(json.loads(ready.read_text(encoding="utf-8"))["job"])
+            if not job_dir.is_dir() or root.resolve() not in job_dir.resolve().parents:
+                raise AssertionError("crash worker did not use private staging")
+            original = hashlib.sha256((root / "large-synthetic.txt").read_bytes()).digest()
             owner.kill()
+            owner.wait(timeout=20)
+            deadline = time.monotonic() + 90
+            while job_dir.exists() or lock_path(job_dir).exists():
+                if time.monotonic() >= deadline:
+                    raise AssertionError("crash worker retained private staging")
+                time.sleep(0.05)
+            if hashlib.sha256((root / "large-synthetic.txt").read_bytes()).digest() != original:
+                raise AssertionError("crash recovery changed the source")
+            return "owner_killed_and_staging_removed"
+        finally:
+            if owner.poll() is None:
+                owner.kill()
             owner.wait(timeout=20)
 
 
