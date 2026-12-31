@@ -137,12 +137,13 @@ _INSERT = {
 class ExternalIdentityStore:
     """Look up and bind exact external keys using a caller-owned connection."""
 
-    def __init__(self, connection, backend: Backend):
+    def __init__(self, connection, backend: Backend, *, read_only: bool = False):
         if backend not in ("sqlite", "postgresql", "mysql", "mariadb"):
             raise ValueError("Unsupported external identity backend")
-        if backend == "sqlite" and not connection.execute("PRAGMA foreign_keys").fetchone()[0]:
+        if backend == "sqlite" and not read_only and not connection.execute("PRAGMA foreign_keys").fetchone()[0]:
             raise ValueError("SQLite foreign keys must be enabled")
         self.connection = connection
+        self.read_only = read_only
         self.placeholder = "?" if backend == "sqlite" else "%s"
 
     def _query(self, sql: str, values: tuple):
@@ -190,6 +191,8 @@ class ExternalIdentityStore:
         return tuple(result)
 
     def bind(self, identity: ExternalIdentity, owner_id: int) -> None:
+        if self.read_only:
+            raise ValueError("External identity store is read-only")
         if not _integer(owner_id) or owner_id <= 0:
             raise ValueError("Invalid internal identity")
         existing = self.lookup(identity)

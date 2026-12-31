@@ -21,8 +21,10 @@ def test_replay_and_viewer_use_exact_ids(qtbot, monkeypatch):
     monkeypatch.setattr("fpdb_3_legacy.GuiChipFlows.open_exact_viewer", lambda owner, ids: calls.append(ids) or True)
     window.hand_order.setCurrentIndex(1)
     assert window.hands.item(0).data(Qt.ItemDataRole.UserRole) == 42
+    assert window.hands.currentItem().data(Qt.ItemDataRole.UserRole) == 11
+    window.hands.setCurrentRow(0)
     window.replay_button.click()
-    window.hands.itemActivated.emit(window.hands.item(0))
+    window.hands.itemDoubleClicked.emit(window.hands.item(0))
     window.viewer_button.click()
     assert calls == [42, 42, [42, 11]]
     window.start.setText("2026-01-01")

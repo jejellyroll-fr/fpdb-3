@@ -524,7 +524,7 @@ msgstr "Knockouts uniquement"
 msgid "Limit Type"
 msgstr "Type de limite"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiChipFlows.py
 msgid "Limit type"
 msgstr "Type de limite"
 
@@ -1348,6 +1348,21 @@ msgstr "Toutes les parties"
 msgid "Amount"
 msgstr "Montant"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/hud_options_panel.py
+msgid "Any"
+msgstr "Indifférent"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Big blind stake"
+msgstr "Montant de la grosse blinde"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/results_calendar.py
+msgid "Big blinds"
+msgstr "Grosses blindes"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Board {id}"
@@ -1463,6 +1478,16 @@ msgid "Player balance"
 msgstr "Solde du joueur"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Poker filters"
+msgstr "Filtres de poker"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+msgid "Position"
+msgstr "Position"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr "Flux de jetons après session"
 
@@ -1480,7 +1505,10 @@ msgstr "Contributions et gains des pots"
 msgid "Pot {id}"
 msgstr "Pot {id}"
 
-# --- Vague 2: replayer, auto-notes workbench, HUD popups ---
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Reference player"
+msgstr "Joueur de référence"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Replay"
 msgstr "Rejouer"
@@ -1505,7 +1533,8 @@ msgstr "Table"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "The exact selection could not be opened in Hand Viewer."
-msgstr "La sélection exacte n’a pas pu être ouverte dans le visualiseur de mains."
+msgstr ""
+"La sélection exacte n’a pas pu être ouverte dans le visualiseur de mains."
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Through"
@@ -1527,9 +1556,26 @@ msgstr "Tournoi"
 msgid "Tournaments"
 msgstr "Tournois"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Unavailable"
+msgstr "Indisponible"
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "Use the table to inspect these flows."
 msgstr "Consultez le tableau pour examiner ces flux."
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/quick_filter_bar.py
+msgid "Variant"
+msgstr "Variante"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Verified blinds {known}/{total} hands"
+msgstr "Blindes vérifiées pour {known}/{total} mains"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Yesterday"
@@ -2062,11 +2108,6 @@ msgstr "Données d'analyse indisponibles"
 msgid "Annotations"
 msgstr "Annotations"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/hud_options_panel.py
-msgid "Any"
-msgstr "Indifférent"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Any card"
 msgstr "N'importe quelle carte"
@@ -2289,11 +2330,6 @@ msgstr "Par page :"
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Players in hand"
 msgstr "Joueurs dans la main"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
-msgid "Position"
-msgstr "Position"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_study_explorer.py
 msgid "Postflop"
@@ -2694,11 +2730,6 @@ msgstr "Appliquer à tous les écrans"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Auto-play hands"
 msgstr "Enchaîner les mains"
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
-#: fpdb_3_legacy/results_calendar.py
-msgid "Big blinds"
-msgstr "Grosses blindes"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 msgid "Card deck"
@@ -3607,12 +3638,6 @@ msgstr "Cette étude est périmée. Relancez la requête."
 msgid "Try one of these:"
 msgstr "Essayez l'une de celles-ci :"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
-#: fpdb_3_legacy/replayer_panel.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Unavailable"
-msgstr "Indisponible"
-
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -3630,10 +3655,6 @@ msgstr "Dimension(s) de regroupement inconnue(s) : {names}. Connues : {known}."
 #: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
 msgstr "Non pris en charge"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/quick_filter_bar.py
-msgid "Variant"
-msgstr "Variante"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/menu_layout.py
 msgid "View"
@@ -12069,7 +12090,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:41+0100\n"
+"POT-Creation-Date: 2026-12-31 09:27+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"

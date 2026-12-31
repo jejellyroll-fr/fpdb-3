@@ -18,6 +18,7 @@ CHAMPION = "ChampionPoker"  # v104 (#926): every upgrade gains it
 RO = "PokerStars.RO"  # v105 (#990): every upgrade gains it
 CHIPZEN = "ChipZen"  # v106 (#284): every upgrade gains it
 PHENOM = "Phenom"  # v107: offline Triple Draw importer
+MAVENS = "PokerMavens"  # v109: offline Poker Mavens importer
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -327,6 +328,7 @@ def test_v90_adds_the_current_unibet_room():
         RO,
         CHIPZEN,
         PHENOM,
+        MAVENS,
     }
     assert sites["Unibet"].getAttribute("network") == "Unibet"
     assert sites["Unibet"].getAttribute("enabled") == "False"
@@ -368,6 +370,7 @@ def test_v91_adds_the_betclic_2025_room():
         RO,
         CHIPZEN,
         PHENOM,
+        MAVENS,
     }
     assert sites["Betclic"].getAttribute("network") == "Betclic"
     assert sites["Betclic"].getAttribute("enabled") == "False"
@@ -417,6 +420,7 @@ def test_v94_adds_coinpoker_back_as_an_import_only_room():
         RO,
         CHIPZEN,
         PHENOM,
+        MAVENS,
     }
     assert sites["CoinPoker"].getAttribute("enabled") == "False"
     assert sites["CoinPoker"].getAttribute("aux_enabled") == "False"
@@ -488,6 +492,7 @@ def test_v95_adds_betrivers_as_an_import_only_room():
         RO,
         CHIPZEN,
         PHENOM,
+        MAVENS,
     }
     assert sites["BetRivers"].getAttribute("enabled") == "False"
     assert sites["BetRivers"].getAttribute("aux_enabled") == "False"
@@ -531,6 +536,7 @@ def test_v99_adds_the_pokerstars_on_betfair_skin():
         RO,
         CHIPZEN,
         PHENOM,
+        MAVENS,
     }
     betfair = sites["PokerStars on Betfair"]
     assert betfair.getAttribute("enabled") == "False"
@@ -616,6 +622,7 @@ def test_v97_leaves_a_configuration_as_it_was():
         RO,
         CHIPZEN,
         PHENOM,
+        MAVENS,
     ]
     assert [n.getAttribute("site") for n in updated.getElementsByTagName("hhc")] == [
         "PokerStars on Betfair",
@@ -654,6 +661,7 @@ def test_v100_adds_the_legacy_pokerstars_uk_room():
         RO,
         CHIPZEN,
         PHENOM,
+        MAVENS,
     }  # v101-v104
     uk = sites["PokerStars.UK"]
     assert uk.getAttribute("enabled") == "False"
@@ -723,6 +731,7 @@ def test_v98_adds_paddy_power_on_pokerstars_as_a_room_of_its_own():
         RO,
         CHIPZEN,
         PHENOM,
+        MAVENS,
     }
     new = sites["PokerStars on Paddy Power"]
     assert new.getAttribute("enabled") == "False"
@@ -790,6 +799,7 @@ def test_v101_adds_sky_on_pokerstars_as_a_room_of_its_own():
         RO,
         CHIPZEN,
         PHENOM,
+        MAVENS,
     }  # v102 (#893), v103 (#891), v104 (#926), v105 (#990)
     new = sites[SKY]
     assert new.getAttribute("enabled") == "False"
@@ -860,6 +870,7 @@ def test_v102_adds_sisal_and_snai_on_pokerstars_as_rooms_of_their_own():
         RO,
         CHIPZEN,
         PHENOM,
+        MAVENS,
     }
     for name in (SISAL, SNAI):
         new = sites[name]
@@ -911,7 +922,7 @@ def test_v108_preserves_existing_room_preferences():
     before = old.toxml()
     updated = upgrade_document(old, template, CONFIG_VERSION)
     assert old.toxml() == before
-    assert updated.getElementsByTagName("general")[0].getAttribute("version") == "108"
+    assert updated.getElementsByTagName("general")[0].getAttribute("version") == str(CONFIG_VERSION)
     sites = {n.getAttribute("site_name"): n for n in updated.getElementsByTagName("site")}
     assert sites["GGPoker"].getAttribute("enabled") == "True"
     assert sites["GGPoker"].getAttribute("aux_enabled") == "True"
