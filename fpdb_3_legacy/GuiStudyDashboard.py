@@ -69,7 +69,7 @@ from fpdb_3_legacy.responsive_layout import (
     wrap_in_scroll,
 )
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
-from fpdb_3_legacy.study_navigation import Destination, Side, StudyRoute, resolve_route
+from fpdb_3_legacy.study_navigation import Destination, NavigationUnavailable, Side, StudyRoute, resolve_route
 from fpdb_3_legacy.study_review_provider import ManualTagProvider, database_scope, review_dashboard
 from fpdb_3_legacy.table_export import install_table_export
 
@@ -169,6 +169,7 @@ class GuiStudyDashboard(QWidget):
         initial_panel_id: str | None = None,
         layout_registry: Any = None,
         layout_charts: Mapping[str, str] | None = None,
+        matched_provider: Any = None,
     ) -> None:
         super().__init__()
         self.conf = config
@@ -183,6 +184,7 @@ class GuiStudyDashboard(QWidget):
         self.model = model
         self._layout_registry = layout_registry
         self._layout_charts = dict(layout_charts or {})
+        self._matched_provider = matched_provider or getattr(mainwin, "matched_frequency_provider", None)
         if db is None:
             from fpdb_3_legacy.Database import Database
 
@@ -285,6 +287,11 @@ class GuiStudyDashboard(QWidget):
         self.review_tag_button.setEnabled(self.model.state.comparison == COMPARISON_HERO)
         self.review_tag_button.clicked.connect(self._open_review_tag)
         controls.addWidget(self.review_tag_button, 2, 0, 1, 3)
+        self.matched_button = QPushButton(_("Compare matched strategy…"))
+        self.matched_button.setAccessibleName(_("Compare exact matched opportunities"))
+        self.matched_button.setVisible(self._matched_provider is not None)
+        self.matched_button.clicked.connect(self._open_matched_comparison)
+        controls.addWidget(self.matched_button, 3, 0, 1, 3)
         self.save_layout_button = QPushButton(_("Save layout…"))
         self.save_layout_button.clicked.connect(self._save_layout)
         controls.addWidget(self.save_layout_button, 1, 0, 1, 2)
@@ -606,6 +613,55 @@ class GuiStudyDashboard(QWidget):
         self.review_tag_button.setEnabled(comparison == COMPARISON_HERO)
         self.refresh()
 
+    def _matched_route(self):
+        """Resolve only the current panel's complete public selection."""
+
+        provider = self._matched_provider
+        if provider is None or self.model.state.focus_filters:
+            raise NavigationUnavailable("No matched comparison is available for this selection.")
+        panel = self.model.state.active_panel
+        filters = dict(self.model.panel(panel).query.filters)
+        filters.pop("hero", None)
+        route = provider.route(self.model.state.study_id, panel, filters, self._serial)
+        resolve_route(route, {Destination.MATCHED: provider}, profile=self._navigation_profile, generation=self._serial)
+        return route
+
+    def _update_matched_button(self) -> None:
+        if self._matched_provider is None:
+            return
+        try:
+            self._matched_route()
+        except NavigationUnavailable:
+            self.matched_button.setEnabled(False)
+            self.matched_button.setVisible(False)
+        else:
+            self.matched_button.setEnabled(True)
+            self.matched_button.setVisible(True)
+
+    def _open_matched_comparison(self) -> None:
+        """Keep the original dashboard intact while inspecting exact decisions."""
+        from fpdb_3_legacy.gui_scoped_frequency import GuiScopedFrequency
+
+        provider = self._matched_provider
+        if provider is None:
+            return
+        try:
+            route = self._matched_route()
+            result = provider.open(route, self.model.state)
+            dialog = GuiScopedFrequency(result, self)
+
+            def replay(context):
+                if not provider.replay(context):
+                    QMessageBox.warning(dialog, _("Source decision"), _("The exact source decision is unavailable."))
+
+            dialog.replay_requested.connect(replay)
+            try:
+                dialog.exec()
+            finally:
+                dialog.deleteLater()
+        except ValueError as exc:
+            QMessageBox.warning(self, _("Matched comparison"), str(exc))
+
     def _open_review_tag(self) -> None:
         """Open a read-only, explicitly selected manual cohort in a child dialog."""
         if self.model.state.comparison != COMPARISON_HERO:
@@ -750,6 +806,7 @@ class GuiStudyDashboard(QWidget):
     def _run_panel(self, panel_id: str) -> None:
         # A cached panel also supersedes any outstanding request.
         self._serial += 1
+        self._update_matched_button()
         serial = self._serial
         fingerprint = self.model.fingerprint(panel_id)
         status, table = self._pages[panel_id]
