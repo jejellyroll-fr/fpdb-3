@@ -126,7 +126,7 @@ def _matching_entry(registry, room, variant, played_on, game_format):
 def select_profile(
     *,
     room: str | None,
-    variant: str,
+    variant: str | None,
     played_on: date | datetime | None,
     game_format: str | None,
     operation: str,
@@ -144,11 +144,13 @@ def select_profile(
     entry = None
     if operation not in OPERATIONS:
         reason = "unsupported_operation"
-    elif not room or not room.strip():
+    elif not isinstance(room, str) or not room.strip():
         reason = "unknown_room"
     elif not isinstance(played_on, date):
         reason = "unknown_date"
-    elif not game_format:
+    elif not isinstance(variant, str) or not variant.strip():
+        reason = "unknown_variant"
+    elif not isinstance(game_format, str) or not game_format.strip():
         reason = "unknown_format"
     else:
         if isinstance(played_on, datetime):
@@ -158,7 +160,8 @@ def select_profile(
         else:
             validate_registry(registry)
         entry, reason = _matching_entry(registry, room, variant, played_on, game_format)
-        if not reason and (entry is None or not engine or entry["rule_id"] not in supported_rules):
+        if not reason and (entry is None or not isinstance(engine, str) or not engine.strip()
+                           or entry["rule_id"] not in supported_rules):
             reason = "unsupported_engine"
     if reason or entry is None:
         return ProfileSelection(None, None, reason or "no_profile", engine)
@@ -167,12 +170,14 @@ def select_profile(
 
 def select_hand_profile(hand, *, operation: str, engine: str, supported_rules: Collection[str]) -> ProfileSelection:
     """Select using parser metadata only, without consulting the hand result."""
-    game_type = hand.gametype
+    game_type = getattr(hand, "gametype", None)
+    if not isinstance(game_type, Mapping):
+        game_type = {}
     game_format = {"ring": "cash", "tour": "tournament"}.get(game_type.get("type"))
-    played_on = hand.startTime if isinstance(hand.startTime, (date, datetime)) else None
+    played_on = getattr(hand, "startTime", None)
     return select_profile(
-        room=hand.sitename,
-        variant=game_type.get("category", ""),
+        room=getattr(hand, "sitename", None),
+        variant=game_type.get("category"),
         played_on=played_on,
         game_format=game_format,
         operation=operation,
