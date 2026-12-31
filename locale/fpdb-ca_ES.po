@@ -637,6 +637,7 @@ msgid "Players"
 msgstr "Jugadors"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
 msgid "Positions"
 msgstr "Mostra Classificació"
@@ -1515,6 +1516,7 @@ msgstr "Mà"
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
 #: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
 msgid "Hands"
@@ -2461,6 +2463,7 @@ msgstr "Jugadors"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Net"
 msgstr "Següent"
@@ -2507,6 +2510,7 @@ msgstr "Jugadors a la mà"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Position"
 msgstr "Posició"
@@ -2716,6 +2720,7 @@ msgstr ""
 "aplicar el filtre."
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "VPIP"
 msgstr "VPIP"
@@ -3606,7 +3611,9 @@ msgstr "Mans coincidents"
 msgid "Measure"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Metric"
 msgstr "Mètrica"
@@ -12277,6 +12284,7 @@ msgid "Trace lines"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Value"
 msgstr ""
 
@@ -13028,7 +13036,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:38+0100\n"
+"POT-Creation-Date: 2026-12-31 09:45+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -15332,6 +15340,7 @@ msgid "Open selected action"
 msgstr "Actualitza la seleccionada"
 
 #: fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "PFR"
 msgstr "SPR"
@@ -15781,11 +15790,6 @@ msgstr "Filtres de mans:"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
-msgid "Position Heatmap"
-msgstr "Mapa de calor per posició"
-
-#: fpdb_3_legacy/ring_stats/__init__.py
-#, fuzzy
 msgid "Restrict to hand types:"
 msgstr "Restringeix a tipus de mà:"
 
@@ -16132,6 +16136,32 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid "Select one currency to display the profit graph."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "All positions"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Scale"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Unknown currency"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "hands"
+msgstr "Mans"
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "known"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
@@ -16585,11 +16615,6 @@ msgstr ""
 #, fuzzy
 msgid "decisions"
 msgstr "Decisions"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-msgid "hands"
-msgstr "Mans"
 
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
@@ -18165,6 +18190,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Player net changes"
 #~ msgstr "Jugadors a la mà"
+
+#, fuzzy
+#~ msgid "Position Heatmap"
+#~ msgstr "Mapa de calor per posició"
 
 #, fuzzy
 #~ msgid "Position and Statistic"
