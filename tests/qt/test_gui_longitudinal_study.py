@@ -20,6 +20,8 @@ from PySide6.QtGui import QColor, QPalette
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiLongitudinalStudy import GuiLongitudinalStudy, QuotesChartWidget, WindowEditor, _month_bounds
 from fpdb_3_legacy.localized_formats import format_currency, get_format_locale, set_format_locale
+from fpdb_3_legacy.longitudinal_curve_widget import sample_details
+from fpdb_3_legacy.longitudinal_curves import SessionSample
 from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary
 from fpdb_3_legacy.research_export import verify_manifest
 from fpdb_3_legacy.research_longitudinal import Window
@@ -133,7 +135,58 @@ def test_the_chart_skips_sessions_without_bb_figures(qtbot) -> None:
     )
     chart.set_quotes([null_quote, _quote(2, 0.0, 1.0, 1.0, 0.0)])
 
-    assert len(chart.candle_geometry()) == 1
+    first, second = chart.candle_geometry()
+    assert first.body is None
+    assert second.number == 2 and second.body is not None
+
+
+def test_candles_keep_missing_ordinals_and_support_pointer_and_keyboard(qtbot):
+    chart = QuotesChartWidget()
+    qtbot.addWidget(chart)
+    chart.resize(800, 240)
+    chart.show()
+    base = _quote(8, 125, 205, 225, 74)
+    quotes = [replace(base, number=1, open_bb=None, close_bb=None),
+              replace(base, number=2, high_bb=None, low_bb=None),
+              replace(base, number=3, open_bb=None, close_bb=None),
+              replace(base, number=4, close_bb=125),
+              replace(base, number=5, open_bb=None, close_bb=None)]
+    chart.set_quotes(quotes)
+    geometry = chart.candle_geometry()
+    assert [c.number for c in geometry] == [1, 2, 3, 4, 5]
+    assert geometry[0].body is None and geometry[2].body is None and geometry[4].body is None
+    assert geometry[1].wick_top is None and geometry[1].wick_bottom is None
+    assert geometry[3].flat
+    selected = []
+    chart.sessionSelected.connect(selected.append)
+    qtbot.mouseClick(chart, Qt.MouseButton.LeftButton, pos=geometry[2].slot.center().toPoint())
+    assert selected[-1] == 3
+    qtbot.keyClick(chart, Qt.Key.Key_Right)
+    assert selected[-1] == 4
+    qtbot.keyClick(chart, Qt.Key.Key_Right)
+    qtbot.keyClick(chart, Qt.Key.Key_Right)
+    assert selected[-1] == 5
+    qtbot.mouseMove(chart, pos=geometry[1].slot.center().toPoint())
+    assert selected[-1] == 2
+    chart.resize(500, 220)
+    assert chart.session_at(chart.candle_geometry()[1].slot.center()) == 2
+    assert not chart.grab().isNull()
+    chart.set_quotes([replace(base, number=n) for n in range(1, 501)])
+    assert len(chart.candle_geometry()) == 500
+    assert chart.session_at(chart.candle_geometry()[-1].slot.center()) == 500
+
+
+def test_session_details_preserve_observed_values_and_unknown_stakes():
+    quote = _quote(8, 125, 205, 225, 74)
+    quote = replace(quote, hands=500, profit_bb=80)
+    sample = SessionSample("B", quote, (1,), 205, profit_bb=80, stake_status="mixed")
+    detail = sample_details(sample)
+    for value in ("B", "8", "500", "125.00", "225.00", "74.00", "205.00", "+80.00", "Mixed"):
+        assert value in detail
+    missing = replace(sample, quote=replace(quote, high_bb=None, low_bb=None), stake_status="unknown")
+    assert "High Unavailable" in sample_details(missing)
+    assert "Low Unavailable" in sample_details(missing)
+    assert "Unknown" in sample_details(missing)
 
 
 # ---------------------------------------------------------------------------
@@ -404,6 +457,35 @@ def test_interval_plot_has_keyboard_help_and_text_in_high_contrast(qtbot, study_
     assert "Dependence across periods" in intervals.help_text.text()
     panel.consent_checkbox.setChecked(False)
     assert intervals.isHidden() and not intervals.plot.rows
+
+
+def test_drawdown_period_switch_updates_plot_and_details_without_reads(qtbot, study_db, monkeypatch):
+    import fpdb_3_legacy.research_longitudinal_paired as paired
+
+    reads = []
+    read = paired.read_series
+
+    def counted(*args):
+        reads.append(1)
+        return read(*args)
+
+    monkeypatch.setattr(paired, "read_series", counted)
+    panel = _panel(study_db, qtbot)
+    panel.study_mode.setCurrentIndex(1)
+    panel.player_edit.setText("Hero")
+    panel.before_editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 1))
+    panel.after_editor.set_calendar_dates(date(2026, 3, 2), date(2026, 3, 3))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    widget = panel.paired_curves.drawdown
+    assert widget.plot.trace is widget.traces["A"]
+    widget.period.setCurrentText("B")
+    assert widget.plot.trace is widget.traces["B"]
+    assert "Maximum drawdown" in widget.details.text() and "Peak" in widget.details.text()
+    assert not widget.plot.grab().isNull()
+    assert len(reads) == 2
+    panel.consent_checkbox.setChecked(False)
+    assert not widget.traces and widget.plot.trace is None
 
 
 # ---------------------------------------------------------------------------

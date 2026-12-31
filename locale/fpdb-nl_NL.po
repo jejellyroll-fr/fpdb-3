@@ -59,7 +59,7 @@ msgstr ""
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/hh_sample_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
@@ -1459,7 +1459,6 @@ msgid "Review errors ({count} entries)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Select a room"
 msgstr "Alles selecteren"
@@ -1470,8 +1469,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
-"Select one history file and a native room. Unselect configured directories "
-"first."
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -1759,6 +1758,7 @@ msgstr "Toernooi"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
 #: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -4200,6 +4200,7 @@ msgid "Try one of these:"
 msgstr "Probeer er een van:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
 #: fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -5200,7 +5201,7 @@ msgstr "Omlaag"
 msgid "Move up"
 msgstr "Omhoog"
 
-#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Open"
 msgstr "Open"
 
@@ -5647,6 +5648,7 @@ msgid "Tourneys"
 msgstr "Toernooi"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #, fuzzy
 msgid "Unknown date"
 msgstr "Onbekende site"
@@ -6852,9 +6854,10 @@ msgid ""
 "{cap}"
 msgstr ""
 
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
-#: fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "Hand"
@@ -9918,6 +9921,22 @@ msgid ""
 "until you turn it on."
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "No session quotes in this window"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "Session candles in big blinds"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "Use the left and right arrow keys to inspect sessions."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Big blind"
+msgstr ""
+
 #: fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Cumulative big blinds by session"
 msgstr ""
@@ -9929,7 +9948,23 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "High"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Inspect a period and session"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Low"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Mixed"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Session result"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_curve_widget.py
@@ -9937,11 +9972,68 @@ msgid "Stakes vary within a period."
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "hands"
 msgstr "Handen"
+
+#: fpdb_3_legacy/longitudinal_curves.py
+msgid "A big blind is missing in this or an earlier session."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Deepest excursion per bucket"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown by hand in big blinds"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown period"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown unavailable. No hands have a usable big blind."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Maximum drawdown"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "No decline recorded"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Not recovered in this period"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Peak"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Recovery"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Start · 0 bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Trough"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands from peak to trough"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands without a usable big blind are excluded"
+msgstr ""
 
 #: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py
@@ -12795,10 +12887,6 @@ msgid "Debug parse"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Declare native room"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Derived stats"
 msgstr "Sites zoeken..."
@@ -13025,10 +13113,6 @@ msgstr "Voorinstelling opslaan"
 #, fuzzy
 msgid "Save the report"
 msgstr "Voorinstelling opslaan"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Select the native room before debugging."
-msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
@@ -13847,7 +13931,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:48+0100\n"
+"POT-Creation-Date: 2026-12-31 15:26+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -18968,10 +19052,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Launch HUD"
 #~ msgstr "HUD starten"
-
-#, fuzzy
-#~ msgid "Maximum recent hands"
-#~ msgstr "Bronhanden"
 
 #, fuzzy
 #~ msgid "Measure of uncertainty"
