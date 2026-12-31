@@ -79,3 +79,64 @@ def test_unchanged_postflop_actions_survive_reload(tmp_path, importer, fresh_db,
     finally:
         reopened.disconnect()
     assert counts(fresh_db) == before
+
+
+def test_provenance_and_actions_on_disposable_engines(tmp_path):
+    import os
+    import tempfile
+    from contextlib import ExitStack
+    from pathlib import Path
+
+    import pytest
+
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+    from tests.helpers.analytics_golden import build_config
+    from tests.test_board_admission_2166 import _flop
+    from tools.wave9_database_parity import _server
+
+    # Server engines are explicitly opt-in and always start with a new data directory.
+    engines = ["sqlite", *filter(None, os.environ.get("FPDB_ADMISSION_ENGINES", "").split(","))]
+    if any(engine not in ("sqlite", "postgresql", "mariadb", "mysql") for engine in engines):
+        pytest.fail("Unsupported disposable engine")
+    root = Path(__file__).resolve().parents[1]
+    for engine in engines:
+        with ExitStack() as stack:
+            profile = tmp_path / engine
+            profile.mkdir()
+            config = build_config(profile, config_file=root / "HUD_config.xml.example")
+            if engine != "sqlite":
+                directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-admission-", dir="/tmp"))
+                params = stack.enter_context(_server(engine, Path(directory), os.environ.get("FPDB_ADMISSION_MYSQL_BINARY")))
+                config.get_db_parameters().update(params)
+            database = Database(config)
+            try:
+                database.recreate_tables()
+                first = profile / "first.txt"
+                first.write_text(_flop("As Kd 2c"), encoding="utf-8")
+                changed = profile / "changed.txt"
+                changed.write_text(
+                    first.read_text(encoding="utf-8").replace("Aster: bets $0.10", "Aster: bets $0.20")
+                    .replace("Uncalled bet ($0.10) returned to Aster", "Uncalled bet ($0.20) returned to Aster"),
+                    encoding="utf-8",
+                )
+
+                def run(path, source):
+                    connection = Database(config)
+                    importer = Importer(None, {"testData": False, "threads": 1}, config, sql=None)
+                    importer.database.disconnect()
+                    importer.database = connection
+                    try:
+                        assert importer.addImportFile(str(path), source_declaration=source)
+                        return importer.runImport()[:3]
+                    finally:
+                        importer.close()
+
+                assert run(first, declaration("one")) == (1, 0, 0)
+                before = counts(database)
+                assert run(first, declaration("one")) == (0, 1, 0)
+                assert run(first, declaration("two")) == (0, 0, 1)
+                assert run(changed, declaration("one")) == (0, 0, 1)
+                assert counts(database) == before
+            finally:
+                database.disconnect()
