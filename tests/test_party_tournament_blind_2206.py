@@ -155,14 +155,6 @@ def disposable_database(config, backend):
     from fpdb_3_legacy.Database import Database
     from tools.wave9_database_parity import _server
 
-    if backend == "sqlite":
-        db = Database(config)
-        try:
-            db.recreate_tables()
-            yield db
-        finally:
-            db.disconnect()
-        return
     with ExitStack() as stack:
         temporary = stack.enter_context(tempfile.TemporaryDirectory(
             prefix="fpdb-party-", dir="/tmp" if os.name == "posix" else None))
