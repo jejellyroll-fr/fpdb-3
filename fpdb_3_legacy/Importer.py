@@ -872,7 +872,7 @@ class Importer:
             return False
         # A watched folder can also contain summaries or files in another format.
         # Its declaration applies only to matching hand histories.
-        if (folder_source_declaration is not None and fpdbfile.site is not None
+        if (source_declaration is None and folder_source_declaration is not None and fpdbfile.site is not None
                 and fpdbfile.site.filter_name == "PokerStars" and fpdbfile.ftype == "hh"):
             source_declaration = folder_source_declaration
         if source_declaration is not None and (fpdbfile.site is None or fpdbfile.site.filter_name != "PokerStars"):
@@ -956,6 +956,12 @@ class Importer:
             return
         if os.path.isdir(dir):
             if monitor is True:
+                # A changed declaration must also apply to already tracked files.
+                # Re-register the watch so incremental reads cannot retain old evidence.
+                previous = self.dirlist.get(site)
+                if previous is not None and (previous[0] != dir or
+                        self.dir_source_declarations.get(site) != source_declaration):
+                    self.removeImportDirectory(site=site)
                 self.monitor = True
                 self.dirlist[site] = [dir, filter]
                 if source_declaration is None:

@@ -93,12 +93,12 @@ STOP_WAIT_MS = 5000
 
 
 def _unique_history_folder(key, directories):
-    """Only permit declarations for folders disjoint from other watched histories."""
+    """Only permit declarations for folders disjoint from all other watches."""
     if key[1] != "hh" or key not in directories:
         return False
     path = Path(directories[key]).resolve()
     for other, value in directories.items():
-        if other == key or other[1] != "hh":
+        if other == key:
             continue
         candidate = Path(value).resolve()
         if path.is_relative_to(candidate) or candidate.is_relative_to(path):
