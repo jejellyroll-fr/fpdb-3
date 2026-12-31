@@ -23,7 +23,7 @@ and convert them to FPDB format.
 
 import datetime
 import re
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 from re import Match
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -214,12 +214,11 @@ class Cake(HandHistoryConverter):
         re.MULTILINE,
     )
     re_collect_pot = re.compile(
-        r"^{PLYR}:? wins (low pot |high pot )?{CUR}(?P<POT>[{NUM}]+)"
-        r"((\swith.+?)?\s+\(EUR\s({CUR})?(?P<EUROVALUE>[{NUM}]+)\))?".format(
-            **substitutions,
-        ),
+        (r"^{PLYR}:? wins (low pot |high pot )?{CUR}(?P<POT>[0-9][0-9., \xa0\u202f]*)"
+         r"(?:\s+with[^\n]*?)?(?:\s+\(EUR\s({CUR})?(?P<EUROVALUE>[{NUM}]+)\))?\s*$").format(**substitutions),
         re.MULTILINE,
     )
+    re_award_line = re.compile(r"^.+?:? wins (?:low pot |high pot )?", re.MULTILINE)
     re_finished = re.compile(
         r"{PLYR}:? finished \d+ out of \d+ players".format(**substitutions),
         re.MULTILINE,
@@ -354,7 +353,7 @@ class Cake(HandHistoryConverter):
                 # Extract buyin from tournament info for simple format
                 buyin_match = re.search(r"[\$€£]([0-9,\.]+)", tournament_info)
                 if buyin_match:
-                    info["buyin"] = self.clearMoneyString(buyin_match.group(1))
+                    info["buyin"] = str(self._parse_amount(buyin_match.group(1), chips=False))
                     info["fee"] = "0"  # No explicit fee in simple format
                 else:
                     info["buyin"] = "0"
@@ -378,9 +377,9 @@ class Cake(HandHistoryConverter):
 
                 # Tournament specific fields
                 if mg.get("BUYIN"):
-                    info["buyin"] = self.clearMoneyString(mg["BUYIN"])
+                    info["buyin"] = str(self._parse_amount(mg["BUYIN"], chips=False))
                 if mg.get("FEE"):
-                    info["fee"] = self.clearMoneyString(mg["FEE"])
+                    info["fee"] = str(self._parse_amount(mg["FEE"], chips=False))
 
             # Common tournament fields
             if mg.get("TOURNO"):
@@ -492,15 +491,30 @@ class Cake(HandHistoryConverter):
         hand.buyin = self._money_to_cents(info.get("BUYIN") or hand.gametype.get("buyin"), hand)
         hand.fee = self._money_to_cents(info.get("FEE") or hand.gametype.get("fee"), hand)
 
+    @staticmethod
+    def _parse_amount(amount: Any, *, chips: bool) -> Decimal:
+        """Read Cake amounts with explicit grouping and currency precision."""
+        value = str(amount).strip().lstrip("$€£").strip().replace("\xa0", " ").replace("\u202f", " ")
+        if not re.fullmatch(r"[0-9][0-9., ]*", value):
+            raise FpdbHandPartial("Invalid Cake amount")
+        decimal_part = ""
+        if not chips:
+            match = re.search(r"([.,])([0-9]{1,2})$", value)
+            if match:
+                decimal_part = "." + match.group(2)
+                value = value[:match.start()]
+        if not value.isdigit():
+            grouping = re.fullmatch(r"([1-9][0-9]{0,2})([., ])([0-9]{3})(?:\2[0-9]{3})*", value)
+            if not grouping:
+                raise FpdbHandPartial("Ambiguous Cake amount grouping")
+            value = value.replace(grouping.group(2), "")
+        return Decimal(value + decimal_part)
+
     def _money_to_cents(self, amount: Any, hand: "Hand") -> int:
         """Return ``amount`` in cents, or 0 when it cannot be read."""
         if not amount:
             return 0
-        try:
-            return int(100 * Decimal(self.clearMoneyString(str(amount).lstrip("$€£"))))
-        except (InvalidOperation, ValueError):
-            log.warning("readHandInfo: could not read %r as money (tournament %s)", amount, hand.tourNo)
-            return 0
+        return int(100 * self._parse_amount(amount, chips=False))
 
     def readButton(self, hand: "Hand") -> None:
         """Parses a hand for the button position and updates the hand object.
@@ -783,13 +797,17 @@ class Cake(HandHistoryConverter):
 
         """
         # Find all instances of the collect pot in the hand text.
-        for m in self.re_collect_pot.finditer(hand.handText):
+        matches = list(self.re_collect_pot.finditer(hand.handText))
+        award_lines = [m for m in self.re_award_line.finditer(hand.handText) if not m.group().startswith("Tournament:")]
+        if len(matches) != len(award_lines):
+            raise FpdbHandPartial("Invalid Cake award")
+        for m in matches:
             # Only consider the collect pot if it is not part of a tournament hand.
             if not re.search(r"Tournament:\s", m.group("PNAME")):
                 # Add the collect pot to the Hand object.
                 hand.addCollectPot(
                     player=m.group("PNAME"),
-                    pot=self.convertMoneyString("POT", m),
+                    pot=str(self._parse_amount(m.group("POT"), chips=hand.gametype["type"] == "tour")),
                 )
 
     def readShownCards(self, hand: "Hand") -> None:

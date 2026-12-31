@@ -1073,7 +1073,7 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/quick_filter_bar.py
@@ -1289,6 +1289,14 @@ msgid "Post-session chip flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Privacy mode"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Amounts may still identify a session."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Through"
 msgstr ""
 
@@ -1427,6 +1435,22 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
+msgid "Tournament"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
+msgid "chips"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{tournament} {id} · {chips}"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Poker filters"
 msgstr ""
@@ -1470,8 +1494,8 @@ msgstr ""
 msgid "Table"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
-msgid "chips"
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Invalid sample filter."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1491,12 +1515,6 @@ msgstr ""
 msgid "Second period unavailable"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
-msgid "Tournament"
-msgstr ""
-
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
@@ -1504,6 +1522,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "No hands match the selected sample."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Chip flows could not be loaded."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1523,11 +1545,6 @@ msgstr ""
 msgid ""
 "{unit} · {resolved} reconciled hands · {heads} heads-up net transfers · "
 "Charges {charge}"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid "{tournament} {id} · {chips}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -5664,6 +5681,12 @@ msgstr ""
 msgid "Unequal coverage"
 msgstr ""
 
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Hand"
+msgstr ""
+
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr ""
@@ -7617,16 +7640,7 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Proposed output names"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Output folder"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Choose a new destination. Existing files and folders are never overwritten."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7690,10 +7704,6 @@ msgid "Refresh preview"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "A source changed. Build a new preview."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Could not start the preview."
 msgstr ""
 
@@ -7727,10 +7737,6 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Processing cancelled. Retry the preview."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing cancelled."
 msgstr ""
 
@@ -7746,6 +7752,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing cancelled or incomplete."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A source changed. Build a new preview."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7770,6 +7780,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7810,24 +7824,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Remove the duplicate file and retry."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check the file permissions or choose a readable copy, then retry."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Choose a file containing complete hands, then retry."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Remove this file or choose a complete history in a supported format, then "
-"retry."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7942,14 +7938,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Could not start the private package. Choose a new destination."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Confirm private ZIP"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Create the private ZIP at the selected destination?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
@@ -10639,11 +10627,6 @@ msgstr ""
 msgid "Mode"
 msgstr ""
 
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
-msgid "Hand"
-msgstr ""
-
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Failure"
 msgstr ""
@@ -11750,7 +11733,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:18+0100\n"
+"POT-Creation-Date: 2026-12-31 11:14+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

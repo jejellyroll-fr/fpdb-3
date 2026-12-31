@@ -1142,7 +1142,7 @@ msgstr "Notes : 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/quick_filter_bar.py
@@ -1384,6 +1384,10 @@ msgstr "Toutes les parties"
 msgid "Amount"
 msgstr "Montant"
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Amounts may still identify a session."
+msgstr "Les montants peuvent encore permettre d’identifier une session."
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/filter_presentation.py
 #: fpdb_3_legacy/hud_options_panel.py
@@ -1409,6 +1413,10 @@ msgstr "Tableau {id}"
 #: fpdb_3_legacy/nav_sidebar.py
 msgid "Cash"
 msgstr "Cash"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Chip flows could not be loaded."
+msgstr "Impossible de charger les flux de jetons."
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Choose a sample and load flows."
@@ -1486,6 +1494,10 @@ msgid "Heads-up duels"
 msgstr "Duels en heads-up"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Invalid sample filter."
+msgstr "Filtre d’échantillon invalide."
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Last 30 days"
 msgstr "30 derniers jours"
 
@@ -1548,6 +1560,10 @@ msgid "Pot {id}"
 msgstr "Pot {id}"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Privacy mode"
+msgstr "Mode confidentialité"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Reference player"
 msgstr "Joueur de référence"
 
@@ -1605,8 +1621,9 @@ msgid "Today"
 msgstr "Aujourd'hui"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Tournament"
 msgstr "Tournoi"
 
@@ -5967,6 +5984,12 @@ msgid ""
 "{cap}"
 msgstr "{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite {cap}"
 
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Hand"
+msgstr "Main"
+
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr "Diagramme des flux"
@@ -7958,10 +7981,6 @@ msgid "Cards"
 msgstr "Cartes"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check the file permissions or choose a readable copy, then retry."
-msgstr "Vérifiez les permissions ou choisissez une copie lisible, puis réessayez."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Check the output names, destination and retained information before "
 "approving. Distinctive play can still identify a hand."
@@ -7971,17 +7990,13 @@ msgstr ""
 "main."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Choose a file containing complete hands, then retry."
-msgstr "Choisissez un fichier contenant des mains complètes, puis réessayez."
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
+"Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a history folder"
 msgstr "Choisir un dossier d’historiques"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Choose a new destination. Existing files and folders are never overwritten."
-msgstr "Choisissez une nouvelle destination. Les fichiers et dossiers existants ne sont jamais écrasés."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a new private ZIP"
@@ -8016,10 +8031,6 @@ msgid "Configurable"
 msgstr "Configurable"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Confirm private ZIP"
-msgstr "Confirmer le ZIP privé"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
 msgstr "Contributeur — identifiants masqués"
 
@@ -8040,10 +8051,6 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Create private package…"
 msgstr "Créer un paquet privé…"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Create the private ZIP at the selected destination?"
-msgstr "Créer le ZIP privé à la destination choisie ?"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixture — identifiers retained"
@@ -8223,16 +8230,8 @@ msgid "Processing cancelled."
 msgstr "Traitement annulé."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Processing cancelled. Retry the preview."
-msgstr "Traitement annulé. Relancez l’aperçu."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing locally…"
 msgstr "Traitement local…"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Proposed output names"
-msgstr "Noms de sortie proposés"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
@@ -8257,16 +8256,6 @@ msgstr "Refusé"
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Remove"
 msgstr "Retirer"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Remove the duplicate file and retry."
-msgstr "Retirez le fichier en double et réessayez."
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Remove this file or choose a complete history in a supported format, then "
-"retry."
-msgstr "Retirez ce fichier ou choisissez un historique complet dans un format pris en charge, puis réessayez."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Removed lines"
@@ -11345,11 +11334,6 @@ msgstr "Échec de la validation du fichier de fixture"
 msgid "Found"
 msgstr "Trouvé"
 
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
-msgid "Hand"
-msgstr "Main"
-
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Hand fingerprint"
 msgstr "Empreinte de la main"
@@ -12302,7 +12286,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:18+0100\n"
+"POT-Creation-Date: 2026-12-31 11:14+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -17487,10 +17471,6 @@ msgstr ""
 
 #~ msgid "Cat."
 #~ msgstr "Cat."
-
-#~ msgid "Check this file's format and completeness, then rebuild the preview."
-#~ msgstr ""
-#~ "Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
 
 #~ msgid "Choose the hand-history file to inspect:"
 #~ msgstr "Choisissez le fichier d’historique à examiner :"

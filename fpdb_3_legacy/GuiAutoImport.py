@@ -597,7 +597,7 @@ class GuiAutoImport(QWidget):
         self.pipe_to_hud: subprocess.Popen[Any] | None = None
         self._retiring_hud: subprocess.Popen[Any] | None = None
         self.doAutoImportBool = False
-        self._native_folder_declarations = {}
+        self._native_folder_declarations: dict[tuple[str, str], tuple[Path, SourceDeclaration]] = {}
 
         self.cli = cli
 

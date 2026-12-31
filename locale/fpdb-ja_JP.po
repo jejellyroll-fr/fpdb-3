@@ -1192,7 +1192,7 @@ msgstr "ノート: 0"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/quick_filter_bar.py
@@ -1450,6 +1450,10 @@ msgstr "すべてのファイル"
 msgid "Amount"
 msgstr "金額"
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Amounts may still identify a session."
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/filter_presentation.py
 #: fpdb_3_legacy/hud_options_panel.py
@@ -1477,6 +1481,10 @@ msgstr ""
 #: fpdb_3_legacy/nav_sidebar.py
 msgid "Cash"
 msgstr "リングゲーム"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Chip flows could not be loaded."
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Choose a sample and load flows."
@@ -1560,6 +1568,10 @@ msgid "Heads-up duels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Invalid sample filter."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Last 30 days"
 msgstr ""
 
@@ -1627,6 +1639,10 @@ msgid "Pot {id}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Privacy mode"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Reference player"
 msgstr ""
 
@@ -1683,8 +1699,9 @@ msgid "Today"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "Tournament"
 msgstr "トーナメント"
 
@@ -6456,6 +6473,13 @@ msgid ""
 "{cap}"
 msgstr ""
 
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Hand"
+msgstr "ハンド"
+
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr ""
@@ -8635,28 +8659,19 @@ msgid "Cards"
 msgstr "カード:"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check the file permissions or choose a readable copy, then retry."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Check the output names, destination and retained information before "
 "approving. Distinctive play can still identify a hand."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Choose a file containing complete hands, then retry."
+msgid "Check this file's format and completeness, then rebuild the preview."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Choose a history folder"
 msgstr "ハンドを選択…"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Choose a new destination. Existing files and folders are never overwritten."
-msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a new private ZIP"
@@ -8696,10 +8711,6 @@ msgid "Configurable"
 msgstr "設定"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Confirm private ZIP"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
 msgstr ""
 
@@ -8725,10 +8736,6 @@ msgstr ""
 #, fuzzy
 msgid "Create private package…"
 msgstr "テーマを作成"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Create the private ZIP at the selected destination?"
-msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixture — identifiers retained"
@@ -8909,15 +8916,7 @@ msgid "Processing cancelled."
 msgstr "クエリをキャンセルしました。"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Processing cancelled. Retry the preview."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing locally…"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Proposed output names"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8944,16 +8943,6 @@ msgstr "選択されたクラス: {}"
 #, fuzzy
 msgid "Remove"
 msgstr "削除"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Remove the duplicate file and retry."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid ""
-"Remove this file or choose a complete history in a supported format, then "
-"retry."
-msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -12271,12 +12260,6 @@ msgstr "状況のファミリー"
 msgid "Found"
 msgstr ""
 
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-msgid "Hand"
-msgstr "ハンド"
-
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Hand fingerprint"
 msgstr ""
@@ -13298,7 +13281,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:18+0100\n"
+"POT-Creation-Date: 2026-12-31 11:14+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
