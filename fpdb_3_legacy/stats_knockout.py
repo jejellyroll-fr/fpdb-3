@@ -35,13 +35,13 @@ def _seat_bounty(hand: Any, name: str) -> Decimal | None:
                 amount = Decimal(str(player[4]).lstrip("$€£₹").replace(",", ""))
             except InvalidOperation:
                 return None
-            return amount if amount > 0 else None
+            return amount if amount.is_finite() and amount >= 0 else None
     return None
 
 
 def _current_bounty(hand: Any, name: str) -> Decimal | None:
     raised = (getattr(hand, "endBounty", None) or {}).get(name)
-    if raised:
+    if raised is not None and raised != "":
         return Decimal(str(raised)) / 100
     return _seat_bounty(hand, name)
 
