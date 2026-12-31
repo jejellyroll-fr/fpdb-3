@@ -445,11 +445,11 @@
   },
   "regression-tour/Cake/Flop/NLHE-USD-2-STT-201205.thousand.delimiter.txt": {
     "hand_count": 1,
-    "sha256": "8916774ee4db7dabdfbecb50b0cf595a5d1ff847ed66bdead0982f2d8807c924"
+    "sha256": "707f312b8b711db33e95ad097d9bc6d218c020d9be8acb13dc2ec68416be390f"
   },
   "regression-tour/Cake/Flop/NLHE-USD-5.50-Coinflip-201207.txt": {
     "hand_count": 1,
-    "sha256": "b5f79392a7a8dd30a312ce72331bf177db95413307b176ca2dfa7adbb1e0aab1"
+    "sha256": "921fb84cf23356290ec80c1c471b3c8fe3f8f7192d1454e419bbcbc56d24887a"
   },
   "regression-tour/Cake/Flop/PLO8-2max-USD-5-201307.txt": {
     "hand_count": 2,
@@ -1977,7 +1977,7 @@
   },
   "regression/GGPoker/Flop/NL-ShortDeck-5max-USD-0.2-202103.txt": {
     "hand_count": 4,
-    "sha256": "58a64a611e124360b14cdf01da7dfa214e217a49bac8c08310c25a8e5bb3f448"
+    "sha256": "90c4593c66f6987a46897f864c57df318b2d25cea37cc2aca2bc859f640c420c"
   },
   "regression/GGPoker/Flop/NL-ShortDeck-5max-USD-100-202104.internal.txt": {
     "hand_count": 1,
