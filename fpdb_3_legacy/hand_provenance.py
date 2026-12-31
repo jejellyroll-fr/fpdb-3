@@ -22,6 +22,21 @@ class SourceReason(StrEnum):
     UNVERIFIED = "unverified_declaration"
 
 
+def summarize_provenance_counts(counts):
+    """Return a path-free, versioned summary of recorded source decisions."""
+    by_reason = {
+        reason.value: counts[reason.value]
+        for reason in SourceReason
+        if type(counts.get(reason.value)) is int and counts[reason.value] > 0
+    }
+    return {
+        "version": 1,
+        "by_reason": by_reason,
+        "decisions": sum(by_reason.values()),
+        "unresolved": sum(count for reason, count in by_reason.items() if reason != SourceReason.DECLARED.value),
+    }
+
+
 class SourceCertainty(StrEnum):
     DECLARED = "declared"
     MARKED = "explicit_marker"

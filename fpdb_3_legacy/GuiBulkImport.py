@@ -870,6 +870,11 @@ def main(argv=None) -> int:
     )
     parser.add_argument("-q", "--quiet", action="store_true", help="only print the final summary line")
     parser.add_argument(
+        "--provenance-json",
+        action="store_true",
+        help="also print a versioned JSON summary of recorded source decisions",
+    )
+    parser.add_argument(
         "--compare-regression",
         action="store_true",
         help="compare imported hands with adjacent .hands/.hp/.gt THP sidecar files",
@@ -955,6 +960,7 @@ def main(argv=None) -> int:
             f"Time: {format_number(elapsed, 3)}s, Stored/second: {format_number(stored / elapsed, 0)}",
         )
         _print_phh_summary(phh, quiet=args.quiet)
+        _print_provenance_json(importer, enabled=args.provenance_json)
         return 0 if errs == 0 and comparison_errors == 0 and sidecar_write_errors == 0 else 1
 
     finally:
@@ -963,6 +969,13 @@ def main(argv=None) -> int:
                 importer.close()
         finally:
             lock.release()
+
+
+def _print_provenance_json(importer, *, enabled: bool) -> None:
+    if enabled:
+        import json
+
+        print(json.dumps({"hand_provenance": importer.provenance_report()}, sort_keys=True))
 
 
 def _print_phh_summary(phh, *, quiet: bool) -> None:

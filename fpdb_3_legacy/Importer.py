@@ -1067,6 +1067,12 @@ class Importer:
                 if common == watched_prefix:
                     self.failed_files.discard(failed_path)
 
+    def provenance_report(self):
+        """Return aggregate source decisions recorded during the current import."""
+        from fpdb_3_legacy.hand_provenance import summarize_provenance_counts
+
+        return summarize_provenance_counts(getattr(self, "_last_provenance_counts", self.provenance_counts))
+
     def runImport(self):
         """Run the import process for all files in the file list.
 
@@ -1075,6 +1081,8 @@ class Importer:
         Returns:
             tuple: A tuple containing the number of stored, duplicate, partial, skipped, and error hands, and the total import duration in seconds.
         """
+        previous_provenance_counts = self.provenance_counts.copy()
+        self._last_provenance_counts = {}
         self._cancel_event.clear()
         # A bulk import is started by the user, who has had the chance to free the disk or
         # restore the file; a fault that is still there halts this run again at once.
@@ -1102,6 +1110,11 @@ class Importer:
             )  # returns "drop"/"don't drop"
 
         (totstored, totdups, totpartial, totskipped, toterrors) = self.importFiles(None)
+        self._last_provenance_counts = {
+            reason: count - previous_provenance_counts.get(reason, 0)
+            for reason, count in self.provenance_counts.items()
+            if count > previous_provenance_counts.get(reason, 0)
+        }
 
         # Tidying up after import
         # if 'dropHudCache' in self.settings and self.settings['dropHudCache'] == 'drop':
