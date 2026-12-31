@@ -1382,6 +1382,10 @@ msgstr "Choisissez un échantillon et chargez les flux."
 msgid "Chord"
 msgstr "Diagramme"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_comparison.py
+msgid "Compare periods"
+msgstr "Comparer les périodes"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Currency or tournament"
 msgstr "Devise ou tournoi"
@@ -1519,12 +1523,29 @@ msgid "Replay unavailable: {message}"
 msgstr "Replay indisponible : {message}"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Return to Study Explorer"
+msgstr "Retour à l’explorateur d’études"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Sample period"
 msgstr "Période de l’échantillon"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Second period unavailable"
+msgstr "Deuxième période indisponible"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Source"
 msgstr "Source"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Study periods require the same unit and player identity."
+msgstr "Les périodes d’étude doivent utiliser la même unité et le même joueur."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Study · {player} · {hands} hands · cap {cap} · {filters}"
+msgstr "Étude · {player} · {hands} mains · limite {cap} · {filters}"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
@@ -5851,6 +5872,52 @@ msgstr "SwC Poker - Console de capture et rejoueur"
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "TOP :"
 msgstr "TOP :"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Absent"
+msgstr "Absent"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "All stakes"
+msgstr "Toutes les limites"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "B − A · {delta}"
+msgstr "B − A · {delta}"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Overlapping hands {count}"
+msgstr "Mains communes {count}"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period A"
+msgstr "Période A"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period B"
+msgstr "Période B"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Stake scope {scope}"
+msgstr "Limites {scope}"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Truncated"
+msgstr "Tronqué"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Unequal coverage"
+msgstr "Couverture inégale"
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid ""
+"{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
+"{cap}"
+msgstr "{period} · {dates} · {amount} · {hands} mains · {excluded} exclues · limite {cap}"
 
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
@@ -12090,7 +12157,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:27+0100\n"
+"POT-Creation-Date: 2026-12-31 09:44+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"

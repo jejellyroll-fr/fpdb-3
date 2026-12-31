@@ -23,7 +23,7 @@ def test_second_period_failure_preserves_first_and_return(qtbot, monkeypatch):
         return report, {1: "A", 2: "B"}
 
     monkeypatch.setattr("fpdb_3_legacy.GuiChipFlows.load_flows", load)
-    monkeypatch.setattr("fpdb_3_legacy.GuiChipFlows.worker_database", lambda db: nullcontext(db))
+    monkeypatch.setattr("fpdb_3_legacy.GuiChipFlows.worker_database", nullcontext)
     window = GuiChipFlows(None, None, None, db=object())
     qtbot.addWidget(window)
     calls = []
