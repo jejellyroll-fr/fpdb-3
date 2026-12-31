@@ -1436,6 +1436,7 @@ msgid "Review errors ({count} entries)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Select a room"
 msgstr "Alle auswählen"
@@ -1446,8 +1447,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
-"Select one history file and a native PokerStars room. Unselect configured "
-"directories first."
+"Select one history file and a native room. Unselect configured directories "
+"first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -12713,6 +12714,10 @@ msgid "Debug parse"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Declare native room"
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Derived stats"
 msgstr "Seiten suchen..."
@@ -12945,6 +12950,10 @@ msgstr "Vorlage speichern"
 #, fuzzy
 msgid "Save the report"
 msgstr "Vorlage speichern"
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Select the native room before debugging."
+msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
@@ -13784,7 +13793,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:00+0100\n"
+"POT-Creation-Date: 2026-12-31 15:13+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"

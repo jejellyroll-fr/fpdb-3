@@ -1155,8 +1155,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
-"Select one history file and a native PokerStars room. Unselect configured "
-"directories first."
+"Select one history file and a native room. Unselect configured directories "
+"first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -1256,6 +1256,7 @@ msgid "I confirm this file is native to"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Select a room"
 msgstr ""
 
@@ -11030,6 +11031,10 @@ msgid "Add what fpdb would store for each hand (Hands, HandsPlayers)"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Declare native room"
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Paste a hand history here, or open a file"
 msgstr ""
 
@@ -11232,6 +11237,10 @@ msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Nothing to parse: paste a hand history or open a file."
+msgstr ""
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Select the native room before debugging."
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
@@ -12179,7 +12188,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:00+0100\n"
+"POT-Creation-Date: 2026-12-31 15:13+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
