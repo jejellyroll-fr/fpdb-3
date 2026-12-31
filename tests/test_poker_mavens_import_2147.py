@@ -133,5 +133,11 @@ def test_cli_imports_with_explicit_configuration(tmp_path, legacy_config, fresh_
             "--timezone", "UTC", "--buyin-currency", "USD", "--max-seats", "6"]
     assert main(args) == 0
     assert "Stored 1; duplicates 0; conflicts 0; invalid 0" in capsys.readouterr().out
-    assert main([*args, "--declare-native"]) == 0
-    assert "duplicates 1" in capsys.readouterr().out
+    assert main([*args, "--declare-native"]) == 1
+    assert "Stored 0; duplicates 0; conflicts 1; invalid 0" in capsys.readouterr().out
+    assert main(args) == 0
+    assert "Stored 0; duplicates 1; conflicts 0; invalid 0" in capsys.readouterr().out
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT COUNT(*), SUM(sourceResolved) FROM Hands")
+    assert cursor.fetchone() == (1, 0)
+    cursor.close()
