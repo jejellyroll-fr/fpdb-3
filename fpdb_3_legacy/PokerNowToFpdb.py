@@ -67,7 +67,7 @@ class PokerNow(HandHistoryConverter):
     def processHand(self, handText):
         reason = self._rejections.get(handText)
         if handText == "file-error":
-            raise FpdbParseError(reason)
+            raise FpdbParseError(reason or "Invalid PokerNow CSV.")
         if reason == "incomplete":
             raise FpdbHandPartial("PokerNow incomplete hand")
         if reason == "duplicate":
