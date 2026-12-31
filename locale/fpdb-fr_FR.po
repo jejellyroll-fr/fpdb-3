@@ -2702,33 +2702,27 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Edit periods and consent"
-msgstr ""
+msgstr "Modifier les périodes et le consentement"
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Enter an exact player name"
 msgstr "Saisissez le nom exact du joueur"
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
-#, fuzzy
-#| msgid "Export Warning"
 msgid "Export comparison"
-msgstr "Avertissement d'export"
+msgstr "Exporter la comparaison"
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
-#, fuzzy
-#| msgid "Export report…"
 msgid "Export comparison…"
-msgstr "Exporter le rapport…"
+msgstr "Exporter la comparaison…"
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
-#, fuzzy
-#| msgid "Single period"
 msgid "Export single period…"
-msgstr "Période unique"
+msgstr "Exporter la période…"
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Game or stake composition differs between periods."
-msgstr ""
+msgstr "La composition des jeux ou limites diffère entre les périodes."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Include the entire end date"
@@ -9248,55 +9242,47 @@ msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "A"
-msgstr ""
+msgstr "A"
 
 #: fpdb_3_legacy/longitudinal_summary.py
-#, fuzzy
-#| msgid "BB"
 msgid "B"
-msgstr "BB"
+msgstr "B"
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "B − A"
-msgstr ""
+msgstr "B − A"
 
 #: fpdb_3_legacy/longitudinal_summary.py
-#, fuzzy
-#| msgid "posts big blind"
 msgid "Hands with a big blind"
-msgstr "poste la grosse blinde"
+msgstr "Mains avec grosse blind"
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Maximum drop (bb)"
-msgstr ""
+msgstr "Baisse maximale (bb)"
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Maximum drop (money)"
-msgstr ""
+msgstr "Baisse maximale (monnaie)"
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Period comparison"
-msgstr ""
+msgstr "Comparaison des périodes"
 
 #: fpdb_3_legacy/longitudinal_summary.py
-#, fuzzy
-#| msgid "Realized result"
 msgid "Realized bb/100"
-msgstr "Résultat réalisé"
+msgstr "bb/100 réalisés"
 
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
 msgid "Sessions"
 msgstr "Sessions"
 
 #: fpdb_3_legacy/longitudinal_summary.py
-#, fuzzy
-#| msgid "Total Pot"
 msgid "Total bb"
-msgstr "Pot total"
+msgstr "Total bb"
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Withheld"
-msgstr ""
+msgstr "Masqué"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "About"
