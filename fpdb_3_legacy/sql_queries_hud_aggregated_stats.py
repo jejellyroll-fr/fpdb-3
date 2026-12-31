@@ -358,7 +358,7 @@ def hud_aggregated_stats_queries() -> dict[str, str]:
                  INNER JOIN Players p       ON (p.id = hc.playerId)
                  INNER JOIN Gametypes gt    ON (gt.id = hc.gametypeId)
             WHERE h.id = %s
-            AND (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+            AND (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
             AND   (   /* 2 separate parts for hero and opponents */
                       (    hp.playerId != %s
                        AND hc.styleKey > %s

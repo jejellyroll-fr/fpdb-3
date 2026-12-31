@@ -49,3 +49,23 @@ def test_filters_precede_limit_and_provisional_hands_are_excluded():
     assert report.examined == 1
     assert {h for edge in report.groups[0].edges for h in edge.hand_ids} == {1}
     connection.close()
+
+
+def test_legacy_big_blind_actions_are_verified_by_id():
+    from fpdb_3_legacy.chip_flow_units import load_blinds
+
+    connection = sqlite3.connect(":memory:")
+    connection.executescript("""
+        CREATE TABLE Hands(id, gametypeId);
+        CREATE TABLE Gametypes(id, bigBlind, base);
+        CREATE TABLE HandsActions(handId, actionId, actionType, amount);
+        INSERT INTO Gametypes VALUES(1,50,'hold'),(2,100,'hold');
+        INSERT INTO Hands VALUES(1,1),(2,1),(3,2),(4,1);
+        INSERT INTO HandsActions VALUES(1,4,NULL,50),(2,4,'big blind',50),
+            (2,4,NULL,50),(3,4,NULL,50),(4,3,'small blind',50);
+    """)
+    db = SimpleNamespace(sql=SimpleNamespace(query={"placeholder": "?"}), get_cursor=connection.cursor)
+    try:
+        assert load_blinds(db, [1, 2, 3, 4]) == {1: 50}
+    finally:
+        connection.close()
