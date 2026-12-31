@@ -7,9 +7,9 @@ declaration records its own evidence. A contradictory explicit room rejects
 the hand. A generic PokerStars-format header can have been rewritten.
 
 The compatibility path preserves the existing PokerStars skin selection for
-ordinary imports. Its provenance has no resolved room or namespace and its
-kind is unknown. A path or currency may influence legacy skin selection but
-cannot establish provenance. No converter is inferred from a header or
+reviewing ordinary imports. Its provenance has no resolved room or namespace
+and its kind is unknown. A path or currency may influence legacy skin selection
+but cannot establish provenance. No converter is inferred from a header or
 filename. The parser exposes reason counts without paths or hand text.
 
 The versioned JSON record is stored in `Hands.sourceProvenance` alongside
@@ -24,7 +24,10 @@ for review and are excluded from import-time statistical caches, cache rebuilds,
 HUD notifications and the cash-profit, detailed-player, opponent, session,
 position and tournament chip-EV reports. Statistical category, currency and
 position filters also exclude them. Historical
-rows with null provenance retain their existing statistics behavior. Other
+rows with null provenance retain their existing statistics behavior. Older
+compatibility records with a null resolution flag and a provenance record are
+also excluded. Rebuild derived caches to remove previously cached provisional
+hands. Other
 report paths, other adapters and the manual declaration workflow remain open
 under #2164 and #2168. Resolving a provisional hand requires rebuilding its
 derived statistics. No automatic historical relabelling is performed.
@@ -35,3 +38,9 @@ date-incompatible native declarations, and conversions without lossless
 storage. Identifier namespaces are recorded only when explicitly supplied.
 Reason counts are committed after a file attempt succeeds and exclude a
 trailing hand rewound for retry.
+
+For an original PokerStars history, select the native room explicitly in the
+single-file import dialog or pass `--declare-native-room` to the import CLI.
+This records the user's declaration. Undeclared imports remain available for
+hand review and do not contribute to statistical caches or live HUD updates.
+No historical records are relabelled automatically.

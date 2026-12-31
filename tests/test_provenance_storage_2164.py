@@ -181,13 +181,67 @@ def test_malformed_provenance_is_ignored(tmp_path, importer, fresh_db):
         cursor.close()
 
 
-def test_format_compatibility_is_not_native_proof_but_keeps_legacy_statistics():
+def test_format_compatibility_is_not_native_proof_or_statistical_evidence():
     from fpdb_3_legacy.hand_provenance import eligible_for_statistics
 
     decision = resolve_provenance(text_format="PokerStars", header_room="PokerStars", compatible_room="PokerStars")
     assert not decision.resolved
     assert decision.reason == SourceReason.COMPATIBILITY
-    assert eligible_for_statistics(SimpleNamespace(source_provenance=decision))
+    assert not eligible_for_statistics(SimpleNamespace(source_provenance=decision))
+    assert eligible_for_statistics(SimpleNamespace(source_provenance=None))
+
+
+def test_compatibility_never_feeds_statistics_even_with_legacy_null_flag(tmp_path, importer, fresh_db, monkeypatch):
+    import importlib
+
+    from fpdb_3_legacy.hand_provenance import statistics_eligibility_sql
+
+    module = importlib.import_module("fpdb_3_legacy.Importer")
+    sent = []
+
+    class Sender:
+        def send_hand_id(self, hand_id, *args):
+            sent.append(hand_id)
+
+    original = PokerStars.processHand
+
+    def parse(self, text):
+        hand = original(self, text)
+        hand.callHud = True
+        hand.cacheSessions = True
+        return hand
+
+    monkeypatch.setattr(module, "ZMQSender", Sender)
+    monkeypatch.setattr(PokerStars, "processHand", parse)
+    importer.callHud = True
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    assert importer.addImportFile(str(path))
+    assert importer.runImport()[0] == 1
+    assert not sent
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SELECT id, sourceResolved FROM Hands")
+        hand_id, resolved = cursor.fetchone()
+        assert resolved == 0
+        predicate = statistics_eligibility_sql(fresh_db)
+        assert predicate == "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
+        cursor.execute("SELECT h.id FROM Hands h WHERE "
+                       "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
+        assert cursor.fetchall() == []
+        cursor.execute("UPDATE Hands SET sourceResolved=NULL WHERE id=?", (hand_id,))
+        cursor.execute("SELECT h.id FROM Hands h WHERE "
+                       "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
+        assert cursor.fetchall() == []
+        fresh_db.rebuild_hand_caches()
+        cursor.execute("SELECT COUNT(*) FROM HudCache")
+        assert cursor.fetchone() == (0,)
+        cursor.execute("UPDATE Hands SET sourceProvenance=NULL WHERE id=?", (hand_id,))
+        cursor.execute("SELECT h.id FROM Hands h WHERE "
+                       "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
+        assert cursor.fetchall() == [(hand_id,)]
+    finally:
+        cursor.close()
 
 
 def test_filename_and_equal_ids_do_not_establish_provenance(legacy_config):
@@ -203,7 +257,9 @@ def test_filename_and_equal_ids_do_not_establish_provenance(legacy_config):
 def test_query_fallback_does_not_change_shared_sql():
     from fpdb_3_legacy.hand_provenance import adapt_queries_for_provenance
 
-    sql = SimpleNamespace(query={"report": "WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)"})
+    sql = SimpleNamespace(query={
+        "report": "WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
+    })
     db = SimpleNamespace(sql=sql, is_connected=lambda: True, _get_table_columns=lambda _table: set())
     adapt_queries_for_provenance(db)
     assert db.sql.query["report"] == "WHERE 1=1"
@@ -234,7 +290,10 @@ def test_hud_session_query_filters_other_hands_on_all_backends():
             hero_hands_only_user_ids=lambda: (),
         )
         DatabaseHudStatsMixin.get_stats_from_hand_session(db, 1, {}, None, "A", 1, 10, "A", 1, 10)
-        assert "AND (h2.sourceResolved IS NULL OR h2.sourceResolved = TRUE)" in seen[0]
+        assert (
+            "AND (h2.sourceResolved = TRUE OR (h2.sourceResolved IS NULL AND h2.sourceProvenance IS NULL))"
+            in seen[0]
+        )
 
     for backend in ("sqlite", "mysql", "postgresql"):
         check_backend(backend)

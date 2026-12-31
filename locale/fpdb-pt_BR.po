@@ -635,7 +635,6 @@ msgid "Players"
 msgstr "Jogadores"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
-#: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
 msgid "Positions"
 msgstr "Posição"
@@ -1439,11 +1438,10 @@ msgstr "  De Sempre"
 msgid "Amount"
 msgstr "Valores"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
-#, fuzzy
-msgid "Board"
-msgstr "Board"
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Board {id}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
@@ -1461,10 +1459,6 @@ msgid "Chord"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Contributing hands · double-click to replay"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Currency or tournament"
 msgstr "Torneios"
@@ -1473,6 +1467,13 @@ msgstr "Torneios"
 #, fuzzy
 msgid "Custom dates"
 msgstr "  Customizado"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#, fuzzy
+#| msgid "Date:"
+msgid "Date"
+msgstr "Data:"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Diagram"
@@ -1501,6 +1502,11 @@ msgstr "Área de transferência indisponível"
 msgid "Game type"
 msgstr "Tipo de limite"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Hand Viewer"
+msgstr "Viewers"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Hand limit"
@@ -1512,7 +1518,6 @@ msgstr "Mão"
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
 #: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Mãos"
@@ -1571,6 +1576,15 @@ msgid "Pot contributions and collections"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Pot {id}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Replay"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy, python-brace-format
 msgid "Replay unavailable: {message}"
 msgstr "Atualizar prévia"
@@ -1579,9 +1593,17 @@ msgstr "Atualizar prévia"
 msgid "Sample period"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Source"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "The exact selection could not be opened in Hand Viewer."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1623,6 +1645,16 @@ msgstr "fichas"
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "{date} calendar"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{player} · Net {net} · Gains {gains} · Losses {losses} · {hands} hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{source} → {target} · {amount} · {hands} hands"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -2255,6 +2287,12 @@ msgstr "Aposta"
 msgid "Bet / raise sizing"
 msgstr "Tamanho de aposta / aumento"
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Board"
+msgstr "Board"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Broadway"
@@ -2299,12 +2337,6 @@ msgstr "Aposta de continuação"
 #, fuzzy
 msgid "Copy hand history"
 msgstr "Copiar histórico da mão"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#, fuzzy
-#| msgid "Date:"
-msgid "Date"
-msgstr "Data:"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
@@ -2454,7 +2486,6 @@ msgstr "Jogadores"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Net"
 msgstr "Próximo"
@@ -2502,7 +2533,6 @@ msgstr "Nome de Usuário"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Position"
 msgstr "Posição"
 
@@ -2713,7 +2743,6 @@ msgstr ""
 "Use Banco de dados → Reconstruir dados de análise e tente o filtro de novo."
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "VPIP"
 msgstr "VPIP"
@@ -3598,9 +3627,7 @@ msgstr "Mãos correspondentes"
 msgid "Measure"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-#: fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Metric"
 msgstr "Métrica"
@@ -9361,11 +9388,6 @@ msgstr "Auto Import"
 
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
-msgid "Hand Viewer"
-msgstr "Viewers"
-
-#: fpdb_3_legacy/menu_layout.py
-#, fuzzy
 msgid "Help Tab"
 msgstr "Aba de ajuda"
 
@@ -12278,7 +12300,6 @@ msgid "Trace lines"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Value"
 msgstr ""
 
@@ -13036,7 +13057,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:45+0100\n"
+"POT-Creation-Date: 2026-12-31 08:41+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -15340,7 +15361,6 @@ msgid "Open selected action"
 msgstr "Atualizar selecionada"
 
 #: fpdb_3_legacy/research_shared_dialog.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "PFR"
 msgstr "SPR"
@@ -15789,6 +15809,11 @@ msgstr "Filtros de Mão:"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
+msgid "Position Heatmap"
+msgstr "Mapa de calor por posição"
+
+#: fpdb_3_legacy/ring_stats/__init__.py
+#, fuzzy
 msgid "Restrict to hand types:"
 msgstr "Restringir a tipos de mão:"
 
@@ -16133,33 +16158,6 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid "Select one currency to display the profit graph."
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "All positions"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Scale"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Unknown currency"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "bb/100"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-#| msgid "Hands"
-msgid "hands"
-msgstr "Mãos"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "known"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
@@ -16614,6 +16612,12 @@ msgstr ""
 #, fuzzy
 msgid "decisions"
 msgstr "Decisões"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Hands"
+msgid "hands"
+msgstr "Mãos"
 
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
@@ -18912,10 +18916,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "PokerTrackerToFpdb.determineGameType: Microgaming not yet supported"
 #~ msgstr "Lim_Blinds não tem base para '%s'"
-
-#, fuzzy
-#~ msgid "Position Heatmap"
-#~ msgstr "Mapa de calor por posição"
 
 #, fuzzy
 #~ msgid "Position and Statistic"
