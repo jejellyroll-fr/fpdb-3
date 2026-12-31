@@ -1,5 +1,29 @@
 # Isolation Qt des lots · #1626
 
+## Vérification des sources au 31 décembre 2026
+
+Révision de départ `bcb705616997b3ec7bad477e665a3e702a00165c`,
+macOS, Python 3.11.16 et PySide6 6.12.1. Les 243 tests de publication,
+isolation Qt, confidentialité, moteur et CLI ont réussi. Deux avertissements
+pytest concernent une expression de correspondance vide dans les tests existants.
+La nouvelle vérification injecte une création concurrente du mapping après
+publication et juste avant sa création. Le fichier tiers reste intact et la
+publication est retirée si son contenu est inchangé.
+
+Commande exécutée depuis la racine
+
+```sh
+QT_QPA_PLATFORM=offscreen python -m pytest -o addopts= -q \
+  tests/test_hh_batch_worker_save.py tests/test_hh_batch_qt.py \
+  tests/test_hh_batch_qt_privacy.py tests/test_hh_batch_isolation.py \
+  tests/test_anonymize_hh.py tests/test_subprocess_launch.py tests/test_hh_batch_engine.py
+```
+
+Cette exécution ne renouvelle pas la certification des paquets Windows ou macOS.
+Le remplacement d’un mapping existant conserve le contrôle de son empreinte
+avant remplacement. Un processus extérieur qui modifie ce fichier exactement
+entre les deux opérations reste un risque à traiter.
+
 ## Exécution depuis les sources
 
 Révision `f6bf8438d061f65c9982996632d996f77f790d6b`, macOS,

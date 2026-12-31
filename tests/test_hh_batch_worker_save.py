@@ -384,6 +384,50 @@ def test_synchronous_save_remains_compatible(tmp_path, reviewed):
         session.release()
 
 
+@pytest.mark.parametrize("boundary", ["after_publish", "before_link"])
+def test_new_mapping_never_replaces_a_concurrent_file(tmp_path, reviewed, monkeypatch, boundary):
+    preview, _source, _output, _mapping = reviewed
+    target = tmp_path / "new-private-map.json"
+    preview = replace(preview, options=replace(preview.options, mapping_path=target))
+    destination = tmp_path / "saved"
+    publish = staging._publish_directory
+    link = staging.os.link
+
+    def publish_with_race(source, dest):
+        publish(source, dest)
+        if boundary == "after_publish" and dest == destination:
+            target.write_bytes(b"unrelated file")
+
+    def link_with_race(source, dest):
+        if boundary == "before_link" and dest == target:
+            target.write_bytes(b"unrelated file")
+        return link(source, dest)
+
+    monkeypatch.setattr(staging, "_publish_directory", publish_with_race)
+    monkeypatch.setattr(staging.os, "link", link_with_race)
+    with pytest.raises(BatchError, match="save.mapping_conflict"):
+        staging.commit(preview, destination)
+    assert target.read_bytes() == b"unrelated file"
+    assert not destination.exists()
+
+
+def test_changed_mapping_withdraws_unchanged_published_directory(tmp_path, reviewed, monkeypatch):
+    preview, _source, _output, mapping = reviewed
+    destination = tmp_path / "saved"
+    publish = staging._publish_directory
+
+    def publish_with_race(source, dest):
+        publish(source, dest)
+        if dest == destination:
+            mapping.write_bytes(b"unrelated replacement")
+
+    monkeypatch.setattr(staging, "_publish_directory", publish_with_race)
+    with pytest.raises(BatchError, match="save.mapping_conflict"):
+        staging.commit(preview, destination)
+    assert mapping.read_bytes() == b"unrelated replacement"
+    assert not destination.exists()
+
+
 @pytest.mark.parametrize("kind", ["hand", "tournament", "table"])
 def test_stale_previews_cannot_reuse_an_allocated_alias(tmp_path, reviewed, kind):
     preview, _source, _output, mapping = reviewed

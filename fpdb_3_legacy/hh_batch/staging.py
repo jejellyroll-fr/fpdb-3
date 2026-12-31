@@ -901,11 +901,11 @@ def _publish(
         if mapping_path is not None or transaction_dir is not None:
             _begin_transaction(stage, partial, destination, mapping_path, mapping_temp, previous)
             transaction_started = True
+        mapping_tree = _tree(partial) if mapping_path is not None else None
         _publish_directory(partial, destination)
         if mapping_path is not None:
             assert mapping_temp is not None  # nosec B101
-            _check_mapping_stamp(mapping_path, previous)
-            os.replace(mapping_temp, mapping_path)
+            _install_mapping(mapping_temp, mapping_path, previous, partial, destination, owned[0][1], mapping_tree)
         published = True
         if mapping_path is not None:
             _mark_committed(stage)
@@ -920,6 +920,21 @@ def _publish(
         if transaction_started and not (published and transaction_dir is not None) and not _recover_transaction(stage):
             raise BatchError("save.rollback_failed")
         _remove_leftovers(owned)
+
+
+def _install_mapping(mapping_temp, mapping_path, previous, partial, destination, identity, tree):
+    try:
+        _check_mapping_stamp(mapping_path, previous)
+        if previous is None:
+            # Linking creates the name atomically without replacing its owner.
+            os.link(mapping_temp, mapping_path)
+        else:
+            os.replace(mapping_temp, mapping_path)
+    except (FileExistsError, BatchError):
+        if _identity(destination) != identity or _tree(destination) != tree:
+            raise BatchError("save.rollback_failed") from None
+        _publish_directory(destination, partial)
+        raise BatchError("save.mapping_conflict") from None
 
 
 def _write_outputs(partial: Path, outputs: list[tuple[str, bytes]], should_cancel: Callable[[], bool] | None) -> None:
