@@ -3,6 +3,7 @@
 from copy import deepcopy
 from datetime import date
 from fractions import Fraction
+from types import SimpleNamespace
 
 import pytest
 
@@ -65,6 +66,9 @@ def test_documentation_does_not_imply_historical_verification():
         ({"played_on": None}, "unknown_date"),
         ({"game_format": None}, "unknown_format"),
         ({"game_format": "tournament"}, "no_profile"),
+        ({"variant": None}, "unknown_variant"),
+        ({"variant": " "}, "unknown_variant"),
+        ({"game_format": " "}, "unknown_format"),
         ({"variant": "holdem"}, "no_profile"),
         ({"played_on": date(2019, 12, 31)}, "outside_verified_dates"),
         ({"played_on": date(2023, 1, 1)}, "outside_verified_dates"),
@@ -107,6 +111,20 @@ def test_parser_metadata_is_sufficient_and_payout_is_never_read(registry, monkey
     monkeypatch.setattr("fpdb_3_legacy.ranking_profiles.load_registry", lambda: registry)
     result = select_hand_profile(ParsedHand(), operation="equity", engine="test/1", supported_rules={STRAIGHT})
     assert result.rule_id == STRAIGHT
+
+
+@pytest.mark.parametrize(("hand", "reason"), [
+    (None, "unknown_room"),
+    (SimpleNamespace(sitename="Test Skin"), "unknown_date"),
+    (SimpleNamespace(sitename="Test Skin", startTime=date(2021, 1, 1), gametype=None), "unknown_variant"),
+    (SimpleNamespace(sitename="Test Skin", startTime=date(2021, 1, 1),
+                     gametype={"category": "6_holdem"}), "unknown_format"),
+    (SimpleNamespace(sitename="Test Skin", startTime=date(2021, 1, 1),
+                     gametype={"category": "6_holdem", "type": []}), "unknown_format"),
+])
+def test_incomplete_parsed_hand_has_explicit_unavailable_reason(hand, reason):
+    result = select_hand_profile(hand, operation="ranking", engine="test/1", supported_rules={STRAIGHT})
+    assert not result.available and result.reason == reason
 
 
 def test_verified_requires_effective_date_and_native_evidence(registry):
