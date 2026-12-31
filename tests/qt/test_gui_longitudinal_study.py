@@ -488,6 +488,34 @@ def test_drawdown_period_switch_updates_plot_and_details_without_reads(qtbot, st
     assert not widget.traces and widget.plot.trace is None
 
 
+def test_shared_stake_recomputes_and_restores_all_scope(qtbot, study_db, tmp_path, monkeypatch):
+    import fpdb_3_legacy.GuiLongitudinalStudy as gui
+
+    panel = _panel(study_db, qtbot)
+    panel.study_mode.setCurrentIndex(1)
+    panel.player_edit.setText("Hero")
+    panel.before_editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 1))
+    panel.after_editor.set_calendar_dates(date(2026, 3, 2), date(2026, 3, 5))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    assert panel.paired_summary.item(0, 2).text() == "7"
+    scope = panel.stake_comparison.scope
+    assert scope.count() == 2
+    scope.setCurrentIndex(1)
+    assert panel.consent_checkbox.isChecked()
+    assert panel.paired_summary.item(0, 2).text() == "2"
+    assert len(panel.paired_curves.curves.after) == 1
+    assert "USD" in panel.paired_periods.text()
+    monkeypatch.setattr(gui.QFileDialog, "getExistingDirectory", lambda *args: str(tmp_path))
+    panel.paired_export_button.click()
+    document = json.loads((tmp_path / "paired.json").read_text())
+    assert document["population"]["criteria"]["site_id"] == "[redacted]"
+    scope.setCurrentIndex(0)
+    assert panel.paired_summary.item(0, 2).text() == "7"
+    panel.after_editor.hands_checkbox.setChecked(True)
+    assert scope.count() == 0 and not panel.paired_export_button.isEnabled()
+
+
 # ---------------------------------------------------------------------------
 # The panel against the hand-checked corpus.
 # ---------------------------------------------------------------------------
