@@ -7,6 +7,7 @@ import pytest
 
 from fpdb_3_legacy.decision_identity import SourceDecisionId
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRound, FixedLimitRules
+from fpdb_3_legacy.player_situations import decision_contexts
 from fpdb_3_legacy.raise_eligibility import (
     BettingAction,
     PotLimitPolicy,
@@ -147,3 +148,32 @@ def test_fixed_limit_cannot_leak_into_no_limit_or_pot_limit_state():
     assert fixed.decision("A", FixedLimitRules(D(10), 4)).can_bet is False
     with pytest.raises(ValueError, match="Unsupported betting variant"):
         _state("FL", {"A": 100, "B": 100})
+
+
+def test_context_preserves_actor_specific_pot_limit_bounds():
+    state = _state("PLO4", {"A": 100, "B": 100, "C": 100})
+    state.apply(BettingAction("A", "post", D(10)))
+    state.next_street()
+    state.apply(BettingAction("A", "bet", D(5)))
+    legal = state.decision("B")
+    hand = SimpleNamespace(
+        handid=1448, sitename="Synthetic", hero="B", maxseats=3, board={},
+        gametype={"base": "hold", "category": "omahahi", "limitType": "pl"},
+        actionStreets=["BLINDSANTES", "PREFLOP", "FLOP"],
+    )
+    rows = [
+        {"actionNo": 1, "street": 1, "player": "A", "actionType": "bets"},
+        {"actionNo": 2, "street": 1, "player": "B", "actionType": "calls", "toCall": 500},
+    ]
+    contexts = decision_contexts(hand, {"A": {}, "B": {}, "C": {}}, rows, {("B", 2): legal})
+    context = next(row for row in contexts if row.player_id == "B")
+    assert (context.minimum_full_raise_to, context.maximum_raise_to) == (D(10), D(25))
+    assert context.action_reopened is True
+    assert context.reopening_policy == "cumulative_full_increment"
+    assert context.rule_version == legal.rule_version
+    assert context.rule_provenance == legal.rule_provenance
+    unknown = next(row for row in decision_contexts(hand, {"A": {}, "B": {}, "C": {}}, rows)
+                   if row.player_id == "B")
+    assert unknown.minimum_full_raise_to is None
+    assert unknown.maximum_raise_to is None
+    assert unknown.action_reopened is None

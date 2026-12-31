@@ -341,6 +341,13 @@ class DecisionContext:
     # field remains the normalized action amount in minor units.
     legal_to_call: Decimal | None = None
     legal_call_amount: Decimal | None = None
+    # Native-unit bounds from the same pre-action rule decision. Missing
+    # policies leave these unknown, including for fixed-limit contexts.
+    minimum_full_raise_to: Decimal | None = None
+    maximum_raise_to: Decimal | None = None
+    action_reopened: bool | None = None
+    reopening_policy: str | None = None
+    rule_version: str | None = None
 
     @property
     def decision_key(self) -> tuple[int, str, int, int, int]:
@@ -500,6 +507,11 @@ def decision_contexts(
                 facing_wager=situation.facing_wager,
                 legal_to_call=getattr(legal, "to_call", None),
                 legal_call_amount=getattr(legal, "call_amount", None),
+                minimum_full_raise_to=getattr(legal, "minimum_full_raise_to", None),
+                maximum_raise_to=getattr(legal, "maximum_raise_to", None),
+                action_reopened=getattr(legal, "action_reopened", None),
+                reopening_policy=getattr(legal, "reopening_policy", None),
+                rule_version=getattr(legal, "rule_version", None),
             )
         )
     return tuple(contexts)
