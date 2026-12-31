@@ -271,6 +271,11 @@ def test_a_bound_question_keeps_the_population_and_the_earlier_cutoff() -> None:
     assert earlier["cutoff"]["start_time"] == "2026-04-01 00:00:00"
     assert missing_filters(earlier, handoff) == []
 
+    cutoff_only = bind_preset({"metric": "opportunities", "filters": {},
+                               "cutoff": {"start_time": "2026-03-01 00:00:00"}}, handoff)
+    assert cutoff_only["filters"][CUTOFF_FILTER] == "2026-03-01 00:00:00"
+    assert cutoff_only["cutoff"]["start_time"] == "2026-03-01 00:00:00"
+
 
 def test_a_question_that_lost_part_of_the_population_is_caught() -> None:
     handoff = _bare_handoff()

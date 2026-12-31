@@ -85,7 +85,7 @@ from fpdb_3_legacy import research_drilldown as rdrill
 from fpdb_3_legacy import research_labels as rlabels
 from fpdb_3_legacy import research_presets as presets_lib
 from fpdb_3_legacy import research_views as rviews
-from fpdb_3_legacy.analytics_query import DIMENSIONS, KNOWN_METRICS
+from fpdb_3_legacy.analytics_query import DIMENSIONS, KNOWN_METRICS, _identity_pairs
 from fpdb_3_legacy.cell_colors import install_cell_colors
 from fpdb_3_legacy.color_contrast import theme_ink
 from fpdb_3_legacy.draw_decision_reference import DrawDecisionReference, reference_from_row
@@ -537,6 +537,7 @@ class _FilterRow(QWidget):  # pylint: disable=too-many-instance-attributes
         self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         self.spec = spec
         self._expert = expert
+        self._loaded_identity: tuple[str, Any] | None = None
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 2)
 
@@ -666,6 +667,8 @@ class _FilterRow(QWidget):  # pylint: disable=too-many-instance-attributes
         edit = self.value_edit
         if not isinstance(edit, QLineEdit):
             raise TypeError("a text filter must use a line edit")
+        if self._loaded_identity is not None and edit.text() == self._loaded_identity[0]:
+            return self._loaded_identity[1]
         return rb.text_value(edit.text())
 
     def set_value(self, value: Any) -> None:
@@ -693,6 +696,12 @@ class _FilterRow(QWidget):  # pylint: disable=too-many-instance-attributes
         edit = self.value_edit
         if not isinstance(edit, QLineEdit):
             raise TypeError("a text filter must use a line edit")
+        if self.spec.name == "identity" and value is not None:
+            text = ", ".join(f"{site}:{alias}" for site, alias in _identity_pairs(value))
+            edit.setText(text)
+            self._loaded_identity = (text, value)
+            return
+        self._loaded_identity = None
         tokens = [str(part) for part in value] if isinstance(value, (list, tuple)) else [str(value)]
         edit.setText(", ".join(tokens))
         if self.choice_combo is not None:
@@ -841,6 +850,7 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         self._spec_cache: dict[str, rb.FilterSpec] = {}
         #: A loaded preset's numerator, which no control can hold (#357).
         self._numerator: dict[str, Any] = {}
+        self._preset_cutoff: dict[str, Any] | None = None
         self._scope: Any = None
         self.db = db
         if self.db is None:
@@ -1754,6 +1764,8 @@ texture*. The label already existed; nothing called it. Technical names
         }
         if self._numerator:
             preset["numerator"] = dict(self._numerator)
+        if self._preset_cutoff is not None:
+            preset["cutoff"] = dict(self._preset_cutoff)
         if self._historical is not None:
             # The replayed population and its cutoff win over the controls (#987).
             preset = bind_preset(preset, self._historical)
@@ -3073,6 +3085,7 @@ texture*. The label already existed; nothing called it. Technical names
         # position" into 100% at every seat, because every preflop decision then
         # counted as a VPIP (#357).
         self._numerator = dict(clean.get("numerator") or {})
+        self._preset_cutoff = dict(clean["cutoff"]) if "cutoff" in clean else None
         self._update_summary()
 
     @staticmethod

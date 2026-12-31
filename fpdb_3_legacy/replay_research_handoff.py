@@ -42,7 +42,7 @@ from .i18n import gettext as _
 from .replay_context import KIND_DECISION, PHASE_PRE_ACTION, ReplayContext
 from .replay_hud_stats import _BEGINNING, ReplayHudQuestion
 from .replay_population import spec_for_hand
-from .research_browser import cutoff_to_preset
+from .research_browser import cutoff_from_preset, cutoff_to_preset
 from .research_labels import position_token
 
 #: The filter that carries the cutoff on the paths that take filters only.
@@ -144,7 +144,13 @@ def bind_preset(preset: Mapping[str, Any], handoff: ResearchHandoff) -> dict[str
     filters.update(handoff.population)
     bound = handoff.cutoff_text
     earlier = filters.get(CUTOFF_FILTER)
-    filters[CUTOFF_FILTER] = min(str(earlier), bound) if earlier else bound
+    stored = cutoff_from_preset(preset.get("cutoff"))
+    bounds = [bound]
+    if earlier:
+        bounds.append(str(earlier))
+    if stored is not None:
+        bounds.append(bound_value(stored.start_time))
+    filters[CUTOFF_FILTER] = min(bounds)
     cutoff = Cutoff(datetime.fromisoformat(filters[CUTOFF_FILTER]))
     return {**dict(preset), "filters": filters, "cutoff": cutoff_to_preset(cutoff)}
 
