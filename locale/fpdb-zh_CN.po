@@ -570,7 +570,7 @@ msgstr ""
 msgid "Limit Type"
 msgstr "限注类型"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Limit type"
 msgstr "限注类型"
@@ -1450,6 +1450,23 @@ msgstr "所有文件"
 msgid "Amount"
 msgstr "金额"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/hud_options_panel.py
+#, fuzzy
+msgid "Any"
+msgstr "任意"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Big blind stake"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/results_calendar.py
+#, fuzzy
+msgid "Big blinds"
+msgstr "大盲注"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Board {id}"
@@ -1575,6 +1592,18 @@ msgid "Player balance"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Poker filters"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#, fuzzy
+msgid "Position"
+msgstr "位置"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr ""
 
@@ -1591,6 +1620,10 @@ msgstr ""
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Pot {id}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Reference player"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1641,10 +1674,28 @@ msgstr "文件%s无法找到"
 msgid "Tournaments"
 msgstr "文件%s无法找到"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Unavailable"
+msgstr "更新预览"
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Use the table to inspect these flows."
 msgstr "双击该行以加载其手牌。"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/quick_filter_bar.py
+msgid "Variant"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Verified blinds {known}/{total} hands"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Yesterday"
@@ -2268,12 +2319,6 @@ msgstr "分析数据不可用"
 msgid "Annotations"
 msgstr "行动"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/hud_options_panel.py
-#, fuzzy
-msgid "Any"
-msgstr "任意"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Any card"
@@ -2541,13 +2586,6 @@ msgstr ""
 #, fuzzy
 msgid "Players in hand"
 msgstr "文件名：%s"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-#, fuzzy
-msgid "Position"
-msgstr "位置"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
@@ -2994,12 +3032,6 @@ msgstr ""
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "自动保存更改"
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
-#: fpdb_3_legacy/results_calendar.py
-#, fuzzy
-msgid "Big blinds"
-msgstr "大盲注"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -3982,13 +4014,6 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "试试这些:"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
-#: fpdb_3_legacy/replayer_panel.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Unavailable"
-msgstr "更新预览"
-
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -4006,10 +4031,6 @@ msgstr "未知的分组维度: {names}。已知: {known}。"
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/quick_filter_bar.py
-msgid "Variant"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/menu_layout.py
@@ -8396,6 +8417,25 @@ msgid " weeks earlier"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d rejected"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid " · Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
@@ -8410,6 +8450,17 @@ msgstr "全选"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Accept all proposed names or review each file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Add"
+msgstr "添加"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Add files or folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8436,6 +8487,10 @@ msgid "Anonymize Hand Histories"
 msgstr "处理输入历史记录"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Back to preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Build preview"
 msgstr "保存手牌复盘"
@@ -8453,6 +8508,16 @@ msgstr "取消"
 #, fuzzy
 msgid "Cards"
 msgstr "牌:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8474,6 +8539,10 @@ msgstr "选择手牌…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose files or folders to begin."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose hand histories"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8519,6 +8588,10 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Developer fixtures retain original IDs and timestamps. Keep them private."
 msgstr ""
@@ -8542,6 +8615,10 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Files and settings"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
 msgstr ""
 
@@ -8552,6 +8629,10 @@ msgstr "手牌"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "History files"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8620,16 +8701,13 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Preview hand"
-msgstr "保存手牌"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Preview hand number"
 msgstr "手牌编号"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Preview has blocking checks."
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8647,6 +8725,10 @@ msgstr "上一个行动"
 #, fuzzy
 msgid "Privacy fields"
 msgstr "复制报告"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy profile"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8681,11 +8763,6 @@ msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Profile"
-msgstr "HUD 档案"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
 msgstr ""
 
@@ -8695,14 +8772,20 @@ msgid "Rebuild preview"
 msgstr "保存手牌复盘"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Refresh preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Rejected"
 msgstr "已选择的类别: {}"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
-msgid "Remove selected"
-msgstr "更新所选"
+msgid "Remove"
+msgstr "删除"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8729,6 +8812,10 @@ msgstr "重新加载配置"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review and export"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8816,10 +8903,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The provisional preview is unavailable. Wait for full validation."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -10147,12 +10230,6 @@ msgid "Active Profile:"
 msgstr "当前档案:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_catalog.py
-#, fuzzy
-msgid "Add"
-msgstr "添加"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "添加区块"
@@ -10922,12 +10999,6 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Remove"
-msgstr "删除"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -18199,6 +18270,14 @@ msgstr ""
 #~ msgstr "位置与筹码"
 
 #, fuzzy
+#~ msgid "Preview hand"
+#~ msgstr "保存手牌"
+
+#, fuzzy
+#~ msgid "Profile"
+#~ msgstr "HUD 档案"
+
+#, fuzzy
 #~ msgid "Range:"
 #~ msgstr "低值范围:"
 
@@ -18209,6 +18288,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Refresh interfaces"
 #~ msgstr "刷新网络接口"
+
+#, fuzzy
+#~ msgid "Remove selected"
+#~ msgstr "更新所选"
 
 #, fuzzy
 #~ msgid "Requesting privileges… accept the prompt, then play in CoinPoker."

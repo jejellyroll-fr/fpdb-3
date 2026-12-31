@@ -552,7 +552,7 @@ msgstr ""
 msgid "Limit Type"
 msgstr "Typ limitu"
 
-#: fpdb_3_legacy/Filters.py
+#: fpdb_3_legacy/Filters.py fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Limit type"
 msgstr "Typ limitu"
@@ -1416,6 +1416,23 @@ msgstr "Wszystkie pliki"
 msgid "Amount"
 msgstr "Kwoty"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/filter_presentation.py
+#: fpdb_3_legacy/hud_options_panel.py
+#, fuzzy
+msgid "Any"
+msgstr "Dowolne"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Big blind stake"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/results_calendar.py
+#, fuzzy
+msgid "Big blinds"
+msgstr "Big blindy"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Board {id}"
@@ -1543,6 +1560,17 @@ msgid "Player balance"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Poker filters"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Position"
+msgstr "Pozycja"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr ""
 
@@ -1561,6 +1589,10 @@ msgstr "Nie połączono. Brak wyjątku."
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Pot {id}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Reference player"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1611,10 +1643,28 @@ msgstr "Turnieje"
 msgid "Tournaments"
 msgstr "Turnieje"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Unavailable"
+msgstr "Odśwież podgląd"
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Use the table to inspect these flows."
 msgstr "Kliknij dwukrotnie wiersz, aby wczytać jego rozdania."
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/quick_filter_bar.py
+msgid "Variant"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Verified blinds {known}/{total} hands"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Yesterday"
@@ -2241,12 +2291,6 @@ msgstr "Dane analityczne niedostępne"
 msgid "Annotations"
 msgstr "Akcje"
 
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/hud_options_panel.py
-#, fuzzy
-msgid "Any"
-msgstr "Dowolne"
-
 #: fpdb_3_legacy/GuiHandViewer.py
 #, fuzzy
 msgid "Any card"
@@ -2515,12 +2559,6 @@ msgstr ""
 #, fuzzy
 msgid "Players in hand"
 msgstr "Gracze w rozdaniu"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Position"
-msgstr "Pozycja"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_study_explorer.py
 #, fuzzy
@@ -2951,12 +2989,6 @@ msgstr ""
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Automatycznie zapisuj zmiany"
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
-#: fpdb_3_legacy/results_calendar.py
-#, fuzzy
-msgid "Big blinds"
-msgstr "Big blindy"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
 #, fuzzy
@@ -3950,13 +3982,6 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "Spróbuj jednego z tych:"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
-#: fpdb_3_legacy/replayer_panel.py fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Unavailable"
-msgstr "Odśwież podgląd"
-
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -3975,10 +4000,6 @@ msgstr "Nieznane wymiary grupowania: {names}. Znane: {known}."
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/quick_filter_bar.py
-msgid "Variant"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/menu_layout.py
@@ -8417,6 +8438,25 @@ msgid " weeks earlier"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d rejected"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid " · Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
@@ -8431,6 +8471,16 @@ msgstr "Zaznacz wszystko"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Accept all proposed names or review each file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_catalog.py
+msgid "Add"
+msgstr "Dodaj"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Add files or folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8457,6 +8507,10 @@ msgid "Anonymize Hand Histories"
 msgstr "Ścieżka do historii rozdań"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Back to preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Build preview"
 msgstr "Zapisz przegląd rozdania"
@@ -8474,6 +8528,16 @@ msgstr "Anuluj"
 #, fuzzy
 msgid "Cards"
 msgstr "Karty:"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8495,6 +8559,10 @@ msgstr "Wybierz ręce…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose files or folders to begin."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose hand histories"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8542,6 +8610,10 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Developer fixtures retain original IDs and timestamps. Keep them private."
 msgstr ""
@@ -8565,6 +8637,10 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Files and settings"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
 msgstr ""
 
@@ -8575,6 +8651,10 @@ msgstr "Rozdania"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "History files"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8645,16 +8725,13 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Preview hand"
-msgstr "Zapisz rozdanie"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Preview hand number"
 msgstr "Numer rozdania"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Preview has blocking checks."
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8672,6 +8749,10 @@ msgstr "Poprzednia akcja"
 #, fuzzy
 msgid "Privacy fields"
 msgstr "Kopiuj raport"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy profile"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8706,11 +8787,6 @@ msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Profile"
-msgstr "Profil HUD"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
 msgstr ""
 
@@ -8720,14 +8796,20 @@ msgid "Rebuild preview"
 msgstr "Zapisz przegląd rozdania"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Refresh preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Rejected"
 msgstr "Wybrano klasy: {}"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
-msgid "Remove selected"
-msgstr "Zaktualizuj wybraną"
+msgid "Remove"
+msgstr "Usuń"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8754,6 +8836,10 @@ msgstr "Wczytaj konfigurację ponownie"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review and export"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8844,10 +8930,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The provisional preview is unavailable. Wait for full validation."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -10188,11 +10270,6 @@ msgid "Active Profile:"
 msgstr "Aktywny profil:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_catalog.py
-msgid "Add"
-msgstr "Dodaj"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Dodaj blok"
@@ -10975,12 +11052,6 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Remove"
-msgstr "Usuń"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -19564,8 +19635,16 @@ msgstr ""
 #~ msgid "Press ENTER to continue."
 #~ msgstr "Naciśnij enter, aby kontynuować."
 
+#, fuzzy
+#~ msgid "Preview hand"
+#~ msgstr "Zapisz rozdanie"
+
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Wyświetl informacje o rozpoczęciu i zatrzymaniu"
+
+#, fuzzy
+#~ msgid "Profile"
+#~ msgstr "Profil HUD"
 
 #~ msgid "Profit graph for ring games"
 #~ msgstr "Wykres zysku dla gier stolikowych"
@@ -19625,6 +19704,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Refresh interfaces"
 #~ msgstr "Odśwież interfejsy"
+
+#, fuzzy
+#~ msgid "Remove selected"
+#~ msgstr "Zaktualizuj wybraną"
 
 #, fuzzy
 #~ msgid "Removing text < 50 characters & resetting index"

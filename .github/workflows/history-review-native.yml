@@ -1,0 +1,69 @@
+name: History review native acceptance
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/history-review-native.yml"
+      - "fpdb_3_legacy/hh_batch_dialog.py"
+      - "tests/qt/test_hh_compact_layout_2194.py"
+      - "locale/fpdb-fr_FR.po"
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.12.7"
+  UV_CONSTRAINT: .github/ci-constraints.txt
+
+jobs:
+  native:
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: xcb
+          - os: macos-latest
+            platform: cocoa
+          - os: windows-latest
+            platform: windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - name: Install Linux display dependencies
+        if: runner.os == 'Linux'
+        run: >-
+          bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3
+          libxkbcommon0 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0
+          libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-xinerama0
+          libxcb-xfixes0 libxcb-shape0 libxcb-render0 libx11-xcb1 xvfb xauth
+      - name: Install test dependencies
+        shell: bash
+        run: python tools/install_ci_dependencies.py --extra test
+      - name: Install Windows bindings
+        if: runner.os == 'Windows'
+        run: uv pip install --system pywin32==306
+      - name: Test native Qt on Linux
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: xcb
+          HH_NATIVE_PLATFORM: xcb
+        run: >-
+          xvfb-run -a -s '-screen 0 2560x1600x24'
+          python -m pytest -o addopts= -q tests/qt/test_hh_compact_layout_2194.py
+      - name: Test native Qt on macOS and Windows
+        if: runner.os != 'Linux'
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: ${{ matrix.platform }}
+          HH_NATIVE_PLATFORM: ${{ matrix.platform }}
+        run: python -m pytest -o addopts= -q tests/qt/test_hh_compact_layout_2194.py

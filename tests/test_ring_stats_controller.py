@@ -366,3 +366,18 @@ def test_every_result_callback_asks_before_it_acts() -> None:
             and call.func.attr == "is_current_result"
         ]
         assert guards, f"{name} does not check whether its result is still wanted"
+
+
+def test_position_unknown_blinds_and_invalid_codes_are_preserved() -> None:
+    assert controller.position_role("4", 6, "hold", False) == "Unclassified (4)"
+    assert controller.position_role("³", 6) == "Unclassified (³)"
+    assert controller.position_role("9" * 5000, 6).startswith("Unclassified")
+    rows = [("1", None, 6, "hold", False, "EUR", 5), ("1", None, 6, "hold", True, "EUR", 7)]
+    stats = controller.RingStatsController._aggregate_positions(
+        rows, ["plposition", "n", "position_seats", "position_base", "position_blinds", "currency", "net"])
+    assert sum(row["n"] for row in stats.values()) == 2
+    assert sum(row["net"] for row in stats.values()) == 12
+    assert set(stats) == {"Unclassified (1)", "CO"}
+    missing = controller.RingStatsController._aggregate_positions(
+        [("S", "EUR", 3)], ["plposition", "currency", "net"])
+    assert missing["SB"]["n"] == 1
