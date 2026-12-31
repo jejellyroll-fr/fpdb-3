@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from fpdb_3_legacy.ring_stats import controller
 
 
@@ -86,6 +88,7 @@ def test_position_roles_preserve_nine_handed_identity_and_sparse_selections() ->
     assert capacities["9-seat · CO"]["net"] == 7
 
 
+@pytest.mark.qt
 def test_position_view_links_selection_and_clears_stale_rows(qapp) -> None:
     from fpdb_3_legacy.ring_stats.views.positional_view import PositionalTab
 
@@ -113,6 +116,7 @@ def test_position_view_links_selection_and_clears_stale_rows(qapp) -> None:
     tab.close()
 
 
+@pytest.mark.qt
 def test_position_source_pages_match_independent_actor_hand_oracle(tmp_path, qtbot) -> None:
     import sqlite3
     from types import SimpleNamespace
@@ -192,6 +196,7 @@ def test_position_source_pages_match_independent_actor_hand_oracle(tmp_path, qtb
     dialog.close()
 
 
+@pytest.mark.qt
 def test_position_dialog_can_close_while_a_query_is_running(qtbot) -> None:
     import sqlite3
     import threading
