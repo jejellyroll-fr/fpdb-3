@@ -636,6 +636,7 @@ msgid "Players"
 msgstr "Žaidėjai"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
 msgid "Positions"
 msgstr "Pozicija"
@@ -946,6 +947,16 @@ msgid "Auto Import Running..."
 msgstr "Vyksta automatinis importas..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Clear all declarations"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"Confirm that this folder contains native histories from the selected room. "
+"Converted histories must be imported separately."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Could not save import intervals. See the log for details."
 msgstr "Failas nerastas %s"
@@ -968,6 +979,10 @@ msgstr ""
 #, fuzzy
 msgid "Database unreachable - retrying"
 msgstr "Duomenų bazė nepasiekiama - bandoma dar kartą"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Declare a native PokerStars history folder"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1025,6 +1040,18 @@ msgid "Log"
 msgstr "Žurnalas"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native folders declared for this session"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native history folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "No folders declared for this session"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Ready"
@@ -1034,6 +1061,10 @@ msgstr "Paruošta"
 #, fuzzy
 msgid "Save import intervals"
 msgstr "Importo filtrai"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Select a configured folder"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1054,6 +1085,10 @@ msgstr "Pradžia"
 #, fuzzy
 msgid "Stop Auto Import"
 msgstr "Stabdyti automatinį importą"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Stop Auto Import before changing declarations."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1474,10 +1509,6 @@ msgstr ""
 msgid "Chord"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_comparison.py
-msgid "Compare periods"
-msgstr ""
-
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Currency or tournament"
@@ -1538,6 +1569,7 @@ msgstr "Ranka"
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
 #: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Rankos"
@@ -1588,6 +1620,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Position"
 msgstr "Pozicija"
 
@@ -1624,28 +1657,11 @@ msgid "Replay unavailable: {message}"
 msgstr "Atnaujinti peržiūrą"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Return to Study Explorer"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Sample period"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Second period unavailable"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Source"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Study periods require the same unit and player identity."
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid "Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
@@ -2553,6 +2569,7 @@ msgstr "Žaidėjai"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Net"
 msgstr "Kitas"
@@ -2803,6 +2820,7 @@ msgstr ""
 "filtrą."
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "VPIP"
 msgstr "VPIP"
@@ -3685,7 +3703,9 @@ msgstr "Atitinkančios rankos"
 msgid "Measure"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Metric"
 msgstr "Metrika"
@@ -6403,52 +6423,6 @@ msgstr "SwC Poker - fiksavimo konsolė ir grotuvas"
 msgid "TOP :"
 msgstr "VIRŠUS:"
 
-#: fpdb_3_legacy/chip_flow_comparison.py
-msgid "Absent"
-msgstr ""
-
-#: fpdb_3_legacy/chip_flow_comparison.py
-msgid "All stakes"
-msgstr ""
-
-#: fpdb_3_legacy/chip_flow_comparison.py
-#, python-brace-format
-msgid "B − A · {delta}"
-msgstr ""
-
-#: fpdb_3_legacy/chip_flow_comparison.py
-#, python-brace-format
-msgid "Overlapping hands {count}"
-msgstr ""
-
-#: fpdb_3_legacy/chip_flow_comparison.py
-msgid "Period A"
-msgstr ""
-
-#: fpdb_3_legacy/chip_flow_comparison.py
-msgid "Period B"
-msgstr ""
-
-#: fpdb_3_legacy/chip_flow_comparison.py
-#, python-brace-format
-msgid "Stake scope {scope}"
-msgstr ""
-
-#: fpdb_3_legacy/chip_flow_comparison.py
-msgid "Truncated"
-msgstr ""
-
-#: fpdb_3_legacy/chip_flow_comparison.py
-msgid "Unequal coverage"
-msgstr ""
-
-#: fpdb_3_legacy/chip_flow_comparison.py
-#, python-brace-format
-msgid ""
-"{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
-"{cap}"
-msgstr ""
-
 #: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Flow diagram"
 msgstr ""
@@ -8505,6 +8479,25 @@ msgid " weeks earlier"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d rejected"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid " · Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "A new preview is required after changing inputs or profile."
 msgstr ""
 
@@ -8519,6 +8512,17 @@ msgstr "Pažymėti visus"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Accept all proposed names or review each file."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/tag_catalog.py
+#, fuzzy
+msgid "Add"
+msgstr "Pridėti"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Add files or folders"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8545,6 +8549,10 @@ msgid "Anonymize Hand Histories"
 msgstr "Kelias iki rankų istorijų failų"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Back to preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Build preview"
 msgstr "Įrašyti rankos peržiūrą"
@@ -8562,6 +8570,16 @@ msgstr "Atšaukti"
 #, fuzzy
 msgid "Cards"
 msgstr "Turimos kortos"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8583,6 +8601,10 @@ msgstr "Pasirinkti rankas…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose files or folders to begin."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose hand histories"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8628,6 +8650,10 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Developer fixtures retain original IDs and timestamps. Keep them private."
 msgstr ""
@@ -8651,6 +8677,10 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Files and settings"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Fixture room"
 msgstr ""
 
@@ -8661,6 +8691,10 @@ msgstr "Rankos"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Highlight masked fields"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "History files"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8729,16 +8763,13 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
-msgid "Preview hand"
-msgstr "Įrašyti ranką"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Preview hand number"
 msgstr "Betkoks skaičius"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Preview has blocking checks."
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8756,6 +8787,10 @@ msgstr "Ankstesnis veiksmas"
 #, fuzzy
 msgid "Privacy fields"
 msgstr "Kopijuoti ataskaitą"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy profile"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8790,11 +8825,6 @@ msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
-msgid "Profile"
-msgstr "HUD profilis"
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
 msgstr ""
 
@@ -8804,14 +8834,20 @@ msgid "Rebuild preview"
 msgstr "Įrašyti rankos peržiūrą"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Refresh preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
 msgid "Rejected"
 msgstr "Pasirinkta klasių: {}"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
-msgid "Remove selected"
-msgstr "Atnaujinti pasirinktą"
+msgid "Remove"
+msgstr "Pašalinti"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8838,6 +8874,10 @@ msgstr "Iš naujo įkelti konfigūraciją"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Reveal original locally"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review and export"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8926,10 +8966,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The provisional preview is unavailable. Wait for full validation."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Time shift"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -10275,12 +10311,6 @@ msgid "Active Profile:"
 msgstr "Aktyvus profilis:"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/tag_catalog.py
-#, fuzzy
-msgid "Add"
-msgstr "Pridėti"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Add Block"
 msgstr "Pridėti bloką"
@@ -11064,12 +11094,6 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
-#, fuzzy
-msgid "Remove"
-msgstr "Pašalinti"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -12387,6 +12411,7 @@ msgid "Trace lines"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Value"
 msgstr ""
 
@@ -13141,7 +13166,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:29+0100\n"
+"POT-Creation-Date: 2026-12-31 10:46+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -15442,6 +15467,7 @@ msgid "Open selected action"
 msgstr "Atnaujinti pasirinktą"
 
 #: fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "PFR"
 msgstr "SPR"
@@ -15890,11 +15916,6 @@ msgstr "Rankų filtrai:"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
-msgid "Position Heatmap"
-msgstr "Pozicijų šilumos žemėlapis"
-
-#: fpdb_3_legacy/ring_stats/__init__.py
-#, fuzzy
 msgid "Restrict to hand types:"
 msgstr "Apriboti rankų tipais:"
 
@@ -16239,6 +16260,33 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid "Select one currency to display the profit graph."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "All positions"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Scale"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Unknown currency"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Hands"
+msgid "hands"
+msgstr "Rankos"
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "known"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
@@ -16692,12 +16740,6 @@ msgstr ""
 #, fuzzy
 msgid "decisions"
 msgstr "Sprendimai"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-#| msgid "Hands"
-msgid "hands"
-msgstr "Rankos"
 
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
@@ -18593,6 +18635,10 @@ msgstr ""
 #~ msgstr "Pasirinkite vietą, į kurią norite eksportuoti:"
 
 #, fuzzy
+#~ msgid "Position Heatmap"
+#~ msgstr "Pozicijų šilumos žemėlapis"
+
+#, fuzzy
 #~ msgid "Position and Statistic"
 #~ msgstr "Pozicija"
 
@@ -18606,8 +18652,16 @@ msgstr ""
 #~ msgid "Press ENTER to continue."
 #~ msgstr "Norėdami tęsti spauskite ENTER"
 
+#, fuzzy
+#~ msgid "Preview hand"
+#~ msgstr "Įrašyti ranką"
+
 #~ msgid "Print Start/Stop Info"
 #~ msgstr "Spausdinimo Pradžia/Pabaiga info"
+
+#, fuzzy
+#~ msgid "Profile"
+#~ msgstr "HUD profilis"
 
 #~ msgid "RAKE"
 #~ msgstr "MOKESTIS"
@@ -18634,6 +18688,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "Refresh interfaces"
 #~ msgstr "Atnaujinti sąsajas"
+
+#, fuzzy
+#~ msgid "Remove selected"
+#~ msgstr "Atnaujinti pasirinktą"
 
 #, fuzzy
 #~ msgid "Removing text < 50 characters & resetting index"

@@ -304,7 +304,8 @@ def _check_batch_fallback(database, rebuilt):
     loader = BatchHandLoader(database, ids)
     assert run_draw_advantage_research(database, {}, load_hand=loader) == rebuilt
     assert loader.batch is not None and not loader.batch.disabled
-    assert len(loader.batch._buffers) == 8
+    assert len(loader.batch._buffers) == 9
+    assert "handProvenance" in loader.batch._buffers
     original_query = _BatchDatabase._query
 
     def failing_query(batch, key):
@@ -316,8 +317,9 @@ def _check_batch_fallback(database, rebuilt):
     fallback = BatchHandLoader(database, ids)
     with patch.object(_BatchDatabase, "_query", failing_query):
         recovered = run_draw_advantage_research(database, {}, load_hand=fallback)
+    reason = "UndefinedColumn" if database.backend == Database.PGSQL else "OperationalError"
     assert recovered.coverage["batch_read_fallbacks"] == [
-        {"operation": "handActions", "reason": "OperationalError", "count": len(ids)}
+        {"operation": "handActions", "reason": reason, "count": len(ids)}
     ]
     assert replace(recovered, coverage={
         key: value for key, value in recovered.coverage.items() if key != "batch_read_fallbacks"
