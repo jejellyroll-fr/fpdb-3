@@ -188,3 +188,59 @@ def test_failure_does_not_capture_late_seat_or_next_parse(tmp_path, cancel):
 
     assert anonymize_hh._parse(clean, _Config(), tmp_path / "clean").seated == ["Clean"]
     assert Hand.addPlayer is original
+
+
+@pytest.mark.parametrize("cancel", [False, True])
+def test_real_parser_failure_does_not_affect_overlapping_parse(tmp_path, cancel):
+    from asyncio import CancelledError
+
+    original = Hand.addPlayer
+    sources = []
+    for label in ("First", "Second"):
+        path = tmp_path / (label + ".txt")
+        path.write_text(holdem_2max().replace("alice", label + "A").replace("bob", label + "B"),
+                        encoding="utf-8")
+        sources.append(path)
+    second_entered, first_finished = Event(), Event()
+
+    def failing(**kwargs):
+        observe = kwargs["seat_observer"]
+
+        def stop(*args):
+            observe(*args)
+            assert second_entered.wait(15)
+            assert Hand.addPlayer is original
+            if cancel:
+                raise CancelledError
+            raise RuntimeError("synthetic parser failure")
+
+        kwargs["seat_observer"] = stop
+        return PokerStars(**kwargs)
+
+    def overlapping(**kwargs):
+        observe = kwargs["seat_observer"]
+
+        def pause(*args):
+            observe(*args)
+            if not second_entered.is_set():
+                second_entered.set()
+                assert first_finished.wait(15)
+            assert Hand.addPlayer is original
+
+        kwargs["seat_observer"] = pause
+        return PokerStars(**kwargs)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(anonymize_hh._parse, failing, _Config(), sources[0])
+        second = pool.submit(anonymize_hh._parse, overlapping, _Config(), sources[1])
+        try:
+            with pytest.raises(CancelledError if cancel else ValueError):
+                first.result(15)
+        finally:
+            first_finished.set()
+        parsed = second.result(15)
+    assert parsed.seat_evidence == [[(1, "SecondA"), (2, "SecondB")]]
+    assert {p[1] for p in parsed.hands[0].players} == {"SecondA", "SecondB"}
+    assert Hand.addPlayer is original
+    clean = anonymize_hh._parse(PokerStars, _Config(), sources[0])
+    assert clean.seat_evidence == [[(1, "FirstA"), (2, "FirstB")]]
