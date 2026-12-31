@@ -17,7 +17,7 @@ _TABLE = re.compile(r"^Table: (?P<table>[^\r\n]+)\s*$", re.M)
 _SEAT = re.compile(r"^Seat (?P<seat>\d+): (?P<name>.+?) \((?P<stack>\d+(?:\.\d+)?)\)(?: - (?P<status>sitting out|waiting for big blind))?[ \t]*$", re.M)
 _VERSION = re.compile(r"^Version: (?P<version>PM\d+\.\d+)\s*$", re.M)
 _TYPE = re.compile(r"^Type: Tournament \(#(?P<id>\d+)\)\s*$", re.M)
-_STARTING_TOURNAMENT = re.compile(r'(?:Starting tournament (?P<legacy>\d+)|System: "Starting tournament (?P<modern>\d+)")')
+_STARTING_TOURNAMENT = re.compile(r'(?:Starting tournament (?P<legacy>[0-9]+)|System: "Starting tournament (?P<modern>[0-9]+)")')
 
 
 @dataclass(frozen=True)
@@ -88,7 +88,7 @@ def read_mavens_file(text: str) -> list[MavensTextRecord]:
                 tournament = starting["legacy"] or starting["modern"]
             else:
                 current.append(line)
-        elif value.startswith("Starting tournament "):
+        elif value.startswith(("Starting tournament", 'System: "Starting tournament')):
             raise ValueError("Invalid Poker Mavens tournament run number")
         elif current:
             current.append(line)
@@ -107,6 +107,8 @@ def split_mavens_summary(text: str) -> tuple[str, str]:
 
 def read_mavens_header(text: str, *, tournament: str | None = None) -> MavensHeader:
     """Require the compound signature before interpreting a tournament header."""
+    if tournament is not None and (not isinstance(tournament, str) or not re.fullmatch(r"[0-9]+", tournament)):
+        raise ValueError("Invalid Poker Mavens tournament run number")
     text = text.removeprefix("\ufeff").replace("\r\n", "\n")
     matches = [list(pattern.finditer(text)) for pattern in (_START, _GAME, _SITE, _TABLE)]
     if any(len(found) != 1 for found in matches):
@@ -127,6 +129,8 @@ def read_mavens_header(text: str, *, tournament: str | None = None) -> MavensHea
         raise ValueError("Ambiguous Poker Mavens version or tournament")
     version = versions[0] if versions else None
     declared = tournaments[0]["id"] if tournaments else None
+    if declared is not None and not re.fullmatch(r"[0-9]+", declared):
+        raise ValueError("Invalid Poker Mavens tournament run number")
     if declared is not None and tournament is not None and declared != tournament:
         raise ValueError("Conflicting Poker Mavens tournament")
     return MavensHeader(
