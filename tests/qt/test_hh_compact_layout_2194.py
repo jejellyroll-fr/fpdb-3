@@ -187,3 +187,31 @@ def test_compact_translated_themes(qtbot, tmp_path, monkeypatch, language, dark)
         dialog.close()
     finally:
         app.setPalette(original_palette)
+
+
+def test_expanding_folder_never_promotes_external_links(qtbot, tmp_path):
+    from types import SimpleNamespace
+
+    from PySide6.QtWidgets import QListWidget
+
+    from fpdb_3_legacy.hh_batch.contracts import SourceItem
+    from fpdb_3_legacy.hh_batch_dialog import HandHistoryBatchDialog
+
+    folder = tmp_path / "selected"
+    folder.mkdir()
+    inside = folder / "inside.txt"
+    inside.write_text("synthetic", encoding="utf-8")
+    outside = tmp_path / "outside.txt"
+    outside.write_text("private", encoding="utf-8")
+    link = folder / "outside-link.txt"
+    try:
+        link.symlink_to(outside)
+    except OSError:
+        pytest.skip("Symlinks unavailable")
+    inputs = QListWidget()
+    qtbot.addWidget(inputs)
+    inputs.addItem(str(folder))
+    host = SimpleNamespace(inputs=inputs, _input_path=lambda item: item.text(), _add_input=inputs.addItem)
+    preview = SimpleNamespace(items=(SourceItem(1, inside), SourceItem(2, link, reason="inventory.link_outside_selection")))
+    HandHistoryBatchDialog._expand_selected_folders(host, preview)
+    assert [inputs.item(i).text() for i in range(inputs.count())] == [str(inside)]

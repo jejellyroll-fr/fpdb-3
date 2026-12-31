@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from bisect import bisect_left, bisect_right
 from datetime import timedelta
 from pathlib import Path
@@ -518,7 +519,11 @@ class HandHistoryBatchDialog(QDialog):
         paths = [Path(self._input_path(self.inputs.item(i))) for i in range(self.inputs.count())]
         expanded = []
         for path in paths:
-            children = [source.path for source in preview.items if path.absolute() in source.path.absolute().parents]
+            root = Path(os.path.realpath(path))
+            children = [source.path for source in preview.items
+                        if path.absolute() in source.path.absolute().parents
+                        and source.reason != "inventory.link_outside_selection"
+                        and Path(os.path.realpath(source.path)).is_relative_to(root)]
             expanded.extend(children or [path])
         if expanded == paths:
             return
