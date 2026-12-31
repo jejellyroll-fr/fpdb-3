@@ -831,8 +831,6 @@ def _write_sidecars_after_import(args, importer, *, errs: int, partial: int, ski
 
 def _queue_cli_import(importer, args) -> bool:
     if args.declare_native_room:
-        from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
-
         declaration = SourceDeclaration(args.declare_native_room, SourceKind.NATIVE)
         return importer.addImportFile(args.filename, site=args.site, source_declaration=declaration)
     importer.addBulkImportImportFileOrDir(args.filename, site=args.site)
