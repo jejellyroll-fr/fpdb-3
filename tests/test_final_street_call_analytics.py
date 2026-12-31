@@ -3,13 +3,14 @@
 from pathlib import Path
 
 from fpdb_3_legacy import analytics_definitions
+from tests.helpers.declared_history import add_declared_fixture
 
 FIXTURE = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "7stud.txt"
 RAZZ_FIXTURE = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "razz.txt"
 
 
 def test_stud7_final_street_call_win_frequency_matches_distinct_hand_pairs(importer, fresh_db) -> None:
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored
 
@@ -73,7 +74,7 @@ def test_stud7_final_street_call_positive_share_is_a_win(importer, fresh_db, tmp
     text = before_river + "*** RIVER ***" + river_and_after
     path = tmp_path / "stud7-positive-final-call.txt"
     path.write_text(text, encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored
 
@@ -107,7 +108,7 @@ def test_sixth_street_only_call_is_not_a_final_street_call(importer, fresh_db, t
     )
     path = tmp_path / "stud-sixth-only-call.txt"
     path.write_text(raw, encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored
 
@@ -127,7 +128,7 @@ def test_sixth_street_call_with_known_showdown_is_not_final_call(importer, fresh
     )
     path = tmp_path / "sixth-call-showdown-no-final-call.txt"
     path.write_text(raw, encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored
 
@@ -156,8 +157,8 @@ def test_same_player_name_stays_split_by_variant(importer, fresh_db, tmp_path) -
     razz_path = tmp_path / "razz.txt"
     stud_path.write_text(stud, encoding="utf-8")
     razz_path.write_text(razz, encoding="utf-8")
-    importer.addImportFile(str(stud_path), "PokerStars")
-    importer.addImportFile(str(razz_path), "PokerStars")
+    add_declared_fixture(importer, stud_path, "PokerStars", "PokerStars.COM")
+    add_declared_fixture(importer, razz_path, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored
 

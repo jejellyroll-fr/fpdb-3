@@ -22,6 +22,7 @@ from fpdb_3_legacy.replay_hud_stats import ReplayHudQuestion, stats_before_hand,
 from fpdb_3_legacy.SQL import Sql
 from tests.helpers import analytics_golden as golden
 from tests.helpers import hud_point_in_time as fixture
+from tests.helpers.declared_history import add_declared_fixture
 
 REPO = Path(__file__).resolve().parent.parent
 FILES = (
@@ -44,7 +45,10 @@ def imported(tmp_path_factory) -> Path:
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = Database(config)
     for path in FILES:
-        importer.addImportFile(str(path), "auto")
+        if path in FILES[:2]:
+            assert add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
+        else:
+            importer.addImportFile(str(path), "auto")
     importer.runImport()
     return directory
 

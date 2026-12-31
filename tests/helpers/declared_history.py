@@ -7,4 +7,4 @@ from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 
 
 def add_declared_fixture(importer, path, text_format, room):
-    importer.addImportFile(str(path), text_format, source_declaration=SourceDeclaration(room, SourceKind.NATIVE))
+    return importer.addImportFile(str(path), text_format, source_declaration=SourceDeclaration(room, SourceKind.NATIVE))
