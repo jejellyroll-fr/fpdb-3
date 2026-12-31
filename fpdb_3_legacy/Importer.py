@@ -807,7 +807,7 @@ class Importer:
                 )
 
     # Add an individual file to filelist
-    def addImportFile(self, filename, site="auto", *, live=False) -> bool:
+    def addImportFile(self, filename, site="auto", *, live=False, source_declaration=None) -> bool:
         """Add a single file to the import list and associate it with a site.
 
         Processes the file, determines its site, adds it to the file list, and updates site IDs as needed.
@@ -815,10 +815,17 @@ class Importer:
         Args:
             filename: The path to the file to import.
             site: The site identifier or "auto" to detect automatically.
+            source_declaration: Optional explicit source for this file. Currently
+                supported by the PokerStars-format converter.
 
         Returns:
             bool: True if the file was successfully added, False otherwise.
         """
+        if source_declaration is not None:
+            from fpdb_3_legacy.hand_provenance import SourceDeclaration
+
+            if not isinstance(source_declaration, SourceDeclaration):
+                raise TypeError("source_declaration must be a SourceDeclaration")
         # DEBUG->print("addimportfile: filename is a", filename.__class__, filename)
         # filename not guaranteed to be unicode
         # A positioning sidecar is never a failed history. Do not cache it.
@@ -836,6 +843,8 @@ class Importer:
             return False
 
         if is_phh_path(filename):
+            if source_declaration is not None:
+                raise ValueError("Source declarations are not supported for PHH files")
             # A PHH file is a format, not a room: it is recognised by its extension and
             # imported by the PHH adapter, never offered to the room identifier.
             fpdbfile = IdentifySite.FPDBFile(filename)
@@ -859,6 +868,11 @@ class Importer:
         if live and fpdbfile.site is not None and not allows_live_use(fpdbfile.site.name):
             log.info("Not importing %s from a live folder: %s has no live features", filename, fpdbfile.site.name)
             return False
+        if source_declaration is not None and (fpdbfile.site is None or fpdbfile.site.filter_name != "PokerStars"):
+            raise ValueError("Source declarations require the PokerStars-format converter")
+        if source_declaration is not None and fpdbfile.ftype != "hh":
+            raise ValueError("Source declarations require a hand-history-only file")
+        fpdbfile.source_declaration = source_declaration
         self.addFileToList(fpdbfile)
         self.filelist[filename] = fpdbfile
         return fpdbfile.site is not None
@@ -1780,6 +1794,9 @@ class Importer:
             else:
                 self.pos_in_file[fpdbfile.path], idx = 0, 0
 
+            source_options = {}
+            if getattr(fpdbfile, "source_declaration", None) is not None:
+                source_options["source_declaration"] = fpdbfile.source_declaration
             hhc = obj(
                 self.config,
                 in_path=fpdbfile.path,
@@ -1788,6 +1805,7 @@ class Importer:
                 starsArchive=fpdbfile.archive,
                 ftpArchive=fpdbfile.archive,
                 sitename=fpdb_site.name,
+                **source_options,
             )
             if filter_name == "PartyPoker":
                 # Party tournament results are embedded in hand histories.

@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import UTC
 from itertools import combinations
 from typing import Any
 
@@ -221,6 +222,7 @@ class FlowFilter:
     date_to: str = ""
     kind: str = "all"
     limit: int = 1000
+    local_dates: bool = False
     variant: str | None = None
     limit_type: str | None = None
     big_blind: int | None = None
@@ -270,6 +272,19 @@ def _stored_ledger(hand_id: int, rows: list, names: dict[int, str]) -> HandLedge
     return HandLedger(hand_id, unit, tuple(seats), first[4], charges, unsupported)
 
 
+def _date_boundary(day: str, *, next_day: bool = False, local: bool = False, zone=None) -> str:
+    """Convert a calendar boundary to the timestamp convention used by Hands."""
+    from datetime import date, datetime, time, timedelta
+
+    value = date.fromisoformat(day) + timedelta(days=int(next_day))
+    if not local:
+        return value.isoformat()
+    midnight = datetime.combine(value, time.min)
+    if zone is not None:
+        midnight = midnight.replace(tzinfo=zone)
+    return midnight.astimezone(UTC).replace(tzinfo=None).isoformat(sep=" ")
+
+
 def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]]:
     """Read a bounded sample using stored integer columns and portable SQL."""
     placeholder = db.sql.query["placeholder"]
@@ -280,13 +295,11 @@ def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]
     extra, values = sample_predicates(filters, placeholder)
     if filters.date_from:
         conditions.append(f"h.startTime >= {placeholder}")
-        params.append(filters.date_from)
+        params.append(_date_boundary(filters.date_from, local=filters.local_dates))
     if filters.date_to:
-        # A timestamp comparison against the next day includes the whole date.
-        from datetime import date, timedelta
-
+        # Convert the following local midnight independently to account for DST.
         conditions.append(f"h.startTime < {placeholder}")
-        params.append((date.fromisoformat(filters.date_to) + timedelta(days=1)).isoformat())
+        params.append(_date_boundary(filters.date_to, next_day=True, local=filters.local_dates))
     if filters.kind != "all":
         conditions.append(f"g.type = {placeholder}")
         params.append("ring" if filters.kind == "cash" else "tour")

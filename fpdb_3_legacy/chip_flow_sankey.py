@@ -43,6 +43,7 @@ class FlowSankey(QWidget):
         self.selected.emit(key)
         self.update()
 
+    # pylint: disable-next=invalid-name
     def paintEvent(self, _event) -> None:  # noqa: N802
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -87,6 +88,12 @@ class FlowSankey(QWidget):
             x = 2 if outgoing else int(width - margin + 6)
             painter.drawText(x, int(y - 10), int(margin - 8), 20,
                              Qt.AlignmentFlag.AlignVCenter, label)
+            if direct:
+                target = self.fontMetrics().elidedText(
+                    self._label(key.target), Qt.TextElideMode.ElideRight, int(margin - 8)
+                )
+                painter.drawText(int(width - margin + 6), int(y - 10), int(margin - 8), 20,
+                                 Qt.AlignmentFlag.AlignVCenter, target)
         if any(key.kind != "net" for key in self.keys):
             painter.drawText(int(center - 24), 2, 48, 20, Qt.AlignmentFlag.AlignCenter, _("Pot"))
         if self.hasFocus() and self.current:
@@ -94,6 +101,7 @@ class FlowSankey(QWidget):
                              Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter,
                              self._description(self.current))
 
+    # pylint: disable-next=invalid-name
     def mousePressEvent(self, event) -> None:  # noqa: N802
         for key, path in sorted(self.paths, key=lambda pair: pair[0] != self.current):
             stroke = QPainterPathStroker()
@@ -103,6 +111,7 @@ class FlowSankey(QWidget):
                 self._choose(key)
                 return
 
+    # pylint: disable-next=invalid-name
     def keyPressEvent(self, event) -> None:  # noqa: N802
         if self.keys and event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Up, Qt.Key.Key_Right, Qt.Key.Key_Down):
             step = -1 if event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Up) else 1

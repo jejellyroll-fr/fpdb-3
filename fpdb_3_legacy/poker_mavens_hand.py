@@ -35,6 +35,8 @@ def _utc_time(timestamp, server_timezone):
 def _checked_source(text, tournament):
     text = text.removeprefix("\ufeff").replace("\r\n", "\n")
     header = read_mavens_header(text, tournament=tournament)
+    if header.tournament is None:
+        raise ValueError("Poker Mavens tournament run identity is required")
     if re.search(r"^\*\* (?:Run It Twice|Board 2|Bomb Pot|(?:Flop|Turn|River) 2) \*\*", text, re.M):
         raise ValueError("Unsupported Poker Mavens board structure")
     _board_sequence(split_mavens_summary(text)[0])
@@ -44,7 +46,7 @@ def _checked_source(text, tournament):
 
 def _board_sequence(body):
     streets = []
-    cards = set()
+    cards: set[str] = set()
     for line in body.splitlines():
         if not re.match(r"^\*\* (?:Flop|Turn|River)\b", line):
             continue
