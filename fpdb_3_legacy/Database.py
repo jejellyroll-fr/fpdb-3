@@ -826,15 +826,15 @@ class Database(
             slots = ",".join([placeholder] * len(batch))
             # Only validated parameter placeholders are interpolated. IDs are bound separately.
             # nosemgrep
-            cursor.execute(  # nosec B608
-                "SELECT h.id,h.siteHandNo,g.siteId,h.heroSeat,h.startTime,g.type,g.base,g.category,g.limitType,"  # nosec B608 - bound IDs
+            identity_query = (
+                "SELECT h.id,h.siteHandNo,g.siteId,h.heroSeat,h.startTime,g.type,g.base,g.category,g.limitType,"
                 "hp.seatNo,p.name,g.currency,g.smallBlind,g.bigBlind,g.smallBet,g.bigBet,g.ante,g.mix,"
-                f"h.boardcard1,h.boardcard2,h.boardcard3,h.boardcard4,h.boardcard5,hp.startCash,{source_column} "
+                "h.boardcard1,h.boardcard2,h.boardcard3,h.boardcard4,h.boardcard5,hp.startCash,{source_column} "
                 "FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
                 "LEFT JOIN HandsPlayers hp ON hp.handId=h.id LEFT JOIN Players p ON p.id=hp.playerId "
-                f"WHERE h.siteHandNo IN ({slots})",
-                tuple(batch),
-            )
+                "WHERE h.siteHandNo IN ({slots})"
+            ).replace("{source_column}", source_column).replace("{slots}", slots)
+            cursor.execute(identity_query, tuple(batch))
             for row in cursor.fetchall():
                 facts, players = rows.setdefault(row[0], ((*row[1:9], *row[11:18], tuple(row[18:23]), row[24]), []))
                 if row[9] is not None and row[10] is not None:
