@@ -285,8 +285,11 @@ def build_package(  # noqa: C901, PLR0912, PLR0915
     _cancel(should_cancel)
     created = False
     try:
-        with Path(destination_zip).open("xb") as stream:
-            created = True
+        # A package is private even when the caller uses this function
+        # directly outside the worker's private staging directory.
+        handle = os.open(destination_zip, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
+        created = True
+        with os.fdopen(handle, "wb") as stream:
             archive_entries = [*entries, ("privacy-report.json", manifest_data)]
             with zipfile.ZipFile(stream, "w") as archive:
                 for name, data in archive_entries:
