@@ -350,6 +350,14 @@ def test_last_batch_is_separate_and_can_return_to_general_queue(dialog, tmp_path
     assert not dialog._review_items
 
 
+def test_captured_skin_replaces_a_previous_site_selection(dialog):
+    dialog.site_combo.setCurrentIndex(dialog.site_combo.findData("Winamax"))
+    dialog.load_import_failure("synthetic history", "Unlisted network skin", "session.txt")
+    assert dialog.site_combo.currentData() == "Unlisted network skin"
+    dialog.load_import_failure("another history", "PokerStars.COM", "other.txt")
+    assert dialog.site_combo.currentData() == "PokerStars.COM"
+
+
 def test_fallback_keeps_filename_encoding_and_selected_hand(dialog, tmp_path, monkeypatch):
     from fpdb_3_legacy.import_review import ImportReviewBatch, file_digest, source_stamp
 
