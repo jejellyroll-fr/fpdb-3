@@ -95,6 +95,17 @@ def test_provenance_and_actions_on_disposable_engines(tmp_path):
     from tests.test_board_admission_2166 import _flop
     from tools.wave9_database_parity import _server
 
+    def run(config, path, source):
+        connection = Database(config)
+        importer = Importer(None, {"testData": False, "threads": 1}, config, sql=None)
+        importer.database.disconnect()
+        importer.database = connection
+        try:
+            assert importer.addImportFile(str(path), source_declaration=source)
+            return importer.runImport()[:3]
+        finally:
+            importer.close()
+
     # Server engines are explicitly opt-in and always start with a new data directory.
     engines = ["sqlite", *filter(None, os.environ.get("FPDB_ADMISSION_ENGINES", "").split(","))]
     if any(engine not in ("sqlite", "postgresql", "mariadb", "mysql") for engine in engines):
@@ -121,22 +132,11 @@ def test_provenance_and_actions_on_disposable_engines(tmp_path):
                     encoding="utf-8",
                 )
 
-                def run(path, source):
-                    connection = Database(config)
-                    importer = Importer(None, {"testData": False, "threads": 1}, config, sql=None)
-                    importer.database.disconnect()
-                    importer.database = connection
-                    try:
-                        assert importer.addImportFile(str(path), source_declaration=source)
-                        return importer.runImport()[:3]
-                    finally:
-                        importer.close()
-
-                assert run(first, declaration("one")) == (1, 0, 0)
+                assert run(config, first, declaration("one")) == (1, 0, 0)
                 before = counts(database)
-                assert run(first, declaration("one")) == (0, 1, 0)
-                assert run(first, declaration("two")) == (0, 0, 1)
-                assert run(changed, declaration("one")) == (0, 0, 1)
+                assert run(config, first, declaration("one")) == (0, 1, 0)
+                assert run(config, first, declaration("two")) == (0, 0, 1)
+                assert run(config, changed, declaration("one")) == (0, 0, 1)
                 assert counts(database) == before
             finally:
                 database.disconnect()
