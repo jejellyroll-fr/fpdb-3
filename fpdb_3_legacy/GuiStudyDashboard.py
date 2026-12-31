@@ -629,8 +629,6 @@ class GuiStudyDashboard(QWidget):
     def _update_matched_button(self) -> None:
         if self._matched_provider is None:
             return
-        from fpdb_3_legacy.study_navigation import NavigationUnavailable
-
         try:
             self._matched_route()
         except NavigationUnavailable:
