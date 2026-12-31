@@ -18,10 +18,11 @@ import ast
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock
+from uuid import uuid4
 
 import pytest
 
-from fpdb_3_legacy import Importer
+from fpdb_3_legacy import Importer, interlocks
 from fpdb_3_legacy.GuiAutoImport import GuiAutoImport
 from fpdb_3_legacy.GuiBulkImport import GuiBulkImport
 from fpdb_3_legacy.interlocks import ImportLockLease
@@ -364,3 +365,34 @@ def test_closing_auto_tab_during_deferred_stop_adopts_the_worker():
     tab.import_thread.isRunning.return_value = False
     Importer.reap_orphaned_imports()
     tab.settings["global_lock"].release.assert_called_once_with()
+
+
+def test_delayed_auto_stop_cannot_release_a_later_acquisition(tmp_path, monkeypatch):
+    monkeypatch.setattr(interlocks, "LOCK_FILE_DIRECTORY", str(tmp_path))
+    monkeypatch.setattr(interlocks, "owner_file_path", lambda name: str(tmp_path / f"{name}.owner"))
+    name = f"fpdb_deferred_stop_{uuid4().hex}"
+    shared = interlocks.InterProcessLock(name)
+    contender = interlocks.InterProcessLock(name)
+    assert shared.acquire("first import")
+    old = ImportLockLease(shared)
+    old.release()
+    assert shared.acquire("second import")
+    current = ImportLockLease(shared)
+    tab = SimpleNamespace(
+        _auto_lease=current, _stop_cleanup_pending=True,
+        import_thread=MagicMock(), _finalize_auto_import_stop=MagicMock(),
+    )
+    tab.import_thread.isRunning.return_value = False
+    try:
+        GuiAutoImport._wait_for_import_worker_stop(tab, old)
+        old.release()
+        tab._finalize_auto_import_stop.assert_not_called()
+        assert current.active
+        assert shared.heldBy == "second import"
+        assert (tmp_path / f"{name}.owner").read_text(encoding="utf-8") == "second import"
+        assert not contender.acquire("contender")
+        current.release()
+        assert contender.acquire("contender")
+    finally:
+        current.release()
+        contender.release()
