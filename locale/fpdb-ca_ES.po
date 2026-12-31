@@ -17962,6 +17962,81 @@ msgid ""
 "Check for updates automatically?"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Heads-up net transfers"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d rejected"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid " · Validated"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Add files or folders"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Back to preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose hand histories"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Files and settings"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "History files"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy profile"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Refresh preview"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review and export"
+msgstr ""
+
 #, fuzzy
 #~ msgid ""
 #~ "\n"
