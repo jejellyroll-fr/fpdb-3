@@ -63,6 +63,27 @@ def test_limp_preserves_completion_and_prior_caller_needs_only_remainder():
     assert before.can_complete is True
 
 
+def test_short_all_in_does_not_reopen_completion_for_prior_caller():
+    rules = FixedLimitRules(D("1"), 4, all_in_full_bet_fraction=D(".5"), stud_bring_in=D(".25"))
+    result = timeline(
+        [
+            ("P", "bringin", D(".25")),
+            ("A", "calls", D(".25")),
+            ("B", "raises", D(".60"), D(".60"), D(".25"), True),
+            ("C", "calls", D(".60")),
+            ("A", "calls", D(".35")),
+        ],
+        {"P": D("10"), "A": D("10"), "B": D(".60"), "C": D("10")},
+        rules=rules,
+    )
+    fresh, prior = result[(0, 4)], result[(0, 5)]
+    assert (fresh.can_complete, fresh.completion_required) == (True, D("1"))
+    assert prior.action_reopened is False
+    assert (prior.can_complete, prior.completion_required, prior.completion_reason) == (
+        False, D(".75"), "action_not_reopened"
+    )
+
+
 def test_short_poster_and_short_completion_are_distinct():
     result = timeline(
         [
