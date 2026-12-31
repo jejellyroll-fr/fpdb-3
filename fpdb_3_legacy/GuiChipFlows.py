@@ -405,7 +405,9 @@ class GuiChipFlows(QWidget):
     def _unit_label(self, unit) -> str:
         if unit.kind == "cash":
             return unit.currency
-        event = self.aliases.event(unit.event_id) if self.privacy.isChecked() else str(unit.event_id)
+        if self.privacy.isChecked():
+            return self.aliases.event(unit.event_id)
+        event = str(unit.event_id)
         return _("{tournament} {id} · {chips}").format(tournament=_("Tournament"), id=event, chips=_("chips"))
 
     def _populate_units(self, report, selected=None) -> None:

@@ -44,3 +44,23 @@ def test_diagram_and_table_visible_after_compact_resize(qtbot):
     qtbot.wait(20)
     assert window.views.isVisible()
     assert window.table.isVisible()
+
+
+def test_aliases_remain_distinct_with_existing_french_catalog(monkeypatch):
+    import builtins
+
+    from fpdb_3_legacy.chip_flow_privacy import ReviewAliases
+
+    translations = {"Player {number}": "Nom du joueur", "Hand {number}": "Numéro de la main",
+                    "Event {number}": "Numéro de street", "Player": "Joueur",
+                    "Hand": "Main", "Tournament": "Tournoi"}
+    monkeypatch.setattr(builtins, "_", lambda value: translations.get(value, value), raising=False)
+    aliases = ReviewAliases()
+    report = aggregate_flows([
+        HandLedger(1, FlowUnit("tournament", "chips", 10), (SeatLedger(1, 1, 100, 0), SeatLedger(2, 2, 100, 200)), 200, 0),
+        HandLedger(2, FlowUnit("tournament", "chips", 20), (SeatLedger(1, 1, 100, 0), SeatLedger(2, 2, 100, 200)), 200, 0),
+    ])
+    aliases.reset(report, {1: "A", 2: "B"})
+    assert aliases.player(1) != aliases.player(2)
+    assert aliases.hand(1) != aliases.hand(2)
+    assert aliases.event(10) != aliases.event(20)

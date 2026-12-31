@@ -21,10 +21,13 @@ class ReviewAliases:
         self.events = {event: i for i, event in enumerate(sorted(events), 1)}
 
     def player(self, player):
-        return _("Player {number}").format(number=self.players[player]) if player in self.players else _("Player")
+        label = _("Player")
+        return f"{label} {self.players[player]}" if player in self.players else label
 
     def hand(self, hand):
-        return _("Hand {number}").format(number=self.hands[hand]) if hand in self.hands else _("Hand")
+        label = _("Hand")
+        return f"{label} {self.hands[hand]}" if hand in self.hands else label
 
     def event(self, event):
-        return _("Event {number}").format(number=self.events[event]) if event in self.events else _("Event")
+        label = _("Tournament")
+        return f"{label} {self.events[event]}" if event in self.events else label
