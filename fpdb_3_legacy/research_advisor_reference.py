@@ -93,6 +93,24 @@ def _prefix_matches(prefix: Any, review: Mapping[str, Any], index: int) -> bool:
     return True
 
 
+def _uniform_stacks_and_blinds(source: Mapping[str, Any], review: Mapping[str, Any]) -> bool:
+    """The scalar reference describes a six-seat, equal-stack, half-blind game."""
+    blinds, players = review.get("blinds"), review.get("players")
+    if not isinstance(blinds, Mapping) or not isinstance(players, list):
+        return False
+    if _decimal(blinds.get("sb_bb")) != Decimal("0.5"):
+        return False
+    if _decimal(source.get("sb_bb", "0.5")) != Decimal("0.5"):
+        return False
+    seats = source.get("seats")
+    if not isinstance(seats, list) or not all(isinstance(player, Mapping) for player in players):
+        return False
+    if [player.get("position") for player in players] != seats:
+        return False
+    stack = _decimal(source.get("stack_bb"))
+    return all(_decimal(player.get("stack_bb")) == stack for player in players)
+
+
 def _source_matches(source: Any, review: Mapping[str, Any], ctx: DecisionContext, rake: AdvisorRake) -> bool:
     if not isinstance(source, Mapping) or not isinstance(source.get("rake"), Mapping):
         return False
@@ -102,6 +120,7 @@ def _source_matches(source: Any, review: Mapping[str, Any], ctx: DecisionContext
         and source.get("seats") == ["UTG", "MP", "CO", "BU", "SB", "BB"]
         and source.get("actor") == ctx.actor
         and _prefix_matches(source.get("prefix"), review, ctx.action_index)
+        and _uniform_stacks_and_blinds(source, review)
         and _decimal(source.get("stack_bb")) == _decimal(review.get("effective_stack_bb"))
         and _decimal(source.get("ante_bb")) == _decimal(review.get("ante_bb"))
         and _decimal(actual_rake.get("percent")) == rake.percent

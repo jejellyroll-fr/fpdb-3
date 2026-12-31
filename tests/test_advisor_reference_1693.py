@@ -8,7 +8,12 @@ from decimal import Decimal as D
 
 import pytest
 
-from fpdb_3_legacy.research_advisor_reference import AdvisorRake, read_advisor_response, references_from_advisor
+from fpdb_3_legacy.research_advisor_reference import (
+    AdvisorRake,
+    _source_matches,
+    read_advisor_response,
+    references_from_advisor,
+)
 from fpdb_3_legacy.research_matched_frequency import (
     ActionDescriptor,
     DecisionRules,
@@ -83,6 +88,21 @@ def test_v2_round_trip_reordered_and_unmatched():
     assert result.matched_count == 2 and result.expected_count == 1
     assert result.matched_rate == 1 and result.expected_rate == D("0.5") and result.delta == D("0.5")
     assert result.exclusions == {"advisor_no_node": 1}
+
+
+def test_exact_reference_requires_uniform_stacks_and_standard_blinds():
+    export, response = fixture()
+    observed = observed_from_export(export.document, export.manifest, rules_for=rules)
+    ctx = observed[0].context
+    review = deepcopy(next(d["review"] for d in export.document["decisions"]
+                           if (d["hand_id"], d["action_index"]) == (ctx.hand_id, ctx.action_index)))
+    source = response["rows"][0]["source_context"]
+    assert _source_matches(source, review, ctx, RAKE)
+    review["players"][0]["stack_bb"] = "25"
+    assert not _source_matches(source, review, ctx, RAKE)
+    review["players"][0]["stack_bb"] = source["stack_bb"]
+    review["blinds"]["sb_bb"] = "0.4"
+    assert not _source_matches(source, review, ctx, RAKE)
 
 
 @pytest.mark.parametrize("change", ["digest", "generation", "duplicate", "index", "bool_index", "eligibility",
