@@ -780,6 +780,14 @@ msgstr ""
 msgid "Do not start HUD with Auto Import"
 msgstr ""
 
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Declare a native PokerStars history folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "No folders declared for this session"
+msgstr ""
+
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Log"
 msgstr ""
@@ -799,6 +807,32 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Auto Import Ready.\n"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native history folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Stop Auto Import before changing declarations."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Clear all declarations"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Select a configured folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"Confirm that this folder contains native histories from the selected room. "
+"Converted histories must be imported separately."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native folders declared for this session"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -11442,7 +11476,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:03+0100\n"
+"POT-Creation-Date: 2026-12-31 09:37+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

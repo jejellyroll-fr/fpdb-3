@@ -899,6 +899,16 @@ msgid "Auto Import Running..."
 msgstr "Import automatique en cours…"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Clear all declarations"
+msgstr "Effacer toutes les déclarations"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"Confirm that this folder contains native histories from the selected room. "
+"Converted histories must be imported separately."
+msgstr "Confirmez que ce dossier contient des historiques natifs de la salle sélectionnée. Les historiques convertis doivent être importés séparément."
+
+#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Could not save import intervals. See the log for details."
 msgstr ""
 "Impossible d’enregistrer les intervalles d’import. Consultez le journal."
@@ -919,6 +929,10 @@ msgstr "Base endommagée - imports arrêtés"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database unreachable - retrying"
 msgstr "Base de données injoignable - nouvelle tentative"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Declare a native PokerStars history folder"
+msgstr "Déclarer un dossier d’historiques natifs PokerStars"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Do not start HUD with Auto Import"
@@ -971,6 +985,18 @@ msgid "Log"
 msgstr "Journal"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native folders declared for this session"
+msgstr "Dossiers natifs déclarés pour cette session"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native history folder"
+msgstr "Dossier d’historiques natifs"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "No folders declared for this session"
+msgstr "Aucun dossier déclaré pour cette session"
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Ready"
 msgstr "Prêt"
@@ -978,6 +1004,10 @@ msgstr "Prêt"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Save import intervals"
 msgstr "Enregistrer les intervalles d’import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Select a configured folder"
+msgstr "Sélectionner un dossier configuré"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Settings"
@@ -994,6 +1024,10 @@ msgstr "Démarrer le HUD"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Arrêter l'Auto Import"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Stop Auto Import before changing declarations."
+msgstr "Arrêtez l’import automatique avant de modifier les déclarations."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop HUD"
@@ -11985,7 +12019,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:03+0100\n"
+"POT-Creation-Date: 2026-12-31 09:37+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
