@@ -2544,7 +2544,7 @@ class TestPokerStarsDetectSiteType(unittest.TestCase):
         self.parser.detectPokerStarsSkin.assert_called_once_with(hand_text, None)
 
     def test_detect_site_type_unknown_site(self) -> None:
-        """Test _detectSiteType with unknown site (should not change attributes)."""
+        """Unknown explicit rooms must not reuse the previous site's identity."""
         mg = {"SITE": "UnknownSite"}
         hand_text = "Sample hand text"
         info = {}
@@ -2553,7 +2553,8 @@ class TestPokerStarsDetectSiteType(unittest.TestCase):
         original_sitename = self.parser.sitename
         original_site_id = self.parser.site_id
 
-        self.parser._detectSiteType(mg, hand_text, info)
+        with self.assertRaises(FpdbParseError):
+            self.parser._detectSiteType(mg, hand_text, info)
 
         # Should not change the original values
         self.assertEqual(self.parser.sitename, original_sitename)

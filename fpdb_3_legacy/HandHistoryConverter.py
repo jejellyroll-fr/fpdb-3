@@ -183,6 +183,7 @@ in_path   (default '-' = sys.stdin)
                 self.site_id = self.config.get_site_id(self.sitename)
             except HHC_SITE_ID_ERRORS:
                 self.site_id = None
+        self._initial_site_identity = (self.sitename, self.site_id)
 
         self.processedHands: list[object] = []
         self.numHands = 0
