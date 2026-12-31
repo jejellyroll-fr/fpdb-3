@@ -39,6 +39,18 @@ def test_partial_evidence_does_not_invent_kept_or_replacement_cards():
     assert not reconstruct_exchange(KEY, count=0, hand_size=5).explicit_pat
 
 
+@pytest.mark.parametrize("count,size", [(True, 5), (2.0, 5), (2, 5.0), (False, 4), ("2", 5)])
+def test_noninteger_counts_cannot_create_exchange_evidence(count, size):
+    with pytest.raises(ValueError, match="invalid_draw_count"):
+        reconstruct_exchange(KEY, count=count, hand_size=size)
+
+
+@pytest.mark.parametrize("actions", [(1, 1), (0,), (True,), (1.0,)])
+def test_source_action_ids_must_be_distinct_positive_integers(actions):
+    with pytest.raises(ValueError, match="invalid_draw_source_actions"):
+        reconstruct_exchange(KEY, count=1, hand_size=5, source_actions=actions)
+
+
 @pytest.mark.parametrize(
     "kwargs,reason",
     [

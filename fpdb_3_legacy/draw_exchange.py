@@ -34,7 +34,9 @@ class DrawExchange:
 
 def _validate_cards(*groups: tuple[str, ...] | None) -> None:
     for group in groups:
-        if group is not None and (len(set(group)) != len(group) or any(not _CARD.fullmatch(c) for c in group)):
+        if group is not None and (
+            any(not isinstance(c, str) or not _CARD.fullmatch(c) for c in group) or len(set(group)) != len(group)
+        ):
             raise ValueError("invalid_draw_cards")
 
 
@@ -59,6 +61,16 @@ def _kept_cards(
     return kept
 
 
+def _validate_exchange_identity(count: int | None, hand_size: int, source_actions: tuple[int, ...]) -> None:
+    if not isinstance(hand_size, int) or isinstance(hand_size, bool) or hand_size not in (4, 5):
+        raise ValueError("invalid_draw_count")
+    if count is not None and (not isinstance(count, int) or isinstance(count, bool) or not 0 <= count <= hand_size):
+        raise ValueError("invalid_draw_count")
+    if (any(not isinstance(n, int) or isinstance(n, bool) or n <= 0 for n in source_actions)
+            or len(set(source_actions)) != len(source_actions)):
+        raise ValueError("invalid_draw_source_actions")
+
+
 def reconstruct_exchange(
     key: DrawExchangeKey,
     *,
@@ -76,8 +88,7 @@ def reconstruct_exchange(
     Unknown slots remain unknown. A missing count does not establish a pat.
     A discarded card may be drawn again when the observations permit it.
     """
-    if hand_size not in (4, 5) or (count is not None and not 0 <= count <= hand_size):
-        raise ValueError("invalid_draw_count")
+    _validate_exchange_identity(count, hand_size, source_actions)
     if explicit_pat and count != 0:
         raise ValueError("conflicting_pat_count")
     _validate_cards(previous, discarded, replacements, kept)
