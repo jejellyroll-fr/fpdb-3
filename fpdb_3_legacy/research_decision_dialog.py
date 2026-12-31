@@ -1,5 +1,6 @@
 """Keyboard-accessible, paged view of a source-bound Research ledger."""
 
+import weakref
 from typing import Any
 
 from PySide6.QtCore import Qt
@@ -13,6 +14,7 @@ from PySide6.QtWidgets import (
     QTableWidgetItem,
     QVBoxLayout,
 )
+from shiboken6 import isValid
 
 from .i18n import gettext as _
 from .research_decision_explanations import DEFINITION_VERSION, VERSIONS, DecisionReference
@@ -139,7 +141,28 @@ class ResearchExplanationDialog(QDialog):  # pylint: disable=too-many-instance-a
             self.status.setText(_("Decision identity is unavailable."))
             return
         ref = DecisionReference(**payload)
-        if not self.browser._open_in_replayer([ref.database_hand_id], research_decision=ref):
+        offset, scroll = self.offset, self.table.verticalScrollBar().value()
+        dialog_ref = weakref.ref(self)
+
+        def restore() -> None:
+            dialog = dialog_ref()
+            if dialog is None or not isValid(dialog) or dialog.handle._closed:
+                return
+            if dialog.offset != offset:
+                dialog._page(offset)
+            for row_index, row in enumerate(dialog.rows):
+                if row.get("reference") == payload:
+                    dialog.table.selectRow(row_index)
+                    dialog.table.verticalScrollBar().setValue(scroll)
+                    dialog.show()
+                    dialog.raise_()
+                    dialog.activateWindow()
+                    dialog.table.setFocus()
+                    return
+
+        if not self.browser._open_in_replayer(
+            [ref.database_hand_id], research_decision=ref, on_replay_closed=restore,
+        ):
             self.status.setText(_("Decision identity is unavailable or changed. Run the query again."))
         else:
             self.status.setText(_("Select a decision to inspect its pre-action facts."))

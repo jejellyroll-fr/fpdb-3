@@ -112,9 +112,53 @@ def test_research_widget_and_replay(store, legacy_config, qtbot):
     assert replay.replay_context().next_action.action_no == ref["action_no"]
     assert replay.replay_context().next_action.actor == ref["player"]
     replay.close()
+    qtbot.waitUntil(lambda: replay not in browser.replayers)
+    assert dialog.table.currentRow() == 0
     dialog.close()
     handle.close()
     browser._explanation_handle = None
+
+
+@pytest.mark.qt
+def test_replay_return_restores_exact_page_and_decision(qtbot):
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+
+    from PySide6.QtWidgets import QWidget
+
+    from fpdb_3_legacy.research_decision_dialog import ResearchExplanationDialog
+    from fpdb_3_legacy.research_decision_explanations import VERSIONS
+
+    def row(index):
+        reference = dict(database_hand_id=1, room="test", site_hand="1", player="A", seat=1,
+                         street="PREFLOP", action_no=index + 1, street_index=index,
+                         source_prefix=str(index), metric=OPENER_FOUR_BET,
+                         rule_version=VERSIONS[OPENER_FOUR_BET], snapshot="test")
+        return dict(database_hand_id=1, player="A", action_no=index + 1, observed="calls",
+                    state="eligible", reason="legal_four_bet_opportunity", reference=reference)
+
+    handle = SimpleNamespace(_closed=False, metric=OPENER_FOUR_BET, candidates=102, hands=1,
+                             snapshot="test", filters={}, page=lambda offset, limit: [
+                                 row(i) for i in range(offset, min(offset + limit, 102))
+                             ])
+    browser = QWidget()
+    browser._open_in_replayer = MagicMock(return_value=True)
+    qtbot.addWidget(browser)
+    dialog = ResearchExplanationDialog(browser, handle)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog._page(100)
+    dialog.table.selectRow(1)
+    dialog._open()
+    callback = browser._open_in_replayer.call_args.kwargs["on_replay_closed"]
+    dialog._page(0)
+    callback()
+    assert dialog.offset == 100
+    assert dialog.table.currentRow() == 1
+    handle._closed = True
+    dialog._page(0)
+    callback()
+    assert dialog.offset == 100
 
 
 def test_independent_partition_and_mutation_controls():
