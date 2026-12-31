@@ -101,6 +101,13 @@ def test_doubled_return_is_detected_as_commitment_mismatch():
     assert (issue["seat"], issue["expected"], issue["observed"]) == (2, "0.20", "0.30")
 
 
+@pytest.mark.parametrize("amount", [D("-0.01"), "invalid", None])
+def test_invalid_return_is_unknown(amount):
+    h = hand()
+    h.pot.returned = {"B": amount}
+    assert financial_checks(h) == {"status": "unknown", "reason": "invalid_return_or_award"}
+
+
 def test_single_missing_action_is_detected_at_source_street():
     h = hand()
     assert financial_checks(h, SOURCE)["status"] == "pass"
