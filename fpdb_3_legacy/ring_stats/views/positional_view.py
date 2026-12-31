@@ -28,6 +28,7 @@ from fpdb_3_legacy.ring_stats.dashboard_metrics import bb_per_100
 from fpdb_3_legacy.ring_stats.money import add_by_currency
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
+
 def display_role(role: str) -> str:
     """Translate presentation labels without changing the selection key."""
     translated_seats = _('seats')
