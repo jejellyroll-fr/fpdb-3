@@ -1460,28 +1460,31 @@ class PokerStars(HandHistoryConverter):
         key = reason.value
         self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
 
+    def _resolve_evenbet_provenance(self):
+        declaration = self.source_declaration
+        if declaration:
+            room = canonical_evenbet_room(declaration.room)
+            if (
+                room != self._evenbet_room
+                or declaration.kind != SourceKind.NATIVE
+                or declaration.network not in (None, "EvenBet")
+                or declaration.id_namespace not in (None, room)
+            ):
+                self._count_provenance(SourceReason.CONFLICT)
+                raise FpdbParseError("Conflicting EvenBet source evidence")
+            declaration = replace(declaration, room=room, network="EvenBet", id_namespace=room)
+        decision = resolve_provenance(
+            text_format="EvenBet",
+            header_room=None if self._evenbet_generic else self._evenbet_room,
+            declaration=declaration,
+        )
+        decision = replace(decision, network="EvenBet", id_namespace=self._evenbet_room)
+        self.hand_provenance = decision
+        self._count_provenance(decision.reason)
+
     def _resolve_hand_provenance(self, header, hand_text):
         if self._evenbet_room:
-            declaration = self.source_declaration
-            if declaration:
-                room = canonical_evenbet_room(declaration.room)
-                if (
-                    room != self._evenbet_room
-                    or declaration.kind != SourceKind.NATIVE
-                    or declaration.network not in (None, "EvenBet")
-                    or declaration.id_namespace not in (None, room)
-                ):
-                    self._count_provenance(SourceReason.CONFLICT)
-                    raise FpdbParseError("Conflicting EvenBet source evidence")
-                declaration = replace(declaration, room=room, network="EvenBet", id_namespace=room)
-            decision = resolve_provenance(
-                text_format="EvenBet",
-                header_room=None if self._evenbet_generic else self._evenbet_room,
-                declaration=declaration,
-            )
-            decision = replace(decision, network="EvenBet", id_namespace=self._evenbet_room)
-            self.hand_provenance = decision
-            self._count_provenance(decision.reason)
+            self._resolve_evenbet_provenance()
             return
         generic = header in ("PokerStars", "POKERSTARS")
         declaration = self.source_declaration
