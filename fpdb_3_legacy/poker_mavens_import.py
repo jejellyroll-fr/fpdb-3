@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
+from typing import cast
 from zoneinfo import ZoneInfo
 
-from fpdb_3_legacy.external_identity_store import ExternalIdentityConflict, ExternalIdentityStore
+from fpdb_3_legacy.external_identity_store import Backend, ExternalIdentityConflict, ExternalIdentityStore
 from fpdb_3_legacy.Hand import HoldemOmahaHand
 from fpdb_3_legacy.hand_admission import classify_hands
 from fpdb_3_legacy.hand_provenance import (
@@ -34,7 +35,7 @@ class MavensImportResult:
 
 @contextlib.contextmanager
 def _identity_store(db):
-    backend = {db.SQLITE: "sqlite", db.PGSQL: "postgresql", db.MYSQL_INNODB: "mysql"}[db.backend]
+    backend = cast(Backend, {db.SQLITE: "sqlite", db.PGSQL: "postgresql", db.MYSQL_INNODB: "mysql"}[db.backend])
     cursor = db.get_cursor()
     foreign_keys = None
     if backend == "sqlite":

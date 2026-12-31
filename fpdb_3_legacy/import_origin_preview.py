@@ -4,6 +4,7 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
 from fpdb_3_legacy.GGPokerToFpdb import GGPoker
@@ -137,7 +138,7 @@ def preview_stars_origins(text, config, declaration=None, *, lookup_stored=None,
     blocks = _split_blocks(text)
 
     results = {}
-    candidates = []
+    candidates: list[Any] = []
     ordinals = {}
     for ordinal, block in enumerate(blocks, 1):
         if cancelled():
@@ -152,7 +153,7 @@ def preview_stars_origins(text, config, declaration=None, *, lookup_stored=None,
     if cancelled():
         raise PreviewCancelled
     stored = lookup_stored(tuple(candidates)) if lookup_stored is not None and candidates else ()
-    duplicates = []
+    duplicates: list[Any] = []
     accepted, _, _ = classify_hands(candidates, stored, duplicates)
     accepted_ids, duplicate_ids = {id(hand) for hand in accepted}, {id(hand) for hand in duplicates}
     for hand in candidates:

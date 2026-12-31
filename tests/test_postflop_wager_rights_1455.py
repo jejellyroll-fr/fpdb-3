@@ -6,6 +6,7 @@ import pytest
 
 from fpdb_3_legacy import derived_stats_postflop
 from fpdb_3_legacy.raise_eligibility import hand_decision_timeline
+from tests.helpers.declared_history import add_declared_fixture
 from tests.test_raise_eligibility import _parsed_stats
 from tests.test_wave2_postflop_raises import _hand
 
@@ -100,7 +101,7 @@ def test_raise_uses_verified_source_seats():
 def test_persisted_three_bet_and_hud_cache(importer, fresh_db, tmp_path, stack, expected, street, number):
     path = tmp_path / "synthetic.txt"
     path.write_text(_hand(small_stack=stack, street=street), encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     assert importer.runImport()[0] == 1
 
     def verify():
@@ -145,7 +146,7 @@ Uncalled bet ($0.80) returned to Btn
 Btn collected $3.30 from pot"""
     path = tmp_path / "direct-fold.txt"
     path.write_text(_hand(street=street, line=line, total="3.30", winner="Btn"), encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     assert importer.runImport()[0] == 1
     for rebuild in (False, True):
         if rebuild:
@@ -172,7 +173,7 @@ Btn collected $4.90 from pot"""
     ).replace("Seat 3: Big ($10", f"Seat 3: Big (${cold_stack}")
     path = tmp_path / "synthetic.txt"
     path.write_text(history, encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     assert importer.runImport()[0] == 1
 
     def verify():

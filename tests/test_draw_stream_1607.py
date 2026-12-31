@@ -7,6 +7,7 @@ import pytest
 
 from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
 from fpdb_3_legacy.research_draw_stream import open_draw_research
+from tests.helpers.declared_history import add_declared_fixture
 from tests.test_research_draw_advantage import FIXTURE, STARS_TRIPLE_DRAW
 
 
@@ -15,7 +16,7 @@ def draw_store(importer, fresh_db, tmp_path):
     for source in (FIXTURE, STARS_TRIPLE_DRAW):
         copy = tmp_path / source.name
         shutil.copyfile(source, copy)
-        importer.addImportFile(str(copy), "PokerStars")
+        add_declared_fixture(importer, copy, "PokerStars", "PokerStars.COM")
         assert importer.runImport()[0] > 0
     return fresh_db
 
