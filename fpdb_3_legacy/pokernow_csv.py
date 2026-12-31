@@ -111,8 +111,7 @@ def _newest_first(rows: list[dict[str, str]]) -> bool:
 class _Blocks:
     def __init__(self):
         self.result = PokerNowRead()
-        self.accepted: dict[str, PokerNowBlock] = {}
-        self.conflicted: set[str] = set()
+        self.accepted: dict[str, PokerNowBlock | None] = {}
         self.start = None
         self.started_at = None
         self.events: list[PokerNowEvent] = []
@@ -147,17 +146,13 @@ class _Blocks:
 
     def accept(self, block):
         key = block.source_id
-        if key in self.conflicted:
-            self.result.conflicts += 1
-        elif key in self.accepted:
-            if self.accepted[key] == block:
-                self.result.duplicates += 1
-            else:
-                del self.accepted[key]
-                self.conflicted.add(key)
-                self.result.conflicts += 1
-        else:
+        if key not in self.accepted:
             self.accepted[key] = block
+        elif self.accepted[key] == block:
+            self.result.duplicates += 1
+        else:
+            self.accepted[key] = None
+            self.result.conflicts += 1
 
     def consume(self, entry, timestamp):
         if self.start is None:
@@ -174,7 +169,7 @@ class _Blocks:
     def finish(self):
         if self.start is not None:
             self.result.incomplete += 1
-        self.result.hands = list(self.accepted.values())
+        self.result.hands = [block for block in self.accepted.values() if block is not None]
         return self.result
 
 
