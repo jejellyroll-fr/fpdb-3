@@ -1,6 +1,12 @@
 """Regression tests for detailed cash-player report queries."""
 
+import os
 import re
+import sqlite3
+from types import SimpleNamespace
+from urllib.parse import parse_qs, urlparse
+
+import pytest
 
 from fpdb_3_legacy.SQL import Sql
 from fpdb_3_legacy.sql_queries_player_detailed import player_detailed_report_queries
@@ -51,14 +57,6 @@ def test_all_in_ev_coverage_uses_the_same_eligible_player_hand_population() -> N
 
 # Optional server checks use connection-local temporary tables only. Point the
 # environment variables at disposable test databases.
-import os
-import sqlite3
-from types import SimpleNamespace
-from urllib.parse import parse_qs, urlparse
-
-import pytest
-
-
 class _Variance:
     def __init__(self):
         self.values = []
@@ -77,7 +75,6 @@ class _Variance:
 @pytest.mark.parametrize("engine", ["sqlite", "postgresql", "mysql", "mariadb"])
 def test_position_report_engine_corpus(engine):  # noqa: C901, PLR0912, PLR0915
     from fpdb_3_legacy.ring_stats.controller import RingStatsController, position_source_sql
-    from fpdb_3_legacy.sql_queries_player_detailed import player_detailed_report_queries
 
     if engine == "sqlite":
         connection = sqlite3.connect(":memory:")

@@ -121,16 +121,15 @@ def position_source_sql(source: str, row: dict, subset: str, *, mysql: bool, lim
             raise ValueError("The currency cannot be represented safely.")
         currency_filter = f" and gt.currency = '{currency}'" if currency else " and (gt.currency is null or gt.currency = '')"
     order = "desc" if descending else "asc"
-    return (
+    # All interpolated values are validated above or selected from fixed predicates.
+    return " ".join((
         "select hand_id, player_id, site_name from ("
-        "select distinct hp.handId as hand_id, hp.playerId as player_id, s.name as site_name, h.startTime as played_at "
-        + body[0] + position_filter + f" and h.seats = {seats}"
-        + f" and gt.base = '{base}'"
-        + capacity_filter + currency_filter
-        + f" and ({predicates[subset]})"
-        + f") position_hands order by played_at {order}, hand_id {order}, player_id {order}, "
-        + f"site_name limit {limit} offset {offset}"
-    )
+        "select distinct hp.handId as hand_id, hp.playerId as player_id, s.name as site_name, h.startTime as played_at",
+        body[0], position_filter, f"and h.seats = {seats}", f"and gt.base = '{base}'",
+        capacity_filter, currency_filter, f"and ({predicates[subset]})",
+        f") position_hands order by played_at {order}, hand_id {order}, player_id {order},",
+        f"site_name limit {limit} offset {offset}",
+    ))
 
 
 def running_under_test() -> bool:

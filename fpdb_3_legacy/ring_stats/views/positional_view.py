@@ -90,7 +90,7 @@ class PositionBarDelegate(QStyledItemDelegate):
 class PositionTable(QWidget):
     """Draw the report table behind its accessible seat buttons."""
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, _event) -> None:  # pylint: disable=invalid-name
         colors = get_theme_palette()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -349,7 +349,7 @@ class PositionalTab(QWidget):
         self.table_widget.update()
 
 
-class PositionHandsDialog(QDialog):
+class PositionHandsDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     """A local, paged view of the exact applied position population."""
 
     def __init__(self, db, source_factory, is_current, open_replay, role, metric, parent=None) -> None:
@@ -444,7 +444,7 @@ class PositionHandsDialog(QDialog):
         if serial == self.serial and not self._closed and self.is_current():
             self.note.setText(error)
 
-    def _page_done(self, serial: str, rows: list, columns: list) -> None:
+    def _page_done(self, serial: str, rows: list, _columns: list) -> None:
         translated_page = _('Page')
         translated_observations = _('observations')
         if self._closed or serial != str(self.serial) or not self.is_current():
@@ -472,7 +472,7 @@ class PositionHandsDialog(QDialog):
             except Exception as exc:  # noqa: BLE001 - keep the source selection available
                 self.note.setText(str(exc))
 
-    def eventFilter(self, watched, event) -> bool:
+    def eventFilter(self, watched, event) -> bool:  # pylint: disable=invalid-name
         if watched is self.table and event.type() == QEvent.Type.KeyPress and event.key() in (
             Qt.Key.Key_Return, Qt.Key.Key_Enter,
         ):
