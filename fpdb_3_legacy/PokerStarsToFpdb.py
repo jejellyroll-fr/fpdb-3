@@ -496,7 +496,10 @@ class PokerStars(HandHistoryConverter):
         r"(?:PokerStars|POKERSTARS|Betfair|888Poker|Hive\sPoker|Full\sTilt|PokerMaster|Run\sIt\sOnce\sPoker|BetOnline|(?i:PokerBros|ClubGG|PPPoker|Pokerrr[ ]?2|RedDragon)|MPLPoker|SupremaPoker|1WinPoker|BetPlay|PokerPlanets|StockPoker|Weplay)"
     )
     _hand_header = r"(?:\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(?:Zoom|Rush)\sHand|\sGAME)\s\#\d+:"
-    re_identify = re.compile(rf"({_room_header})({_hand_header})")
+    # Keep the existing capture groups used by room identification callers.
+    re_identify = re.compile(
+        rf"({_room_header})(\sGame|\sHand|\sHome\sGame|\sHome\sGame\sHand|Game|\s(Zoom|Rush)\sHand|\sGAME)\s\#\d+:"
+    )
     # Blank lines can occur inside an exported hand. Split at the next
     # recognized header instead of treating every blank line as a boundary.
     re_split_hands = re.compile(rf"\n(?=[ \t]*{_room_header}{_hand_header})")
