@@ -121,7 +121,7 @@ _GROUP_OF: Final = {
     "seats": "game", "max_seats": "game", "session": "game",
     "hand_id": "game", "hand_id_from": "game", "hand_id_to": "game", "tournament_id": "game",
     "date_from": "game", "date_to": "game", "hand_before": "game",
-    "player": "who", "players": "who", "identity": "who", "hero": "who",
+    "player": "who", "players": "who", "player_id": "who", "identity": "who", "hero": "who",
     "position": "seat", "opponent_position": "seat", "relative_position": "seat",
     "in_position": "seat", "effective_stack_bb": "seat", "effective_stack": "seat",
     "stack_bucket": "seat", "spr": "seat", "spr_bucket": "seat", "effective_stack_bucket": "seat",
