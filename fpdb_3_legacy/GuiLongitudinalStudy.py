@@ -39,15 +39,17 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
 from fpdb_3_legacy.i18n import gettext as _
-from fpdb_3_legacy.localized_formats import format_currency
+from fpdb_3_legacy.localized_formats import format_currency, format_number
+from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary
 from fpdb_3_legacy.research_longitudinal import Window, WindowReport, _report_from_rows, read_series
 from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
-from fpdb_3_legacy.research_longitudinal_paired import PairedComparison, PairedConsent, compare_paired
+from fpdb_3_legacy.research_longitudinal_paired import PairedComparison, PairedConsent, compare_paired, export_paired
 from fpdb_3_legacy.research_longitudinal_selection import PlayerChoice, player_choices
 from fpdb_3_legacy.research_longitudinal_series import SessionQuote, session_quotes, stake_transitions
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
@@ -284,7 +286,10 @@ class WindowEditor(QWidget):
         self.start_edit.setEnabled(checked)
         self.end_edit.setEnabled(checked)
         self.inclusive_checkbox.setEnabled(checked)
-        if checked and self.start_edit.dateTime() >= self.end_edit.dateTime():
+        if checked and self.inclusive_checkbox.isChecked():
+            if self.start_edit.date() > self.end_edit.date():
+                self.end_edit.setDate(self.start_edit.date())
+        elif checked and self.start_edit.dateTime() >= self.end_edit.dateTime():
             self.end_edit.setDateTime(self.start_edit.dateTime().addDays(1))
 
     def _on_hands_toggled(self, checked: bool) -> None:
@@ -354,6 +359,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self._paired_selection: tuple[tuple[str, int | None], WindowDraft, WindowDraft] | None = None
         self._window_revision = 0
         self._paired_revision = 0
+        self._paired_applied = False
         self._closed = False
         self._build_ui()
         self.player_edit.textChanged.connect(self._player_changed)
@@ -370,16 +376,16 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
-        scroll = QScrollArea()
+        scroll = self.study_scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         content = QWidget()
         layout = QVBoxLayout(content)
         layout.addWidget(self._build_header())
         layout.addWidget(self._build_window_zone())
-        layout.addWidget(self._build_report_zone())
-        layout.addWidget(self._build_series_zone())
-        layout.addWidget(self._build_export_zone())
         layout.addWidget(self._build_paired_zone())
+        self.single_zones = (self._build_report_zone(), self._build_series_zone(), self._build_export_zone())
+        for zone in self.single_zones:
+            layout.addWidget(zone)
         layout.addStretch(1)
         scroll.setWidget(content)
         outer.addWidget(scroll)
@@ -476,7 +482,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         group = QGroupBox("Export")
         layout = QVBoxLayout(group)
         row = QHBoxLayout()
-        self.export_button = QPushButton("Export study…")
+        self.export_button = QPushButton(_("Export single period…"))
         self.export_button.setEnabled(False)
         self.export_button.setToolTip("Write the versioned longitudinal export to a directory you choose.")
         row.addWidget(self.export_button)
@@ -487,31 +493,12 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         layout.addWidget(self.export_status)
         return group
 
-    def _build_paired_zone(self) -> QGroupBox:
-        group = QGroupBox("Paired comparison (consent required)")
-        self.paired_group = group
-        layout = QVBoxLayout(group)
-        presets = QHBoxLayout()
-        self.month_preset = QPushButton(_("Latest observed complete month and preceding month"))
-        self.month_preset.clicked.connect(self._set_month_preset)
-        presets.addWidget(self.month_preset)
-        layout.addLayout(presets)
-        row = QHBoxLayout()
-        self.before_editor = WindowEditor("Before window")
-        self.after_editor = WindowEditor("After window")
-        row.addWidget(self.before_editor, 1)
-        row.addWidget(self.after_editor, 1)
-        layout.addLayout(row)
-        self.consent_checkbox = QCheckBox("I consent to linking these two windows to one identity")
-        layout.addWidget(self.consent_checkbox)
-        self.consent_statement = QLineEdit()
-        self.consent_statement.setPlaceholderText("Consent statement (recorded in the export)")
-        layout.addWidget(self.consent_statement)
-        self.compare_button = QPushButton("Compare paired")
-        layout.addWidget(self.compare_button)
-        self.cancel_paired_button = QPushButton(_("Cancel comparison selection edits"))
-        self.cancel_paired_button.setEnabled(False)
-        layout.addWidget(self.cancel_paired_button)
+    def _add_paired_summary(self, layout: QVBoxLayout) -> None:
+        self.paired_periods = QLabel("")
+        self.paired_periods.setWordWrap(True)
+        layout.addWidget(self.paired_periods)
+        self.paired_summary = LongitudinalSummary()
+        layout.addWidget(self.paired_summary)
         self.paired_result_label = QLabel("—")
         self.paired_result_label.setWordWrap(True)
         self.paired_result_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -519,6 +506,51 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self.paired_status_label = QLabel("")
         self.paired_status_label.setWordWrap(True)
         layout.addWidget(self.paired_status_label)
+
+    def _build_paired_zone(self) -> QGroupBox:
+        group = QGroupBox("Paired comparison (consent required)")
+        self.paired_group = group
+        layout = QVBoxLayout(group)
+        self._add_paired_summary(layout)
+        self.selection_toggle = QToolButton()
+        self.selection_toggle.setText(_("Edit periods and consent"))
+        self.selection_toggle.setCheckable(True)
+        self.selection_toggle.setChecked(True)
+        self.selection_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        layout.addWidget(self.selection_toggle)
+        self.paired_controls = QWidget()
+        controls = QVBoxLayout(self.paired_controls)
+        controls.setContentsMargins(0, 0, 0, 0)
+        self.selection_toggle.toggled.connect(self.paired_controls.setVisible)
+        layout.addWidget(self.paired_controls)
+        presets = QHBoxLayout()
+        self.month_preset = QPushButton(_("Latest observed complete month and preceding month"))
+        self.month_preset.clicked.connect(self._set_month_preset)
+        presets.addWidget(self.month_preset)
+        controls.addLayout(presets)
+        row = QHBoxLayout()
+        self.before_editor = WindowEditor("Before window")
+        self.after_editor = WindowEditor("After window")
+        row.addWidget(self.before_editor, 1)
+        row.addWidget(self.after_editor, 1)
+        controls.addLayout(row)
+        self.consent_checkbox = QCheckBox("I consent to linking these two windows to one identity")
+        controls.addWidget(self.consent_checkbox)
+        self.consent_statement = QLineEdit()
+        self.consent_statement.setPlaceholderText("Consent statement (recorded in the export)")
+        controls.addWidget(self.consent_statement)
+        self.compare_button = QPushButton("Compare paired")
+        controls.addWidget(self.compare_button)
+        self.cancel_paired_button = QPushButton(_("Cancel comparison selection edits"))
+        self.cancel_paired_button.setEnabled(False)
+        controls.addWidget(self.cancel_paired_button)
+        self.paired_export_button = QPushButton(_("Export comparison…"))
+        self.paired_export_button.setEnabled(False)
+        self.paired_export_button.clicked.connect(self._export_paired)
+        layout.addWidget(self.paired_export_button)
+        self.paired_export_status = QLabel("")
+        self.paired_export_status.setWordWrap(True)
+        layout.addWidget(self.paired_export_status)
         layout.addWidget(QLabel("Comparison notes"))
         self.paired_notes_list = QListWidget()
         self.paired_notes_list.setMaximumHeight(110)
@@ -532,6 +564,8 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         for widget in (self.window_editor, self.compute_button, self.cancel_button, self.status_label):
             widget.setVisible(not paired)
         self.paired_group.setVisible(paired)
+        for zone in self.single_zones:
+            zone.setVisible(not paired)
         if not paired:
             self.consent_checkbox.setChecked(False)
             self.consent_statement.clear()
@@ -619,6 +653,11 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self.export_status.clear()
 
     def _clear_paired(self) -> None:
+        self._paired_applied = False
+        self.paired_summary.clear_comparison()
+        self.paired_periods.clear()
+        self.paired_export_button.setEnabled(False)
+        self.paired_export_status.clear()
         self.paired_result_label.setText("—")
         self.paired_notes_list.clear()
         self.paired_status_label.clear()
@@ -752,10 +791,35 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         if revision != self._paired_revision or self._closed:
             return
         self._render_paired(comparison)
+        self._paired_applied = True
+        self.paired_export_button.setEnabled(True)
+        self.selection_toggle.setChecked(False)
+        self.study_scroll.verticalScrollBar().setValue(0)
         self._paired_selection = (
             self._player_selection(), self.before_editor.selection(), self.after_editor.selection()
         )
         self.cancel_paired_button.setEnabled(False)
+
+    def _export_paired(self) -> None:
+        if self._closed or not self._paired_applied:
+            return
+        revision = self._paired_revision
+        try:
+            filters = self._filters()
+            before, after = self.before_editor.window(), self.after_editor.window()
+            consent = self._consent()
+            directory = QFileDialog.getExistingDirectory(self, _("Export comparison"))
+            if not directory or self._closed or revision != self._paired_revision or not self._paired_applied:
+                return
+            export = export_paired(self.db, filters, before, after, consent=consent)
+            if self._closed or revision != self._paired_revision or not self._paired_applied:
+                return
+            paths = export.write(directory)
+        except Exception as error:
+            if not self._closed and revision == self._paired_revision:
+                self._show_error(self.paired_export_status, error)
+            return
+        self.paired_export_status.setText(f"Exported {len(paths)} files to {directory} — {export.hash}")
 
     # -- rendering --------------------------------------------------------
 
@@ -843,13 +907,19 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self.quotes_summary.setText(f"{len(quotes)} sessions · {priced} with bb figures drawn · read-only chart")
 
     def _render_paired(self, comparison: PairedComparison) -> None:
+        self.paired_periods.setText(
+            f"A · {comparison.before.window}\nB · {comparison.after.window} · UTC"
+        )
+        self.paired_summary.show_comparison(comparison)
         delta = comparison.delta_bb_per_100
-        delta_text = "n/a" if delta is None else f"{delta:+.4f} bb/100"
+        delta_text = _("Unavailable") if delta is None else f"{format_number(delta, 4, show_plus=True)} bb/100"
         interval = comparison.interval
         if interval.low is None or interval.high is None:
             interval_text = f"{interval.status} · {interval.reason}"
         else:
-            interval_text = f"[{interval.low}, {interval.high}] bb/100 · unit {interval.unit}"
+            interval_text = (
+                f"[{format_number(interval.low, 4)}, {format_number(interval.high, 4)}] bb/100 · unit {interval.unit}"
+            )
         self.paired_result_label.setText(f"Delta {delta_text} · interval {interval_text}")
         diagnostics = (
             f"hands {comparison.delta_hands:+d} · sessions {comparison.delta_sessions:+d} · "
@@ -859,6 +929,10 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         # line: the composition warning is part of the result, not noise to
         # overwrite, and the comparison's own notes stay visible below it.
         self.paired_status_label.setText(f"Computed under recorded consent. Descriptive only. {diagnostics}")
+        if comparison.composition_changed:
+            self.paired_status_label.setText(
+                self.paired_status_label.text() + "\n" + _("Game or stake composition differs between periods.")
+            )
         self.paired_notes_list.clear()
         self.paired_notes_list.addItems(list(comparison.notes))
 

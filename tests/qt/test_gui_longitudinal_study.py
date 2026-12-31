@@ -9,6 +9,7 @@ surfacing the module's refusal in the status line.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import date, datetime
 from pathlib import Path
 
@@ -17,9 +18,11 @@ from PySide6.QtCore import QDate, QDateTime, QTime
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiLongitudinalStudy import GuiLongitudinalStudy, QuotesChartWidget, WindowEditor, _month_bounds
-from fpdb_3_legacy.localized_formats import format_currency
+from fpdb_3_legacy.localized_formats import format_currency, get_format_locale, set_format_locale
+from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary
 from fpdb_3_legacy.research_export import verify_manifest
 from fpdb_3_legacy.research_longitudinal import Window
+from fpdb_3_legacy.research_longitudinal_paired import PairedConsent, compare_paired
 from fpdb_3_legacy.research_longitudinal_series import SessionQuote
 from tests.helpers import analytics_golden as golden
 from tests.test_research_longitudinal import seed_longitudinal_corpus
@@ -257,6 +260,108 @@ def test_observed_month_preset_selects_adjacent_periods_without_consent(qtbot, s
     assert panel.before_editor.window() == Window(datetime(2026, 2, 1), datetime(2026, 3, 1))
     assert panel.after_editor.window() == Window(datetime(2026, 3, 1), datetime(2026, 4, 1))
     assert not panel.consent_checkbox.isChecked()
+
+
+def test_summary_renders_signed_delta_and_withholds_incompatible_money(qtbot, study_db):
+    comparison = compare_paired(
+        study_db, {"player": ["Hero"]}, Window(datetime(2026, 3, 1), datetime(2026, 3, 2)),
+        Window(datetime(2026, 3, 2), datetime(2026, 3, 4)), consent=PairedConsent(True, "Synthetic"),
+    )
+    a = replace(comparison.before, hands=10000, sessions=20, bb_per_100=3.2, profit_minor=3200, currency="EUR")
+    b = replace(comparison.after, hands=12000, sessions=24, bb_per_100=6.4, profit_minor=15600, currency="EUR")
+    comparison = replace(comparison, before=a, after=b, delta_bb_per_100=3.2)
+    summary = LongitudinalSummary()
+    qtbot.addWidget(summary)
+    summary.show_comparison(comparison)
+    assert [summary.item(3, col).text() for col in (1, 2, 3)] == ["3.20", "6.40", "+3.20"]
+    assert summary.item(4, 1).text() == format_currency(32, "EUR", show_plus=True)
+    assert summary.item(4, 2).text() == format_currency(156, "EUR", show_plus=True)
+    assert summary.item(0, 3).text() == "+2,000"
+    summary.show_comparison(replace(comparison, after=replace(b, currency="USD", bb_per_100=-1),
+                                    delta_bb_per_100=-4.2))
+    assert summary.item(3, 3).text() == "-4.20"
+    assert summary.item(4, 3).text() == "Withheld"
+    summary.show_comparison(replace(comparison, after=replace(b, profit_minor=None, currency=None, bb_per_100=0),
+                                    delta_bb_per_100=-3.2))
+    assert summary.item(3, 2).text() == "0.00"
+    assert summary.item(4, 2).text() == "Withheld"
+    assert summary.item(4, 3).text() == "Withheld"
+    locale = get_format_locale()
+    try:
+        set_format_locale("fr_FR")
+        summary.show_comparison(comparison)
+        assert summary.item(3, 3).text() == "+3,20"
+        assert summary.accessibleName()
+    finally:
+        set_format_locale(locale)
+    summary.clear_comparison()
+    assert summary.item(3, 3) is None
+
+
+@pytest.mark.parametrize("size", [(1366, 768), (1920, 1080)])
+def test_comparison_summary_stays_above_controls_without_requeries(qtbot, study_db, monkeypatch, size):
+    import fpdb_3_legacy.GuiLongitudinalStudy as gui
+
+    calls = []
+    compare = gui.compare_paired
+
+    def counted(*args, **kwargs):
+        calls.append(1)
+        return compare(*args, **kwargs)
+
+    monkeypatch.setattr(gui, "compare_paired", counted)
+    panel = _panel(study_db, qtbot)
+    panel.resize(*size)
+    panel.show()
+    panel.study_mode.setCurrentIndex(1)
+    panel.player_edit.setText("Hero")
+    panel.before_editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 1))
+    panel.after_editor.set_calendar_dates(date(2026, 3, 2), date(2026, 3, 3))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    qtbot.wait(20)
+    assert panel.paired_summary.isVisible(), panel.paired_status_label.text()
+    assert not panel.paired_controls.isVisible()
+    assert panel.study_scroll.verticalScrollBar().value() == 0
+    assert panel.paired_summary.mapTo(panel, panel.paired_summary.rect().bottomLeft()).y() < size[1]
+    panel.selection_toggle.setChecked(True)
+    panel.selection_toggle.setChecked(False)
+    panel.setStyleSheet("QLabel { color: #333333; }")
+    qtbot.wait(10)
+    assert calls == [1]
+    panel.after_editor.hands_checkbox.setChecked(True)
+    assert panel.paired_summary.isHidden()
+    assert not panel.paired_export_button.isEnabled()
+
+
+def test_paired_export_requires_current_comparison_after_directory_dialog(qtbot, study_db, tmp_path, monkeypatch):
+    import fpdb_3_legacy.GuiLongitudinalStudy as gui
+
+    panel = _panel(study_db, qtbot)
+    panel.study_mode.setCurrentIndex(1)
+    panel.player_edit.setText("Hero")
+    panel.before_editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 1))
+    panel.after_editor.set_calendar_dates(date(2026, 3, 2), date(2026, 3, 3))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    assert panel.paired_export_button.isEnabled(), panel.paired_status_label.text()
+    monkeypatch.setattr(gui.QFileDialog, "getExistingDirectory", lambda *args: "")
+    panel.paired_export_button.click()
+    assert not list(tmp_path.iterdir())
+    monkeypatch.setattr(gui.QFileDialog, "getExistingDirectory", lambda *args: str(tmp_path))
+    panel.paired_export_button.click()
+    assert "sha256:" in panel.paired_export_status.text()
+    assert len(list(tmp_path.iterdir())) == 2
+    writes = []
+    monkeypatch.setattr(gui, "export_paired", lambda *args, **kwargs: writes.append(1))
+
+    def change_selection(*args):
+        panel.consent_checkbox.setChecked(False)
+        return str(tmp_path)
+
+    monkeypatch.setattr(gui.QFileDialog, "getExistingDirectory", change_selection)
+    panel.paired_export_button.click()
+    assert not writes
 
 
 # ---------------------------------------------------------------------------
