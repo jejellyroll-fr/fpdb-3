@@ -1069,10 +1069,36 @@ class Winning(HandHistoryConverter):
         hand.addStreets(m)
         log.debug("Finished _markStreets1")
 
+    @staticmethod
+    def _validate_board_delimiters(text):
+        # A damaged board delimiter can make the street regex silently skip
+        # the rest of the hand, turning a missing award into cash rake.
+        # A bare marker is valid when the hand ended before cards were dealt.
+        markers = re.finditer(
+            r"^[ \t]*\*\*\* ((?:FIRST |SECOND )?(FLOP|TURN|RIVER)(?: [12])?) \*\*\*([^\r\n]*)",
+            text,
+            re.MULTILINE,
+        )
+        card = r"(?:[2-9TJQKA]|10)[cdhs]"
+        bracket = rf"\[{card}(?:[ \t]+{card})*\]"
+        for marker in markers:
+            board = marker[3].lstrip(" \t")
+            if board.startswith(":"):
+                board = board[1:].lstrip(" \t")
+            if not board:
+                # A summary board can establish that this street was dealt.
+                summary_board = re.search(r"^Board \[([^\]\r\n]+)\]", text, re.MULTILINE)
+                required = {"FLOP": 3, "TURN": 4, "RIVER": 5}[marker[2]]
+                if summary_board and len(summary_board[1].split()) >= required:
+                    raise FpdbHandPartial("Malformed WPN community card delimiters")
+            if board and not re.fullmatch(rf"{bracket}(?:[ \t]+{bracket})*[ \t]*", board):
+                raise FpdbHandPartial("Malformed WPN community card delimiters")
+
     def _markStreets2(self, hand) -> None:
         log.debug("Starting _markStreets2")
         log.debug(f"Game type base: {hand.gametype['base']}")
         if hand.gametype["base"] in ("hold"):
+            self._validate_board_delimiters(hand.handText)
             log.debug("Attempting to match streets for hold'em game")
             m = re.search(
                 r"\*\*\* HOLE CARDS \*\*\*(?P<PREFLOP>(.+(?P<FLOPET>\[\S\S\]))?.+(?=\*\*\* (FLOP|FIRST FLOP|FLOP 1) \*\*\*)|.+)"
@@ -1778,6 +1804,21 @@ class Winning(HandHistoryConverter):
             self._readCollectPot3(hand)
         else:
             self._readCollectPot2(hand)
+            # For the standard cash summary, the declared rake is independent
+            # evidence. Never let a missing or contradictory award become rake.
+            if hand.gametype["type"] == "ring":
+                total = re.search(
+                    r"^Total pot \$(?P<pot>\d+(?:,\d{3})*(?:\.\d+)?) \| "
+                    r"Rake \$(?P<rake>\d+(?:,\d{3})*(?:\.\d+)?)[ \t\r]*$",
+                    hand.handText,
+                    re.MULTILINE,
+                )
+                if total:
+                    pot = Decimal(total["pot"].replace(",", ""))
+                    rake = Decimal(total["rake"].replace(",", ""))
+                    awards = sum(hand.collectees.values(), Decimal(0))
+                    if pot < rake or awards != pot - rake:
+                        raise FpdbHandPartial("WPN cash awards conflict with declared pot and rake")
         log.debug("Finished readCollectPot")
 
     def _readCollectPot1(self, hand) -> None:
