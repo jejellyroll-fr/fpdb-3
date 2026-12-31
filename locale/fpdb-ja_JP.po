@@ -922,6 +922,16 @@ msgid "Auto Import Running..."
 msgstr "自動インポート実行中..."
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Clear all declarations"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"Confirm that this folder contains native histories from the selected room. "
+"Converted histories must be imported separately."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
 msgid "Could not save import intervals. See the log for details."
 msgstr ""
@@ -949,6 +959,10 @@ msgstr ""
 #, fuzzy
 msgid "Database unreachable - retrying"
 msgstr "データベースが利用できません - 再試行中"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Declare a native PokerStars history folder"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1007,6 +1021,18 @@ msgid "Log"
 msgstr "ログ"
 
 #: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native folders declared for this session"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native history folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "No folders declared for this session"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "Ready"
@@ -1016,6 +1042,10 @@ msgstr "準備完了"
 #, fuzzy
 msgid "Save import intervals"
 msgstr "インポートフィルター"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Select a configured folder"
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1034,6 +1064,10 @@ msgstr "最初"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "自動インポートを停止する"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Stop Auto Import before changing declarations."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 #, fuzzy
@@ -1211,7 +1245,6 @@ msgstr "検索"
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Site"
 msgstr "ポーカーサイト"
 
@@ -2111,7 +2144,6 @@ msgid "Field population"
 msgstr "フィールドの母集団"
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Loading hands…"
 msgstr "ハンドを読み込み中…"
@@ -2128,7 +2160,6 @@ msgid "Select a row to see the hands behind both sides of it."
 msgstr "行を選択すると、両側のハンドが表示されます。"
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/study_catalog_messages.py
 #, fuzzy
 msgid "Source hands"
@@ -2267,7 +2298,6 @@ msgid "Advanced review filters"
 msgstr "詳細分析フィルター"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/review_filter_bar.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "All hands"
 msgstr "すべてのハンド"
@@ -3101,7 +3131,6 @@ msgid "More options…"
 msgstr "サイトを検索..."
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Next"
 msgstr "次"
@@ -3594,7 +3623,6 @@ msgstr "差"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Hand ID"
 msgstr "ハンドID"
 
@@ -3742,7 +3770,6 @@ msgid "Pick one of the answers this workbench knows how to show."
 msgstr "このツールが表示できる回答のいずれかを選択します。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Player ID"
 msgstr "プレイヤー"
@@ -7890,7 +7917,6 @@ msgid "Open in replayer"
 msgstr "DB リプレイヤーを開く"
 
 #: fpdb_3_legacy/hand_preview.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Previous"
 msgstr "◀ 前へ"
@@ -13162,7 +13188,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:42+0100\n"
+"POT-Creation-Date: 2026-12-31 10:46+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -13466,7 +13492,6 @@ msgid "felt"
 msgstr ""
 
 #: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "seats"
 msgstr "席"
@@ -15961,11 +15986,6 @@ msgid "Stats Tables"
 msgstr "統計テーブル"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "The applied selection has changed. Select the position again."
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/__init__.py
 msgid "and"
 msgstr "から"
 
@@ -16289,53 +16309,11 @@ msgid "All positions"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Newest first"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid ""
-"No study panel can preserve this exact position and applied report scope. "
-"Use the source hands list."
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Oldest first"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Open in Replayer"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "PFR opportunities"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Page"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Scale"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Unclassified"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Unknown currency"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "VPIP opportunities"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "VPIP without a raise"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "View hands"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
@@ -16351,14 +16329,6 @@ msgstr "ハンド数"
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "known"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "observations"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "players"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py

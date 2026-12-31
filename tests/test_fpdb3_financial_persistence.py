@@ -1,5 +1,6 @@
 """Exercise the synthetic regression hands through a disposable SQLite import."""
 
+import json
 import shutil
 import sqlite3
 from decimal import Decimal
@@ -13,6 +14,7 @@ from fpdb_3_legacy.analytics_query import Query, run_query
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 
 
@@ -39,18 +41,20 @@ def assert_consumers(reopened, config, hand_id, site, expected):
 
 
 @pytest.mark.parametrize(
-    ("site", "history", "expected"),
+    ("site", "history", "expected", "declare_native"),
     [
-        ("PokerStars", STARS.replace("Ts] [6s]", "Ts] []"), {"Atlas": -70, "Hero": -5, "Nova": 69}),
+        ("PokerStars", STARS.replace("Ts] [6s]", "Ts] []"), {"Atlas": -70, "Hero": -5, "Nova": 69}, True),
+        ("PokerStars", STARS.replace("Ts] [6s]", "Ts] []"), {"Atlas": -70, "Hero": -5, "Nova": 69}, False),
         (
             "WinningPoker",
             WINNING.replace("Blue straddle", "Blue posts straddle"),
             {"Blue": 14, "Green": 0, "Hero": 0, "Red": -10, "Gold": -5},
+            False,
         ),
-        ("Everleaf", EVERLEAF, {"Coral": -810, "Hero": 770}),
+        ("Everleaf", EVERLEAF, {"Coral": -810, "Hero": 770}, False),
     ],
 )
-def test_import_duplicate_reopen_and_rebuild(tmp_path, site, history, expected):  # noqa: PLR0915
+def test_import_duplicate_reopen_and_rebuild(tmp_path, site, history, expected, declare_native):  # noqa: PLR0915
     root = Path(__file__).resolve().parents[1]
     config_path = tmp_path / "config.xml"
     shutil.copyfile(root / "HUD_config.xml.example", config_path)
@@ -80,7 +84,8 @@ def test_import_duplicate_reopen_and_rebuild(tmp_path, site, history, expected):
     def run_import():
         importer = Importer(None, {"testData": False, "threads": 1}, config)
         try:
-            importer.addImportFile(str(history_path), site)
+            declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE) if declare_native else None
+            importer.addImportFile(str(history_path), site, source_declaration=declaration)
             return importer.runImport()
         finally:
             importer.close()
@@ -103,8 +108,16 @@ def test_import_duplicate_reopen_and_rebuild(tmp_path, site, history, expected):
     try:
         cursor = reopened.get_cursor()
         try:
+            if site == "PokerStars":
+                cursor.execute("SELECT sourceProvenance, sourceResolved FROM Hands")
+                [(record, resolved)] = cursor.fetchall()
+                assert bool(resolved) is declare_native
+                provenance = json.loads(record)
+                assert provenance["reason"] == ("declared" if declare_native else "format_compatibility")
+                assert provenance["kind"] == ("native" if declare_native else "unknown")
             cursor.execute("SELECT p.name, hc.totalProfit FROM HudCache hc JOIN Players p ON p.id=hc.playerId")
-            assert dict(cursor.fetchall()) == expected
+            expected_cache = {} if site == "PokerStars" and not declare_native else expected
+            assert dict(cursor.fetchall()) == expected_cache
             cursor.execute("SELECT id FROM Hands")
             hand_id = cursor.fetchone()[0]
         finally:
@@ -116,7 +129,7 @@ def test_import_duplicate_reopen_and_rebuild(tmp_path, site, history, expected):
             cache = dict(cursor.fetchall())
         finally:
             cursor.close()
-        assert cache == expected
+        assert cache == expected_cache
         assert_consumers(reopened, config, hand_id, site, expected)
     finally:
         reopened.close_connection()
