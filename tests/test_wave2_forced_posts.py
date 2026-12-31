@@ -11,6 +11,7 @@ from fpdb_3_legacy.GGPokerToFpdb import GGPoker
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.raise_eligibility import PreActionBettingState, _forced_post_actions
 from tests.helpers.analytics_golden import build_config
+from tests.helpers.declared_history import add_declared_fixture
 
 ROOT = Path(__file__).resolve().parents[1]
 D = Decimal
@@ -184,7 +185,7 @@ def test_public_extra_bb_seats_and_cache_rebuild(tmp_path):
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
     try:
-        assert importer.addImportFile(str(STARS), "PokerStars")
+        assert add_declared_fixture(importer, STARS, "PokerStars", "PokerStars.COM")
         assert importer.runImport()[0] == 78
         cursor = database.get_cursor()
         _assert_extra_bb_rows(cursor)
