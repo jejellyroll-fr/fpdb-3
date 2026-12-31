@@ -83,6 +83,7 @@ SITES_ADDED_LATER: tuple[tuple[int, str, str], ...] = (
     (153, "PokerStars.RO", "PS"),  # #990: the Romanian PokerStars client
     (141, "ChipZen", "CZ"),  # #284: normalized offline hand-history import
     (154, "Phenom", "PH"),  # Phenom Poker fixed-limit Triple Draw histories
+    (166, "PokerNow", "PN"),  # Offline PokerNow CSV import
     (155, "PokerMavens", "PM"),  # Offline Poker Mavens histories
 ) + tuple((site_id, name, code) for name, (site_id, code) in OFFLINE_CLUB_SITES.items() if site_id != 29) + tuple((site_id, name, "EB") for name, site_id in EVENBET_ROOMS.items())
 INSERT_SITE_QMARK = "INSERT INTO Sites (id,name,code) VALUES (?,?,?)"
@@ -758,7 +759,7 @@ class DatabaseMigrationsMixin:
             c.execute("SELECT id, name FROM Sites")
             present = {int(row[0]): row[1] for row in c.fetchall()}
             for site_id, name, _code in SITES_ADDED_LATER:
-                if (name == "PokerMavens" or name in EVENBET_ROOMS or name in OFFLINE_CLUB_SITES) and present:
+                if (name in ("PokerMavens", "PokerNow") or name in EVENBET_ROOMS or name in OFFLINE_CLUB_SITES) and present:
                     if site_id in present and present[site_id] != name:
                         raise ValueError(f"Site ID {site_id} is already assigned to {present[site_id]!r}; cannot register {name}")
                     if any(existing == name and existing_id != site_id for existing_id, existing in present.items()):

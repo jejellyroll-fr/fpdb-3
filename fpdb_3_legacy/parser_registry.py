@@ -40,6 +40,7 @@ from fpdb_3_legacy.PacificPokerToFpdb import PacificPoker
 from fpdb_3_legacy.PartyPokerToFpdb import PartyPoker
 from fpdb_3_legacy.PhenomToFpdb import Phenom
 from fpdb_3_legacy.PkrToFpdb import Pkr
+from fpdb_3_legacy.PokerNowToFpdb import PokerNow
 from fpdb_3_legacy.PokerStarsSummary import PokerStarsSummary
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.PokerTrackerSummary import PokerTrackerSummary
@@ -84,6 +85,7 @@ LEGACY_MODULE_REGISTRY: dict[str, str] = {
     "PhenomToFpdb": "fpdb_3_legacy.PhenomToFpdb",
     "PkrToFpdb": "fpdb_3_legacy.PkrToFpdb",
     "PokerStarsSummary": "fpdb_3_legacy.PokerStarsSummary",
+    "PokerNowToFpdb": "fpdb_3_legacy.PokerNowToFpdb",
     "PokerStarsToFpdb": "fpdb_3_legacy.PokerStarsToFpdb",
     "PokerTrackerSummary": "fpdb_3_legacy.PokerTrackerSummary",
     "PokerTrackerToFpdb": "fpdb_3_legacy.PokerTrackerToFpdb",
@@ -124,6 +126,7 @@ PARSER_CLASS_REGISTRY: dict[str, type[HandHistoryConverter]] = {
     "PartyPoker": PartyPoker,
     "Phenom": Phenom,
     "Pkr": Pkr,
+    "PokerNow": PokerNow,
     "PokerStars": PokerStars,
     "PokerTracker": PokerTracker,
     "SealsWithClubs": SealsWithClubs,
