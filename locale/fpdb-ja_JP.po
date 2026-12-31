@@ -2973,7 +2973,8 @@ msgstr "フィールドのデータ型"
 msgid "General"
 msgstr "全般"
 
-#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/pack_gallery_dialog.py
+#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/pack_gallery_dialog.py
 msgid "HUD"
 msgstr "HUD"
 
@@ -3065,42 +3066,23 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Apply to all screens"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "変更を自動保存"
 
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Card deck"
-msgstr "カードデッキ"
-
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Choose how the table is drawn"
+msgid "Card decks and table skin"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/menu_layout.py
+#, fuzzy
+msgid "Cards and table…"
+msgstr "ボードが配られた"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Copy or save this hand as text, Markdown or forum code"
 msgstr "このハンドをテキスト、Markdown、フォーラムコードとしてコピーまたは保存"
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Current card deck preview"
-msgstr "現在のデッキのプレビュー"
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Deck preferences…"
-msgstr "HUD の環境設定"
-
-#: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Deck:"
-msgstr "デッキ:"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3323,11 +3305,6 @@ msgid "Start of the hand"
 msgstr "ハンド参加人数"
 
 #: fpdb_3_legacy/GuiReplayer.py
-#, fuzzy
-msgid "Table skin…"
-msgstr "テーブルサイズ"
-
-#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy, python-brace-format
 msgid "The HUD's statistics could not be read: {reason}"
 msgstr ""
@@ -3365,11 +3342,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "While playing, go on to the next hand once this one is over"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Write the choice to the shared card deck setting instead of this screen only"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
@@ -4602,9 +4574,9 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/gui_import_origin.py fpdb_3_legacy/hand_bookmark_batch_ui.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/database_health_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -5099,8 +5071,8 @@ msgstr "HUD配置を保存する"
 msgid "Replace this layout with the study defaults?"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/replay_skin_picker.py
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/cards_table_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
 msgid "Reset"
 msgstr "前のアクション"
@@ -5487,7 +5459,7 @@ msgstr ""
 msgid "Tournament #"
 msgstr "トーナメント"
 
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/cards_table_dialog.py
 #, fuzzy
 #| msgid "Tournament"
 msgid "Tournament hands"
@@ -6440,6 +6412,248 @@ msgstr "SwC Poker - キャプチャコンソールとリプレイヤー"
 msgid "TOP :"
 msgstr "トップ:"
 
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/session_guard_dialog.py
+#, fuzzy
+msgid "Apply"
+msgstr "適用"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Apply changes: {screens}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Apply saves the new setup; no screen changes what it shows."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Artwork by {artist}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card back"
+msgstr "カードデッキ"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy, python-brace-format
+msgid "Card back of {screen}"
+msgstr "カードデッキ"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Card deck"
+msgstr "カードデッキ"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Card faces"
+msgstr "カードデッキ"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Card faces of {screen}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Cards and table"
+msgstr "ボードが配られた"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Cash hands"
+msgstr "ハンド数"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Change the felt and the cards independently. The hand stays on the same "
+"action."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Choose the faces and the back used by the screens that follow the common "
+"deck."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Common deck"
+msgstr "カードデッキ"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Common deck · {name}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Current behaviour · {name}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+#, fuzzy
+msgid "Current card deck preview"
+msgstr "現在のデッキのプレビュー"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Custom choices are kept. PNG and GIF exports keep their own appearance "
+"options."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces and back: {source}."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces: {face_source}. Back: {back_source}."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Follow the HUD"
+msgstr "ヒーローの HUD を表示"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Follow the common deck for both the faces and the back"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Keep the HUD's cards as they are"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+#| msgid "Mucked"
+msgid "Mucked cards"
+msgstr "Mucked"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Mucked cards follow the HUD's deck."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "No changes"
+msgstr "低い範囲:"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Replayer"
+msgstr "FPDB リプレイヤー"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+#| msgid "Player name"
+msgid "Replayer table"
+msgstr "プレイヤー名"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Return this section to its defaults: the current behaviour for a screen, the "
+"built-in table, the saved common deck. Nothing is saved until you apply."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Save the HUD's current faces and back as its own choice"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "Sections"
+msgstr "アクション"
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/replay_skin_picker.py
+#, fuzzy
+msgid "Table skin"
+msgstr "テーブルサイズ"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The HUD uses the new cards the next time it starts. Until then, its open "
+"tables keep their cards; nothing is restarted for you."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The cards of the hand list and of its preview. The preview's table uses the "
+"Replayer's felt."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "The cards the HUD shows at the tables."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid ""
+"The changes were not saved:\n"
+"{error}\n"
+"\n"
+"They are still here; you can try again."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The skin is also shown in the hand list previews. Their cards stay each "
+"list's own."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use by screen"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use the common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"What this screen used before the common deck existed. Kept until you choose "
+"otherwise."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, built-in default"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, fuzzy
+msgid "custom"
+msgstr "カスタムルール"
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({face_source}; {back_source})"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({source})"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{name} (missing, {fallback} is shown)"
+msgstr ""
+
 #: fpdb_3_legacy/chip_flow_comparison.py
 msgid "Absent"
 msgstr ""
@@ -6639,11 +6853,6 @@ msgid "Carbon 4C"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-#, fuzzy
-msgid "Card back"
-msgstr "カードデッキ"
-
-#: fpdb_3_legacy/deck_picker.py
 msgid "Circuit 4C"
 msgstr ""
 
@@ -6654,10 +6863,6 @@ msgstr "色分け:"
 
 #: fpdb_3_legacy/deck_picker.py
 msgid "Eclipse 4C"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -7327,6 +7532,11 @@ msgid ""
 msgstr ""
 "他のウィンドウが開いているため、データベースの保守ウィンドウが開けません。こ"
 "のオプションを使うためにはFPDBを再起動してください。"
+
+#: fpdb_3_legacy/fpdb.pyw
+#, fuzzy
+msgid "Cards and table settings saved"
+msgstr "席の設定"
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Checking for updates…"
@@ -9689,6 +9899,10 @@ msgstr "チップ"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the blinds, seats and period that new HUD tables start with"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Choose the card decks of each screen and the Replayer's table skin"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -13448,7 +13662,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:29+0100\n"
+"POT-Creation-Date: 2026-12-31 11:44+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -13713,11 +13927,6 @@ msgstr ""
 #, fuzzy
 msgid "Open a hand to see a preview."
 msgstr "ハンド履歴をコピー"
-
-#: fpdb_3_legacy/replay_skin_picker.py
-#, fuzzy
-msgid "Table skin"
-msgstr "テーブルサイズ"
 
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "The table fpdb draws itself."
@@ -16766,11 +16975,6 @@ msgstr ""
 
 #: fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
-msgid "Apply"
-msgstr "適用"
-
-#: fpdb_3_legacy/session_guard_dialog.py
-#, fuzzy
 msgid "Choose at least one limit to watch."
 msgstr "監視する上限を少なくとも 1 つ選んでください。"
 
@@ -18965,6 +19169,14 @@ msgstr ""
 #~ msgid "Debug failed import"
 #~ msgstr "Eメールインポート"
 
+#, fuzzy
+#~ msgid "Deck preferences…"
+#~ msgstr "HUD の環境設定"
+
+#, fuzzy
+#~ msgid "Deck:"
+#~ msgstr "デッキ:"
+
 #~ msgid "Default encoding set to US-ASCII, defaulting to CP1252 instead."
 #~ msgstr "既定の文字エンコーディングをUS-ASCIIからCP1252に変更します。"
 
@@ -19956,6 +20168,10 @@ msgstr ""
 
 #~ msgid "Table name %s not found, skipping."
 #~ msgstr "卓 %s が見つかりません。スキップします。"
+
+#, fuzzy
+#~ msgid "Table skin…"
+#~ msgstr "テーブルサイズ"
 
 #~ msgid "Table title changed, killing current hud"
 #~ msgstr "卓タイトルが変更されました、現在のHUDを閉じています"

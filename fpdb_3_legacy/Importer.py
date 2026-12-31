@@ -880,8 +880,15 @@ class Importer:
         if (source_declaration is None and folder_source_declaration is not None and fpdbfile.site is not None
                 and fpdbfile.site.filter_name == "PokerStars" and fpdbfile.ftype == "hh"):
             source_declaration = folder_source_declaration
-        if source_declaration is not None and (fpdbfile.site is None or fpdbfile.site.filter_name != "PokerStars"):
-            raise ValueError("Source declarations require the PokerStars-format converter")
+        if source_declaration is not None:
+            from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
+
+            filter_name = fpdbfile.site.filter_name if fpdbfile.site else None
+            gg_declaration = filter_name == "GGPoker" and (
+                source_declaration.room == "GGPoker" or canonical_evenbet_room(source_declaration.room)
+            )
+            if filter_name != "PokerStars" and not gg_declaration:
+                raise ValueError("Source declaration is unsupported for this text format")
         if source_declaration is not None and fpdbfile.ftype != "hh":
             raise ValueError("Source declarations require a hand-history-only file")
         fpdbfile.source_declaration = source_declaration
@@ -1824,6 +1831,12 @@ class Importer:
             raise ValueError(msg)
         filter_name = fpdb_site.filter_name
         obj = get_parser_class(filter_name)
+        if filter_name == "GGPoker" and getattr(fpdbfile, "source_declaration", None):
+            from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
+
+            if canonical_evenbet_room(fpdbfile.source_declaration.room):
+                filter_name = "PokerStars"
+                obj = get_parser_class(filter_name)
         if filter_name == "iPoker":
             obj = get_ipoker_parser_class_for_path(fpdbfile.path)
         if callable(obj):

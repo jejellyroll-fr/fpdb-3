@@ -1,20 +1,23 @@
-"""Choosing the replayer's table skin: saved, previewed, reset, and never losing the hand (#1114)."""
+"""Choosing the replayer's table skin: saved, previewed, reset, and never losing the hand (#1114).
+
+Since #1820 the choice is made in Configure → Cards and table, opened from the Replayer's single shortcut.
+"""
 
 from __future__ import annotations
 
 import json
 import shutil
 from pathlib import Path
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from PySide6.QtCore import QSize
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QApplication, QDialog, QFileDialog
+from PySide6.QtWidgets import QApplication, QDialog, QFileDialog, QMessageBox
 
-from fpdb_3_legacy import Configuration
-from fpdb_3_legacy import GuiReplayer as replayer_module
+from fpdb_3_legacy import Configuration, deck_preferences
 from fpdb_3_legacy import replay_skin_preferences as preferences
+from fpdb_3_legacy.cards_table_dialog import CardsTableDialog, choice_data
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
 from fpdb_3_legacy.replay_skin_picker import ReplaySkinDialog
 from fpdb_3_legacy.replay_skin_renderer import load_skin_renderer
@@ -82,14 +85,33 @@ def _table(replayer: GuiReplayer) -> QImage:
     return image
 
 
-# -- the choice, in the replayer ---------------------------------------------------------------------------------
+# -- the choice, in the replayer: through Configure → Cards and table (#1820) ------------------------------------
+
+
+def _through_preferences(replayer: GuiReplayer, action) -> CardsTableDialog:
+    """Open the Replayer's shortcut, do ``action`` in the dialog, then Apply."""
+    seen: list[CardsTableDialog] = []
+
+    def run(dialog: CardsTableDialog) -> int:
+        seen.append(dialog)
+        action(dialog)
+        dialog.apply_button.click()
+        return dialog.result()
+
+    with patch.object(CardsTableDialog, "exec", run):
+        replayer.open_cards_table()
+    return seen[0]
+
+
+def _apply_skin(replayer: GuiReplayer, value: str | None) -> CardsTableDialog:
+    return _through_preferences(replayer, lambda dialog: dialog.skin_picker.select(value))
 
 
 def test_a_choice_survives_a_restart(make_replayer, legacy_config, tmp_path) -> None:
     replayer = make_replayer()
     builtin = _table(replayer)
 
-    replayer._apply_skin_choice(str(_skin(tmp_path / "skin")))
+    _apply_skin(replayer, str(_skin(tmp_path / "skin")))
 
     chosen = _table(replayer)
     assert chosen != builtin
@@ -101,9 +123,9 @@ def test_a_choice_survives_a_restart(make_replayer, legacy_config, tmp_path) -> 
 def test_the_builtin_table_comes_back(make_replayer, legacy_config, tmp_path) -> None:
     replayer = make_replayer()
     builtin = _table(replayer)
-    replayer._apply_skin_choice(str(_skin(tmp_path / "skin")))
+    _apply_skin(replayer, str(_skin(tmp_path / "skin")))
 
-    replayer._apply_skin_choice(None)
+    _apply_skin(replayer, None)
 
     assert _table(replayer) == builtin
     assert preferences.SKIN_ATTR not in Path(legacy_config.file).read_text(encoding="utf-8")
@@ -112,21 +134,29 @@ def test_the_builtin_table_comes_back(make_replayer, legacy_config, tmp_path) ->
 def test_the_hand_the_frame_and_the_deck_are_left_alone(make_replayer, legacy_config, tmp_path) -> None:
     replayer = make_replayer()
     replayer.select_frame(4)
+    hand = replayer.shared_hand
     deck = (replayer.deckType, replayer.deckBack, legacy_config.get_deck_override("replayer"))
 
-    replayer._apply_skin_choice(str(_skin(tmp_path / "skin")))
+    _apply_skin(replayer, str(_skin(tmp_path / "skin")))
 
     assert replayer._frame_on_screen() == 4
+    assert replayer.shared_hand is hand
     assert (replayer.deckType, replayer.deckBack, legacy_config.get_deck_override("replayer")) == deck
 
 
 def test_the_deck_leaves_the_skin_alone(make_replayer, legacy_config, tmp_path) -> None:
     replayer = make_replayer()
     folder = str(_skin(tmp_path / "skin"))
-    replayer._apply_skin_choice(folder)
+    _apply_skin(replayer, folder)
 
-    replayer._apply_deck_dialog_choice("bordered", "back03")
+    def pick(dialog: CardsTableDialog) -> None:
+        editor = dialog.editors[deck_preferences.REPLAYER]
+        combo = editor.combos[deck_preferences.FACE]
+        combo.setCurrentIndex(combo.findData(choice_data(deck_preferences.MODE_CUSTOM, "bordered")))
 
+    _through_preferences(replayer, pick)
+
+    assert replayer.deckType == "bordered"
     assert legacy_config.get_replayer_skin() == folder
     assert replayer._replay_skin() is not None
 
@@ -135,36 +165,48 @@ def test_a_skin_that_is_gone_falls_back_and_can_be_reset(make_replayer, legacy_c
     folder = _skin(tmp_path / "skin")
     first = make_replayer()
     builtin = _table(first)
-    first._apply_skin_choice(str(folder))
+    _apply_skin(first, str(folder))
     shutil.rmtree(folder)
 
     reopened = make_replayer()
 
     assert _table(reopened) == builtin
     assert legacy_config.get_replayer_skin() == str(folder), "kept: the drive may come back"
-    reopened._apply_skin_choice(None)
+    _apply_skin(reopened, None)
     assert legacy_config.get_replayer_skin() is None
 
 
 def test_the_developer_override_wins_and_is_never_saved(make_replayer, legacy_config, tmp_path, monkeypatch) -> None:
     saved, draft = str(_skin(tmp_path / "saved")), _skin(tmp_path / "draft", "#1f5c8a")
-    make_replayer()._apply_skin_choice(saved)
+    _apply_skin(make_replayer(), saved)
     monkeypatch.setenv(preferences.SKIN_ENV, str(draft))
 
     replayer = make_replayer()
-    replayer._apply_skin_choice(saved)
+    dialog = _through_preferences(replayer, lambda _dialog: None)
 
+    assert not dialog.skin_picker.override_label.isHidden()
     assert replayer._replay_skin().skin.source == draft
     assert "draft" not in Path(legacy_config.file).read_text(encoding="utf-8")
 
 
-def test_a_preference_that_cannot_be_saved_still_applies(make_replayer, legacy_config, tmp_path, monkeypatch) -> None:
+def test_a_preference_that_cannot_be_saved_is_reported_and_not_applied(
+    make_replayer, legacy_config, tmp_path, monkeypatch
+) -> None:
+    """#1820: a failed save is said, keeps the dialog's draft, and nothing pretends it was applied."""
     replayer = make_replayer()
+    before = _table(replayer)
+    warnings: list[str] = []
     monkeypatch.setattr(legacy_config, "save", MagicMock(side_effect=PermissionError("read-only")))
+    monkeypatch.setattr(QMessageBox, "warning", lambda _parent, _title, text, *args: warnings.append(text))
+    folder = str(_skin(tmp_path / "skin"))
 
-    replayer._apply_skin_choice(str(_skin(tmp_path / "skin")))
+    dialog = _apply_skin(replayer, folder)
 
-    assert replayer._replay_skin() is not None
+    assert warnings and "read-only" in warnings[0]
+    assert dialog.result() != QDialog.DialogCode.Accepted
+    assert dialog.draft.skin == folder, "the draft is still there to try again"
+    assert legacy_config.get_replayer_skin() is None
+    assert _table(replayer) == before
 
 
 def test_the_preview_is_what_ok_gives(make_replayer, tmp_path) -> None:
@@ -177,7 +219,7 @@ def test_the_preview_is_what_ok_gives(make_replayer, tmp_path) -> None:
 
     assert _table(replayer) == builtin
     assert list(replayer.chips.hits) == hits
-    replayer._apply_skin_choice(str(folder))
+    _apply_skin(replayer, str(folder))
     after = _table(replayer)
     centre = replayer._canvas_layout(replayer._frame_from_state(replayer.states[replayer._frame_on_screen()])).felt_rect
     point = centre.topLeft().toPoint() + centre.bottomRight().toPoint()
@@ -186,24 +228,21 @@ def test_the_preview_is_what_ok_gives(make_replayer, tmp_path) -> None:
     assert preview.pixel(point * preview.devicePixelRatio()) == after.pixel(point)
 
 
-def test_the_button_opens_the_dialog_on_the_saved_skin(make_replayer, legacy_config, tmp_path, monkeypatch) -> None:
+def test_the_shortcut_opens_the_replayer_section_on_the_saved_skin(make_replayer, legacy_config, tmp_path) -> None:
     folder = str(_skin(tmp_path / "skin"))
     legacy_config.set_replayer_skin(folder)
     seen = []
-
-    class _Dialog(ReplaySkinDialog):
-        def exec(self) -> int:
-            seen.append((self.choice(), self.preview.pixmap().isNull()))
-            self.reset_button.click()
-            self.ok_button.click()
-            return int(QDialog.DialogCode.Accepted)
-
-    monkeypatch.setattr(replayer_module, "ReplaySkinDialog", _Dialog)
     replayer = make_replayer()
 
-    replayer.skinButton.click()
+    def look_then_reset(dialog: CardsTableDialog) -> None:
+        seen.append(
+            (dialog.current_section(), dialog.skin_picker.choice(), dialog.skin_picker.preview.pixmap().isNull())
+        )
+        dialog.reset_button.click()
 
-    assert seen == [(folder, False)]
+    _through_preferences(replayer, look_then_reset)
+
+    assert seen == [(deck_preferences.REPLAYER, folder, False)]
     assert legacy_config.get_replayer_skin() is None
 
 

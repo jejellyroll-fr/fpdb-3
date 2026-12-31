@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
+from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
+from fpdb_3_legacy.GGPokerToFpdb import GGPoker
 from fpdb_3_legacy.hand_admission import classify_hands
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
@@ -61,7 +63,8 @@ def _validate_input(text, declaration):
             or not declaration.room
         ):
             raise ValueError("Invalid source declaration")
-        if declaration.kind == SourceKind.NATIVE and declaration.room not in POKERSTARS_SKIN_IDS:
+        if (declaration.kind == SourceKind.NATIVE and declaration.room not in POKERSTARS_SKIN_IDS
+                and declaration.room != "GGPoker" and not canonical_evenbet_room(declaration.room)):
             raise ValueError("Unsupported native room")
 
 
@@ -87,11 +90,15 @@ def _split_blocks(text):
 @private_parse_logging()
 def _inspect_block(block, ordinal, config, declaration):
     generic_header = _GENERIC_HEADER.match(block.lstrip())
-    if generic_header and not PokerStars.re_identify.match(block.lstrip("\ufeff")):
-        status = PreviewStatus.UNSUPPORTED if generic_header.group("room") else PreviewStatus.AMBIGUOUS
+    gg_declared = declaration is not None and declaration.room == "GGPoker"
+    evenbet_declared = declaration is not None and canonical_evenbet_room(declaration.room)
+    if generic_header and not (gg_declared or evenbet_declared) and not PokerStars.re_identify.match(block.lstrip("\ufeff")):
+        room = generic_header.group("room")
+        status = PreviewStatus.AMBIGUOUS if not room or room == "Poker" else PreviewStatus.UNSUPPORTED
         return None, PreviewHand(ordinal, status, SourceReason.MISSING.value)
     converted = declaration is not None and declaration.kind == SourceKind.CONVERTED
-    parser = PokerStars(
+    parser_class = GGPoker if gg_declared else PokerStars
+    parser = parser_class(
         config, in_path="preview.txt", autostart=False, source_declaration=None if converted else declaration
     )
     try:

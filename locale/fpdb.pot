@@ -2574,7 +2574,8 @@ msgstr ""
 msgid "Import"
 msgstr ""
 
-#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/pack_gallery_dialog.py
+#: fpdb_3_legacy/GuiPrefs.py fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/pack_gallery_dialog.py
 msgid "HUD"
 msgstr ""
 
@@ -2758,37 +2759,12 @@ msgid ""
 "each figure's assumptions"
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
-msgid "Deck:"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-msgid "Card deck"
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/menu_layout.py
+msgid "Cards and table…"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
-msgid "Apply to all screens"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid ""
-"Write the choice to the shared card deck setting instead of this screen only"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/deck_picker.py
-msgid "Current card deck preview"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid "Deck preferences…"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid "Table skin…"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid "Choose how the table is drawn"
+msgid "Card decks and table skin"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -4091,9 +4067,9 @@ msgstr ""
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyLayouts.py
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
-#: fpdb_3_legacy/database_health_dialog.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/gui_import_origin.py fpdb_3_legacy/hand_bookmark_batch_ui.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/database_health_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -4447,8 +4423,8 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/deck_picker.py
-#: fpdb_3_legacy/replay_skin_picker.py
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/cards_table_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 msgid "Reset"
 msgstr ""
 
@@ -4850,7 +4826,7 @@ msgstr ""
 msgid "Fit columns to contents"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py fpdb_3_legacy/cards_table_dialog.py
 msgid "Tournament hands"
 msgstr ""
 
@@ -5648,6 +5624,230 @@ msgstr ""
 msgid "Cards:"
 msgstr ""
 
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Replayer"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Cash hands"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Replayer table"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "custom"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "current behaviour, built-in default"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Artwork by {artist}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The HUD uses the new cards the next time it starts. Until then, its open "
+"tables keep their cards; nothing is restarted for you."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Face-down placeholder (no usable back)"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Card faces"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Card faces of {screen}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Card back"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Card back of {screen}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use the common deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Follow the common deck for both the faces and the back"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Current card deck preview"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces and back: {source}."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Faces: {face_source}. Back: {back_source}."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Common deck · {name}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Current behaviour · {name}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"What this screen used before the common deck existed. Kept until you choose "
+"otherwise."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{name} (missing, {fallback} is shown)"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Cards and table"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Sections"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Return this section to its defaults: the current behaviour for a screen, the "
+"built-in table, the saved common deck. Nothing is saved until you apply."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/session_guard_dialog.py
+msgid "Apply"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
+msgid "Card deck"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Mucked cards follow the HUD's deck."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "The cards the HUD shows at the tables."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The cards of the hand list and of its preview. The preview's table uses the "
+"Replayer's felt."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Choose the faces and the back used by the screens that follow the common "
+"deck."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Use by screen"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Mucked cards"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Follow the HUD"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Keep the HUD's cards as they are"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Save the HUD's current faces and back as its own choice"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Custom choices are kept. PNG and GIF exports keep their own appearance "
+"options."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"Change the felt and the cards independently. The hand stays on the same "
+"action."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/replay_skin_picker.py
+msgid "Table skin"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The skin is also shown in the hand list previews. Their cards stay each "
+"list's own."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "Apply changes: {screens}"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "Apply saves the new setup; no screen changes what it shows."
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid "No changes"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({source})"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid "{face} · {back} ({face_source}; {back_source})"
+msgstr ""
+
+#: fpdb_3_legacy/cards_table_dialog.py
+#, python-brace-format
+msgid ""
+"The changes were not saved:\n"
+"{error}\n"
+"\n"
+"They are still here; you can try again."
+msgstr ""
+
 #: fpdb_3_legacy/chip_flow_comparison.py
 msgid "Period A"
 msgstr ""
@@ -5919,17 +6119,9 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
-msgid "Card back"
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
 msgid ""
 "List of usable card backs. Use the up and down arrow keys to change the "
 "selection."
-msgstr ""
-
-#: fpdb_3_legacy/deck_picker.py
-msgid "Face-down placeholder (no usable back)"
 msgstr ""
 
 #: fpdb_3_legacy/deck_picker.py
@@ -6425,6 +6617,10 @@ msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
 msgid "Health checks are currently available for SQLite databases."
+msgstr ""
+
+#: fpdb_3_legacy/fpdb.pyw
+msgid "Cards and table settings saved"
 msgstr ""
 
 #: fpdb_3_legacy/fpdb.pyw
@@ -8478,6 +8674,10 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the blinds, seats and period that new HUD tables start with"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
+msgid "Choose the card decks of each screen and the Replayer's table skin"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -11899,7 +12099,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:29+0100\n"
+"POT-Creation-Date: 2026-12-31 11:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -11996,7 +12196,7 @@ msgid "Returned %s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_skin_picker.py
-msgid "Table skin"
+msgid "Open a hand to see a preview."
 msgstr ""
 
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -12031,10 +12231,6 @@ msgstr ""
 #: fpdb_3_legacy/replay_skin_picker.py
 #, python-brace-format
 msgid "Drawn by this skin: {layers}. The rest is the built-in table."
-msgstr ""
-
-#: fpdb_3_legacy/replay_skin_picker.py
-msgid "Open a hand to see a preview."
 msgstr ""
 
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -14709,10 +14905,6 @@ msgstr ""
 msgid ""
 "Could not save the defaults:\n"
 "%s"
-msgstr ""
-
-#: fpdb_3_legacy/session_guard_dialog.py
-msgid "Apply"
 msgstr ""
 
 #: fpdb_3_legacy/session_guard_dialog.py

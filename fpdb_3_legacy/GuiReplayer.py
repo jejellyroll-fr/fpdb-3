@@ -29,6 +29,7 @@ from typing import Any
 import defusedxml.ElementTree
 from PySide6.QtCore import QEvent, QMargins, QPointF, QRectF, QSize, QSizeF, Qt, QTimer, Signal
 from PySide6.QtGui import (
+    QAction,
     QColor,
     QFont,
     QFontMetrics,
@@ -68,12 +69,13 @@ from fpdb_3_legacy import (
     Database,
     Deck,
     Hand,
+    appearance_bus,
+    appearance_settings,
     color_contrast,
     deck_preferences,
     replay_skin_preferences,
 )
 from fpdb_3_legacy.action_events import cap_limit_cents, pot_seed_cents
-from fpdb_3_legacy.deck_picker import DeckPickerDialog, deck_display_name
 from fpdb_3_legacy.draw_decision_reference import DrawDecisionReference, verified_draw_frame
 from fpdb_3_legacy.equity import EquityUnavailableError, calculate_equity, fusion_pockets
 from fpdb_3_legacy.hand_review_dialog import HandReviewDialog
@@ -117,7 +119,6 @@ from fpdb_3_legacy.replay_labels import (
     with_all_in,
 )
 from fpdb_3_legacy.replay_range_dialog import ReplayRangeDialog
-from fpdb_3_legacy.replay_skin_picker import ReplaySkinDialog
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
 from fpdb_3_legacy.replay_tourney_header import TourneyHeader, load_tourney_header
 from fpdb_3_legacy.replay_weighted_equity import ReplayRangeRequest, replay_range_request
@@ -151,6 +152,10 @@ PLAYER_PANEL_HEIGHT = 50
 CONTROL_RESERVED_HEIGHT = 175
 INSPECTOR_DEFAULT_WIDTH = 370
 REPLAYER_COMPACT_WIDTH = 1000
+#: Below this width auto-play, the speeds, History, Share and Cards and table go to the
+#: Options menu (#1820). Wider than the inspector's fold: with a hand list, the full
+#: transport row needs about 1050 px in French.
+REPLAYER_COMPACT_CONTROLS_WIDTH = 1100
 CANVAS_BOTTOM_MARGIN = 12  # under the table in its own canvas: the controls are below it
 HEADER_HEIGHT = 92
 TIMELINE_WIDTH = 280
@@ -1454,52 +1459,25 @@ class GuiReplayer(QWidget):
         self.detailed_analysis.toggled.connect(self._decision_options_changed)
         self.buttonBox2.addWidget(self.detailed_analysis)
 
-        self.deckLabel = QLabel(_("Deck:"))
-        self.deckLabel.setStyleSheet("font-weight: 600; color: #9aa5ad; margin-left: 10px;")
-        self.buttonBox2.addWidget(self.deckLabel)
-
         # The preferred face and back resolve through the shared precedence
         # (#1187): per-screen override, then the opt-in shared choice, then
         # the current behaviour (the hud_ui node for the faces, the default
-        # back) — so an upgrade changes nothing until the user opts in.
+        # back) — so an upgrade changes nothing until the user opts in. A stale
+        # face resolves to the complete deck actually loaded (#1183).
         choice = deck_preferences.resolve_deck_choice(self.conf, deck_preferences.REPLAYER)
-        self.deckType = choice.face
+        self._deck_inventory = Deck.scan_deck_inventory(os.path.join(self.conf.graphics_path, "cards"))
+        self.deckType = Deck.resolve_deck_type(self._deck_inventory, choice.face)
         self.deckBack = choice.back
-        self.deckTypeCombo = QComboBox()
-        self.deckTypeCombo.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.deckTypeCombo.setToolTip(_("Card deck"))
-        self._populate_deck_selector()
-        self.deckTypeCombo.currentIndexChanged.connect(self._deck_combo_changed)
-        self.deckTypeCombo.setMaximumWidth(140)
-        self.buttonBox2.addWidget(self.deckTypeCombo)
 
-        # Unchecked by default and not persisted: the safe default is a
-        # per-screen override; checking writes the shared hud_ui node instead.
-        self.deckShareAll = QCheckBox(_("Apply to all screens"))
-        self.deckShareAll.setToolTip(_("Write the choice to the shared card deck setting instead of this screen only"))
-        self.deckShareAll.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.buttonBox2.addWidget(self.deckShareAll)
-
-        self.deckPreview = QLabel()
-        self.deckPreview.setObjectName("deckPreviewLabel")
-        self.deckPreview.setFixedSize(72, 38)
-        self.deckPreview.setToolTip(_("Current card deck preview"))
-        self.buttonBox2.addWidget(self.deckPreview)
-
-        # Full deck preferences — face AND back, with reset — in a dialog
-        # (#1187): the combo above is only the quick face switcher.
-        self.deckPrefsButton = QPushButton(_("Deck preferences…"))
-        self.deckPrefsButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.deckPrefsButton.clicked.connect(self._open_deck_preferences)
-        self.buttonBox2.addWidget(self.deckPrefsButton)
-
-        # The table's own look (#1114), apart from the deck: each keeps its choice
-        # when the other changes.
-        self.skinButton = QPushButton(_("Table skin…"))
-        self.skinButton.setToolTip(_("Choose how the table is drawn"))
-        self.skinButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.skinButton.clicked.connect(self._open_skin_preferences)
-        self.buttonBox2.addWidget(self.skinButton)
+        # Cards and felt are permanent preferences, edited in Configure → Cards and
+        # table (#1820): one shortcut opens its Replayer section, instead of six
+        # controls competing with the review actions for the width of this row.
+        self.cardsTableButton = QPushButton(_("Cards and table…"))
+        self.cardsTableButton.setObjectName("replayerCardsTable")
+        self.cardsTableButton.setToolTip(_with_shortcut(_("Card decks and table skin"), "C"))
+        self.cardsTableButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.cardsTableButton.clicked.connect(self.open_cards_table)
+        appearance_bus.subscribe(self.appearance_changed)
 
         # The hand's phases and actions, each one a click away (#825, after
         # thecrawler1's fork); also opened and closed with A.
@@ -1547,6 +1525,7 @@ class GuiReplayer(QWidget):
         self.payoutsButton.setEnabled(False)
         self.payoutsButton.clicked.connect(self.payouts_clicked)
         self.buttonBox2.addWidget(self.payoutsButton)
+        self.buttonBox2.addWidget(self.cardsTableButton)
 
         # The HUD of the tables on the replayed one (#986): its own windows, with
         # the statistics each player had *before* this hand was dealt. Off by
@@ -1579,14 +1558,11 @@ class GuiReplayer(QWidget):
         self._populate_hud_profiles()
         self._setup_compact_options()
 
-        # The two HUD controls join the transport row: the options row below the
-        # table is already as wide as the window at its default size, so a control
-        # added there clipped the deck selector and the last buttons, and a row of
-        # their own would take height away from the table.
+        # The HUD switch joins the transport row: a row of its own would take height
+        # away from the table. Its profile is chosen from the Options menu (#1820),
+        # where the selector's list is offered as it is when the menu opens.
         self.playbackBox.addSpacing(14)
         self.playbackBox.addWidget(self.dynamic_hud_box)
-        self.playbackBox.addSpacing(4)
-        self.playbackBox.addWidget(self.hud_profile_combo)
 
         self.stateSlider = QSlider(Qt.Orientation.Horizontal)
         self.stateSlider.valueChanged.connect(self.slider_changed)
@@ -1656,7 +1632,6 @@ class GuiReplayer(QWidget):
             self.conf, deck_type=self.deckType, card_back=self.deckBack, height=CARD_HEIGHT, width=CARD_WIDTH
         )
         self._apply_replayer_style()
-        self._update_deck_preview()
         self._install_shortcuts()
         # The window itself holds the keyboard. Without it Qt gives it to the first icon
         # Tab reaches, and Space would favorite the hand instead of playing it (#977).
@@ -1686,6 +1661,7 @@ class GuiReplayer(QWidget):
         for key, action in self._key_actions().items():
             QShortcut(QKeySequence(key), self).activated.connect(action)
         QShortcut(QKeySequence(Qt.Key.Key_A), self).activated.connect(self.history_clicked)
+        QShortcut(QKeySequence(Qt.Key.Key_C), self).activated.connect(self.open_cards_table)
 
     def _remembered_bb_amounts(self) -> bool:
         getter = getattr(self.conf, "get_replayer_amounts_in_bb", None)
@@ -1800,110 +1776,12 @@ class GuiReplayer(QWidget):
                     self.cardImages[index] = self.deck_inst.card(suits[i], ranks[j])
             self.cardImages[0] = self.deck_inst.back()
 
-    def _available_deck_types(self) -> list[str]:
-        # One inventory scan, shared with the loader (Deck): only complete,
-        # valid sets are selectable (#1183).
-        self._deck_inventory = Deck.scan_deck_inventory(os.path.join(self.conf.graphics_path, "cards"))
-        return Deck.available_deck_types(self._deck_inventory)
-
-    def _populate_deck_selector(self) -> None:
-        decks = self._available_deck_types()
-        for deck_id in decks:
-            # The localized display name is what the user sees; the raw id
-            # stays the underlying value (#1187, one vocabulary with the picker).
-            self.deckTypeCombo.addItem(deck_display_name(deck_id), userData=deck_id)
-        # A stale preference resolves to the complete deck actually loaded;
-        # the selector shows that real choice, not the broken request (#1183).
-        self.deckType = Deck.resolve_deck_type(self._deck_inventory, self.deckType)
-        index = self.deckTypeCombo.findData(self.deckType)
-        if index >= 0:
-            self.deckTypeCombo.setCurrentIndex(index)
-
-    def _deck_combo_changed(self, index: int) -> None:
-        """The combo's pick, read back as the raw id held in ``userData`` (#1187)."""
-        deck_type = self.deckTypeCombo.itemData(index)
-        if isinstance(deck_type, str):
-            self._deck_type_changed(deck_type)
-
-    def _persist_deck_choice(self, face: str, back: str | None = None) -> None:
-        """Persist a deck choice (#1187): per-screen overrides by default.
-
-        ``back`` is None for the combo's quick face pick (the back aspect is
-        left untouched) and set for the dialog's explicit face+back choice.
-        With « apply to all screens » checked, the choice goes to the shared
-        hud_ui node instead — what the HUD reads natively and opted-in screens
-        inherit — and the local overrides for the written aspects are cleared
-        so the shared value applies to this screen too. Duck-typed configs
-        without the override setter keep the #1186 shared-node path; the
-        share-all branch requires a writable shared path (``set_deck_type``
-        or ``set_hud_ui_parameters``), otherwise the choice falls back to the
-        local override like an unchecked box.
-
-        The Replayer's face reads the shared node natively (level 3 of
-        ``deck_preferences``), but its back does not: a shared back reaches
-        this screen only through the opt-in token (level 2) or a kept local
-        override (level 1). The share-all dialog path therefore opts this
-        screen into the shared back when it can, and otherwise keeps the
-        back as a local override — never clearing it into thin air, which
-        would silently lose the applied back on reload (Codex P2 on #1278).
-        """
-        share_all = getattr(self, "deckShareAll", None)
-        share_all = bool(share_all is not None and share_all.isChecked())
-        override = getattr(self.conf, "set_deck_override", None)
-        shared = getattr(self.conf, "set_deck_type", None)
-        merge = getattr(self.conf, "set_hud_ui_parameters", None)
-        share_setter = getattr(self.conf, "set_deck_share", None)
-        share_getter = getattr(self.conf, "get_deck_share", None)
-        try:
-            if share_all and (callable(shared) or callable(merge)):
-                can_inherit_back = callable(share_setter) and callable(share_getter)
-                back_reaches_shared = back is not None and callable(merge) and can_inherit_back
-                if callable(override):
-                    if back is None:
-                        override(deck_preferences.REPLAYER, face=None)
-                    else:
-                        # Keep the back locally whenever it cannot reach this
-                        # screen through the shared node, so it is never lost.
-                        keep_back = None if back_reaches_shared else back
-                        override(deck_preferences.REPLAYER, face=None, back=keep_back)
-                if back is None and callable(shared):
-                    shared(face)  # the #1186 setter: hud_ui deck_type + save
-                elif callable(merge):
-                    params = {"deck_type": face}
-                    if back is not None:
-                        params["card_back"] = back
-                    merge(params)  # merges: only the given aspects are written
-                    save = getattr(self.conf, "save", None)
-                    if callable(save):
-                        save()
-                    if back_reaches_shared and callable(share_setter) and callable(share_getter):
-                        # Opt this screen into the shared back so the applied
-                        # choice survives a reload. The face needs no token:
-                        # level 3 already reads the shared node for it.
-                        tokens = set(share_getter())
-                        tokens.add(f"{deck_preferences.REPLAYER}.{deck_preferences.BACK}")
-                        share_setter(tokens)
-                elif callable(shared):
-                    shared(face)  # no merge setter: the back stays local (kept above)
-            elif callable(override):
-                if back is None:
-                    override(deck_preferences.REPLAYER, face=face)
-                else:
-                    override(deck_preferences.REPLAYER, face=face, back=back)
-            elif callable(shared):
-                shared(face)
-        except OSError as exc:
-            # Only the preference could not be written; the replay itself is unaffected.
-            log.warning("Could not save the replayer's deck setting: %s", exc)
-
     def _apply_deck_choice(self, face: str, back: str) -> None:
-        """Rebuild the deck from an explicit face+back and repaint everything (#1187).
+        """Rebuild the deck from an explicit face+back and repaint the table (#1187).
 
         The face is resolved against the inventory so ``deckType`` stays the
-        deck actually loaded even when a stale preference comes back through
-        the reset path (#1183). Also syncs the combo to the face — the
-        resulting signal re-enters ``_deck_type_changed``, which early-returns
-        because ``deckType`` is already set, so nothing is persisted twice.
+        deck actually loaded even when a stale preference comes back (#1183).
+        Only the pictures change: the hand, the frame and playback stay.
         """
         inventory = getattr(self, "_deck_inventory", None)
         if inventory is None:
@@ -1913,7 +1791,6 @@ class GuiReplayer(QWidget):
         self.deckBack = back
         self.deck_inst = Deck.Deck(self.conf, deck_type=face, card_back=back, height=CARD_HEIGHT, width=CARD_WIDTH)
         self.cardImages = None
-        self._update_deck_preview()
         # The table is a child widget with its own paint event: the window's
         # update() does not repaint it, so without this a switch while paused
         # leaves the old deck on the felt until the next seek (#1186).
@@ -1921,87 +1798,39 @@ class GuiReplayer(QWidget):
         if canvas is not None:
             canvas.update()
         self.update()
-        combo = getattr(self, "deckTypeCombo", None)
-        if combo is not None:
-            index = combo.findData(face)
-            if index >= 0 and index != combo.currentIndex():
-                combo.setCurrentIndex(index)
 
-    def _open_deck_preferences(self) -> None:
-        """Open the deck preferences dialog: face + back + reset (#1187)."""
-        dialog = DeckPickerDialog(self.conf, screen=deck_preferences.REPLAYER, parent=self)
-        dialog.applied.connect(self._apply_deck_dialog_choice)
-        dialog.reset_requested.connect(lambda: self._reset_deck_preferences(dialog))
-        dialog.exec()
+    def open_cards_table(self, _checked: bool = False) -> None:
+        """Open Configure → Cards and table on this window's section (#1820).
 
-    def _apply_deck_dialog_choice(self, face: str, back: str) -> None:
-        """Persist a dialog choice (face + back) and rebuild the deck (#1187)."""
-        self._persist_deck_choice(face, back)
-        self._apply_deck_choice(face, back)
-
-    def _reset_deck_preferences(self, dialog: DeckPickerDialog) -> None:
-        """Clear this screen's overrides and return to the shared/current choice (#1187).
-
-        The shared node is nobody's to reset from here; only the replayer's
-        own overrides are cleared. The dialog stays open and shows the
-        re-resolved choice.
+        Playback pauses while the preferences are open, so the frame on screen
+        is the one the felt preview shows, and resumes afterwards. Whatever is
+        applied comes back through :meth:`appearance_changed`, like for every
+        other open view.
         """
-        override = getattr(self.conf, "set_deck_override", None)
-        if callable(override):
-            try:
-                override(deck_preferences.REPLAYER, face=None, back=None)
-            except OSError as exc:
-                log.warning("Could not reset the replayer's deck setting: %s", exc)
-        choice = deck_preferences.resolve_deck_choice(self.conf, deck_preferences.REPLAYER)
-        self._apply_deck_choice(choice.face, choice.back)
-        dialog.picker.set_choice(self.deckType, self.deckBack)
+        from fpdb_3_legacy.cards_table_dialog import open_cards_table  # noqa: PLC0415  # the dialog imports Deck and the pickers
 
-    def _deck_type_changed(self, deck_type: str) -> None:
-        if not deck_type or deck_type == getattr(self, "deckType", None):
-            return
-        self._persist_deck_choice(deck_type)
-        # The back is an independent aspect (#1187): the face pick never
-        # disturbs it, so it re-resolves to whatever precedence gives.
-        back = deck_preferences.resolve_deck_choice(self.conf, deck_preferences.REPLAYER).back
-        self._apply_deck_choice(deck_type, back)
-
-    def _update_deck_preview(self) -> None:
-        """Paint the selector's preview: one face and the back, never clipped (#1186).
-
-        The bounds derive from the label's own logical size, the spacing and
-        the device pixel ratio instead of hardcoded pixels: each item is
-        aspect-fitted into its slot, so a tall face fits the available height
-        rather than being cut off, and the canvas renders at the screen's
-        physical resolution.
-        """
-        if not hasattr(self, "deckPreview"):
-            return
-        label = self.deckPreview
-        dpr = label.devicePixelRatioF()
-        logical_w = max(1, label.width())
-        logical_h = max(1, label.height())
-        canvas = QPixmap(max(1, round(logical_w * dpr)), max(1, round(logical_h * dpr)))
-        canvas.setDevicePixelRatio(dpr)
-        canvas.fill(QColor(getattr(self, "_replayer_panel_color", "#242b31")))
-        painter = QPainter(canvas)
+        resume = bool(getattr(self, "playing", False))
+        if resume:
+            self.play_clicked(False)
         try:
-            painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
-            margin = 2
-            gap = 4
-            content_w = max(1, logical_w - 2 * margin)
-            content_h = max(1, logical_h - 2 * margin)
-            slot_w = max(1, (content_w - gap) // 2)
-            slots = (
-                QRectF(margin, margin, slot_w, content_h),
-                QRectF(margin + slot_w + gap, margin, max(1, content_w - slot_w - gap), content_h),
-            )
-            drawn_width = Deck.aspect_fit_rect(CARD_WIDTH, CARD_HEIGHT, slots[0]).width()
-            for slot, pixmap in zip(slots, (self.deck_inst.card("s", 14, drawn_width=drawn_width), self.deck_inst.back())):
-                target = Deck.aspect_fit_rect(pixmap.width(), pixmap.height(), slot)
-                painter.drawPixmap(target.toRect(), pixmap)
+            open_cards_table(self.conf, self, section=deck_preferences.REPLAYER, paint_preview=self._skin_preview)
         finally:
-            painter.end()
-        label.setPixmap(canvas)
+            if resume and not self.playing:
+                self.play_clicked(False)
+
+    def appearance_changed(self, change: Any) -> None:
+        """Redraw once with the cards and felt just saved; the hand and the frame stay (#1820)."""
+        appearance_settings.follow_change(getattr(self, "conf", None), change)
+        if change.cards_changed(deck_preferences.REPLAYER):
+            choice = deck_preferences.resolve_deck_choice(self.conf, deck_preferences.REPLAYER)
+            self._apply_deck_choice(choice.face, choice.back)
+        if change.skin_changed:
+            self._replay_skin_loaded = False
+            canvas = getattr(self, "canvas", None)
+            if canvas is not None:
+                canvas.update()
+                # A skin's felt has seats of its own: the HUD's windows follow them.
+                self.canvas_resized()
 
     def _apply_replayer_style(self) -> None:
         try:
@@ -2125,7 +1954,6 @@ class GuiReplayer(QWidget):
             }}
             """,
         )
-        self.deckLabel.setStyleSheet(f"font-weight: 600; color: {muted}; margin-left: 10px;")
         inspector = getattr(self, "inspector", None)
         if inspector is not None:
             inspector.apply_theme(
@@ -2141,7 +1969,6 @@ class GuiReplayer(QWidget):
                     "dark": "1" if dark else "0",
                 }
             )
-        self._update_deck_preview()
         self.update()
 
     @staticmethod
@@ -2650,7 +2477,15 @@ class GuiReplayer(QWidget):
         self._refresh_inspector()
 
     def _setup_compact_options(self) -> None:
-        """Keep the half-screen rows to transport, deck choice and one overflow button."""
+        """Keep the essential controls in the rows and the rest in one Options menu (#1820).
+
+        Playback, the streets, hidden cards, big blinds and the HUD switch stay
+        on screen at every width. The decision options, the solver, the PLO4
+        scenario, the payouts and the HUD profile are always in the menu: with
+        them in the row, it scrolled sideways even on a wide screen. Below
+        :data:`REPLAYER_COMPACT_WIDTH` auto-play, the speeds, History, Share and
+        Cards and table join them.
+        """
         self.moreOptionsButton = QToolButton(self)
         self.moreOptionsButton.setObjectName("replayerMoreOptions")
         self.moreOptionsButton.setText(_("More options…"))
@@ -2658,58 +2493,77 @@ class GuiReplayer(QWidget):
         self.moreOptionsButton.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.moreOptionsMenu = QMenu(self.moreOptionsButton)
         self.moreOptionsButton.setMenu(self.moreOptionsMenu)
+        self.moreOptionsMenu.aboutToShow.connect(self._sync_option_actions)
 
-        self._compact_option_widgets = [
-            self.autoPlayBox,
-            self.showCards,
-            self.bb_amounts_box,
+        self._secondary_option_widgets = [
             self.all_decisions,
             self.detailed_analysis,
-            self.deckShareAll,
-            self.deckPreview,
-            self.deckPrefsButton,
-            self.skinButton,
+            self.reviewButton,
+            self.scenarioButton,
+            self.payoutsButton,
+        ]
+        self._compact_option_widgets = [
+            self.autoPlayBox,
             self.history_button,
             self.shareButton,
-            self.reviewButton,
-            self.payoutsButton,
-            self.dynamic_hud_box,
+            self.cardsTableButton,
             *self.speedButtons.values(),
         ]
-        self._compact_speed_actions = {}
-        speeds_by_button = {button: speed for speed, button in self.speedButtons.items()}
+        self._option_actions: dict[QWidget, QAction] = {}
+        self._compact_actions: list[QAction] = []
+        self._compact_speed_actions: dict[float, QAction] = {}
+        for widget in self._secondary_option_widgets:
+            self._option_actions[widget] = self._add_option_action(widget)
+            widget.hide()  # never in the row: the menu is where they are
+        self._compact_separator = self.moreOptionsMenu.addSeparator()
         for widget in self._compact_option_widgets:
-            if isinstance(widget, QLabel):
-                continue
-            label = widget.text() if hasattr(widget, "text") else widget.toolTip()
-            action = self.moreOptionsMenu.addAction(label)
-            if isinstance(widget, QCheckBox):
-                action.setCheckable(True)
-                action.setChecked(widget.isChecked())
-                widget.toggled.connect(action.setChecked)
-                action.toggled.connect(widget.setChecked)
-            elif widget in speeds_by_button:
-                speed = speeds_by_button[widget]
-                action.setCheckable(True)
-                action.setChecked(speed == self.speed_multiplier)
-                self._compact_speed_actions[speed] = action
-                action.triggered.connect(widget.click)
-                widget.clicked.connect(
-                    lambda _checked=False, item=widget, menu_action=action: menu_action.setChecked(
-                        item is self.speedButtons[self.speed_multiplier]
-                    )
-                )
-            else:
-                action.triggered.connect(widget.click)
+            action = self._add_option_action(widget)
+            self._option_actions[widget] = action
+            self._compact_actions.append(action)
         # Built each time it opens: loading a hand changes the selector with its
         # signals blocked, and the list itself is repopulated, so a menu filled
         # once would name a profile the HUD no longer uses.
         self._hud_profile_menu = self.moreOptionsMenu.addMenu(_("HUD profile"))
         self._hud_profile_menu.aboutToShow.connect(self._fill_hud_profile_menu)
-        self._compact_option_widgets.append(self.hud_profile_combo)
+        # The selector stays the source of the profile list and of the choice,
+        # parented to the window so it is never shown as a window of its own.
+        self.hud_profile_combo.setParent(self)
+        self.hud_profile_combo.hide()
         self.buttonBox2.addWidget(self.moreOptionsButton)
         self._compact_layout = None
         self._sync_compact_layout()
+
+    def _add_option_action(self, widget: QWidget) -> QAction:
+        """A menu action doing what ``widget`` does, and showing its state."""
+        speeds_by_button = {button: speed for speed, button in self.speedButtons.items()}
+        label = widget.text() if hasattr(widget, "text") else widget.toolTip()
+        action = self.moreOptionsMenu.addAction(label)
+        if isinstance(widget, QCheckBox):
+            action.setCheckable(True)
+            action.setChecked(widget.isChecked())
+            widget.toggled.connect(action.setChecked)
+            action.toggled.connect(widget.setChecked)
+        elif widget in speeds_by_button:
+            speed = speeds_by_button[widget]
+            action.setCheckable(True)
+            action.setChecked(speed == self.speed_multiplier)
+            self._compact_speed_actions[speed] = action
+            action.triggered.connect(widget.click)
+            widget.clicked.connect(
+                lambda _checked=False, item=widget, menu_action=action: menu_action.setChecked(
+                    item is self.speedButtons[self.speed_multiplier]
+                )
+            )
+        else:
+            action.triggered.connect(widget.click)
+        return action
+
+    def _sync_option_actions(self) -> None:
+        """Offer each action only when its control could be used: same enabled state."""
+        for widget, action in self._option_actions.items():
+            action.setEnabled(widget.isEnabled())
+        # Auto-play moves from one hand to the next: offered only with a list to move through.
+        self._option_actions[self.autoPlayBox].setVisible(bool(self._compact_layout) and len(self.handlist) > 1)
 
     def _fill_hud_profile_menu(self) -> None:
         """List the selector's profiles in the overflow menu and check the one it shows."""
@@ -2728,13 +2582,25 @@ class GuiReplayer(QWidget):
         """Move secondary controls behind the overflow button when the replay is narrow."""
         if not hasattr(self, "moreOptionsButton"):
             return
-        compact = self.width() < REPLAYER_COMPACT_WIDTH
+        compact = self.width() < REPLAYER_COMPACT_CONTROLS_WIDTH
         if compact == self._compact_layout:
             return
         self._compact_layout = compact
         for widget in self._compact_option_widgets:
             widget.setVisible(not compact)
-        self.moreOptionsButton.setVisible(compact)
+        # The HUD switch stays on screen at every width (#1820); on a half screen it
+        # is called HUD, as on the table, and keeps its full name for screen readers.
+        if compact:
+            self._dynamic_hud_full_label = self.dynamic_hud_box.text()
+            self.dynamic_hud_box.setAccessibleName(self._dynamic_hud_full_label)
+            self.dynamic_hud_box.setText(_("HUD"))
+        elif getattr(self, "_dynamic_hud_full_label", None):
+            self.dynamic_hud_box.setText(self._dynamic_hud_full_label)
+        if not compact and hasattr(self, "handlist"):
+            self.autoPlayBox.setVisible(len(self.handlist) > 1)
+        self._compact_separator.setVisible(compact)
+        for action in self._compact_actions:
+            action.setVisible(compact)
 
     def _draw_cards(
         self,
@@ -2805,31 +2671,6 @@ class GuiReplayer(QWidget):
                 replay_skin_preferences.resolve_skin(getattr(self, "conf", None)).folder
             )
         return getattr(self, "_replay_skin_renderer", None)
-
-    def _open_skin_preferences(self) -> None:
-        """Choose the table skin, previewed on the frame on screen (#1114)."""
-        dialog = ReplaySkinDialog(
-            getattr(self.conf, "graphics_path", None),
-            replay_skin_preferences.saved_skin(self.conf),
-            self._skin_preview,
-            overridden=replay_skin_preferences.resolve_skin(self.conf).source
-            == replay_skin_preferences.FROM_ENVIRONMENT,
-            parent=self,
-        )
-        dialog.applied.connect(self._apply_skin_choice)
-        dialog.exec()
-
-    def _apply_skin_choice(self, value: str | None) -> None:
-        """Save the chosen skin and repaint; the hand, the frame and the deck stay as they are."""
-        try:
-            self.conf.set_replayer_skin(value)
-        except OSError as exc:
-            # Only the preference could not be written: the choice still holds in this window.
-            log.warning("Could not save the replayer's skin: %s", exc)
-        self._replay_skin_loaded = False
-        self.canvas.update()
-        # A skin's felt has seats of its own: the HUD's windows follow them, as when the canvas is resized.
-        self.canvas_resized()
 
     def _skin_preview(self, skin: ReplaySkinRenderer | None) -> QImage | None:
         """The frame on screen drawn with another skin, or None when no hand is open.
@@ -4470,6 +4311,9 @@ class GuiReplayer(QWidget):
     def keyPressEvent(self, event) -> None:  # noqa: F811
         if event.key() == Qt.Key.Key_A and event.modifiers() == Qt.KeyboardModifier.NoModifier:
             self.history_clicked()
+            return
+        if event.key() == Qt.Key.Key_C and event.modifiers() == Qt.KeyboardModifier.NoModifier:
+            self.open_cards_table()
             return
         action = self._key_actions().get(event.key())
         if action is not None:

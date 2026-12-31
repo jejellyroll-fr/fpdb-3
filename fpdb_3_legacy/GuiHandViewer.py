@@ -70,6 +70,7 @@ from fpdb_3_legacy import (
     Filters,
     GuiReplayer,
     Hand,
+    appearance_bus,
     deck_preferences,
     gui_empty_state,
 )
@@ -279,6 +280,8 @@ class GuiHandViewer(QSplitter):
             self.config, **deck_preferences.deck_kwargs(self.config, deck_preferences.HAND_VIEWER, 30, 42)
         )
         self.cardImages = self.init_card_images()
+        # Configure → Cards and table redraws this list and its preview in place (#1820).
+        appearance_bus.subscribe(self.appearance_changed)
 
         # !Dict of colnames and their column idx in the model/ListStore
         self.colnum = {
@@ -1550,6 +1553,8 @@ class GuiHandViewer(QSplitter):
                 item.setData(self.render_boards(board_runs), Qt.ItemDataRole.DecorationRole)
                 item.setData("", Qt.ItemDataRole.DisplayRole)
                 item.setData(flat, Qt.ItemDataRole.UserRole + 1)
+                # The runs themselves, so a redraw with another deck keeps them apart (#1820).
+                item.setData([list(run) for run in board_runs], Qt.ItemDataRole.UserRole + 3)
                 item.setData(" / ".join("".join(run) for run in board_runs), EXPORT_ROLE)
             elif name in amounts:
                 try:
@@ -2117,6 +2122,28 @@ class GuiHandViewer(QSplitter):
         if getattr(hand, "shown", None):
             flags.append("SD")
         return " ".join(flags)
+
+    def appearance_changed(self, change) -> None:
+        """Redraw the list and its preview with the cards just saved (#1820)."""
+        from fpdb_3_legacy.hand_preview import follow_appearance  # noqa: PLC0415  # hand_preview imports GuiReplayer
+
+        follow_appearance(self, deck_preferences.HAND_VIEWER, change)
+
+    def rerender_card_cells(self) -> None:
+        """Draw every card cell again with ``cardImages``, in place: rows, sort and selection stay."""
+        from fpdb_3_legacy.hand_preview import CARD_RUNS_ROLE  # noqa: PLC0415  # hand_preview imports GuiReplayer
+
+        hole_column, board_column = self.colnum["Street0"], self.colnum["Street1-4"]
+        for row in range(self.model.rowCount()):
+            hole = self.model.item(row, hole_column)
+            if hole is not None:
+                hole.setData(self.render_cards(hole.data(Qt.ItemDataRole.UserRole + 1)), Qt.ItemDataRole.DecorationRole)
+            board = self.model.item(row, board_column)
+            if board is not None:
+                runs = board.data(CARD_RUNS_ROLE)
+                if not isinstance(runs, list):
+                    runs = [str(board.data(Qt.ItemDataRole.UserRole + 1) or "").split()]
+                board.setData(self.render_boards(runs), Qt.ItemDataRole.DecorationRole)
 
     def render_boards(self, runs):
         """Render one or more run boards stacked vertically (run-it-twice/three)."""

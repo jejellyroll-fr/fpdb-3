@@ -32,6 +32,7 @@ from typing import Any, ClassVar, TypeAlias
 import pytz
 
 from fpdb_3_legacy.autonotes_aof import is_aof_category
+from fpdb_3_legacy.hand_provenance import SourceKind, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -566,6 +567,20 @@ class GGPoker(HandHistoryConverter):
             sb_decimal = Decimal(self.clearMoneyString(mg["SB"]))
             info["sb"] = str((sb_decimal / 2).quantize(Decimal("0.01")))
             info["bb"] = str(sb_decimal.quantize(Decimal("0.01")))
+
+    def processHand(self, handText):
+        generic = re.match(r"^Poker Hand #\d+:", handText) is not None
+        declaration = self.source_declaration
+        if declaration and (declaration.room != "GGPoker" or declaration.kind != SourceKind.NATIVE):
+            raise FpdbParseError("Conflicting GG source declaration")
+        if generic and not declaration and not re.search(r"\| (?:Jackpot|Bingo|Fortune|Tax) ", handText):
+            raise FpdbParseError("Ambiguous Poker Hand header requires a source declaration")
+        hand = super().processHand(handText)
+        if generic or declaration:
+            hand.source_provenance = resolve_provenance(
+                text_format="GGPoker", compatible_room="GGPoker", declaration=declaration
+            )
+        return hand
 
     def determineGameType(self, hand_text: str) -> dict[str, str]:
         """Parse hand text to determine game type information."""

@@ -37,6 +37,7 @@ from fpdb_3_legacy.database_migrations import SET_PLAYERS_NAME_COLLATION_MYSQL a
 from fpdb_3_legacy.database_migrations import SET_PLAYERS_NAME_COLLATION_PGSQL as SET_PLAYERS_NAME_COLLATION_PGSQL
 from fpdb_3_legacy.database_migrations import WIDEN_GAMETYPE_CATEGORY_MYSQL as WIDEN_GAMETYPE_CATEGORY_MYSQL
 from fpdb_3_legacy.database_migrations import WIDEN_GAMETYPE_CATEGORY_SQL as WIDEN_GAMETYPE_CATEGORY_SQL
+from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.offline_club_rooms import OFFLINE_CLUB_SITES
 
@@ -553,6 +554,8 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         for name, (site_id, code) in OFFLINE_CLUB_SITES.items():
             if site_id != 29:
                 c.execute(insert_site, (site_id, name, code))
+        for name, site_id in EVENBET_ROOMS.items():
+            c.execute(insert_site, (site_id, name, "EB"))
         # c.execute("INSERT INTO Sites (id,name,code) VALUES ('31', 'PMU Poker', 'PM')")
         # Fill Actions
         c.execute("INSERT INTO Actions (id,name,code) VALUES ('1', 'ante', 'A')")

@@ -9,12 +9,14 @@ Requires the complete contributor pipeline to validate and save a copy.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
 import subprocess  # nosec B404  # fixed, direct subprocess dispatch
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 _HAND = """PokerStars Hand #900000000901: Tournament #9900000009, $10+$1 USD Hold'em No Limit - Level I (10/20) - 2024/01/15 12:00:00 ET
@@ -230,6 +232,85 @@ def _multi_preview(folder):
     return "independent_batches_validated_and_saved"
 
 
+def _crash_owner(folder):
+    """Start a real worker and announce its first progress before being killed."""
+    from fpdb_3_legacy.hh_batch.client import BatchJob
+    from fpdb_3_legacy.hh_batch.contracts import BatchOptions
+
+    source = folder / "large-synthetic.txt"
+    source.write_text(
+        "".join(_HAND.replace("900000000901", str(900000001000 + i)) for i in range(5000)),
+        encoding="utf-8",
+    )
+    job = BatchJob.start_preview([source], BatchOptions())
+    deadline = time.monotonic() + 120
+    try:
+        while time.monotonic() < deadline:
+            if job.poll() and job._process.poll() is None:
+                ready = folder / "ready.tmp"
+                ready.write_text(json.dumps({"job": str(job._session.job.path)}), encoding="utf-8")
+                ready.replace(folder / "ready.json")
+                # The parent kills this process while the worker is active.
+                time.sleep(120)
+                return 1
+            if job.done():
+                return 1
+            time.sleep(0.01)
+        return 1
+    finally:
+        job.close()
+
+
+def _crash_recovery(folder):
+    """Verify a killed owner leaves no private worker staging behind."""
+    from fpdb_3_legacy.hh_batch.staging import lock_path
+
+    root = folder / "crash-check"
+    root.mkdir()
+    temporary = root / "tmp"
+    temporary.mkdir()
+    env = dict(os.environ)
+    env.update(
+        FPDB_HH_SMOKE_OWNER=str(root),
+        TMPDIR=str(temporary),
+        TEMP=str(temporary),
+        TMP=str(temporary),
+    )
+    if getattr(sys, "frozen", False):
+        command = [sys.executable, "--run-module", "hh_wave3_frozen_smoke"]
+    else:
+        command = [sys.executable, "-m", "tools.hh_wave3_frozen_smoke"]
+        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
+    with subprocess.Popen(  # nosec B603  # nosemgrep
+        command, cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+    ) as owner:
+        try:
+            ready = root / "ready.json"
+            deadline = time.monotonic() + 150
+            while not ready.is_file():
+                if owner.poll() is not None or time.monotonic() >= deadline:
+                    raise AssertionError("crash owner did not reach worker progress")
+                time.sleep(0.02)
+            job_dir = Path(json.loads(ready.read_text(encoding="utf-8"))["job"])
+            if not job_dir.is_dir() or root.resolve() not in job_dir.resolve().parents:
+                raise AssertionError("crash worker did not use private staging")
+            original = hashlib.sha256((root / "large-synthetic.txt").read_bytes()).digest()
+            owner.kill()
+            owner.wait(timeout=20)
+            deadline = time.monotonic() + 90
+            while job_dir.exists() or lock_path(job_dir).exists():
+                if time.monotonic() >= deadline:
+                    raise AssertionError("crash worker retained private staging")
+                time.sleep(0.05)
+            if hashlib.sha256((root / "large-synthetic.txt").read_bytes()).digest() != original:
+                raise AssertionError("crash recovery changed the source")
+            return "owner_killed_and_staging_removed"
+        finally:
+            if owner.poll() is None:
+                owner.kill()
+            owner.wait(timeout=20)
+
+
 def exercise(folder: Path) -> dict:
     from PySide6.QtCore import QCoreApplication
 
@@ -242,11 +323,12 @@ def exercise(folder: Path) -> dict:
     _cancel(source)
     multi = _multi_preview(folder)
     _private_mapping(folder, source)
+    crash = _crash_recovery(folder)
     if source.read_bytes() != original:
         raise AssertionError("source protection failed")
     app.processEvents()
     return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "cancel": "passed",
-            "private_mapping": "created_and_reused", "cleanup": "passed"}
+            "private_mapping": "created_and_reused", "crash_recovery": crash, "cleanup": "passed"}
 
 
 def bundle_paths(bundle: Path) -> tuple[Path, Path]:
@@ -299,7 +381,7 @@ def run_bundle(bundle: Path) -> int:
                 [str(executable), "--run-module", "hh_wave3_frozen_smoke"],
                 cwd=root,
                 env=env,
-                timeout=300,
+                timeout=480,
                 check=False,
             )
             if process.returncode or not result.is_file():
@@ -313,6 +395,8 @@ def run_bundle(bundle: Path) -> int:
 
 
 def main() -> int:
+    if owner := os.environ.get("FPDB_HH_SMOKE_OWNER"):
+        return _crash_owner(Path(owner))
     if getattr(sys, "frozen", False):
         root = Path(os.environ["FPDB_HH_SMOKE_ROOT"])
         result = Path(os.environ["FPDB_HH_SMOKE_RESULT"])

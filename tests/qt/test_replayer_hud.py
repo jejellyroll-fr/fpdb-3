@@ -190,6 +190,21 @@ def test_the_text_shrinks_with_the_table_and_grows_back(qtbot, replayer) -> None
     assert replayer.hud_layer.windows.font_size == full
 
 
+def _apply_skin(replayer, value) -> None:
+    """What Configure → Cards and table does for the felt (#1820): save it, then tell the open views."""
+    from fpdb_3_legacy import appearance_settings, replay_skin_preferences
+
+    replayer.conf.set_replayer_skin(value)
+    replayer.appearance_changed(
+        appearance_settings.AppearanceChange(
+            general={replay_skin_preferences.SKIN_ATTR: value},
+            hud_ui={},
+            screens=(appearance_settings.TABLE,),
+            source=replayer.conf,
+        )
+    )
+
+
 def test_the_windows_follow_the_seats_of_another_table_skin(qtbot, replayer, monkeypatch, tmp_path) -> None:
     """A skin's felt has seats of its own: the windows stayed beside the old ones until a resize (#1114)."""
     monkeypatch.delenv("FPDB_REPLAY_SKIN", raising=False)
@@ -203,14 +218,14 @@ def test_the_windows_follow_the_seats_of_another_table_skin(qtbot, replayer, mon
     replayer.grab()
     builtin = replayer.hud_layer.occupied()
 
-    replayer._apply_skin_choice(str(tmp_path))
+    _apply_skin(replayer, str(tmp_path))
     skinned = replayer.hud_layer.occupied()
     replayer.canvas_resized()
 
     assert skinned != builtin
     assert skinned == replayer.hud_layer.occupied(), "a resize has nothing left to move"
 
-    replayer._apply_skin_choice(None)
+    _apply_skin(replayer, None)
     assert replayer.hud_layer.occupied() == builtin
 
 
