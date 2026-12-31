@@ -17,7 +17,7 @@ def test_replay_and_viewer_use_exact_ids(qtbot, monkeypatch):
     window.loaded(aggregate_flows([HandLedger(i, unit, seats, 200, 5) for i in (11, 42)]), {1: "A", 2: "B"},
                   ({11: "2025-01-01", 42: "2026-01-01"}, {}))
     calls = []
-    monkeypatch.setattr(window, "open_hand", lambda hand: calls.append(hand))
+    monkeypatch.setattr(window, "open_hand", calls.append)
     monkeypatch.setattr("fpdb_3_legacy.GuiChipFlows.open_exact_viewer", lambda owner, ids: calls.append(ids) or True)
     window.hand_order.setCurrentIndex(1)
     assert window.hands.item(0).data(Qt.ItemDataRole.UserRole) == 42

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import replace
 from decimal import Decimal
@@ -164,7 +165,7 @@ class _FlowWorker(QThread):
                     try:
                         metadata = load_metadata(db, ids, self.config)
                     except Exception:  # noqa: BLE001 - optional metadata must not hide amounts.
-                        pass
+                        logging.getLogger(__name__).debug("Hand metadata unavailable")
                     try:
                         blinds = load_blinds(db, ids)
                     except Exception:  # noqa: BLE001 - unknown blinds remain unavailable.
@@ -197,6 +198,8 @@ class GuiChipFlows(QWidget):
         self.worker: _FlowWorker | None = None
         self._workers: set[_FlowWorker] = set()
         self._generation = 0
+        self._pending: tuple[FlowFilter, int] | None = None
+        self._applying_period = False
         self.report: FlowReport | None = None
         self.names: dict[int, str] = {}
         self.edges: tuple[AggregateEdge, ...] = ()
@@ -229,7 +232,11 @@ class GuiChipFlows(QWidget):
             calendar = QCalendarWidget(menu)
             action.setDefaultWidget(calendar)
             menu.addAction(action)
-            calendar.clicked.connect(lambda day, target=field, popup=menu: self._pick_date(day, target, popup))
+            def pick(day, target=field, popup=menu):
+                self._pick_date(day, target, popup)
+
+            calendar.clicked.connect(pick)
+            calendar.activated.connect(pick)
             calendar_button.setMenu(menu)
             calendar_button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
             layout.addWidget(calendar_button)
@@ -261,6 +268,9 @@ class GuiChipFlows(QWidget):
         self.status = QLabel(_("Choose a sample and load flows."))
         self.status.setWordWrap(True)
         root.addWidget(self.status)
+        self.replay_status = QLabel()
+        self.replay_status.setWordWrap(True)
+        root.addWidget(self.replay_status)
         self.group_status = QLabel()
         self.group_status.setWordWrap(True)
         root.addWidget(self.group_status)
@@ -341,8 +351,9 @@ class GuiChipFlows(QWidget):
         root.addWidget(self.sources)
         self._selected_item: AggregateEdge | None = None
         self._refresh_hands()
-        for signal in (self.start.textChanged, self.end.textChanged, self.kind.currentIndexChanged,
-                       self.limit.valueChanged):
+        for field in (self.start, self.end):
+            field.textChanged.connect(self._date_changed)
+        for signal in (self.kind.currentIndexChanged, self.limit.valueChanged):
             signal.connect(self._filters_changed)
 
     def _pick_date(self, day: QDate, field: QLineEdit, menu: QMenu) -> None:
@@ -398,13 +409,23 @@ class GuiChipFlows(QWidget):
         if period not in bounds:
             return
         start, end = bounds[period]
-        self.start.setText(start.toString("yyyy-MM-dd") if isinstance(start, QDate) else start)
-        self.end.setText(end.toString("yyyy-MM-dd") if isinstance(end, QDate) else end)
+        self._applying_period = True
+        try:
+            self.start.setText(start.toString("yyyy-MM-dd") if isinstance(start, QDate) else start)
+            self.end.setText(end.toString("yyyy-MM-dd") if isinstance(end, QDate) else end)
+        finally:
+            self._applying_period = False
+
+    def _date_changed(self, *_args: Any) -> None:
+        if not self._applying_period:
+            self.period.setCurrentIndex(0)
+        self._filters_changed()
 
     def _filters_changed(self, *_args: Any) -> None:
         self._generation += 1
         self._comparison = None
         self.compare_button.hide()
+        self._pending = None
         if self.report is None and not self._workers:
             return
         self.report = None
@@ -418,6 +439,7 @@ class GuiChipFlows(QWidget):
         self.sankey.set_flows(None, "", (), {})
         self.unit.clear()
         self.group_status.clear()
+        self.replay_status.clear()
         self.run_button.setEnabled(True)
         self.status.setText(_("Filters changed. Analyze the selection to update the report."))
 
@@ -446,8 +468,9 @@ class GuiChipFlows(QWidget):
     def load(self) -> None:
         try:
             filters = FlowFilter(self.start.text().strip(), self.end.text().strip(),
-                                 self.kind.currentData(), self.limit.value(), variant=self.variant.currentData(),
-                                 limit_type=self.limit_type.currentData(), big_blind=round(self.stake.value() * 100) or None,
+                                 self.kind.currentData(), self.limit.value(), local_dates=True,
+                                 variant=self.variant.currentData(), limit_type=self.limit_type.currentData(),
+                                 big_blind=round(self.stake.value() * 100) or None,
                                  player_id=self.reference.currentData(), position=self.position.currentData())
         except ValueError as exc:
             self.status.setText(str(exc))
@@ -489,7 +512,14 @@ class GuiChipFlows(QWidget):
         self.chord.set_edges((), {})
         self.sankey.set_flows(None, "", (), {})
         self.run_button.setEnabled(False)
+        self.replay_status.clear()
         self.status.setText(_("Loading flows…"))
+        if self.worker is not None:
+            self._pending = filters, generation
+            return
+        self._start_worker(filters, generation)
+
+    def _start_worker(self, filters: FlowFilter, generation: int) -> None:
         self.worker = _FlowWorker(self.db, filters, self, self.config, self._study)
         worker = self.worker
         self._workers.add(worker)
@@ -501,10 +531,14 @@ class GuiChipFlows(QWidget):
 
     def _worker_finished(self, worker: _FlowWorker, generation: int) -> None:
         self._workers.discard(worker)
-        if generation == self._generation:
+        if worker is self.worker:
+            self.worker = None
+        worker.deleteLater()
+        pending, self._pending = self._pending, None
+        if pending is not None and pending[1] == self._generation:
+            self._start_worker(*pending)
+        elif generation == self._generation:
             self.run_button.setEnabled(True)
-        if worker is not self.worker:
-            worker.deleteLater()
 
     def loaded(self, report: FlowReport, names: dict[int, str], metadata=None) -> None:
         self.report, self.names = report, names
@@ -533,8 +567,6 @@ class GuiChipFlows(QWidget):
         )
         if not report.examined:
             self.status.setText(_("No hands match the selected sample."))
-        elif not report.groups:
-            self.status.setText(_("All examined hands were excluded · {reasons}").format(reasons=reasons))
         self.render()
         if self._study:
             player = self._study[0].player_id
@@ -754,7 +786,7 @@ class GuiChipFlows(QWidget):
     def _open_viewer(self) -> None:
         ids = [self.hands.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.hands.count())]
         if ids and not open_exact_viewer(self.mainwin, ids):
-            self.status.setText(_("The exact selection could not be opened in Hand Viewer."))
+            self.replay_status.setText(_("The exact selection could not be opened in Hand Viewer."))
 
     def open_hand(self, hand_id: int) -> None:
         from .GuiReplayer import GuiReplayer  # noqa: PLC0415
@@ -766,11 +798,12 @@ class GuiChipFlows(QWidget):
             replayer.activateWindow()
             self._replayers.append(replayer)
         except Exception as exc:  # noqa: BLE001 - keep the report open if replay fails.
-            self.status.setText(_("Replay unavailable: {message}").format(message=exc))
+            self.replay_status.setText(_("Replay unavailable: {message}").format(message=exc))
 
     def shutdown_workers(self) -> None:
         """Join the query before the owning tab or its database is removed."""
         self._generation += 1
+        self._pending = None
         for worker in tuple(self._workers):
             if worker.isRunning():
                 worker.wait()

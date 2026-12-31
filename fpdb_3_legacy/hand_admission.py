@@ -49,6 +49,43 @@ def stored_blind_cents(value):
     return None if value is None else int(Decimal(value) * 100)
 
 
+def _board(cards):
+    """Normalize flop order while preserving turn and river positions."""
+    cards = tuple(card or 0 for card in cards)
+    if len(cards) != 5:
+        return (0, 0, 0, 0, 0)
+    flop = tuple(sorted(cards[:3]))
+    return (*flop, *cards[3:])
+
+
+def _hand_board(hand):
+    from fpdb_3_legacy import Card
+
+    if hand.gametype.get("base") != "hold":
+        return _board(())
+    board = getattr(hand, "board", {})
+    flop = list(board.get("FLOP", []))
+    turn = list(board.get("TURN", []))
+    river = list(board.get("RIVER", []))
+    cards = (flop + ["0x"] * 3)[:3] + (turn + ["0x"])[:1] + (river + ["0x"])[:1]
+    return _board([Card.encodeCard(card) for card in cards])
+
+
+def _compatible(left, right):
+    # Different board coverage leaves equivalence unproven. Keep the hand for review.
+    left_stacks, right_stacks = dict(left[-3]), dict(right[-3])
+    return (left[:-3] == right[:-3] and left[-1] == right[-1]
+            and left[-2] == right[-2]
+            and all(not a or not right_stacks.get(seat) or a == right_stacks[seat]
+                    for seat, a in left_stacks.items()))
+
+
+def _stacks(players):
+    """Zero and missing stacks do not establish a starting amount."""
+    return tuple(sorted((_seat_number(p[0], p[1]), int(Decimal(p[2]) * 100) if len(p) > 2 and p[2] else 0)
+                        for p in players))
+
+
 def _facts(hand):
     game = hand.gametype
     seats = [_seat_number(player[0], player[1]) for player in hand.players]
@@ -72,6 +109,8 @@ def _facts(hand):
             int((game.get("ante") or 0) * 100),
             game.get("mix"),
         ),
+        _stacks(hand.players),
+        _hand_board(hand),
         players,
     )
 
@@ -84,8 +123,9 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
     """
     known: dict[tuple, set[tuple]] = {}
     for row in stored_rows:
-        number, site, seat, start, game_type, base, category, limit, *game_facts, players = row
-        facts = (_time(start), *_game_facts(game_type, base, category, limit, *game_facts), players)
+        number, site, seat, start, game_type, base, category, limit, *game_facts, stacks, board, players = row
+        facts = (_time(start), *_game_facts(game_type, base, category, limit, *game_facts),
+                 stacks, _board(board) if base == "hold" else _board(()), players)
         known.setdefault((number, site, None), set()).add(facts)
         known.setdefault((number, site, seat), set()).add(facts)
     accepted = []
@@ -101,8 +141,9 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
             continue
         key = (number, hand.siteId, hero_seat(hand) if hand.publicDB else None)
         if key in known:
-            if known[key] == {facts}:
+            if all(_compatible(previous, facts) for previous in known[key]):
                 duplicates += 1
+                known[key].add(facts)
                 if duplicate_hands is not None:
                     duplicate_hands.append(hand)
             else:
