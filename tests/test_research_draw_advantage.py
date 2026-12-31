@@ -27,12 +27,9 @@ from fpdb_3_legacy.research_draw_advantage import (
     analyze_draw_advantage_hands,
     run_draw_advantage_research,
 )
+from tests.helpers.declared_history import add_declared_fixture
 
 FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/draw/5card_draw.txt"
-STARS_TRIPLE_DRAW = (
-    Path(__file__).parents[1]
-    / "regression-test-files/cash/Stars/Draw/3-Draw-Limit-USD-0.10-0.20-200911.txt"
-)
 
 
 def _profile(_hand):
@@ -293,7 +290,7 @@ def test_database_research_adapter_reconstructs_imported_action_rows(
 ) -> None:
     copy = tmp_path / FIXTURE.name
     shutil.copy(FIXTURE, copy)
-    importer.addImportFile(str(copy), "PokerStars")
+    add_declared_fixture(importer, copy, "PokerStars", "PokerStars.COM")
     assert importer.runImport()[0] == 1
     cursor = fresh_db.get_cursor()
     cursor.execute("SELECT id FROM Hands")
@@ -326,9 +323,9 @@ def test_database_research_adapter_reconstructs_imported_action_rows(
     # PokerStars 2-7 triple draw hands use the exact production profile; the
     # original five-card draw history stays explicitly UNKNOWN without a
     # profile. These generations must never pool.
-    triple_copy = tmp_path / STARS_TRIPLE_DRAW.name
-    shutil.copy(STARS_TRIPLE_DRAW, triple_copy)
-    importer.addImportFile(str(triple_copy), "PokerStars")
+    triple_copy = tmp_path / "synthetic-triple-draw.txt"
+    shutil.copy(FIXTURE.parent / "triple_draw.txt", triple_copy)
+    add_declared_fixture(importer, triple_copy, "PokerStars", "PokerStars.COM")
     assert importer.runImport()[0] > 0
     incremental = run_draw_advantage_research(
         fresh_db,
@@ -346,7 +343,7 @@ def test_database_research_adapter_reconstructs_imported_action_rows(
     # The report is rebuilt from HandsActions on each request. Reimport and a
     # derived cache rebuild must not add decisions or change this raw-history
     # analysis.
-    importer.addImportFile(str(triple_copy), "PokerStars")
+    add_declared_fixture(importer, triple_copy, "PokerStars", "PokerStars.COM")
     importer.runImport()
     fresh_db.rebuild_cache(None, None, "HudCache")
     rebuilt = run_draw_advantage_research(
@@ -371,9 +368,9 @@ def test_database_research_adapter_reconstructs_imported_action_rows(
 def test_database_adapter_resolves_production_partial_profile_by_default(
     importer, fresh_db, legacy_config, tmp_path
 ) -> None:
-    copy = tmp_path / STARS_TRIPLE_DRAW.name
-    shutil.copy(STARS_TRIPLE_DRAW, copy)
-    importer.addImportFile(str(copy), "PokerStars")
+    copy = tmp_path / "synthetic-triple-draw.txt"
+    shutil.copy(FIXTURE.parent / "triple_draw.txt", copy)
+    add_declared_fixture(importer, copy, "PokerStars", "PokerStars.COM")
     assert importer.runImport()[0] >= 1
 
     report = run_draw_advantage_research(
@@ -474,7 +471,7 @@ def test_persisted_synthetic_raise_checkraise_and_fold_metrics_are_positive(
         content += "*** DRAW ***\n" + actions + "\n*** SHOW DOWN ***" + tail
         path = tmp_path / f"synthetic_{index}.txt"
         path.write_text(content)
-        importer.addImportFile(str(path), "PokerStars")
+        add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     assert importer.runImport()[0] == len(scenarios)
 
     report = run_draw_advantage_research(
