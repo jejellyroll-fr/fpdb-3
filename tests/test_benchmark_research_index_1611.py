@@ -1,0 +1,25 @@
+"""Controls for the Research profiling workloads."""
+
+from pathlib import Path
+
+from tools.benchmark_research_action_index import history, indexed, legacy, verify
+
+
+def test_multistreet_benchmark_compares_all_short_prefixes():
+    rows = history(30, 4)
+    verify(rows)
+    assert [tuple(p) for p in indexed(rows)] == [tuple(p) for p in legacy(rows)]
+    assert rows[-1]["actionNo"] != len(rows)
+
+
+def test_persisted_benchmark_selects_declared_fixture(tmp_path):
+    from fpdb_3_legacy.analytics_query import Query, run_decision_ids
+    from tools.benchmark_wave9_draw_research import _database
+
+    db = _database(Path(__file__).resolve().parents[1], tmp_path / "benchmark", 1)
+    try:
+        selected = run_decision_ids(db, Query(metric="opportunities", filters={"game": ["27_3draw"]}))
+        assert len(selected) == 26
+        assert len({hand for hand, _, _ in selected}) == 1
+    finally:
+        db.disconnect()
