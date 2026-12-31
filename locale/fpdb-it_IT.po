@@ -1389,13 +1389,7 @@ msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "All dates"
-msgstr "Tutti i file"
-
-#: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid "All examined hands were excluded · {reasons}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1445,22 +1439,12 @@ msgid "Custom dates"
 msgstr "Regole personalizzate"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
-#| msgid "Diagrams"
-msgid "Diagram"
-msgstr "Diagrammi"
-
-#: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Filters changed. Analyze the selection to update the report."
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Flow"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1490,7 +1474,7 @@ msgid "Hands"
 msgstr "Mani"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up duels"
+msgid "Heads-up net transfers"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1513,29 +1497,27 @@ msgid "Loading flows…"
 msgstr "Caricamento delle mani…"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "No hands match the selected sample."
-msgstr "Nessuna mano corrisponde ai filtri selezionati."
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "No heads-up net transfers"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "No resolved flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
-msgid "Player balance"
-msgstr "Nome giocatore"
+msgid "Player net changes"
+msgstr "Giocatori nella mano"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Pot"
 msgstr "Porta:"
@@ -1552,9 +1534,8 @@ msgid "Replay unavailable: {message}"
 msgstr "Aggiorna anteprima"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "Sample period"
-msgstr "Campione min."
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
@@ -1583,7 +1564,7 @@ msgstr "Tornei"
 msgid "Tournaments"
 msgstr "Tornei"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
+#: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Use the table to inspect these flows."
 msgstr "Fai doppio clic sulla riga per caricarne le mani."
@@ -1598,10 +1579,9 @@ msgid "chips"
 msgstr "fiches"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy, python-brace-format
-#| msgid "Results"
+#, python-brace-format
 msgid "{date} calendar"
-msgstr "Risultati"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
@@ -6297,12 +6277,6 @@ msgstr "SwC Poker - Console di cattura e riproduttore"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
-
-#: fpdb_3_legacy/chip_flow_sankey.py
-#, fuzzy
-#| msgid "Enlarge diagram"
-msgid "Flow diagram"
-msgstr "Ingrandisci diagramma"
 
 #: fpdb_3_legacy/database_health_dialog.py
 #, fuzzy
@@ -13089,7 +13063,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:18+0100\n"
+"POT-Creation-Date: 2026-12-31 08:34+0100\n"
 "PO-Revision-Date: 2012-02-17 20:03+0000\n"
 "Last-Translator: seppone1991 <seppone1991@gmail.com>\n"
 "Language-Team: Italian (Italy) (http://www.transifex.net/projects/p/fpdb/"
@@ -19538,10 +19512,6 @@ msgstr ""
 
 #~ msgid "Player finishing stats unreadable : %s"
 #~ msgstr "Stats finali del giocatore illegibili: %s"
-
-#, fuzzy
-#~ msgid "Player net changes"
-#~ msgstr "Giocatori nella mano"
 
 #~ msgid "Player1:"
 #~ msgstr "Giocatore 1:"

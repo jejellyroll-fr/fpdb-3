@@ -1393,13 +1393,7 @@ msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "All dates"
-msgstr "Все файлы"
-
-#: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid "All examined hands were excluded · {reasons}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1448,22 +1442,12 @@ msgid "Custom dates"
 msgstr "Свои правила"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
-#| msgid "Diagrams"
-msgid "Diagram"
-msgstr "Диаграммы"
-
-#: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Filters changed. Analyze the selection to update the report."
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Flow"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1492,7 +1476,7 @@ msgid "Hands"
 msgstr "Руки"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up duels"
+msgid "Heads-up net transfers"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1515,21 +1499,20 @@ msgid "Loading flows…"
 msgstr "Руки"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "No hands match the selected sample."
-msgstr "Ни одна раздача не подходит под выбранные фильтры."
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "No heads-up net transfers"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "No resolved flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
-msgid "Player balance"
+msgid "Player net changes"
 msgstr "Имя пользователя"
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1537,7 +1520,6 @@ msgid "Post-session chip flows"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/chip_flow_sankey.py
 #, fuzzy
 msgid "Pot"
 msgstr "Порт:"
@@ -1552,9 +1534,8 @@ msgid "Replay unavailable: {message}"
 msgstr "Обновить предпросмотр"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "Sample period"
-msgstr "Мин. выборка"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
@@ -1583,7 +1564,7 @@ msgstr "Турниры"
 msgid "Tournaments"
 msgstr "Турниры"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
+#: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Use the table to inspect these flows."
 msgstr "Дважды щёлкните строку, чтобы загрузить её раздачи."
@@ -1598,9 +1579,9 @@ msgid "chips"
 msgstr "фишки"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{date} calendar"
-msgstr "Результаты"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
@@ -6295,12 +6276,6 @@ msgstr "SwC Poker - Консоль захвата и проигрыватель"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
-
-#: fpdb_3_legacy/chip_flow_sankey.py
-#, fuzzy
-#| msgid "Enlarge diagram"
-msgid "Flow diagram"
-msgstr "Увеличить диаграмму"
 
 #: fpdb_3_legacy/database_health_dialog.py
 #, fuzzy
@@ -12998,7 +12973,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:18+0100\n"
+"POT-Creation-Date: 2026-12-31 08:34+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -18708,10 +18683,6 @@ msgstr ""
 #~ "PartyPokerToFpdb.determineGameType: NLim_Blinds_20bb has no lookup for "
 #~ "'%s' - '%s'"
 #~ msgstr "Lim_Blinds не найден для '%s'"
-
-#, fuzzy
-#~ msgid "Player net changes"
-#~ msgstr "Имя пользователя"
 
 #~ msgid ""
 #~ "Player or tourney not found - please ensure you imported it and selected "

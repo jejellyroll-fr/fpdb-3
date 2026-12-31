@@ -43,7 +43,7 @@ def test_edit_invalidates_inflight_and_ignores_late_result(qtbot, monkeypatch):
     window.start.setText("2026-01-01")
     assert window.report is None
     gate.set()
-    qtbot.waitUntil(lambda: not window.worker.isRunning(), timeout=5000)
+    qtbot.waitUntil(lambda: not window._workers, timeout=5000)
     qtbot.wait(50)
     assert window.report is None
     assert window.hands.count() == 0
@@ -60,3 +60,50 @@ def test_presets_use_local_calendar_and_keep_unbounded(qtbot):
     assert window.end.text() == today.toString("yyyy-MM-dd")
     window.apply_period("all")
     assert not window.start.text() and not window.end.text()
+
+def test_manual_dates_reset_preset_and_can_reapply(qtbot):
+    window = GuiChipFlows(None, None, None, db=object())
+    qtbot.addWidget(window)
+    window.period.setCurrentIndex(window.period.findData("today"))
+    today = window.start.text()
+    window.start.setText("2026-01-01")
+    assert window.period.currentData() == "custom"
+    window.period.setCurrentIndex(window.period.findData("today"))
+    assert window.start.text() == today
+
+
+def test_only_latest_query_waits_for_active_worker(qtbot, monkeypatch):
+    gate = threading.Event()
+    calls = []
+
+    def delayed(_db, filters):
+        calls.append(filters.date_from)
+        if len(calls) == 1:
+            gate.wait(5)
+        return sample_report(), {1: "A", 2: "B"}
+
+    monkeypatch.setattr("fpdb_3_legacy.GuiChipFlows.load_flows", delayed)
+    window = GuiChipFlows(None, None, None, db=object())
+    qtbot.addWidget(window)
+    window.load()
+    qtbot.waitUntil(lambda: len(calls) == 1)
+    for day in ("2026-01-01", "2026-01-02"):
+        window.start.setText(day)
+        window.load()
+    assert len(window._workers) == 1
+    assert calls == [""]
+    gate.set()
+    qtbot.waitUntil(lambda: window.report is not None, timeout=5000)
+    qtbot.waitUntil(lambda: not window._workers, timeout=5000)
+    assert calls == ["", "2026-01-02"]
+    assert window.worker is None
+    window.shutdown_workers()
+
+
+def test_excluded_sample_keeps_global_totals(qtbot):
+    window = GuiChipFlows(None, None, None, db=object())
+    qtbot.addWidget(window)
+    report = aggregate_flows([HandLedger(1, FlowUnit("cash", "USD"), (), None, None)])
+    window.loaded(report, {})
+    assert "1" in window.status.text() and "0" in window.status.text()
+    assert report.exclusions[0][0] in window.status.text()
