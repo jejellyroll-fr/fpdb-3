@@ -32,12 +32,14 @@ def finding_text(review):
     )
 
 
+def _same_hand(owner, hand, hand_id):
+    return owner.shared_hand is hand and owner.current_hand_id() == hand_id and not owner.review_pane.dirty
+
+
 def _still_selected(owner, hand, hand_id, hero, key, public, target):
     context = owner.replay_context()
     return (
-        owner.shared_hand is hand
-        and owner.current_hand_id() == hand_id
-        and not owner.review_pane.dirty
+        _same_hand(owner, hand, hand_id)
         and context is not None
         and context.next_action is not None
         and context.next_action.action_no == target.action_no
@@ -61,6 +63,32 @@ def _read_key(path):
     return key
 
 
+def _target_action(owner, hero, public):
+    return next(
+        (item for item in owner.replay_contexts.stream
+         if item.street == "FLOP" and item.actor == hero
+         and item.street_action_no == public["flop_action_index"] + 1),
+        None,
+    )
+
+
+def _seek_target(owner, hand, hand_id, hero, target):
+    return _same_hand(owner, hand, hand_id) and target is not None and owner.seek_before_action(target.action_no, hero)
+
+
+def _can_save(owner, hand, hand_id, hero, key, public, target, bundle, review):
+    return _still_selected(owner, hand, hand_id, hero, key, public, target) and load_scenario(Path(bundle), public) == review
+
+
+def _load_review(owner, hand, hand_id, hero, bundle, key_path):
+    # File dialogs run a nested event loop and can change the active hand.
+    if not _same_hand(owner, hand, hand_id):
+        raise ScenarioRefusal("selection_changed")
+    key = _read_key(key_path)
+    public = extract_closing_prefix(hand, hero=hero, key=key).public
+    return key, public, load_scenario(Path(bundle), public)
+
+
 def review_scenario(owner):
     """Pause, bind the selected file to this hand, then ask before saving."""
     hand, hand_id, hero = owner.shared_hand, owner.shared_hand_id, owner.Heroes
@@ -78,21 +106,9 @@ def review_scenario(owner):
     original_frame = owner._frame_on_screen()
     sought = saved = False
     try:
-        key = _read_key(key_path)
-        public = extract_closing_prefix(hand, hero=hero, key=key).public
-        review = load_scenario(Path(bundle), public)
-        contexts = owner.replay_contexts
-        target = next(
-            (
-                item
-                for item in contexts.stream
-                if item.street == "FLOP"
-                and item.actor == hero
-                and item.street_action_no == public["flop_action_index"] + 1
-            ),
-            None,
-        )
-        if target is None or not owner.seek_before_action(target.action_no, hero):
+        key, public, review = _load_review(owner, hand, hand_id, hero, bundle, key_path)
+        target = _target_action(owner, hero, public)
+        if not _seek_target(owner, hand, hand_id, hero, target):
             raise ScenarioRefusal("decision_unavailable")
         sought = True
         bookmark = pane.repo.get(hand_id)
@@ -107,10 +123,7 @@ def review_scenario(owner):
         prompt.setDefaultButton(QMessageBox.StandardButton.No)
         if prompt.exec() != QMessageBox.StandardButton.Yes:
             return
-        if (
-            not _still_selected(owner, hand, hand_id, hero, key, public, target)
-            or load_scenario(Path(bundle), public) != review
-        ):
+        if not _can_save(owner, hand, hand_id, hero, key, public, target, bundle, review):
             raise ScenarioRefusal("selection_changed")
         pane.repo.append_note_if_unchanged(hand_id, expected, finding)
         saved = True
