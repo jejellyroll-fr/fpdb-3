@@ -11,6 +11,7 @@ from fpdb_3_legacy.research_draw_advantage import (
     _verify_persisted_actions,
     run_draw_advantage_research,
 )
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/draw/5card_draw.txt"
 TRIPLE_DRAW = (
@@ -24,7 +25,7 @@ def test_unrestored_persisted_action_cannot_shift_selected_decisions(
 ) -> None:
     source = tmp_path / FIXTURE.name
     shutil.copy(FIXTURE, source)
-    importer.addImportFile(str(source), "PokerStars")
+    importer.addImportFile(str(source), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
     cursor = fresh_db.get_cursor()
     def loader(selected):
@@ -57,7 +58,7 @@ def test_loaded_hand_must_match_selected_database_key(
 ) -> None:
     source = tmp_path / FIXTURE.name
     shutil.copy(FIXTURE, source)
-    importer.addImportFile(str(source), "PokerStars")
+    importer.addImportFile(str(source), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
 
     def wrong_loader(hand_id):
@@ -75,7 +76,7 @@ def test_normal_triple_draw_history_reconciles_every_selected_hand(
 ) -> None:
     source = tmp_path / TRIPLE_DRAW.name
     shutil.copy(TRIPLE_DRAW, source)
-    importer.addImportFile(str(source), "PokerStars")
+    importer.addImportFile(str(source), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] > 1
     report = run_draw_advantage_research(
         fresh_db, {}, load_hand=lambda selected: hand_factory(selected, legacy_config, fresh_db)

@@ -385,6 +385,8 @@ warn_return_any = true
 [[tool.mypy.overrides]]
 module = [
     "fpdb_3_legacy.research_action_index",
+    "fpdb_3_legacy.research_advisor_reference",
+    "fpdb_3_legacy.research_longitudinal_selection",
     "fpdb_3_legacy.research_decision_dialog",
     "fpdb_3_legacy.research_decision_explanations",
     "fpdb_3_legacy.research_stud8_public",

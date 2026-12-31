@@ -549,6 +549,8 @@ class DatabaseHudStatsMixin:
         path; a second copy of a 300-line aggregate would drift, and the HUD
         would report different numbers depending on which path served it.
         """
+        from fpdb_3_legacy.hand_provenance import STATISTICS_ELIGIBILITY_H
+
         ids = ", ".join([placeholder] * player_count)
         return (
             # The seat column reads HandsPlayers through the hand being asked
@@ -568,6 +570,7 @@ class DatabaseHudStatsMixin:
                 "FROM HudCache hc",
             ),
             (f"WHERE h.id = {placeholder}", f"WHERE hc.playerId IN ({ids})"),
+            (STATISTICS_ELIGIBILITY_H, "1=1"),
             ("hp.playerId != ", "hc.playerId != "),
             ("hp.playerId = ", "hc.playerId = "),
         )
@@ -616,7 +619,12 @@ class DatabaseHudStatsMixin:
         ids = [int(pid) for pid in player_ids]
         placeholder = self.sql.query.get("placeholder", "%s")
         sql_text = self._inject_hud_chipev_columns(self.sql.query["get_stats_from_hand_aggregated"])
+        from fpdb_3_legacy.hand_provenance import STATISTICS_ELIGIBILITY_H
+
         for original, replacement in self._live_player_rewrites(placeholder, len(ids)):
+            # An unmigrated database already replaces this predicate with 1=1.
+            if original == STATISTICS_ELIGIBILITY_H and original not in sql_text:
+                continue
             if original not in sql_text:
                 log.warning(
                     "Cannot key the HUD aggregate on players: %r is no longer in the query; "

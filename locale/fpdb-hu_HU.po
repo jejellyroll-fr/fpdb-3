@@ -3984,7 +3984,7 @@ msgstr ""
 "Válasszon egyet azok közül a válaszok közül, amelyeket ez a munkapad meg tud "
 "jeleníteni."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Player ID"
@@ -9828,6 +9828,7 @@ msgid "HORSE — Razz, Stud and Hold’em"
 msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Historical currency projection"
 msgstr ""
 
@@ -9858,6 +9859,12 @@ msgstr "Szabály frissítése"
 #: fpdb_3_legacy/historical_fx_dialog.py
 msgid "Unit"
 msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown or undated"
+msgstr "Ismeretlen terem"
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
@@ -14103,7 +14110,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:52+0100\n"
+"POT-Creation-Date: 2026-12-31 16:48+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -15744,6 +15751,11 @@ msgstr "A populáció szűkítése játékosok egy csoportjára."
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Restrict the population to one player."
+msgstr "A populáció szűkítése egy játékosra."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Restrict the population to players with these database IDs."
 msgstr "A populáció szűkítése egy játékosra."
 
 #: fpdb_3_legacy/research_labels.py

@@ -4003,7 +4003,7 @@ msgstr ""
 msgid "Pick one of the answers this workbench knows how to show."
 msgstr "Выберите один из ответов, которые умеет показывать этот инструмент."
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Player ID"
@@ -9791,6 +9791,7 @@ msgid "HORSE — Razz, Stud and Hold’em"
 msgstr ""
 
 #: fpdb_3_legacy/historical_fx_dialog.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Historical currency projection"
 msgstr ""
 
@@ -9821,6 +9822,12 @@ msgstr "Обновить правило"
 #: fpdb_3_legacy/historical_fx_dialog.py
 msgid "Unit"
 msgstr ""
+
+#: fpdb_3_legacy/historical_fx_dialog.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown or undated"
+msgstr "Неизвестный сайт"
 
 #: fpdb_3_legacy/hud_options_panel.py
 msgid "0.1x to 10x"
@@ -14013,7 +14020,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:52+0100\n"
+"POT-Creation-Date: 2026-12-31 16:48+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -15646,6 +15653,11 @@ msgstr "Ограничить выборку группой игроков."
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Restrict the population to one player."
+msgstr "Ограничить выборку одним игроком."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "Restrict the population to players with these database IDs."
 msgstr "Ограничить выборку одним игроком."
 
 #: fpdb_3_legacy/research_labels.py

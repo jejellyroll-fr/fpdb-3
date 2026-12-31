@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import Any
 
 from fpdb_3_legacy.analytics_query import _placeholder
-from fpdb_3_legacy.research_longitudinal import parse_time
+from fpdb_3_legacy.hud_day import parse_time
 
 
 @dataclass(frozen=True)
