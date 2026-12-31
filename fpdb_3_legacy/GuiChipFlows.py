@@ -38,7 +38,7 @@ from PySide6.QtWidgets import (
     QWidgetAction,
 )
 
-from .chip_flow_inspector import balance_summary, inspect_hands, load_metadata
+from .chip_flow_inspector import inspect_hands, load_metadata
 from .chip_flow_presentation import FlowSelection, balance_edges, selection_key
 from .chip_flow_sankey import FlowSankey
 from .chip_flow_study import compare_periods, period_balance
@@ -165,12 +165,11 @@ class _FlowWorker(QThread):
                     try:
                         metadata = load_metadata(db, ids, self.config)
                     except Exception:  # noqa: BLE001 - optional metadata must not hide amounts.
-                        metadata = ({}, {})
-                        logging.getLogger(__name__).warning("Hand metadata unavailable", exc_info=True)
+                        logging.getLogger(__name__).debug("Hand metadata unavailable")
                     try:
                         blinds = load_blinds(db, ids)
                     except Exception:  # noqa: BLE001 - unknown blinds remain unavailable.
-                        logging.getLogger(__name__).warning("Blind metadata unavailable", exc_info=True)
+                        logging.getLogger(__name__).debug("Blind metadata unavailable")
                         blinds = {}
                     metadata = (*metadata, blinds)
                 if self.study:
@@ -740,17 +739,13 @@ class GuiChipFlows(QWidget):
             rows = tuple(sorted(rows, key=bb_order))
         if balance:
             player = item.edge.source if item.edge.source is not None else item.edge.target
-            values = [normalized_amount([(row.hand_id, row.amount)], self.blinds) for row in rows] if self.bb.isChecked() else [row.amount for row in rows]
-            if any(value is None for value in values):
-                net = gains = losses = None
-                count = len(rows)
-            else:
-                net, gains, losses, count = balance_summary(rows) if not self.bb.isChecked() else (
-                    sum(values) * 100, sum(max(value, 0) for value in values) * 100,
-                    sum(max(-value, 0) for value in values) * 100, len(rows))
+            related = [e for e in self.edges if player in (e.edge.source, e.edge.target)]
+            gains = self._sum_display(e for e in related if e.edge.target == player)
+            losses = self._sum_display(e for e in related if e.edge.source == player)
             self.inspector_status.setText(_("{player} · Net {net} · Gains {gains} · Losses {losses} · {hands} hands").format(
-                player=self._name(player), net=_signed(net) if net is not None else _("Unavailable"),
-                gains=self._display_amount(gains), losses=self._display_amount(losses), hands=count))
+                player=self._name(player), net=(_signed(gains - losses) if gains is not None and losses is not None
+                                                else _("Unavailable")),
+                gains=self._display_amount(gains), losses=self._display_amount(losses), hands=len(rows)))
         else:
             self.inspector_status.setText(_("{source} → {target} · {amount} · {hands} hands").format(
                 source=self._name(item.edge.source), target=self._name(item.edge.target),
@@ -771,6 +766,10 @@ class GuiChipFlows(QWidget):
         if rows:
             selected = next((i for i, row in enumerate(rows) if row.hand_id == previous_id), 0)
             self.hands.setCurrentRow(selected)
+
+    def _sum_display(self, items):
+        values = [self._edge_value(item) for item in items]
+        return None if any(value is None for value in values) else sum(values)
 
     def _show_sources(self, current, _previous) -> None:
         self.sources.clear()

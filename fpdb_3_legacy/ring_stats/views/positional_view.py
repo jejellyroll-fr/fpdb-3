@@ -156,7 +156,9 @@ class PokerTableWidget(QWidget):
                 font.setBold(False)
                 painter.setFont(font)
                 painter.setPen(muted_color)
-                stat_text = f"{format_number(vpip, 0)}/{format_number(pfr, 0)}"
+                vpip_text = format_number(vpip, 0) if vpip is not None else "—"
+                pfr_text = format_number(pfr, 0) if pfr is not None else "—"
+                stat_text = f"{vpip_text}/{pfr_text}"
                 painter.drawText(QRectF(sx - seat_w / 2.0, sy - seat_h / 2.0 + 16, seat_w, 12), Qt.AlignmentFlag.AlignCenter, stat_text)
 
                 # Profit, par devise
@@ -216,16 +218,14 @@ class PositionalChartWidget(pg.PlotWidget):
         x = list(range(len(positions)))
         width = 0.35
 
-        bg_vpip = pg.BarGraphItem(
-            x=[i - width / 2 for i in x], height=vpips, width=width,
-            brush=pg.mkBrush(color=vpip_color), pen=pg.mkPen(color=vpip_color), name="VPIP"
-        )
-        bg_pfr = pg.BarGraphItem(
-            x=[i + width / 2 for i in x], height=pfrs, width=width,
-            brush=pg.mkBrush(color=pfr_color), pen=pg.mkPen(color=pfr_color), name="PFR"
-        )
-        self.addItem(bg_vpip)
-        self.addItem(bg_pfr)
+        for values, offset, color, name in ((vpips, -width / 2, vpip_color, "VPIP"),
+                                             (pfrs, width / 2, pfr_color, "PFR")):
+            known = [(i + offset, value) for i, value in zip(x, values, strict=True) if value is not None]
+            if known:
+                self.addItem(pg.BarGraphItem(
+                    x=[p for p, _ in known], height=[v for _, v in known], width=width,
+                    brush=pg.mkBrush(color=color), pen=pg.mkPen(color=color), name=name,
+                ))
 
         ticks = [(i, pos) for i, pos in enumerate(positions)]
         self.getAxis("bottom").setTicks([ticks])
