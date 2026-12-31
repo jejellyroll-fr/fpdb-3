@@ -116,3 +116,15 @@ def test_stored_golden_hands_filter_and_reimport_idempotence(tmp_path):
     import_corpus()
     after, _ = load_flows(db, FlowFilter(kind="cash"))
     assert after == before
+
+
+def test_local_calendar_boundaries_follow_dst():
+    from zoneinfo import ZoneInfo
+
+    from fpdb_3_legacy.chip_flows import _date_boundary
+
+    zone = ZoneInfo("America/New_York")
+    assert _date_boundary("2026-03-08", local=True, zone=zone) == "2026-03-08 05:00:00"
+    assert _date_boundary("2026-03-08", next_day=True, local=True, zone=zone) == "2026-03-09 04:00:00"
+    assert _date_boundary("2026-11-01", local=True, zone=zone) == "2026-11-01 04:00:00"
+    assert _date_boundary("2026-11-01", next_day=True, local=True, zone=zone) == "2026-11-02 05:00:00"
