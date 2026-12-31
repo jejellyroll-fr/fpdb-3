@@ -41,6 +41,7 @@ _GAME_NAMES: Final = {
     "27_razz": "2-7 Razz",
     "a5_1draw": "A-5 Single Draw",
     "badacey": "Badacey",
+    "archie": "Archie",
     "badeucey": "Badeucey",
     "drawmaha": "2-7 Drawmaha",
     "ari": "Ari",

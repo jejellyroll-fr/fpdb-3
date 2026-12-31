@@ -730,7 +730,15 @@ class Fulltilt(HandHistoryConverter):
             m = self.re_Board.search(hand.streets[street])
             if m is None:
                 raise FpdbParseError("Could not identify community cards")
-            hand.setCommunityCards(street, m.group("CARDS").split(" "))
+            cards = m.group("CARDS").split()
+            if street == "FLOP" and hand.gametype["category"] in ("cour_hi", "cour_hilo"):
+                # Full Tilt deals the first Courchevel flop card before betting.
+                early = self.re_Board.search(hand.streets.get("FLOPET") or "")
+                if len(cards) == 2 and early:
+                    cards = early.group("CARDS").split() + cards
+                if len(cards) != 3:
+                    raise FpdbHandPartial("Incomplete Courchevel flop")
+            hand.setCommunityCards(street, cards)
         if street in ("FLOP1", "TURN1", "RIVER1", "FLOP2", "TURN2", "RIVER2"):
             m = self.re_Board.search(hand.streets[street])
             if m is None:

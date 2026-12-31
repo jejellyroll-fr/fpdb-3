@@ -314,13 +314,12 @@ def test_a_file_of_many_hands_keeps_its_line_numbers(config) -> None:
         assert lines[hand.start_line - 1].strip() == parser_debug.first_line(hand.text).strip()
 
 
-def test_the_contract_debt_of_ftp_is_reported(config) -> None:
+def test_ftp_courchevel_flop_is_complete(config) -> None:
     report = debug_parse_file(FTP_COURCHEVEL, config, trace_lines=False)
 
     broken = [item for item in report.diagnostics if item.kind == "ContractViolation" and item.severity == "error"]
-    assert broken
-    assert {item.step for item in broken} == {"readCommunityCards"}
-    assert report.verdict == "failed"
+    assert not broken
+    assert report.verdict == "ok"
 
 
 def test_the_fixed_bovada_board_loss_is_no_longer_reported(config) -> None:
