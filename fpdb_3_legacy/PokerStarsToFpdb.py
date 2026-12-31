@@ -1395,7 +1395,8 @@ class PokerStars(HandHistoryConverter):
         """
         # A converter is reused for every hand in a file. Site-specific
         # patterns and identity must never carry over from the previous hand.
-        self.sitename, self.site_id = self._initial_site_identity
+        self.sitename, initial_site_id = self._initial_site_identity
+        self.site_id = initial_site_id if initial_site_id is not None else SITE_POKERSTARS_COM
         self.compiledPlayers = set()
 
         # PokerStars occasionally inserts spaces around separators in Stud
