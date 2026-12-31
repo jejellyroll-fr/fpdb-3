@@ -177,12 +177,15 @@ def _add_sites(doc, template, names, *, before_same_converter: bool = False) -> 
 def _add_missing_layout_sets(doc, template, site) -> None:
     target = _child_section(doc, "layout_sets")
     source = _child_section(template, "layout_sets")
-    if target is None or source is None:
+    if source is None:
         return
-    defined = {cx.attr(node, "name") for node in cx.find_all(target, "ls")}
+    defined = {cx.attr(node, "name") for node in cx.find_all(target, "ls")} if target is not None else set()
     wanted = {cx.attr(node, "ls") for node in cx.find_all(site, "layout_set")} - defined
     for node in cx.find_all(source, "ls"):
         if cx.attr(node, "name") in wanted:
+            if target is None:
+                target = cx.create_element(doc, "layout_sets")
+                cx.append(doc, doc, target)
             cx.append(doc, target, cx.import_node(doc, node))
 
 

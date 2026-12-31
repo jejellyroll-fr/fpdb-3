@@ -753,8 +753,14 @@ class DatabaseMigrationsMixin:
         """Add the Sites rows registered after this database was created."""
         try:
             c = self.get_cursor()
-            c.execute("SELECT id FROM Sites")
-            present = {int(row[0]) for row in c.fetchall()}
+            c.execute("SELECT id, name FROM Sites")
+            present = {int(row[0]): row[1] for row in c.fetchall()}
+            for site_id, name, _code in SITES_ADDED_LATER:
+                if name == "PokerMavens" and present:
+                    if site_id in present and present[site_id] != name:
+                        raise ValueError(f"Site ID {site_id} is already assigned to {present[site_id]!r}; cannot register {name}")
+                    if any(existing == name and existing_id != site_id for existing_id, existing in present.items()):
+                        raise ValueError(f"{name} is already registered under another site ID; resolve the conflict before importing")
             # An empty table is about to be filled by fillDefaultData, which
             # inserts these rows itself and would collide with ours.
             missing = [row for row in SITES_ADDED_LATER if present and row[0] not in present]
@@ -767,6 +773,9 @@ class DatabaseMigrationsMixin:
                 c.execute(insert, (site_id, name, code))
                 log.info("Registered site %s as id %s", name, site_id)
             self.commit()
+        except ValueError:
+            self.rollback()
+            raise
         except Exception:  # noqa: BLE001 - best-effort like the other migrations.
             log.warning("Could not add the missing Sites rows", exc_info=True)
             self.rollback()
