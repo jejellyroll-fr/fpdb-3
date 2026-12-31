@@ -2,7 +2,7 @@
 
 import os
 import tempfile
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from decimal import Decimal
 from pathlib import Path
 
@@ -121,23 +121,17 @@ def disposable_database(config, backend):
     from fpdb_3_legacy.Database import Database
     from tools.wave9_database_parity import _server
 
-    if backend == "sqlite":
+    with ExitStack() as stack:
+        if backend != "sqlite":
+            temporary = stack.enter_context(tempfile.TemporaryDirectory(
+                prefix="fpdb-wpn-", dir="/tmp" if os.name == "posix" else None,
+            ))
+            params = stack.enter_context(_server(backend, Path(temporary), os.environ.get("FPDB_WPN_2209_MYSQL_BINARY")))
+            config.get_db_parameters().update(params)
         db = Database(config)
-        try:
-            db.recreate_tables()
-            yield db
-        finally:
-            db.disconnect()
-        return
-    with tempfile.TemporaryDirectory(prefix="fpdb-wpn-", dir="/tmp" if os.name == "posix" else None) as temporary, \
-            _server(backend, Path(temporary), os.environ.get("FPDB_WPN_2209_MYSQL_BINARY")) as params:
-        config.get_db_parameters().update(params)
-        db = Database(config)
-        try:
-            db.recreate_tables()
-            yield db
-        finally:
-            db.disconnect()
+        stack.callback(db.disconnect)
+        db.recreate_tables()
+        yield db
 
 
 def import_file(config, db, path):
