@@ -30,7 +30,7 @@ class PokerTableWidget(QWidget):
         # Angles en radians pour chaque configuration (Btn à droite 0.5 rad pour l'esthétique)
         self.angles_by_layout = {
             2: {
-                "SB": math.pi / 2,     # Bas
+                "Btn/SB": math.pi / 2,     # Bas
                 "BB": 3 * math.pi / 2, # Haut
             },
             6: {
@@ -106,7 +106,7 @@ class PokerTableWidget(QWidget):
 
         # Choisir les sièges à afficher selon la taille de table
         if self.table_size == 2:
-            seats_to_show = ["SB", "BB"]
+            seats_to_show = ["Btn/SB", "BB"]
             layout_angles = self.angles_by_layout[2]
         elif self.table_size == 6:
             seats_to_show = ["SB", "BB", "UTG", "MP", "CO", "Btn"]
@@ -255,72 +255,13 @@ class PositionalTab(QWidget):
         splitter.setStretchFactor(1, 2)
 
     def detect_table_size(self, position_stats: dict[str, dict]) -> int:
-        """Détecte la taille de la table à partir des clés de position présentes dans les données."""
-        keys = list(position_stats.keys())
-
-        # Si on voit des clés de full ring
-        if any(k in keys for k in ("6", "7", "8", "9", "UTG+1", "MP+1", "HJ")):
-            return 9
-
-        # Si on voit des clés de 6-max
-        if any(k in keys for k in ("3", "4", "5", "UTG", "MP", "CO")):
-            return 6
-
-        # S'il n'y a que SB/BB/Btn et 2 sièges max
-        if len(keys) <= 2:
-            return 2
-
-        return 6
+        """Use the hand context, never the number of visible filtered positions."""
+        sizes = {v.get("position_seats") for v in position_stats.values()}
+        return next(iter(sizes)) if len(sizes) == 1 and next(iter(sizes)) in range(2, 11) else 0
 
     def map_positions_to_layout(self, position_stats: dict[str, dict], table_size: int) -> dict[str, dict]:
-        """Mappe les clés de position de la base de données vers les positions physiques de la table."""
-        mapped = {}
-
-        if table_size == 2:
-            # Heads-Up
-            for k, val in position_stats.items():
-                if k in ("SB", "Btn", "0", "S"):
-                    mapped["SB"] = val
-                elif k in ("BB", "1", "B", "9", "8"):
-                    mapped["BB"] = val
-        elif table_size == 6:
-            # 6-Max
-            for k, val in position_stats.items():
-                if k in ("SB", "S"):
-                    mapped["SB"] = val
-                elif k in ("BB", "B", "9", "8", "4"):
-                    mapped["BB"] = val
-                elif k == "3":
-                    mapped["UTG"] = val
-                elif k in ("2", "MP"):
-                    mapped["MP"] = val
-                elif k in ("1", "CO"):
-                    mapped["CO"] = val
-                elif k in ("0", "Btn"):
-                    mapped["Btn"] = val
-        else:
-            # 9-Max
-            for k, val in position_stats.items():
-                if k in ("SB", "S"):
-                    mapped["SB"] = val
-                elif k in ("BB", "B", "9", "8"):
-                    mapped["BB"] = val
-                elif k == "7":
-                    mapped["UTG"] = val
-                elif k == "6":
-                    mapped["UTG+1"] = val
-                elif k == "5":
-                    mapped["MP"] = val
-                elif k == "4":
-                    mapped["MP+1"] = val
-                elif k in ("3", "HJ"):
-                    mapped["HJ"] = val
-                elif k in ("2", "CO"):
-                    mapped["CO"] = val
-                elif k in ("0", "Btn"):
-                    mapped["Btn"] = val
-
-        return mapped
+        """Roles have already been resolved before aggregation. Keep every identity."""
+        return dict(position_stats)
 
     def update_position_data(self, position_stats: dict[str, dict]) -> None:
         """Met à jour les composants avec de nouvelles statistiques de position."""
@@ -328,27 +269,19 @@ class PositionalTab(QWidget):
         table_size = self.detect_table_size(position_stats)
         mapped_stats = self.map_positions_to_layout(position_stats, table_size)
 
-        # 2. Mettre à jour le widget de table
-        self.poker_table.set_mapped_position_data(mapped_stats, table_size)
-
-        # 3. Mettre à jour le graphique barres Matplotlib (ordonné)
-        if table_size == 2:
-            positions = ["SB", "BB"]
-        elif table_size == 6:
-            positions = ["SB", "BB", "UTG", "MP", "CO", "Btn"]
-        else:
-            positions = ["SB", "BB", "UTG", "UTG+1", "MP", "MP+1", "HJ", "CO", "Btn"]
-
-        vpips = []
-        pfrs = []
-        active_positions = []
-        for pos in positions:
-            data = mapped_stats.get(pos)
-            if data:
-                active_positions.append(pos)
-                vpips.append(data.get("vpip", 0.0))
-                pfrs.append(data.get("pfr", 0.0))
-
+        # A physical table can represent one context and one value per role.
+        # Keep every context in the comparison when that is impossible.
+        by_role = {row.get("role", key): row for key, row in mapped_stats.items()}
+        supported = ({"Btn/SB", "BB"} if table_size == 2 else
+                     set(self.poker_table.angles_by_layout[6 if table_size == 6 else 9]))
+        single_context = all(key == row.get("role", key) for key, row in mapped_stats.items())
+        show_table = bool(table_size and single_context and len(by_role) == len(mapped_stats) and set(by_role) <= supported)
+        self.poker_table.setVisible(show_table)
+        self.poker_table.set_mapped_position_data(by_role if show_table else {}, table_size)
+        positions = list(mapped_stats)
+        vpips = [mapped_stats[pos].get("vpip") for pos in positions]
+        pfrs = [mapped_stats[pos].get("pfr") for pos in positions]
+        active_positions = positions
         self.canvas.plot_data(active_positions, vpips, pfrs)
 
     def refresh_theme(self, colors=None, theme_colors=None) -> None:
