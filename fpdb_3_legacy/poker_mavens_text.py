@@ -11,13 +11,17 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 
 _START = re.compile(r"^Hand #(?P<serial>\d+)-(?P<count>\d+) - (?P<date>\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)\s*$", re.M)
-_GAME = re.compile(r"^Game: (?P<limit>NL|PL|FL) (?P<game>.+?) \((?:[$€£])?(?P<buyin>\d+(?:\.\d+)?)(?: chips)?\+(?:[$€£])?(?P<fee>\d+(?:\.\d+)?)(?: chips)?\) - Blinds (?P<sb>\d+(?:\.\d+)?)/(?P<bb>\d+(?:\.\d+)?)(?: Ante (?P<ante>\d+(?:\.\d+)?))?\s*$", re.M)
+_GAME = re.compile(r"^Game: (?P<limit>NL|PL|CL|FL|Limit) (?P<game>.+?) \((?:[$€£])?(?P<buyin>\d+(?:\.\d+)?)(?: chips)?\+(?:[$€£])?(?P<fee>\d+(?:\.\d+)?)(?: chips)?\) - (?P<structure>Blinds|Stakes) (?P<sb>\d+(?:\.\d+)?)/(?P<bb>\d+(?:\.\d+)?)(?: Ante (?P<ante>\d+(?:\.\d+)?))?\s*$", re.M)
 _SITE = re.compile(r"^Site: (?P<host>[^\r\n]+)\s*$", re.M)
 _TABLE = re.compile(r"^Table: (?P<table>[^\r\n]+)\s*$", re.M)
 _SEAT = re.compile(r"^Seat (?P<seat>\d+): (?P<name>.+?) \((?P<stack>\d+(?:\.\d+)?)\)(?: - (?P<status>sitting out|waiting for big blind))?[ \t]*$", re.M)
 _VERSION = re.compile(r"^Version: (?P<version>PM\d+\.\d+)\s*$", re.M)
 _TYPE = re.compile(r"^Type: Tournament \(#(?P<id>\d+)\)\s*$", re.M)
 _STARTING_TOURNAMENT = re.compile(r'(?:Starting tournament (?P<legacy>[0-9]+)|System: "Starting tournament (?P<modern>[0-9]+)")')
+
+
+class UnsupportedMavensGame(ValueError):
+    """A complete Poker Mavens hand outside the supported game or version."""
 
 
 @dataclass(frozen=True)
@@ -39,12 +43,27 @@ class MavensHeader:  # pylint: disable=too-many-instance-attributes
     fee: Decimal
     seats: tuple[tuple[int, str, Decimal], ...] = field(repr=False)
     inactive_seats: frozenset[int] = field(default_factory=frozenset, repr=False)
+    structure: str = "Blinds"
+
+    @property
+    def unsupported_reason(self) -> str | None:
+        """Name why a complete hand is outside tournament NL Hold'em.
+
+        Fixed-limit Stud, Razz and Draw games print ``Stakes`` instead of
+        ``Blinds`` and are reported here rather than as broken signatures.
+        """
+        if self.version is not None and not re.fullmatch(r"PM8\.\d{2}", self.version):
+            return "Unsupported Poker Mavens version"
+        if self.game != "Hold'em" or self.limit != "NL" or self.structure != "Blinds":
+            return "Unsupported Poker Mavens game"
+        if self.buyin <= 0:
+            return "Unsupported Poker Mavens freeroll"
+        return None
 
     @property
     def supported(self) -> bool:
-        version_supported = self.version is None or bool(re.fullmatch(r"PM8\.\d{2}", self.version))
-        return (self.game == "Hold'em" and self.limit == "NL" and self.buyin > 0
-                and (self.version is None or self.tournament is not None) and version_supported
+        return (self.unsupported_reason is None
+                and (self.version is None or self.tournament is not None)
                 and len(self.seats) - len(self.inactive_seats) >= 2)
 
     @property
@@ -138,7 +157,7 @@ def read_mavens_header(text: str, *, tournament: str | None = None) -> MavensHea
         version["version"] if version else None, declared if version else declared or tournament,
         game["game"], game["limit"], Decimal(game["sb"]), Decimal(game["bb"]),
         Decimal(game["ante"] or "0"), Decimal(game["buyin"]), Decimal(game["fee"]), seats,
-        frozenset(int(m["seat"]) for m in seat_matches if m["status"]),
+        frozenset(int(m["seat"]) for m in seat_matches if m["status"]), game["structure"],
     )
 
 
@@ -168,7 +187,8 @@ def _movement(action):
     if (re.fullmatch(r"wins \d+(?:\.\d+)?(?: chips)? for .+ bounty", action)
             or action == "wins shootout table and advances to next round when remaining tables finish"):
         return None, None
-    if re.match(r"^(?:posts|calls|bets|raises|refunded|wins|splits)\b", action):
+    # A bring-in belongs to Stud and Razz; it must not be skipped in Hold'em.
+    if re.match(r"^(?:posts|calls|bets|raises|refunded|wins|splits|brings)\b", action):
         raise ValueError("Unrecognized Poker Mavens chip movement")
     return None, None
 
@@ -213,7 +233,7 @@ def _read_movements(body, header):
         # Match complete seat names, including names containing spaces.
         player = next((name for name in sorted(names, key=len, reverse=True) if line.startswith(name + " ")), None)
         if player is None:
-            if re.match(r"^.+? (?:posts|calls|bets|raises|refunded|wins|splits)\b", line):
+            if re.match(r"^.+? (?:posts|calls|bets|raises|refunded|wins|splits|brings)\b", line):
                 raise ValueError("Unknown Poker Mavens player in chip movement")
             continue
         action = line[len(player) + 1:]
@@ -226,6 +246,8 @@ def _read_movements(body, header):
 def read_mavens_settlement(text: str, header: MavensHeader) -> MavensSettlement:
     """Check explicit chip movements against the summary without evaluating cards."""
     text = text.removeprefix("\ufeff").replace("\r\n", "\n")
+    if header.unsupported_reason:
+        raise UnsupportedMavensGame(header.unsupported_reason)
     if not header.supported:
         raise ValueError("Unsupported Poker Mavens game")
     if read_mavens_header(text, tournament=header.tournament) != header:
