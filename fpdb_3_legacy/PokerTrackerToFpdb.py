@@ -52,6 +52,14 @@ class PokerTracker(HandHistoryConverter):
         attributes from posts that are both present.
         """
         hand = super().processHand(handText)
+        if self.is_ipoker_skin():
+            refunds = re.findall(r"^Uncalled bet \([€$£]?([\d.,]+)\) returned to (.+?)\s*$", handText, re.MULTILINE)
+            for amount, player in refunds:
+                if hand.pot.returned.get(player) != Decimal(amount.replace(",", "")):
+                    raise FpdbHandPartial("Contradictory iPoker export refund")
+            # totalPot removes unmatched chips from committed money directly.
+            for player, amount in hand.pot.returned.items():
+                hand.stacks[player] += amount
         self._derive_stakes_from_blind_posts(hand)
         return hand
 
@@ -315,9 +323,15 @@ class PokerTracker(HandHistoryConverter):
         re.MULTILINE,
     )
     re_Action1 = re.compile(
-        r"""^{PLYR}:?(?P<ATYPE>\sbets|\schecks|\sraises|\scalls|\sfolds|\sBet|\sCheck|\sRaise(\sto)?|\sCall|\sFold|\sAllin)(?P<RAISETO>\s\(NF\))?(\sto)?(\s{CUR}(?P<BET>[{NUM}]+))?\s*(and\sis\sall.in)?(and\shas\sreached\sthe\s\[{CUR}\d\.,]+\scap)?(\son|\scards?)?(\s\[(?P<CARDS>.+?)\])?\s*$""".format(
+        r"""^{PLYR}:?(?P<ATYPE>\sbets|\schecks|\sraises|\scalls|\sfolds|\sBet|\sCheck|\sRaise(\sto)?|\sCall|\sFold|\sAllin)(?P<RAISETO>\s\(NF\))?(\sto)?(?P<ALLIN_BEFORE>[ \t]+Allin)?(\s{CUR}(?P<BET>[{NUM}]+))?(?P<ALLIN_AFTER>[ \t]+Allin)?\s*(and\sis\sall.in)?(and\shas\sreached\sthe\s\[{CUR}\d\.,]+\scap)?(\son|\scards?)?(\s\[(?P<CARDS>.+?)\])?\s*$""".format(
             **substitutions
         ),
+        re.MULTILINE | re.VERBOSE,
+    )
+    # PT4's iPoker export separates the actor from the action with a colon.
+    # Requiring it prevents action words in names or dealt-card lines matching.
+    re_iPokerAction1 = re.compile(
+        re_Action1.pattern.replace(r"^(?P<PNAME>.+?):?", r"^(?P<PNAME>[^\r\n]+?):", 1),
         re.MULTILINE | re.VERBOSE,
     )
     re_Action2 = re.compile(
@@ -900,7 +914,9 @@ class PokerTracker(HandHistoryConverter):
                 )
 
     def readAction(self, hand, street) -> None:
-        if self.sitename != "Microgaming":
+        if self.is_ipoker_skin():
+            m = self.re_iPokerAction1.finditer(hand.streets[street])
+        elif self.sitename != "Microgaming":
             m = self.re_Action1.finditer(hand.streets[street])
         else:
             m = self.re_Action2.finditer(hand.streets[street])
@@ -922,7 +938,15 @@ class PokerTracker(HandHistoryConverter):
                 " Raise to",
             ):
                 amount = Decimal(self.clearMoneyString(action.group("BET")))
-                if self.sitename == "Merge":
+                if self.is_ipoker_skin() and action.group("RAISETO"):
+                    player = action.group("PNAME")
+                    hand.checkPlayerExists(player, "readAction")
+                    if (action.group("ALLIN_BEFORE") or action.group("ALLIN_AFTER")) and (
+                        amount - sum(hand.bets[street][player]) != hand.stacks[player]
+                    ):
+                        raise FpdbHandPartial("Contradictory iPoker export all-in")
+                    hand.addRaiseTo(street, player, action.group("BET"))
+                elif self.sitename == "Merge":
                     hand.addRaiseTo(street, action.group("PNAME"), action.group("BET"))
                 elif self.sitename == "Microgaming" or action.group("ATYPE") == " Raise to":
                     hand.addCallandRaise(
