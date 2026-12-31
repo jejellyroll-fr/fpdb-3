@@ -82,14 +82,15 @@ def _game(ledger):
 
 
 def _populate_actions(hand, ledger, names):
-    current = "BLINDSANTES"
-    for action in ledger.actions:
-        street = "BLINDSANTES" if action.kind in ("small blind", "big blind", "ante") else action.street.upper()
-        if street != current:
-            hand.pot.markTotal(current)
-            current = street
-        _apply_action(hand, action, names[action.player])
-    hand.pot.markTotal(current)
+    # Record every dealt street, including actionless all-in runouts.
+    streets = ["BLINDSANTES", "PREFLOP"]
+    streets.extend(street for street, size in (("FLOP", 3), ("TURN", 4), ("RIVER", 5)) if len(ledger.board) >= size)
+    for street in streets:
+        for action in ledger.actions:
+            action_street = "BLINDSANTES" if action.kind in ("small blind", "big blind", "ante") else action.street.upper()
+            if action_street == street:
+                _apply_action(hand, action, names[action.player])
+        hand.pot.markTotal(street)
 
 
 def build_pokernow_hand(config, block: PokerNowBlock, identities: PlayerIdentities, session_key: str):
@@ -99,7 +100,9 @@ def build_pokernow_hand(config, block: PokerNowBlock, identities: PlayerIdentiti
     ledger = validate_pokernow_ledger(block, identities)
     game = _game(ledger)
     hand = HoldemOmahaHand(config, None, "PokerNow", game, "", builtFrom="DB")
-    hand.handid = str(int(_digest("hand", session_key, block.source_id)[:16], 16) & (2**63 - 1))
+    # Hands.siteHandNo is a signed BIGINT on PostgreSQL and MySQL.
+    number = int(_digest("hand", session_key, block.source_id)[:16], 16) & ((1 << 63) - 1)
+    hand.handid = number or 1
     hand.tablename = "PokerNow " + _digest("session", session_key)[:16]
     hand.startTime = block.started_at.astimezone(UTC).replace(tzinfo=None)
     names = {seat.player: "PN-" + _digest("player", session_key, seat.source_id)[:24] for seat in ledger.seats}
@@ -112,6 +115,7 @@ def build_pokernow_hand(config, block: PokerNowBlock, identities: PlayerIdentiti
     for street, cards in (("FLOP", ledger.board[:3]), ("TURN", ledger.board[3:4]), ("RIVER", ledger.board[4:5])):
         if cards:
             hand.setCommunityCards(street, [card.translate(_SUITS) for card in cards])
+    hand.layeredAntes = any(action.kind == "ante" for action in ledger.actions)
     _populate_actions(hand, ledger, names)
     for player, cards in ledger.shown.items():
         if cards:

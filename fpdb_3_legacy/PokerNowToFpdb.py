@@ -71,6 +71,8 @@ class PokerNow(HandHistoryConverter):
             raise FpdbHandSkipped("PokerNow duplicate block")
         if reason:
             raise FpdbParseError(f"PokerNow {reason} block")
+        if self._identities is None or self._session_key is None:
+            raise FpdbParseError("PokerNow file has not been validated")
         try:
             return build_pokernow_hand(self.config, self._records[handText], self._identities, self._session_key)
         except LedgerError as exc:
