@@ -6,6 +6,7 @@ import pytest
 
 from fpdb_3_legacy import stats_preflop as hud
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers.analytics_golden import build_config
 
@@ -191,7 +192,10 @@ def test_plo_source_labels_survive_storage_and_rebuild(tmp_path, fixture):
     for expected in ((1, 0), (0, 1)):
         importer = Importer(None, {"testData": False, "threads": 1}, config)
         try:
-            importer.addImportFile(str(source_path), "PokerStars")
+            # The fixture uses an explicit test skin rather than inferring it from text.
+            importer.addImportFile(
+                str(source_path), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+            )
             assert importer.runImport()[:2] == expected
         finally:
             importer.close()
@@ -260,7 +264,9 @@ def test_native_omaha_preflop_labels(tmp_path, cards):
     db.close_connection()
     importer = Importer(None, {"testData": False, "threads": 1}, config)
     try:
-        importer.addImportFile(str(source), "PokerStars")
+        importer.addImportFile(
+            str(source), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+        )
         assert importer.runImport()[0] == 1
     finally:
         importer.close()

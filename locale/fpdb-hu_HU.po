@@ -624,6 +624,7 @@ msgid "Players"
 msgstr "Játékosok"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
 msgid "Positions"
 msgstr "Pozíció"
@@ -1520,6 +1521,7 @@ msgstr "Leosztás"
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
 #: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Leosztások"
@@ -1570,6 +1572,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Position"
 msgstr "Pozíció"
 
@@ -2517,6 +2520,7 @@ msgstr "Játékosok"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Net"
 msgstr "Következő"
@@ -2767,6 +2771,7 @@ msgstr ""
 "újra a szűrőt."
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "VPIP"
 msgstr "VPIP"
@@ -3630,7 +3635,9 @@ msgstr "Egyező leosztások"
 msgid "Measure"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Metric"
 msgstr "Mérőszám"
@@ -12463,6 +12470,7 @@ msgid "Trace lines"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Value"
 msgstr ""
 
@@ -13234,7 +13242,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:28+0100\n"
+"POT-Creation-Date: 2026-12-31 10:46+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -15546,6 +15554,7 @@ msgid "Open selected action"
 msgstr "Kijelölt frissítése"
 
 #: fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "PFR"
 msgstr "SPR"
@@ -15998,11 +16007,6 @@ msgid "Hand Filters:"
 msgstr "Leosztás szűrők:"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-#, fuzzy
-msgid "Position Heatmap"
-msgstr "Pozíciós hőtérkép"
-
-#: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Restrict to hand types:"
 msgstr "Szűrés a következő kéztípusokra:"
 
@@ -16349,6 +16353,33 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid "Select one currency to display the profit graph."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "All positions"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Scale"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Unknown currency"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Hands"
+msgid "hands"
+msgstr "Leosztások"
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "known"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
@@ -16815,12 +16846,6 @@ msgstr ""
 #, fuzzy
 msgid "decisions"
 msgstr "Döntések"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-#| msgid "Hands"
-msgid "hands"
-msgstr "Leosztások"
 
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
@@ -20584,6 +20609,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "PokerTrackerToFpdb.readHandInfo: Failed to detect currency."
 #~ msgstr "Nem sikerült a pénznem felismerése."
+
+#, fuzzy
+#~ msgid "Position Heatmap"
+#~ msgstr "Pozíciós hőtérkép"
 
 #, fuzzy
 #~ msgid "Position and Statistic"

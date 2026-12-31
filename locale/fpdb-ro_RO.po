@@ -633,6 +633,7 @@ msgid "Players"
 msgstr "Jucatori"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy
 msgid "Positions"
 msgstr "Pozitie"
@@ -1528,6 +1529,7 @@ msgstr "Mână"
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
 #: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr "Miini"
@@ -1578,6 +1580,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Position"
 msgstr "Pozitie"
 
@@ -2525,6 +2528,7 @@ msgstr "Jucatori"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "Net"
 msgstr "Următor"
@@ -2776,6 +2780,7 @@ msgstr ""
 "filtrul."
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "VPIP"
 msgstr "VPIP"
@@ -3638,7 +3643,9 @@ msgstr "Mâini potrivite"
 msgid "Measure"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Metric"
 msgstr "Măsură"
@@ -12436,6 +12443,7 @@ msgid "Trace lines"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Value"
 msgstr ""
 
@@ -13206,7 +13214,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:28+0100\n"
+"POT-Creation-Date: 2026-12-31 10:46+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -15533,6 +15541,7 @@ msgid "Open selected action"
 msgstr "Actualizează selecția"
 
 #: fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #, fuzzy
 msgid "PFR"
 msgstr "SPR"
@@ -15984,11 +15993,6 @@ msgid "Hand Filters:"
 msgstr "Filtre miini:"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-#, fuzzy
-msgid "Position Heatmap"
-msgstr "Hartă termică a pozițiilor"
-
-#: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Restrict to hand types:"
 msgstr "Restringe la tipurile miinilor:"
 
@@ -16340,6 +16344,33 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid "Select one currency to display the profit graph."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "All positions"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Scale"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Unknown currency"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Hands"
+msgid "hands"
+msgstr "Miini"
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "known"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
@@ -16802,12 +16833,6 @@ msgstr ""
 #, fuzzy
 msgid "decisions"
 msgstr "Decizii"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-#| msgid "Hands"
-msgid "hands"
-msgstr "Miini"
 
 #: fpdb_3_legacy/stat_glossary.py
 #, python-brace-format
@@ -20084,6 +20109,10 @@ msgstr ""
 #, fuzzy
 #~ msgid "PokerTrackerToFpdb.readHandInfo: Failed to detect currency."
 #~ msgstr "Nu pot detecta moneda."
+
+#, fuzzy
+#~ msgid "Position Heatmap"
+#~ msgstr "Hartă termică a pozițiilor"
 
 #, fuzzy
 #~ msgid "Position and Statistic"

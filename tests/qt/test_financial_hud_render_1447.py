@@ -8,6 +8,7 @@ import pytest
 from fpdb_3_legacy.Aux_Classic_Hud import ClassicStat
 from fpdb_3_legacy.Aux_Hud import SimpleLabel, SimpleStat
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers.analytics_golden import build_config
 
@@ -23,7 +24,9 @@ def test_native_rfi_labels_follow_source_and_cache(tmp_path, qtbot, cell_type):
     db.close_connection()
     importer = Importer(None, {"testData": False, "threads": 1}, config)
     try:
-        importer.addImportFile(str(source), "PokerStars")
+        importer.addImportFile(
+            str(source), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+        )
         assert importer.runImport()[0] == 1
     finally:
         importer.close()
