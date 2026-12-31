@@ -824,7 +824,7 @@ class Database(
             # Only validated parameter placeholders are interpolated. IDs are bound separately.
             # nosemgrep
             cursor.execute(  # nosec B608
-                "SELECT h.id,h.siteHandNo,g.siteId,h.heroSeat,h.startTime,g.type,g.base,g.category,g.limitType,"
+                "SELECT h.id,h.siteHandNo,g.siteId,h.heroSeat,h.startTime,g.type,g.base,g.category,g.limitType,"  # nosec B608 - bound IDs
                 "hp.seatNo,p.name,g.currency,g.smallBlind,g.bigBlind,g.smallBet,g.bigBet,g.ante,g.mix "
                 "FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
                 "LEFT JOIN HandsPlayers hp ON hp.handId=h.id LEFT JOIN Players p ON p.id=hp.playerId "
