@@ -37,8 +37,7 @@ def mixed_db(tmp_path_factory) -> Database:
     db.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
-    for path in [*plo.plo_files(), *plo.five_card_files(directory / "five-card"), holdem.golden_files()[0]]:
-        importer.addImportFile(str(path), "PokerStars")
+    holdem.queue_files(importer, [*plo.plo_files(), *plo.five_card_files(directory / "five-card"), holdem.golden_files()[0]])
     importer.runImport()
     _IMPORTERS.append(importer)
     return db

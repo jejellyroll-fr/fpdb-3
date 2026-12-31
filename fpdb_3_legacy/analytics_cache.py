@@ -52,7 +52,7 @@ log = get_logger("analytics_cache")
 # next read; that is the point, so a semantics change is never served stale.
 # 2: draw rounds come from the stored street and draw counts respect the variant's
 #    hand size, so groups stored by ``draw_number``/``cards_drawn`` changed meaning.
-ANALYTICS_CACHE_VERSION: Final = 2
+ANALYTICS_CACHE_VERSION: Final = 3
 
 # Metrics that cannot be combined from group means, and so are never cached.
 # They still run -- just not through here.
@@ -110,7 +110,9 @@ def query_fingerprint(query: Query) -> str:
         sort_keys=True,
         default=str,
     )
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    # AnalyticsMeta.name is VARCHAR(64) on PostgreSQL and MySQL. Reserve
+    # space for the watermark prefix while retaining 160 bits of the hash.
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:40]
 
 
 def _canonical(filters: Mapping[str, Any]) -> dict[str, Any]:

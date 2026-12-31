@@ -226,12 +226,15 @@ def eligible_for_statistics(hand):
     return decision is None or decision.resolved
 
 
+STATISTICS_ELIGIBILITY_H = "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
+
+
 def statistics_eligibility_sql(db, alias="h"):
     """SQL predicate for caches and reports, including pre-migration databases."""
     if not _storage_available(db):
         return "1=1"
     if alias == "h":
-        return "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
+        return STATISTICS_ELIGIBILITY_H
     if alias == "h2":
         return "(h2.sourceResolved = TRUE OR (h2.sourceResolved IS NULL AND h2.sourceProvenance IS NULL))"
     raise ValueError("Unsupported hand alias")
@@ -268,8 +271,19 @@ def adapt_queries_for_provenance(db):
         r"\(h\.sourceResolved = TRUE OR \(h\.sourceResolved IS NULL AND h\.sourceProvenance IS NULL\)\)",
         re.IGNORECASE,
     )
+    db._provenance_original_sql = db.sql
     db.sql = copy(db.sql)
     db.sql.query = {
         key: pattern.sub("1=1", value) if isinstance(value, str) else value
         for key, value in db.sql.query.items()
     }
+
+
+def refresh_provenance_storage(db):
+    """Recheck the schema after recreating tables on an existing connection."""
+    db._hand_provenance_columns = None
+    original = getattr(db, "_provenance_original_sql", None)
+    if original is not None:
+        db.sql = original
+        del db._provenance_original_sql
+    adapt_queries_for_provenance(db)
