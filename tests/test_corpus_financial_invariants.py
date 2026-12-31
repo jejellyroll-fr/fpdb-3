@@ -97,7 +97,8 @@ def test_doubled_return_is_detected_as_commitment_mismatch():
     result = financial_checks(h)
     assert result["status"] == "fail"
     assert "commitments_minus_returns" in reasons(result)
-    assert any(issue["reason"] == "actor_commitment" and issue["seat"] == 2 for issue in result["issues"])
+    [issue] = [item for item in result["issues"] if item["reason"] == "actor_commitment"]
+    assert (issue["seat"], issue["expected"], issue["observed"]) == (2, "0.20", "0.30")
 
 
 def test_single_missing_action_is_detected_at_source_street():
