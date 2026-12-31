@@ -1,5 +1,6 @@
 """Per-hand source decisions. Text format alone cannot establish room identity."""
 
+import json
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -144,3 +145,72 @@ def resolve_provenance(
     return HandProvenance(
         None, None, None, text_format, format_version, None, SourceKind.UNKNOWN, SourceReason.MISSING, evidence
     )
+
+
+def _storage_available(db):
+    cached = getattr(db, "_hand_provenance_columns", None)
+    if cached is None:
+        inspect = getattr(db, "_get_table_columns", None)
+        if inspect is None:
+            return False
+        columns = {name.casefold() for name in inspect("Hands")}
+        cached = {"sourceprovenance", "sourceresolved"} <= columns
+        db._hand_provenance_columns = cached
+    return cached
+
+
+def store_hand_provenance(db, hands):
+    """Persist decisions in the same transaction as their owning hands."""
+    rows = []
+    for hand in hands:
+        decision = getattr(hand, "source_provenance", None)
+        if decision is None:
+            continue
+        record = json.dumps(decision.to_record(), ensure_ascii=True, separators=(",", ":"), sort_keys=True)
+        if len(record) > 16384:
+            raise ValueError("Hand provenance exceeds the storage limit")
+        rows.append((record, decision.resolved, hand.dbid_hands))
+    if not rows:
+        return
+    if not _storage_available(db):
+        raise RuntimeError("Hand provenance storage is unavailable")
+    cursor = db.get_cursor()
+    try:
+        placeholder = db.sql.query["placeholder"]
+        cursor.executemany(
+            f"UPDATE Hands SET sourceProvenance={placeholder}, sourceResolved={placeholder} WHERE id={placeholder}", rows
+        )
+    finally:
+        cursor.close()
+
+
+def eligible_for_statistics(hand):
+    """Preserve legacy adapters while excluding decisions that remain provisional."""
+    decision = getattr(hand, "source_provenance", None)
+    return decision is None or decision.resolved
+
+
+def statistics_eligibility_sql(db, alias="h"):
+    """SQL predicate for caches and reports, including pre-migration databases."""
+    if not _storage_available(db):
+        return "1=1"
+    return f"({alias}.sourceResolved IS NULL OR {alias}.sourceResolved = TRUE)"
+
+
+def load_hand_provenance(db, hand_id):
+    """Older rows and databases without these columns have unknown provenance."""
+    if not _storage_available(db):
+        return None
+    cursor = db.get_cursor()
+    try:
+        placeholder = db.sql.query["placeholder"]
+        cursor.execute(f"SELECT sourceProvenance FROM Hands WHERE id={placeholder}", (hand_id,))
+        row = cursor.fetchone()
+    finally:
+        cursor.close()
+    if not row or row[0] is None:
+        return None
+    try:
+        return HandProvenance.from_record(json.loads(row[0]))
+    except (ValueError, KeyError, TypeError):
+        return None
