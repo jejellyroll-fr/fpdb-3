@@ -33,6 +33,18 @@ def main():
     failed = False
     with tempfile.TemporaryDirectory() as directory:
         Path(directory, "deadline_mutation.py").write_text(PLUGIN, encoding="utf-8")
+        base_env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+        base_env["PYTHONPATH"] = os.pathsep.join([str(Path.cwd()), base_env.get("PYTHONPATH", "")])
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
+        baseline = subprocess.run(  # noqa: S603  # nosec B603 - fixed test command
+            [sys.executable, "-m", "pytest", "-o", "addopts=", "-q", "--tb=short",
+             "tests/test_ui_instrumentation.py", "tests/test_tab_open_reporting.py",
+             "tests/test_perf_log_levels.py", "-k", "deadline_at_stop or final_heartbeat"],
+            env=base_env, text=True, capture_output=True, check=False,
+        )
+        if baseline.returncode != 0:
+            print("Baseline failed:", baseline.stdout, baseline.stderr)
+            return 1
         for name, source in MUTANTS.items():
             if source == STOP:
                 print(f"{name}: mutation did not apply")
@@ -43,7 +55,9 @@ def main():
             # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
             run = subprocess.run(  # noqa: S603  # nosec B603 - fixed test command
                 [sys.executable, "-m", "pytest", "-o", "addopts=", "-q", "--tb=short",
-                 "-p", "deadline_mutation", "tests/test_ui_instrumentation.py", "-k", "deadline_at_stop"],
+                 "-p", "deadline_mutation", "tests/test_ui_instrumentation.py",
+                 "tests/test_tab_open_reporting.py", "tests/test_perf_log_levels.py",
+                 "-k", "deadline_at_stop or final_heartbeat"],
                 env=env, text=True, capture_output=True, check=False,
             )
             output = run.stdout + run.stderr

@@ -36,6 +36,7 @@ the symptom is worse than none, because it answers.
 from __future__ import annotations
 
 import logging
+import math
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -294,6 +295,8 @@ class UiStallMonitor(QObject):
 
     def __init__(self, interval_ms: int = DEFAULT_HEARTBEAT_MS, parent: QObject | None = None) -> None:
         super().__init__(parent)
+        if interval_ms <= 0:
+            raise ValueError("heartbeat interval must be positive")
         self._interval_ms = interval_ms
         self._timer = QTimer(self)
         self._timer.setTimerType(self._precise_timer_type())
@@ -323,7 +326,7 @@ class UiStallMonitor(QObject):
         """
         self._timer.stop()
         if self._expected is not None:
-            lateness_ms = (time.perf_counter() - self._expected) * 1000
+            lateness_ms = round((time.perf_counter() - self._expected) * 1000, 6)
             if lateness_ms > 0:
                 self._stalls.append(lateness_ms)
             self._expected = None
@@ -333,9 +336,11 @@ class UiStallMonitor(QObject):
             return
         now = time.perf_counter()
         self.ticks += 1
-        lateness_ms = (now - self._expected) * 1000
+        lateness_ms = round((now - self._expected) * 1000, 6)
         self._stalls.append(max(0.0, lateness_ms))
-        self._expected = now + self._interval_ms / 1000
+        # Qt can deliver a late timeout while retaining the repeating cadence.
+        elapsed_periods = max(0, math.floor(lateness_ms / self._interval_ms))
+        self._expected += (elapsed_periods + 1) * self._interval_ms / 1000
 
     @property
     def stalls(self) -> tuple[float, ...]:
