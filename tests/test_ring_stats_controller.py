@@ -3,6 +3,59 @@ from __future__ import annotations
 from fpdb_3_legacy.ring_stats import controller
 
 
+def test_position_rates_use_independent_opportunities_and_preserve_missing() -> None:
+    columns = ["plposition", "n", "vpip_hits", "vpip_chances", "vpip_covered",
+               "pfr_hits", "pfr_chances", "pfr_covered", "currency", "net"]
+    aggregate = controller.RingStatsController._aggregate_positions
+    rows = [("S", 4, 4, 4, 4, 0, 0, 4, "EUR", 5),
+            ("SB", 4, 1, 4, 4, 1, 4, 4, "USD", 7)]
+    result = aggregate(rows, columns)["SB"]
+    assert (result["n"], result["vpip"], result["pfr"]) == (8, 62.5, 25)
+    assert result["net_by_currency"] == {"EUR": 5, "USD": 7}
+    assert result["net"] is None
+    split = [("S", 10, 1, 1, 10, 1, 1, 10, "EUR", 0),
+             ("S", 10, 0, 9, 10, 0, 9, 10, "EUR", 0)]
+    assert aggregate(split, columns)["SB"]["vpip"] == 10
+    assert aggregate([("S", 20, 1, 10, 20, 1, 10, 20, "EUR", 0)], columns)["SB"]["pfr"] == 10
+    assert aggregate([("S", 10, 0, 0, 10, 0, 0, 10, "EUR", 0)], columns)["SB"]["vpip"] is None
+    assert aggregate([("S", 10, 0, 10, 10, 0, 10, 10, "EUR", 0)], columns)["SB"]["pfr"] == 0
+    legacy = aggregate([("S", 10, -999, 50)], ["plposition", "n", "vpip", "pfr"])["SB"]
+    assert legacy["vpip"] is None and legacy["pfr"] is None
+    assert legacy["vpip_covered"] == 0
+
+
+def test_position_projection_counts_only_known_paired_facts() -> None:
+    import sqlite3
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.sql_queries_player_detailed import player_detailed_report_queries
+
+    host = SimpleNamespace(
+        sql=SimpleNamespace(query=player_detailed_report_queries("sqlite")),
+        db=SimpleNamespace(backend=3),
+        columns=[["pname", "", False, False], ["plposition", "", False, False]],
+        _detail_sql="",
+    )
+    filters = SimpleNamespace(get_limits_where_clause=lambda _: "")
+    sql = controller.RingStatsController._get_refined_sql(
+        host, "playerDetailedStats", False, filters, [1], [1], [], None, [], ["2020", "2030"],
+        ["holdem"], ["EUR"], 0, force_position=True,
+    )
+    import re
+    projection = re.search(r"count\(1\)\s+AS n(.*?)(?=,case when sum\(cast\(hp.street0VPIChance)", sql, re.S).group(1)
+    db = sqlite3.connect(":memory:")
+    try:
+        db.execute("create table hp(street0VPI, street0VPIChance, street0Aggr, street0AggrChance)")
+        db.executemany("insert into hp values(?,?,?,?)", [(1, 1, 0, 0), (0, 1, 1, 1),
+                                                         (None, 1, -999, 1), (0, 0, 0, 1)])
+        hits, chances, covered, p_hits, p_chances, p_covered = db.execute(
+            "select " + projection.lstrip().removeprefix(",") + " from hp"
+        ).fetchone()
+        assert (hits, chances, covered, p_hits, p_chances, p_covered) == (1, 2, 3, 1, 2, 3)
+    finally:
+        db.close()
+
+
 def test_debug_log_uses_configured_logger(monkeypatch) -> None:
     messages: list[str] = []
     monkeypatch.setattr(controller.log, "debug", messages.append)
