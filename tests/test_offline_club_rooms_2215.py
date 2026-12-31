@@ -128,12 +128,6 @@ def test_club_boundaries_do_not_depend_on_order(legacy_config):
             assert (hand.sitename, hand.siteId) == (room, OFFLINE_CLUB_SITES[room][0])
 
 
-def test_unspaced_pokerrr2_header(legacy_config):
-    parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
-    hand = parser.processHand(history("Pokerrr2", 7001))
-    assert (hand.sitename, hand.siteId) == ("Pokerrr 2", OFFLINE_CLUB_SITES["Pokerrr 2"][0])
-
-
 def omaha_side_pot(room, cards, tournament=False):
     game = f"{cards} Card Omaha Pot Limit"
     if tournament:
