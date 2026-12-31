@@ -9,10 +9,16 @@ from typing import Any
 from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
 from fpdb_3_legacy.GGPokerToFpdb import GGPoker
 from fpdb_3_legacy.hand_admission import classify_hands
-from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason, resolve_provenance
+from fpdb_3_legacy.hand_provenance import (
+    SourceDeclaration,
+    SourceKind,
+    SourceReason,
+    native_room_names,
+    resolve_provenance,
+)
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
 from fpdb_3_legacy.parse_logging import private_parse_logging
-from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS, PokerStars
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 _GENERIC_HEADER = re.compile(r"^\ufeff?(?:(?P<room>[^\r\n#]{1,80}?)\s+)?(?:Hand|Game|GAME)\s#\d+:", re.MULTILINE)
 
@@ -63,8 +69,7 @@ def _validate_input(text, declaration):
             or not declaration.room
         ):
             raise ValueError("Invalid source declaration")
-        if (declaration.kind == SourceKind.NATIVE and declaration.room not in POKERSTARS_SKIN_IDS
-                and declaration.room != "GGPoker" and not canonical_evenbet_room(declaration.room)):
+        if declaration.kind == SourceKind.NATIVE and declaration.room not in native_room_names():
             raise ValueError("Unsupported native room")
 
 

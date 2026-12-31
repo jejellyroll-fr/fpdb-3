@@ -63,6 +63,7 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy import parser_debug
 from fpdb_3_legacy.failed_hand_debug import failed_hands
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, native_room_names
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.import_review import ImportReviewBatch, ReviewItem
 from fpdb_3_legacy.parser_debug import Diagnostic, HandResult, ParseDebugReport
@@ -378,12 +379,30 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
         options.addStretch(1)
         layout.addLayout(options)
 
+        origin = QHBoxLayout()
+        self.native_check = QCheckBox(_("Declare native room"), panel)
+        self.native_room = QComboBox(panel)
+        self.native_room.addItem(_("Select a room"), None)
+        for room in sorted(native_room_names()):
+            self.native_room.addItem(room, room)
+        self.native_room.setEnabled(False)
+        self.native_check.toggled.connect(self.native_room.setEnabled)
+        origin.addWidget(self.native_check)
+        origin.addWidget(self.native_room, 1)
+        layout.addLayout(origin)
+
         self.input = _TraceTextEdit(panel)
+        self.input.textChanged.connect(self._clear_native_declaration)
         self.input.setFont(_monospace())
         self.input.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
         self.input.setPlaceholderText(_("Paste a hand history here, or open a file"))
         layout.addWidget(self.input, 1)
         return panel
+
+    def _clear_native_declaration(self) -> None:
+        """A changed history must be declared again before it is treated as native."""
+        self.native_check.setChecked(False)
+        self.native_room.setCurrentIndex(0)
 
     def _fixture_action(self, parent: QWidget) -> QPushButton:
         """Build the anonymized-fixture action without crowding the report layout."""
@@ -573,6 +592,8 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
         self.loaded_path = None
         self.loaded_text = ""
         self.report = None
+        self.native_check.setChecked(False)
+        self.native_room.setCurrentIndex(0)
         self.verdict_label.setText(_("Paste a hand history and press Debug parse."))
         self.parser_label.setText(_("Parser not determined yet"))
         self.hand_combo.blockSignals(True)
@@ -606,6 +627,8 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
 
         text, encoding = IdentifySite(self.config).read_file(str(path))
         text = text or ""
+        self.native_check.setChecked(False)
+        self.native_room.setCurrentIndex(0)
         self.input.setPlainText(text)
         self.loaded_path, self.loaded_text = path, self.input.toPlainText()
         self.status_label.setText(
@@ -614,6 +637,8 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
 
     def load_import_failure(self, text: str, site: str, source: str) -> None:
         """Load a captured hand without consulting its original source file."""
+        self.native_check.setChecked(False)
+        self.native_room.setCurrentIndex(0)
         self.input.setPlainText(text)
         self.loaded_path = None
         self.loaded_text = ""
@@ -780,6 +805,11 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
             self.verdict_label.setText(_("Nothing to parse: paste a hand history or open a file."))
             return
         site = self.site_combo.currentData()
+        room = self.native_room.currentData() if self.native_check.isChecked() else None
+        if self.native_check.isChecked() and not room:
+            self.verdict_label.setText(_("Select the native room before debugging."))
+            return
+        declaration = SourceDeclaration(room, SourceKind.NATIVE) if room else None
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             if self.loaded_path is not None and text == self.loaded_text:
@@ -789,6 +819,7 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
                     site,
                     trace_lines=self.trace_check.isChecked(),
                     derived=self.derived_check.isChecked(),
+                    source_declaration=declaration,
                 )
             else:
                 report = parser_debug.debug_parse_text(
@@ -798,7 +829,11 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
                     name=self._captured_name,
                     trace_lines=self.trace_check.isChecked(),
                     derived=self.derived_check.isChecked(),
+                    source_declaration=declaration,
                 )
+        except (TypeError, ValueError) as exc:
+            self.verdict_label.setText(str(exc))
+            return
         finally:
             QApplication.restoreOverrideCursor()
         self.show_report(report)
