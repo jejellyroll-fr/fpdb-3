@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Final
 
 from PySide6.QtCore import QDate, QDateTime, QRectF, Qt, QTime
@@ -24,6 +25,7 @@ from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
+    QComboBox,
     QDateTimeEdit,
     QFileDialog,
     QFormLayout,
@@ -46,6 +48,7 @@ from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.research_longitudinal import Window, WindowReport, _report_from_rows, read_series
 from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
 from fpdb_3_legacy.research_longitudinal_paired import PairedComparison, PairedConsent, compare_paired
+from fpdb_3_legacy.research_longitudinal_selection import PlayerChoice, player_choices
 from fpdb_3_legacy.research_longitudinal_series import SessionQuote, session_quotes, stake_transitions
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
@@ -56,9 +59,9 @@ DOWN_COLOR: Final = "#c0504d"
 #: Chart margins: left, right, top, bottom, in pixels.
 CHART_MARGINS: Final = (52, 14, 18, 30)
 
-#: A neutral valid default pair for the date edits (the user overwrites them).
-DEFAULT_START: Final = QDateTime(QDate(2020, 1, 1), QTime(0, 0))
-DEFAULT_END: Final = QDateTime(QDate(2020, 1, 2), QTime(0, 0))
+#: Unchecked date controls start at the current day.
+DEFAULT_START: Final = QDateTime(QDate.currentDate(), QTime(0, 0))
+DEFAULT_END: Final = DEFAULT_START.addDays(1)
 
 #: The report rows, in display order: (key, label).
 REPORT_ROWS: Final = (
@@ -216,7 +219,15 @@ class QuotesChartWidget(QWidget):
             painter.drawRect(candle.body)
 
 
-WindowDraft = tuple[bool, QDateTime, QDateTime, bool, int]
+WindowDraft = tuple[bool, QDateTime, QDateTime, bool, int, bool]
+
+
+def _month_bounds(month: date, offset: int = 0) -> tuple[date, date]:
+    """Return inclusive dates for a month relative to the supplied date."""
+    index = month.year * 12 + month.month - 1 + offset
+    year, month_index = divmod(index, 12)
+    next_year, next_month = divmod(index + 1, 12)
+    return date(year, month_index + 1, 1), date(next_year, next_month + 1, 1) - timedelta(days=1)
 
 
 class WindowEditor(QWidget):
@@ -236,13 +247,16 @@ class WindowEditor(QWidget):
         self.start_edit.setCalendarPopup(True)
         self.end_edit = QDateTimeEdit(DEFAULT_END)
         self.end_edit.setCalendarPopup(True)
+        self.inclusive_checkbox = QCheckBox(_("Include the entire end date"))
         self.hands_checkbox = QCheckBox("Limit to the last N hands")
         self.hands_spin = QSpinBox()
         self.hands_spin.setRange(1, 1_000_000)
         self.hands_spin.setValue(100)
         form.addRow(self.calendar_checkbox)
-        form.addRow("From", self.start_edit)
-        form.addRow("Strictly before", self.end_edit)
+        form.addRow(_("From"), self.start_edit)
+        self.end_label = QLabel(_("Strictly before"))
+        form.addRow(self.end_label, self.end_edit)
+        form.addRow(self.inclusive_checkbox)
         form.addRow(self.hands_checkbox)
         form.addRow("Hands", self.hands_spin)
         layout = QVBoxLayout(self)
@@ -250,13 +264,30 @@ class WindowEditor(QWidget):
         layout.addWidget(group)
         self.calendar_checkbox.toggled.connect(self._on_calendar_toggled)
         self.hands_checkbox.toggled.connect(self._on_hands_toggled)
+        self.inclusive_checkbox.toggled.connect(self._on_inclusive_toggled)
         self._on_calendar_toggled(False)
         self._on_hands_toggled(False)
+
+    def _on_inclusive_toggled(self, checked: bool) -> None:
+        self.end_label.setText(_("Through date") if checked else _("Strictly before"))
+        for edit in (self.start_edit, self.end_edit):
+            edit.setDisplayFormat("yyyy-MM-dd" if checked else "yyyy-MM-dd HH:mm:ss")
+
+    def set_calendar_dates(self, start: date, end: date) -> None:
+        """Set inclusive local calendar dates without changing the hand limit."""
+        self.inclusive_checkbox.setChecked(True)
+        self.start_edit.setDate(QDate(start.year, start.month, start.day))
+        self.end_edit.setDate(QDate(end.year, end.month, end.day))
+        self.calendar_checkbox.setChecked(True)
 
     def _on_calendar_toggled(self, checked: bool) -> None:
         self.start_edit.setEnabled(checked)
         self.end_edit.setEnabled(checked)
-        if checked and self.start_edit.dateTime() >= self.end_edit.dateTime():
+        self.inclusive_checkbox.setEnabled(checked)
+        if checked and self.inclusive_checkbox.isChecked():
+            if self.start_edit.date() > self.end_edit.date():
+                self.end_edit.setDate(self.start_edit.date())
+        elif checked and self.start_edit.dateTime() >= self.end_edit.dateTime():
             self.end_edit.setDateTime(self.start_edit.dateTime().addDays(1))
 
     def _on_hands_toggled(self, checked: bool) -> None:
@@ -266,18 +297,23 @@ class WindowEditor(QWidget):
         """The window these controls describe; :class:`Window` validates it."""
         start = end = None
         if self.calendar_checkbox.isChecked():
-            start = self.start_edit.dateTime().toPython()
-            end = self.end_edit.dateTime().toPython()
+            if self.inclusive_checkbox.isChecked():
+                start = datetime.combine(self.start_edit.date().toPython(), time.min)
+                end = datetime.combine(self.end_edit.date().toPython() + timedelta(days=1), time.min)
+            else:
+                start = self.start_edit.dateTime().toPython()
+                end = self.end_edit.dateTime().toPython()
         count = self.hands_spin.value() if self.hands_checkbox.isChecked() else None
         return Window(start=start, end=end, hand_count=count)
 
     def selection(self) -> WindowDraft:
         """Keep the draft controls, including currently unchecked values, for cancel."""
         return (self.calendar_checkbox.isChecked(), self.start_edit.dateTime(), self.end_edit.dateTime(),
-                self.hands_checkbox.isChecked(), self.hands_spin.value())
+                self.hands_checkbox.isChecked(), self.hands_spin.value(), self.inclusive_checkbox.isChecked())
 
     def restore(self, selection: WindowDraft) -> None:
-        calendar, start, end, limited, count = selection
+        calendar, start, end, limited, count, inclusive = selection
+        self.inclusive_checkbox.setChecked(inclusive)
         self.start_edit.setDateTime(start)
         self.end_edit.setDateTime(end)
         self.calendar_checkbox.setChecked(calendar)
@@ -290,6 +326,7 @@ class WindowEditor(QWidget):
         self.end_edit.dateTimeChanged.connect(callback)
         self.hands_checkbox.toggled.connect(callback)
         self.hands_spin.valueChanged.connect(callback)
+        self.inclusive_checkbox.toggled.connect(callback)
 
 
 class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attributes  # Qt page: one widget per control
@@ -315,23 +352,33 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         else:
             self.db = db
             self._owns_db = False
-        self._window_result: tuple[str, Window] | None = None
-        self._window_selection: tuple[str, WindowDraft] | None = None
-        self._paired_selection: tuple[str, WindowDraft, WindowDraft] | None = None
+        self._window_result: tuple[tuple[str, int | None], Window] | None = None
+        self._window_selection: tuple[tuple[str, int | None], WindowDraft] | None = None
+        self._paired_selection: tuple[tuple[str, int | None], WindowDraft, WindowDraft] | None = None
         self._window_revision = 0
         self._paired_revision = 0
         self._closed = False
         self._build_ui()
         self.player_edit.textChanged.connect(self._player_changed)
+        self.player_choice.currentIndexChanged.connect(self._selected_player_changed)
+        self.study_mode.currentIndexChanged.connect(self._mode_changed)
         self.window_editor.watch(self._window_changed)
-        self.before_editor.watch(self._paired_changed)
-        self.after_editor.watch(self._paired_changed)
+        self.before_editor.watch(self._paired_window_changed)
+        self.after_editor.watch(self._paired_window_changed)
         self.consent_checkbox.toggled.connect(self._paired_changed)
         self.consent_statement.textChanged.connect(self._paired_changed)
+        self._mode_changed()
 
     # -- construction -----------------------------------------------------
 
     def _build_ui(self) -> None:
+        palette = get_theme_palette()
+        # Keep labels on the same readable foreground as their group surface,
+        # including themes whose material and Qt palettes differ.
+        self.setStyleSheet(
+            f"QGroupBox {{ background-color: {palette['panel']}; color: {palette['window_text']}; }}"
+            f"QGroupBox QLabel, QGroupBox QCheckBox {{ color: {palette['window_text']}; }}"
+        )
         outer = QVBoxLayout(self)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -339,10 +386,10 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         layout = QVBoxLayout(content)
         layout.addWidget(self._build_header())
         layout.addWidget(self._build_window_zone())
+        layout.addWidget(self._build_paired_zone())
         layout.addWidget(self._build_report_zone())
         layout.addWidget(self._build_series_zone())
         layout.addWidget(self._build_export_zone())
-        layout.addWidget(self._build_paired_zone())
         layout.addStretch(1)
         scroll.setWidget(content)
         outer.addWidget(scroll)
@@ -374,10 +421,21 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         layout = QVBoxLayout(group)
         row = QHBoxLayout()
         self.player_edit = QLineEdit()
-        self.player_edit.setPlaceholderText("Player name (leave empty for the whole population)")
+        self.player_edit.setPlaceholderText(_("Enter an exact player name"))
         row.addWidget(QLabel("Player"))
         row.addWidget(self.player_edit, 1)
         layout.addLayout(row)
+        self.player_choice = QComboBox()
+        self.player_choice.setAccessibleName(_("Player identity and room"))
+        self.player_choice.addItem(_("Choose a player"))
+        layout.addWidget(self.player_choice)
+        self.coverage_label = QLabel(_("No player selected."))
+        self.coverage_label.setWordWrap(True)
+        layout.addWidget(self.coverage_label)
+        self.study_mode = QComboBox()
+        self.study_mode.addItem(_("Single period"))
+        self.study_mode.addItem(_("Compare two periods"))
+        layout.addWidget(self.study_mode)
         self.window_editor = WindowEditor("Window")
         layout.addWidget(self.window_editor)
         self.compute_button = QPushButton("Compute study")
@@ -441,7 +499,13 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
 
     def _build_paired_zone(self) -> QGroupBox:
         group = QGroupBox("Paired comparison (consent required)")
+        self.paired_group = group
         layout = QVBoxLayout(group)
+        presets = QHBoxLayout()
+        self.month_preset = QPushButton(_("Latest observed complete month and preceding month"))
+        self.month_preset.clicked.connect(self._set_month_preset)
+        presets.addWidget(self.month_preset)
+        layout.addLayout(presets)
         row = QHBoxLayout()
         self.before_editor = WindowEditor("Before window")
         self.after_editor = WindowEditor("After window")
@@ -473,12 +537,86 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
 
     # -- actions ----------------------------------------------------------
 
-    def _filters(self) -> dict[str, Any]:
-        name = self.player_edit.text().strip()
-        return {"player": [name]} if name else {}
+    def _mode_changed(self, *_args) -> None:
+        paired = self.study_mode.currentIndex() == 1
+        for widget in (self.window_editor, self.compute_button, self.cancel_button, self.status_label):
+            widget.setVisible(not paired)
+        self.paired_group.setVisible(paired)
+        if not paired:
+            self.consent_checkbox.setChecked(False)
+            self.consent_statement.clear()
 
-    def _identity(self) -> tuple[str, Window]:
-        return self.player_edit.text().strip(), self.window_editor.window()
+    def _current_player(self) -> PlayerChoice:
+        choice = self.player_choice.currentData()
+        if not isinstance(choice, PlayerChoice):
+            raise ValueError(_("No hands selected. Choose one identity and room."))
+        return choice
+
+    def _player_selection(self) -> tuple[str, int | None]:
+        choice = self.player_choice.currentData()
+        return self.player_edit.text().strip(), choice.player_id if isinstance(choice, PlayerChoice) else None
+
+    def _restore_player(self, selection: tuple[str, int | None]) -> None:
+        name, player_id = selection
+        self.player_edit.setText(name)
+        for index in range(self.player_choice.count()):
+            choice = self.player_choice.itemData(index)
+            if isinstance(choice, PlayerChoice) and choice.player_id == player_id:
+                self.player_choice.setCurrentIndex(index)
+                break
+
+    def _refresh_players(self) -> None:
+        self.player_choice.blockSignals(True)
+        try:
+            self.player_choice.clear()
+            self.player_choice.addItem(_("Choose a player"))
+            choices = player_choices(self.db, self.player_edit.text())
+            for choice in choices:
+                self.player_choice.addItem(f"{choice.name} · {choice.site} · #{choice.player_id}", choice)
+            if len(choices) == 1:
+                self.player_choice.setCurrentIndex(1)
+        except Exception as error:  # show local lookup failures without selecting a stale identity
+            message = _("Player lookup failed.")
+            self.coverage_label.setText(f"{message} {error}")
+            return
+        finally:
+            self.player_choice.blockSignals(False)
+        self._show_player_coverage()
+
+    def _show_player_coverage(self) -> None:
+        choice = self.player_choice.currentData()
+        if isinstance(choice, PlayerChoice) and choice.first and choice.last:
+            label = _("Observed dates (UTC)")
+            self.coverage_label.setText(f"{label} · {choice.first.date()} – {choice.last.date()}")
+        elif isinstance(choice, PlayerChoice):
+            self.coverage_label.setText(_("No observed dates for this player."))
+        elif self.player_choice.count() > 2:
+            self.coverage_label.setText(_("Several rooms match. Choose the intended identity."))
+        else:
+            self.coverage_label.setText(_("No player selected or no matching name."))
+
+    def _set_month_preset(self) -> None:
+        try:
+            choice = self._current_player()
+            if choice.last is None:
+                raise ValueError(_("No observed dates are available for this player."))
+            today = datetime.now(UTC).date()
+            anchor = min(choice.last.date(), today)
+            offset = -1 if (anchor.year, anchor.month) == (today.year, today.month) else 0
+            before = _month_bounds(anchor, offset - 1)
+            after = _month_bounds(anchor, offset)
+            self.before_editor.set_calendar_dates(*before)
+            self.after_editor.set_calendar_dates(*after)
+            self.consent_checkbox.setChecked(False)
+            self.paired_status_label.setText(_("Review both calendar periods and record consent before comparing."))
+        except ValueError as error:
+            self._show_error(self.paired_status_label, error)
+
+    def _filters(self) -> dict[str, Any]:
+        return {"player_id": [self._current_player().player_id]}
+
+    def _identity(self) -> tuple[tuple[str, int | None], Window]:
+        return self._player_selection(), self.window_editor.window()
 
     def _clear_window(self) -> None:
         self._window_result = None
@@ -507,10 +645,22 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self._paired_revision += 1
         self._clear_paired()
         self.paired_status_label.setText(_("Comparison changed. Record consent and compare again to show results."))
-        selection = (self.player_edit.text().strip(), self.before_editor.selection(), self.after_editor.selection())
+        selection = (self._player_selection(), self.before_editor.selection(), self.after_editor.selection())
         self.cancel_paired_button.setEnabled(self._paired_selection is not None and selection != self._paired_selection)
 
+    def _paired_window_changed(self, *_args) -> None:
+        self.consent_checkbox.setChecked(False)
+        self.consent_statement.clear()
+        self._paired_changed()
+
     def _player_changed(self, *_args) -> None:
+        self._refresh_players()
+        self._selected_player_changed()
+
+    def _selected_player_changed(self, *_args) -> None:
+        self._show_player_coverage()
+        self.consent_checkbox.setChecked(False)
+        self.consent_statement.clear()
         self._window_changed()
         self._paired_changed()
 
@@ -518,7 +668,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         if self._window_selection is None or self._closed:
             return
         player, selection = self._window_selection
-        self.player_edit.setText(player)
+        self._restore_player(player)
         self.window_editor.restore(selection)
         self._compute_study()
 
@@ -526,7 +676,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         if self._paired_selection is None or self._closed:
             return
         player, before, after = self._paired_selection
-        self.player_edit.setText(player)
+        self._restore_player(player)
         self.before_editor.restore(before)
         self.after_editor.restore(after)
         # Consent is never restored by cancelling selection edits.
@@ -595,11 +745,16 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         revision = self._paired_revision
         self._clear_paired()
         try:
+            before, after = self.before_editor.window(), self.after_editor.window()
+            if before.start is None or before.end is None or after.start is None or after.end is None:
+                raise ValueError(_("Choose two bounded calendar periods."))
+            if before.end > after.start:
+                raise ValueError(_("The two periods must be ordered and must not overlap."))
             comparison = compare_paired(
                 self.db,
                 self._filters(),
-                self.before_editor.window(),
-                self.after_editor.window(),
+                before,
+                after,
                 consent=self._consent(),
             )
         except Exception as error:
@@ -610,7 +765,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
             return
         self._render_paired(comparison)
         self._paired_selection = (
-            self.player_edit.text().strip(), self.before_editor.selection(), self.after_editor.selection()
+            self._player_selection(), self.before_editor.selection(), self.after_editor.selection()
         )
         self.cancel_paired_button.setEnabled(False)
 
