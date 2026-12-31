@@ -8,22 +8,28 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from .Configuration import CONFIG_PATH
 from .hand_state_composition import DIMENSIONS as COMPOSITION_DIMENSIONS
+from .research_export_manifest import content_hash
 from .research_studies import StudyRegistry
 from .research_study_dashboard import COMPARISON_MODES, CrossFilter, StudyDashboardModel
 from .research_study_explorer import StudySelection
 from .sizing_buckets import DEFAULT_BUCKETS, UNKNOWN_BUCKET
 
-LAYOUT_VERSION = 1
+LAYOUT_VERSION = 2
 LAYOUT_SUFFIX = ".fpdbstudy"
 MAX_LAYOUT_BYTES = 64 * 1024
 CHART_TYPES = ("native", "table")
+_PRIVATE_DEFINITION_FILTERS = frozenset({
+    "hero", "player", "players", "player_id", "identity", "favorite", "review_status",
+    "hand_tag_any", "hand_tag_all", "hand_id", "hand_ids",
+})
 # Only closed vocabularies may cross the sharing boundary. In particular,
 # player names, dates, hand IDs, review tags and local cohorts are never saved.
 SHARED_FILTERS = {
@@ -152,6 +158,7 @@ def encode_layout(layout: StudyLayout, registry: StudyRegistry) -> str:
     validate_layout(layout, registry)
     return json.dumps({
         "version": LAYOUT_VERSION, "name": layout.name, "study_id": layout.study_id,
+        "dependency": _definition_reference(layout, registry),
         "panels": [{"id": p.id, "chart": p.chart, "grouping": list(p.grouping), "dimension": p.dimension}
                    for p in layout.panels],
         "comparison": layout.comparison, "min_sample": layout.min_sample,
@@ -159,15 +166,45 @@ def encode_layout(layout: StudyLayout, registry: StudyRegistry) -> str:
     }, ensure_ascii=False, indent=2) + "\n"
 
 
+def _definition_reference(layout: StudyLayout, registry: StudyRegistry) -> dict[str, Any]:
+    """Fingerprint installed semantics without exporting the study or metric code.
+
+    Labels are deliberately excluded so the same layout works in every locale.
+    The receiving profile must have the referenced study pack installed.
+    """
+    study = registry.get(layout.study_id)
+    if study.pack and not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", study.pack):
+        raise ValueError("Invalid study pack identity")
+    panels = []
+    for selected in layout.panels:
+        panel = study.panel(selected.id)
+        metric, filters, numerator = panel.query.resolved()
+        if _PRIVATE_DEFINITION_FILTERS.intersection(filters) or _PRIVATE_DEFINITION_FILTERS.intersection(numerator):
+            raise ValueError("Private study dependencies cannot be shared")
+        panels.append({"id": selected.id, "kind": panel.kind, "metric": asdict(metric),
+                       "filters": filters, "numerator": numerator, "group_by": selected.grouping,
+                       "dimension": selected.dimension or panel.dimension, "requires": panel.requires,
+                       "adapter": panel.adapter,
+                       "min_sample": layout.min_sample if layout.min_sample is not None else panel.min_sample})
+    return {"pack": study.pack or None, "sha256": content_hash({"study_id": study.id, "panels": panels})}
+
+
+def _check_layout_fields(raw: Any) -> None:
+    fields = {"version", "name", "study_id", "panels", "comparison", "min_sample", "filters"}
+    if not isinstance(raw, dict) or not _integer(raw.get("version")) or raw["version"] not in (1, LAYOUT_VERSION):
+        raise ValueError("Unsupported layout version or fields")
+    if raw["version"] == LAYOUT_VERSION:
+        fields.add("dependency")
+    if set(raw) != fields:
+        raise ValueError("Unsupported layout version or fields")
+
+
 def decode_layout(data: str, registry: StudyRegistry) -> StudyLayout:
     if len(data.encode("utf-8")) > MAX_LAYOUT_BYTES:
         raise ValueError("Layout file is too large")
     try:
         raw = json.loads(data)
-        if not isinstance(raw, dict) or set(raw) != {
-            "version", "name", "study_id", "panels", "comparison", "min_sample", "filters"
-        } or not _integer(raw["version"]) or raw["version"] != LAYOUT_VERSION:
-            raise ValueError("Unsupported layout version or fields")
+        _check_layout_fields(raw)
         if not isinstance(raw["panels"], list) or not isinstance(raw["filters"], dict):
             raise ValueError("Invalid layout panels or filters")
         panels = []
@@ -182,7 +219,10 @@ def decode_layout(data: str, registry: StudyRegistry) -> StudyLayout:
             panels.append(LayoutPanel(p["id"], p["chart"], tuple(p["grouping"]), p["dimension"]))
         layout = StudyLayout(raw["name"], raw["study_id"], tuple(panels), raw["comparison"], raw["min_sample"],
                              tuple(CrossFilter(k, v, k) for k, v in raw["filters"].items()))
-        return validate_layout(layout, registry)
+        validate_layout(layout, registry)
+        if raw["version"] == LAYOUT_VERSION and raw["dependency"] != _definition_reference(layout, registry):
+            raise ValueError("Study or metric dependency has changed. Install the matching study pack before opening.")
+        return layout
     except (TypeError, KeyError) as exc:
         raise ValueError("Invalid layout definition") from exc
 
