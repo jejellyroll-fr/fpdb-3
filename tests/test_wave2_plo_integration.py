@@ -15,9 +15,10 @@ from types import SimpleNamespace
 import pytest
 
 from fpdb_3_legacy import plo_checkthrough_research as study
-from fpdb_3_legacy.analytics_query import Query, run_hand_ids
+from fpdb_3_legacy.analytics_query import CompiledQuery, Query, run_hand_ids
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.plo_checkthrough_research import (
     _events,
@@ -216,7 +217,7 @@ def corpus(request, tmp_path_factory):
     importer.setCallHud(False)
     importer.set_progress_callbacks(lambda _total: None, lambda _path, _count: None, lambda: None)
     importer.database = db
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     try:
         result = importer.runImport()
         assert result[4] == 0, result
@@ -319,7 +320,9 @@ def test_duplicate_persisted_decisions_are_not_counted_twice(monkeypatch):
     db = SimpleNamespace(get_cursor=Cursor)
     monkeypatch.setattr(study, "_backend_name", lambda _: "sqlite")
     monkeypatch.setattr(study, "_placeholder", lambda _: "?")
-    monkeypatch.setattr(study, "compile_decision_ids", lambda *_: SimpleNamespace(sql="SELECT 1", params=[]))
+    monkeypatch.setattr(
+        study, "compile_decision_ids", lambda *_: CompiledQuery("SELECT 1", (), (), "opportunities")
+    )
     assert len(study._events(db, "line", "river", "BB")) == 1
 
 
@@ -417,7 +420,7 @@ def test_native_heads_up_table_is_distinct_from_six_max(tmp_path, heads_up_table
     importer.setCallHud(False)
     importer.set_progress_callbacks(lambda _total: None, lambda _path, _count: None, lambda: None)
     importer.database = db
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     try:
         result = importer.runImport()
         assert result[4] == 0 and result[0] == 4, result
