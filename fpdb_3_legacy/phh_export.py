@@ -485,9 +485,11 @@ def _hand_document(hand: Any) -> dict[str, Any]:  # noqa: C901, PLR0912, PLR0915
 
 def _discard_count(action: Any) -> int:
     count = action[2] if len(action) > 2 else None
-    if (not isinstance(count, (int, Decimal)) or isinstance(count, bool)
-            or isinstance(count, Decimal) and not count.is_finite()
-            or count != int(count) or not 1 <= int(count) <= 5):
+    if not isinstance(count, (int, Decimal)) or isinstance(count, bool):
+        raise PHHImportError(UNSUPPORTED, "a discard needs a valid card count")
+    if isinstance(count, Decimal) and not count.is_finite():
+        raise PHHImportError(UNSUPPORTED, "a discard needs a valid card count")
+    if count != int(count) or not 1 <= int(count) <= 5:
         raise PHHImportError(UNSUPPORTED, "a discard needs a valid card count")
     return int(count)
 
@@ -516,14 +518,14 @@ def _draw_actions(
             cards = "".join(str(action[3]).split()) if len(action) > 3 and action[3] else "??" * count
             result.append(f"{player_id[name]} sd {cards}".rstrip())
     for name in names:
-        count = counts.get(name)
-        if not count:
+        draw_count = counts.get(name)
+        if not draw_count:
             continue
         entry = hand.holecards.get(street, {}).get(name)
         drawn = _replacement_cards(entry, previous_drawn.get(name, [])) if entry else []
-        if len(drawn) > count:
+        if len(drawn) > draw_count:
             raise PHHImportError(UNSUPPORTED, "replacement count exceeds the recorded discard")
-        drawn += ["0x"] * (count - len(drawn))
+        drawn += ["0x"] * (draw_count - len(drawn))
         if drawn:
             cards = "".join("??" if card in {"0x", "??"} else str(card) for card in drawn)
             result.append(f"d dh {player_id[name]} {cards}")
