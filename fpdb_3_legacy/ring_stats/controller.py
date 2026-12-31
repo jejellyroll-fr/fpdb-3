@@ -33,7 +33,7 @@ def debug_log(msg: str) -> None:
     log.debug(msg)
 
 
-def position_role(code: Any, seats: Any, base: Any = "hold") -> str:
+def position_role(code: Any, seats: Any, base: Any = "hold", blinds: Any = True) -> str:
     """Resolve the stored distance from the button using the hand's player count."""
     raw = str(code).strip()
     if base not in ("hold", "draw"):
@@ -58,7 +58,9 @@ def position_role(code: Any, seats: Any, base: Any = "hold") -> str:
         9: ("Btn", "CO", "HJ", "MP+1", "MP", "UTG+1", "UTG"),
         10: ("Btn", "CO", "HJ", "MP+1", "MP", "UTG+2", "UTG+1", "UTG"),
     }
-    if size in backwards and raw.isdigit() and int(raw) < len(backwards[size]):
+    if not blinds:
+        return f"Unclassified ({raw})"
+    if size in backwards and len(raw) == 1 and raw in "0123456789" and int(raw) < len(backwards[size]):
         return backwards[size][int(raw)]
     return f"Unclassified ({raw})"
 
@@ -599,11 +601,12 @@ class RingStatsController(QObject):
         for row in result:
             size = value(row, "position_seats")
             base = value(row, "position_base") if column("position_base") != -1 else "hold"
-            role = position_role(row[pos_idx], size, base)
+            role = position_role(row[pos_idx], size, base,
+                                 value(row, "position_blinds") if column("position_blinds") != -1 else True)
             pos_label = f"{size}-max · {role}" if len(sizes) > 1 else role
             if len({base for _, base in contexts}) > 1:
                 pos_label = f"{base} · {pos_label}"
-            hands = int(row[hands_idx]) if hands_idx != -1 and row[hands_idx] is not None else 0
+            hands = int(row[hands_idx]) if hands_idx != -1 and row[hands_idx] is not None else 1
             entry = totals.setdefault(pos_label, {
                 "n": 0, "net_by_currency": {}, "vpip_hits": 0, "vpip_chances": 0,
                 "vpip_covered": 0, "pfr_hits": 0, "pfr_chances": 0, "pfr_covered": 0,
@@ -791,7 +794,14 @@ class RingStatsController(QObject):
         if force_position and query == "playerDetailedStats":
             # Keep the existing report columns intact. Pair each flag with its
             # opportunity so NULL or invalid facts cannot become a fold.
-            projection = [",h.seats AS position_seats", ",gt.base AS position_base"]
+            # Blind posts can be absent, even at a full table. Resolve them
+            # from all players in the hand before applying the player filter.
+            blind_context = ("case when exists (select 1 from HandsPlayers ps where ps.handId = hp.handId "
+                             "and ps.position = 'S') and exists (select 1 from HandsPlayers pb "
+                             "where pb.handId = hp.handId and pb.position = 'B') then 1 else 0 end")
+            projection = [",h.seats AS position_seats", ",gt.base AS position_base",
+                          f",{blind_context} AS position_blinds"]
+            tmp = tmp.replace("<groupbyseats>", f"<groupbyseats>,{blind_context}")
             for metric, hit, chance in (
                 ("vpip", "street0VPI", "street0VPIChance"),
                 ("pfr", "street0Aggr", "street0AggrChance"),
