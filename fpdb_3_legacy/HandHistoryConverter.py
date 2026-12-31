@@ -147,6 +147,7 @@ class HandHistoryConverter(ABC):
         sitename=None,
         error_handler=None,
         seat_observer=None,
+        source_declaration=None,
     ) -> None:
         """\
 in_path   (default '-' = sys.stdin)
@@ -184,6 +185,8 @@ in_path   (default '-' = sys.stdin)
             except HHC_SITE_ID_ERRORS:
                 self.site_id = None
         self._initial_site_identity = (self.sitename, self.site_id)
+        self.source_declaration = source_declaration
+        self.provenance_counts = {}
 
         self.processedHands: list[object] = []
         self.numHands = 0

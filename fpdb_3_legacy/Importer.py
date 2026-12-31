@@ -424,6 +424,7 @@ class Importer:
         self.event_bus = event_bus
 
         self.import_issues: list[Any] = []
+        self.provenance_counts: dict[str, int] = {}
         self.idsite = IdentifySite.IdentifySite(config)
 
         self.filelist: dict[str, IdentifySite.FPDBFile] = {}
@@ -1852,6 +1853,9 @@ class Importer:
                 raise
             finally:
                 parsing = False
+
+            for reason, count in getattr(hhc, "provenance_counts", {}).items():
+                self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
 
             # Add parsing issues to the main importer's list
             for issue in hhc.parsing_issues:

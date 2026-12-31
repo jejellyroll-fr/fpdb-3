@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
+from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -1397,6 +1398,7 @@ class PokerStars(HandHistoryConverter):
         # patterns and identity must never carry over from the previous hand.
         self.sitename, self.site_id = self._initial_site_identity
         self.compiledPlayers = set()
+        self.hand_provenance = None
 
         # PokerStars occasionally inserts spaces around separators in Stud
         # stakes (``$2.50 / $5``) and in the Hi/Lo label.  The canonical
@@ -1416,7 +1418,13 @@ class PokerStars(HandHistoryConverter):
 
         # Site detection
         if "SITE" in mg:
-            self._detectSiteType(mg, hand_text, info)
+            try:
+                self._detectSiteType(mg, hand_text, info)
+            except FpdbParseError:
+                key = SourceReason.UNSUPPORTED.value
+                self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
+                raise
+            self._resolve_hand_provenance(mg["SITE"])
 
         # Tournament vs Ring game
         self._determineGameFormat(mg, info)
@@ -1425,6 +1433,37 @@ class PokerStars(HandHistoryConverter):
         self._adjustCurrencyAndBlinds(mg, info, hand_text)
 
         return info
+
+    def _resolve_hand_provenance(self, header):
+        generic = header in ("PokerStars", "POKERSTARS")
+        declaration = self.source_declaration
+        header_room = "PokerStars" if generic else self.sitename
+        if declaration and declaration.kind == SourceKind.NATIVE and generic:
+            if declaration.room in POKERSTARS_SKIN_IDS:
+                self.sitename = declaration.room
+                self.site_id = POKERSTARS_SKIN_IDS[declaration.room]
+            else:
+                # A native declaration must name a supported Stars skin.
+                header_room = self.sitename
+        decision = resolve_provenance(
+            text_format="PokerStars",
+            header_room=header_room,
+            compatible_room=self.sitename if generic else None,
+            declaration=declaration,
+        )
+        self.hand_provenance = decision
+        key = decision.reason.value
+        self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
+        if not decision.resolved and decision.reason != SourceReason.COMPATIBILITY:
+            raise FpdbParseError("Conflicting or missing hand source evidence")
+        if declaration and declaration.kind == SourceKind.CONVERTED:
+            raise FpdbParseError("Converted source requires lossless provenance storage")
+
+    def processHand(self, handText):
+        self.hand_provenance = None
+        hand = super().processHand(handText)
+        hand.source_provenance = self.hand_provenance
+        return hand
 
     def _determineGameFormat(self, mg: dict, info: dict) -> None:
         """Determines the game format as ring or tournament.
