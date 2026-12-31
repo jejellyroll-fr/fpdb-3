@@ -157,14 +157,15 @@ def _read_reference(
     rake_for: Callable[[DecisionContext], AdvisorRake], generation: str, context_id: str,
 ) -> ReferenceDecision:
     ctx = item.context
-    if type(row.get("action_index")) is not int or row["action_index"] != ctx.action_index:
+    action_index = row.get("action_index")
+    if not isinstance(action_index, int) or isinstance(action_index, bool) or action_index != ctx.action_index:
         raise ValueError("incompatible action index")
     if row.get("generation") not in (None, generation) or row.get("context_id") not in (None, context_id):
         raise ValueError("stale advisor generation or context")
     compatibility = row.get("compatibility")
     if not isinstance(compatibility, str) or compatibility not in {"exact", "approximate", "unmatched"}:
         raise ValueError("invalid compatibility")
-    if type(row.get("frequency_eligible")) is not bool or type(row.get("ev_eligible")) is not bool:
+    if not isinstance(row.get("frequency_eligible"), bool) or not isinstance(row.get("ev_eligible"), bool):
         raise ValueError("invalid eligibility")
     if row["ev_eligible"] and not row["frequency_eligible"]:
         raise ValueError("inconsistent EV eligibility")
