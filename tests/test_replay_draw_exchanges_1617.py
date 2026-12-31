@@ -290,6 +290,23 @@ def test_read_count_never_infers_a_pat():
     assert read_count(("p", "discards")) == (STATUS_UNKNOWN, None)
 
 
+@pytest.mark.parametrize("value", [True, False, 2.5, 2.0, "2.5", "-1", "２", "x", None])
+def test_read_count_rejects_non_integer_evidence(value):
+    assert read_count(("p", "discards", value)) == (STATUS_UNKNOWN, None)
+
+
+def test_read_count_accepts_exact_decimal_counts():
+    from decimal import Decimal
+
+    assert read_count(("p", "discards", Decimal("2.00"))) == (STATUS_DRAW, 2)
+    assert read_count(("p", "discards", Decimal("2.5"))) == (STATUS_UNKNOWN, None)
+    assert read_count(("p", "discards", Decimal("NaN"))) == (STATUS_UNKNOWN, None)
+    assert read_count(("p", "discards", Decimal("Infinity"))) == (STATUS_UNKNOWN, None)
+    assert read_count(("p", "discards", Decimal(0))) == (STATUS_RECORDED_ZERO, 0)
+    assert read_count(("p", "calls", 2)) == (STATUS_UNKNOWN, None)
+    assert read_count(()) == (STATUS_UNKNOWN, None)
+
+
 def test_conflicting_cards_fall_back_to_the_count():
     hand = SimpleNamespace(gametype={"base": "draw", "category": "a5_3draw"}, handid="1")
     before = ["2d", "Ah", "Jd", "4s", "5s"]
