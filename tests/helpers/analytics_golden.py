@@ -291,6 +291,15 @@ def golden_files() -> list[Path]:
     return sorted(GOLDEN_DIR.glob("*.txt"))
 
 
+def queue_files(importer, paths=None):
+    """Declare the origin of the hand-written synthetic corpus explicitly."""
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+
+    declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+    for path in golden_files() if paths is None else paths:
+        importer.addImportFile(str(path), "PokerStars", source_declaration=declaration)
+
+
 def scenario_file(scenario: GoldenScenario) -> Path:
     return GOLDEN_DIR / scenario.file
 

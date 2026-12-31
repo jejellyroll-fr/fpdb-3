@@ -52,3 +52,9 @@ Keep converted histories in a separate folder. Changing the configured path or
 introducing overlapping watched folders revokes the declaration. Restarting
 the application requires a new declaration. Tournament summaries and other
 text formats are not covered.
+
+Study Explorer analytics, hand and decision drill-downs, and aggregate caches
+exclude unresolved provenance. Historical rows with no provenance remain
+eligible. Databases without the provenance columns retain the historical
+behavior until migration. The analytics cache version changes when this
+eligibility rule changes so older aggregates are rebuilt.
