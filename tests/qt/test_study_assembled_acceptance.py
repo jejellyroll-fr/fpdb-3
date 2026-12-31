@@ -365,6 +365,40 @@ def test_study_acceptance_detects_clipping_and_lost_selection(qtbot, tmp_path, m
         _open_selected_study(explorer, host, selected_id)
 
 
+def _tab_reaches(qtbot, start, target):
+    start.setFocus(Qt.FocusReason.TabFocusReason)
+    for _ in range(80):
+        current = QApplication.focusWidget()
+        if current is target:
+            return True
+        if current is None:
+            return False
+        qtbot.keyClick(current, Qt.Key.Key_Tab)
+    return False
+
+
+def test_study_keyboard_reaches_primary_action_in_host(qtbot, tmp_path, monkeypatch, study_config):
+    host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
+    _require_client_size(host, 1024, 768)
+    explorer = host.nb.currentWidget()
+    explorer.search_edit.setText("First in")
+    qtbot.waitUntil(lambda: explorer.study_list.count() > 0)
+    selected_id = explorer.study_list.currentItem().data(256)
+    host.activateWindow()
+    qtbot.wait(30)
+    assert _tab_reaches(qtbot, explorer.search_edit, explorer.open_button), "primary action is unreachable by Tab"
+    policy = explorer.open_button.focusPolicy()
+    explorer.open_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    assert not _tab_reaches(qtbot, explorer.search_edit, explorer.open_button), "focus control failed to detect a missing tab stop"
+    explorer.open_button.setFocusPolicy(policy)
+    assert _tab_reaches(qtbot, explorer.search_edit, explorer.open_button)
+    _assert_selected_study(explorer, selected_id)
+    qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Space)
+    dashboard = host.nb.currentWidget()
+    assert isinstance(dashboard, GuiStudyDashboard) and dashboard.model.study.id == selected_id
+    dashboard.shutdown_workers()
+
+
 def test_study_acceptance_detects_stale_theme(qapp, qtbot, tmp_path, monkeypatch, study_config):
     app = qapp
     with _preserve_application_theme(app):
