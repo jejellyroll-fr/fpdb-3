@@ -12390,6 +12390,23 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_labels.py
 #, python-format
+msgid "draws %d"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "draws 0 (recorded, pat not stated)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "no draw recorded"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "draws an unknown number of cards"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+#, python-format
 msgid "action %(step)s/%(total)s"
 msgstr ""
 
@@ -12568,7 +12585,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 17:12+0100\n"
+"POT-Creation-Date: 2026-12-31 17:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
