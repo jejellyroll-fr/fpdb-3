@@ -121,8 +121,8 @@ _LOOKUP = {
     "tournament": "SELECT tourneyId, sourceToken FROM TourneyExternalIds WHERE siteId=? AND formatKey=? AND scopeKey=? AND comparisonKey=? AND heroSeat=?",
 }
 _RAW_LOOKUP = {
-    "hand": "SELECT handId FROM HandExternalIds WHERE siteId=? AND formatKey=? AND scopeKey=? AND sourceToken=? AND heroSeat=?",
-    "tournament": "SELECT tourneyId FROM TourneyExternalIds WHERE siteId=? AND formatKey=? AND scopeKey=? AND sourceToken=? AND heroSeat=?",
+    "hand": "SELECT handId, comparisonKey FROM HandExternalIds WHERE siteId=? AND formatKey=? AND scopeKey=? AND sourceToken=? AND heroSeat=?",
+    "tournament": "SELECT tourneyId, comparisonKey FROM TourneyExternalIds WHERE siteId=? AND formatKey=? AND scopeKey=? AND sourceToken=? AND heroSeat=?",
 }
 _OWNED = {
     "hand": "SELECT siteId, formatKey, scopeKey, comparisonKey, sourceToken, heroSeat, sourceDerived FROM HandExternalIds WHERE handId=? ORDER BY siteId, formatKey, scopeKey, comparisonKey, heroSeat",
@@ -202,8 +202,14 @@ class ExternalIdentityStore:
             return
         site, fmt, scope, comparison, seat = identity.key()
         raw = identity.token.encode("utf-8")
-        if self._query(_RAW_LOOKUP[identity.kind], (site, fmt, scope, raw, seat)):
-            raise ExternalIdentityConflict("Source token has a different comparison key")
+        raw_matches = self._query(_RAW_LOOKUP[identity.kind], (site, fmt, scope, raw, seat))
+        if raw_matches:
+            raw_owner, raw_comparison = raw_matches[0]
+            if bytes(raw_comparison) != comparison:
+                raise ExternalIdentityConflict("Source token has a different comparison key")
+            if int(raw_owner) != owner_id:
+                raise ExternalIdentityConflict("External key belongs to a different record")
+            return
         cursor = self.connection.cursor()
         try:
             cursor.execute(
