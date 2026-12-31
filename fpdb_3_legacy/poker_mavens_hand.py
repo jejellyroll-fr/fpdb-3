@@ -8,15 +8,23 @@ import datetime
 import re
 from zoneinfo import ZoneInfo
 
-from fpdb_3_legacy.poker_mavens_text import _movement, read_mavens_header, read_mavens_settlement, split_mavens_summary
+from fpdb_3_legacy.poker_mavens_text import (
+    UnsupportedMavensGame,
+    _movement,
+    read_mavens_header,
+    read_mavens_settlement,
+    split_mavens_summary,
+)
 
 _BOARD = re.compile(r"^\*\* (Flop|Turn|River) \*\* \[([2-9TJQKA][cdhs](?: [2-9TJQKA][cdhs])*)\]$")
-_DEALT = re.compile(r"^Dealt to (.+?) \[([2-9TJQKA][cdhs] [2-9TJQKA][cdhs])\]$")
+# The client copy names only its viewer, optionally with ``sorted`` display order.
+_DEALT = re.compile(r"^Dealt to (.+?) \[([2-9TJQKA][cdhs] [2-9TJQKA][cdhs])\](?: sorted)?$")
 _CARD = r"(?:[2-9TJQKA][cdhs]|\?\?)"
 _SHOW = re.compile(rf"^(shows|folds and shows) \[({_CARD}(?: {_CARD})?)\](?: .*)?$")
 _SUMMARY_CARDS = re.compile(rf"^Seat (\d+): (.+?) \([+-]?\d+(?:\.\d+)?\) \[({_CARD}(?: {_CARD})?)\] (Showdown with .+)$", re.M)
 _BUTTON = re.compile(r"^(.+?) has the dealer button$")
 _STREETS = {"Flop": "FLOP", "Turn": "TURN", "River": "RIVER"}
+_FOREIGN_STREETS = r"^\*\* (?:(?:3rd|[4-6]th) Street|(?:First |Second |Third )?Draw|Discards) \*\*"
 
 
 def _utc_time(timestamp, server_timezone):
@@ -35,10 +43,16 @@ def _utc_time(timestamp, server_timezone):
 def _checked_source(text, tournament):
     text = text.removeprefix("\ufeff").replace("\r\n", "\n")
     header = read_mavens_header(text, tournament=tournament)
+    if header.unsupported_reason:
+        raise UnsupportedMavensGame(header.unsupported_reason)
     if header.tournament is None:
         raise ValueError("Poker Mavens tournament run identity is required")
     if re.search(r"^\*\* (?:Run It Twice|Board 2|Bomb Pot|(?:Flop|Turn|River) 2) \*\*", text, re.M):
         raise ValueError("Unsupported Poker Mavens board structure")
+    if re.search(_FOREIGN_STREETS, text, re.M):
+        raise ValueError("Poker Mavens Stud or Draw street in a Hold'em hand")
+    if len(re.findall(r"^Dealt to ", text, re.M)) > 1:
+        raise ValueError("Poker Mavens client copy names more than one viewer")
     _board_sequence(split_mavens_summary(text)[0])
     settlement = read_mavens_settlement(text, header)
     return text, header, settlement
