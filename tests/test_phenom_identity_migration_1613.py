@@ -116,6 +116,48 @@ def test_backfill_real_fpdb_import_preserves_replay(importer, fresh_db, legacy_c
     assert store.lookup(ExternalIdentity("hand", 154, "phenom-hex12", "0000000000ab")) == hand_id
 
 
+def test_public_import_backfill_keeps_hero_seats_separate(importer, fresh_db, legacy_config, tmp_path):
+    from fpdb_3_legacy.Hand import hand_factory
+    from tests.test_phenom_converter import HISTORY
+
+    legacy_config.imp.publicDB = True
+    fresh_db.publicDB = True
+    fresh_db.recreate_tables()  # Create the public database's hero-seat unique index.
+    first = tmp_path / "first.txt"
+    second = tmp_path / "second.txt"
+    first.write_text(HISTORY, encoding="utf-8")
+    # A second perspective on the same hand, with Beryl as the dealt player.
+    second.write_text(
+        HISTORY.replace("Dealt to Aster [2c 4d 7h 5s Jh]", "Dealt to Beryl [2c 4d 7h 5s Jh]"), encoding="utf-8"
+    )
+    for path in (first, second):
+        importer.addImportFile(str(path), "Phenom")
+        assert importer.runImport()[0] == 1
+    fresh_db.commit()
+    connection = fresh_db.connection
+    connection.execute("PRAGMA foreign_keys=ON")
+    rows = connection.execute("SELECT id, heroSeat FROM Hands ORDER BY heroSeat").fetchall()
+    assert [seat for _, seat in rows] == [2, 5]
+    store = ExternalIdentityStore(connection, "sqlite")
+    assert backfill_phenom_cash_batch(store, site_id=154, after_id=0, limit=10, public_db=True).count == 2
+    fresh_db.commit()
+    for hand_id, seat in rows:
+        identity = ExternalIdentity("hand", 154, "phenom-hex12", "0000000000ab", hero_seat=seat)
+        assert store.lookup(identity) == hand_id
+        replay = hand_factory(hand_id, legacy_config, fresh_db)
+        assert replay.handid == 171
+        assert replay.hero == {2: "Aster", 5: "Beryl"}[seat]
+    assert store.lookup(ExternalIdentity("hand", 154, "phenom-hex12", "0000000000ab")) is None
+    for path in (first, second):
+        importer.addImportFile(str(path), "Phenom")
+        assert importer.runImport()[0] == 0
+    fresh_db.rebuild_cache(None, None, "HudCache")
+    assert backfill_phenom_cash_batch(store, site_id=154, after_id=0, limit=10, public_db=True).count == 2
+    fresh_db.commit()
+    for hand_id, seat in rows:
+        assert store.lookup(ExternalIdentity("hand", 154, "phenom-hex12", "0000000000ab", hero_seat=seat)) == hand_id
+
+
 @pytest.mark.parametrize("backend", ENGINES)
 def test_backfill_rejects_conflicting_owner_without_overwriting(backend):
     from fpdb_3_legacy.external_identity_store import ExternalIdentityConflict
