@@ -86,8 +86,9 @@ def test_renamed_file_requires_explicit_session_and_csv_is_not_misidentified(tmp
     write_csv(path)
     converter = PokerNow(config, in_path=str(path), autostart=False)
     assert converter.allHandsAsList() == ["file-error"]
-    from fpdb_3_legacy.Exceptions import FpdbParseError
     import pytest
+
+    from fpdb_3_legacy.Exceptions import FpdbParseError
     with pytest.raises(FpdbParseError, match="source session ID"):
         converter.processHand("file-error")
     explicit = PokerNow(config, in_path=str(path), session_key="session", autostart=False)
