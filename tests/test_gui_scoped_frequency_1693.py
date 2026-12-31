@@ -2,6 +2,7 @@
 
 from decimal import Decimal as D
 
+import pytest
 from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy.GuiScopedFrequency import GuiScopedFrequency
@@ -9,6 +10,8 @@ from fpdb_3_legacy.research_matched_frequency import ObservedDecision, compare_m
 from fpdb_3_legacy.research_preflop_opportunities import BU_UNOPENED
 from fpdb_3_legacy.research_scoped_frequency import ComparisonScope, ScopedFrequency
 from tests.test_matched_frequency_1693 import FOLD, RAISE, context, reference
+
+pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 def test_view_preserves_unmatched_and_replay_identity():
@@ -26,7 +29,7 @@ def test_view_preserves_unmatched_and_replay_identity():
     dialog._replay(2, 0)
     assert emitted == [observed[2].context]
     dialog.reject()
-    assert dialog.result.return_context == "original"
+    assert dialog.frequency.return_context == "original"
     dialog.deleteLater()
     app.processEvents()
 
