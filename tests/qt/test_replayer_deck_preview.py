@@ -355,7 +355,7 @@ def saved_config(legacy_config, tmp_path):
 
 class TestRealReplayerSwitch:
     def test_paused_switch_repaints_the_canvas_and_survives_reopening(
-        self, qtbot, make_replayer, saved_config, fresh_db, monkeypatch
+        self, make_replayer, saved_config, fresh_db, monkeypatch
     ) -> None:
         replayer = make_replayer()
         replayer.show()

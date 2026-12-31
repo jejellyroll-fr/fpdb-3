@@ -2511,7 +2511,7 @@ class GuiReplayer(QWidget):
         ]
         self._option_actions: dict[QWidget, QAction] = {}
         self._compact_actions: list[QAction] = []
-        self._compact_speed_actions = {}
+        self._compact_speed_actions: dict[float, QAction] = {}
         for widget in self._secondary_option_widgets:
             self._option_actions[widget] = self._add_option_action(widget)
             widget.hide()  # never in the row: the menu is where they are

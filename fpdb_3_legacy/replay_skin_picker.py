@@ -48,7 +48,7 @@ def _pack_label(name: str) -> str:
     return name.replace("-", " ").replace("_", " ").strip().title()
 
 
-class _PreviewLabel(QLabel):
+class _PreviewLabel(QLabel):  # pylint: disable=invalid-name  # overrides Qt methods
     """A preview that follows the width it is given, keeping the table's proportions."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -208,7 +208,7 @@ class ReplaySkinPicker(QWidget):  # pylint: disable=too-many-instance-attributes
         self.choiceChanged.emit(value)
 
 
-class ReplaySkinDialog(QDialog):
+class ReplaySkinDialog(QDialog):  # pylint: disable=too-many-instance-attributes  # compatibility widget aliases
     """:class:`ReplaySkinPicker` with OK / Cancel / Reset.
 
     OK emits ``applied`` with the value to save (None for the built-in table); Cancel

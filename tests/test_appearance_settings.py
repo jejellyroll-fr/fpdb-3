@@ -153,7 +153,7 @@ def test_an_unchanged_draft_writes_nothing_even_with_stale_names() -> None:
     saved = _draft({"replayer_deck_type": "deck_that_is_gone"}, face="gone_too")
 
     assert settings.changed_fields(saved, saved) == ({}, {})
-    assert settings.affected_screens(saved, saved) == ()
+    assert not settings.affected_screens(saved, saved)
 
 
 def test_the_felt_and_the_cards_are_independent() -> None:

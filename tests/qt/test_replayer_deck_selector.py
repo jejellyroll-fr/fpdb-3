@@ -132,7 +132,7 @@ class TestScreenEditorEdits:
         edits: list = []
         editor.edited.connect(lambda *args: edits.append(args))
         editor.load(draft)
-        assert edits == []
+        assert not edits
 
     def test_a_face_pick_is_a_custom_face_and_leaves_the_back(self, qapp, tmp_path) -> None:  # pylint: disable=unused-argument  # pixmaps need an application
         editor, draft = _editor(_gfx(tmp_path, "simple", "bordered"), replayer_card_back="back03")

@@ -253,7 +253,7 @@ def test_the_felt_and_the_cards_are_applied_independently(make_dialog, config) -
     assert prefs.resolve_deck_choice(config, prefs.REPLAYER).face == "goodall"
 
 
-def test_the_obsidian_artist_is_credited(make_dialog, config) -> None:
+def test_the_obsidian_artist_is_credited(make_dialog) -> None:
     dialog = make_dialog(prefs.REPLAYER)
     dialog.skin_picker.select(f"{skins.PACK_PREFIX}obsidian")
 
@@ -363,7 +363,7 @@ def test_an_open_hand_list_redraws_in_place_and_keeps_its_rows(qtbot, config) ->
     assert viewer.deck_instance.deck_type == "goodall"
     assert viewer.cardImages is images, "the preview holds this list: replaced in place"
     assert viewer.cardImages[1] is not old_face
-    assert resets == [] and viewer.model.rowCount() == 2
+    assert not resets and viewer.model.rowCount() == 2
     assert viewer.view.selectionModel().currentIndex().row() == 1
     board = viewer.model.item(0, viewer.colnum["Street1-4"]).data(Qt.ItemDataRole.DecorationRole)
     assert board.height() == 42 * 2 + 3, "the two runs stay two rows"

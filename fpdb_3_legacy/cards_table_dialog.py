@@ -183,7 +183,7 @@ def _note(text: str) -> QLabel:
     return label
 
 
-class ScreenDeckEditor(QWidget):
+class ScreenDeckEditor(QWidget):  # pylint: disable=too-many-instance-attributes  # controls for both aspects
     """One screen's faces and back: common deck, current behaviour or a custom choice."""
 
     edited = Signal(str, str, str, object)  # screen, aspect, mode, custom name or None
