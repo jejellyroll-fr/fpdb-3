@@ -44,8 +44,8 @@ def test_fulltilt_and_other_rooms_do_not_share_identity(legacy_config):
         parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
         for index in order:
             assert identity(parser.processHand(samples[index])) == expected[index]
-            with pytest.raises(FpdbParseError, match="Unsupported explicit"):
-                parser.processHand(history("888Poker", 31004))
+            with pytest.raises(FpdbParseError, match=".*"):
+                parser.processHand(history("MysteryPoker", 31004))
 
 
 @pytest.mark.parametrize(

@@ -82,15 +82,15 @@ def test_import_exposes_sanitized_reason_counts(tmp_path, importer):
     path = tmp_path / "synthetic.txt"
     path.write_text("\n".join([history("PokerStars", 1001), history("888Poker", 1002)]))
     assert importer.addImportFile(str(path))
-    assert importer.runImport()[0] == 1
-    assert importer.provenance_counts == {"format_compatibility": 1, "unsupported_room": 1}
+    assert importer.runImport()[0] == 2
+    assert importer.provenance_counts == {"format_compatibility": 1, "explicit_header": 1}
 
 @pytest.mark.parametrize(
     "declaration,message,reason",
     [
         (SourceDeclaration("PokerBros", SourceKind.UNKNOWN), "conflicting", SourceReason.CONFLICT),
         (SourceDeclaration("PokerStars.COM", SourceKind.UNKNOWN), "Unverified", SourceReason.UNVERIFIED),
-        (SourceDeclaration("888Poker", SourceKind.NATIVE), "Unsupported", SourceReason.UNSUPPORTED),
+        (SourceDeclaration("MysteryPoker", SourceKind.NATIVE), "Unsupported", SourceReason.UNSUPPORTED),
         (SourceDeclaration("PokerStars on Paddy Power", SourceKind.NATIVE), "not open", SourceReason.CONFLICT),
     ],
 )

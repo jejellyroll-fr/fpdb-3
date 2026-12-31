@@ -30,9 +30,9 @@ def test_import_reports_each_run_separately(importer, tmp_path):
         path = tmp_path / f"private-{index}.txt"
         path.write_text("\n".join([history("PokerStars", 1001 + index), history("888Poker", 2001 + index)]))
         assert importer.addImportFile(str(path))
-        assert importer.runImport()[0] == 1
+        assert importer.runImport()[0] == 2
         assert importer.provenance_report() == {
-            "version": 1, "by_reason": {"format_compatibility": 1, "unsupported_room": 1},
+            "version": 1, "by_reason": {"format_compatibility": 1, "explicit_header": 1},
             "decisions": 2, "unresolved": 2,
         }
 

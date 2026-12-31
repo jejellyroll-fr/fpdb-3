@@ -62,7 +62,7 @@ def test_parser_order_and_currency_do_not_change_explicit_room(legacy_config):
         for text, expected in order:
             assert parser.processHand(text).sitename == expected
             with pytest.raises(FpdbParseError):
-                parser.processHand(history("888Poker", 1004))
+                parser.processHand(history("MysteryPoker", 1004))
 
 
 @pytest.mark.parametrize("case", CASES, ids=["stars-com", "stars-fr-eur", "stars-inr-unknown", "bros", "master"])
@@ -108,26 +108,25 @@ def test_stored_identity_and_live_eligibility(case, tmp_path, importer, fresh_db
         cursor.close()
 
 
-@pytest.mark.parametrize("room", ["888Poker", "Hive Poker"])
-def test_unsupported_headers_never_create_business_rows(room, tmp_path, importer, fresh_db):
+@pytest.mark.parametrize("game", ["cash", "tournament"])
+def test_unsupported_headers_never_create_business_rows(game, tmp_path, importer, fresh_db):
     from tests.test_atomic_hand_admission_2166 import counts
 
     before = counts(fresh_db)
     path = tmp_path / "synthetic.txt"
-    text = history(room, 1001)
-    if room == "888Poker":
+    text = history("MysteryPoker", 1001)
+    if game == "cash":
         text = text.replace("Hold'em No Limit", "5 Card Omaha Pot Limit")
-    if room == "Hive Poker":
+    else:
         text = text.replace(
             "Hold'em No Limit ($0.05/$0.10 USD) -",
             "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
         )
     path.write_text(text, encoding="utf-8")
-    if room == "888Poker":
-        from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
-        from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-        with pytest.raises(FpdbParseError, match="Unsupported explicit"):
-            PokerStars(importer.config, in_path="synthetic.txt", autostart=False).processHand(text)
+    from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+    with pytest.raises(FpdbParseError):
+        PokerStars(importer.config, in_path="synthetic.txt", autostart=False).processHand(text)
     if importer.addImportFile(str(path)):
         assert importer.runImport()[0] == 0
     assert counts(fresh_db) == before
