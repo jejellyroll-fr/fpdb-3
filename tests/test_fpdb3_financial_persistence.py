@@ -18,9 +18,9 @@ from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 
 
-def assert_consumers(reopened, config, hand_id, site, expected):
+def assert_consumers(reopened, config, hand_id, site, expected, report_expected):
     report = run_query(reopened, Query(metric="total_profit", group_by=("player",)))
-    assert {row.group["player"]: row.value for row in report.rows} == expected
+    assert {row.group["player"]: row.value for row in report.rows} == report_expected
     restored = hand_factory(hand_id, config, reopened)
     assert restored is not None
     restored.assembleHand()
@@ -130,6 +130,8 @@ def test_import_duplicate_reopen_and_rebuild(tmp_path, site, history, expected, 
         finally:
             cursor.close()
         assert cache == expected_cache
-        assert_consumers(reopened, config, hand_id, site, expected)
+        # Unresolved hands remain available for replay but are excluded from analytics.
+        report_expected = {} if site == "PokerStars" and not declare_native else expected
+        assert_consumers(reopened, config, hand_id, site, expected, report_expected)
     finally:
         reopened.close_connection()
