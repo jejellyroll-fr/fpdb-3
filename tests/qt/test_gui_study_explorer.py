@@ -55,6 +55,30 @@ def test_omaha_scope_and_effective_population(explorer, game):
     assert explorer.opened_selection.effective_filters["game"] == game
 
 
+def test_checked_river_routes_keep_opposite_roles_and_exclude_plo5(explorer, qtbot):
+    studies = (
+        ("plo_river_srp_bb_facing_pot_after_checks", "BB", "position",
+         "srp_btn_checks_through_bb_checked_btn_bet"),
+        ("plo_river_srp_btn_facing_pot_after_checks", "BTN", "seat_role",
+         "srp_btn_checks_through_bb_bet"),
+    )
+    explorer.game_combo.setCurrentIndex(explorer.game_combo.findData("omahahi"))
+    explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(False))
+    explorer.search_edit.setText("PLO4")
+    for study_id, role, role_key, line in studies:
+        assert explorer.study_rows.select_id(study_id)
+        with qtbot.waitSignal(explorer.study_opened, timeout=1000) as signal:
+            explorer.open_button.click()
+        selection = signal.args[0]
+        assert selection.study.id == study_id
+        assert selection.effective_filters["game"] == "omahahi"
+        assert selection.effective_filters[role_key] == role
+        assert selection.effective_filters["action_line"] == line
+        assert selection.study.panel("responses").query.resolved()[1]["action_line"] == line
+    explorer.game_combo.setCurrentIndex(explorer.game_combo.findData("5_omahahi"))
+    assert all(not explorer.study_rows.select_id(study_id) for study_id, *_ in studies)
+
+
 def test_shared_plo_and_game_tokens(explorer):
     values = [explorer.game_combo.itemData(i) for i in range(explorer.game_combo.count())]
     assert {None, "holdem", "omahahi", "5_omahahi"} <= set(values)
