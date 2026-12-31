@@ -9,14 +9,14 @@ surfacing the module's refusal in the status line.
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QDate, QDateTime, QTime
 
 from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.GuiLongitudinalStudy import GuiLongitudinalStudy, QuotesChartWidget, WindowEditor
+from fpdb_3_legacy.GuiLongitudinalStudy import GuiLongitudinalStudy, QuotesChartWidget, WindowEditor, _month_bounds
 from fpdb_3_legacy.localized_formats import format_currency
 from fpdb_3_legacy.research_export import verify_manifest
 from fpdb_3_legacy.research_longitudinal import Window
@@ -172,6 +172,100 @@ def test_the_calendar_toggle_repairs_an_inverted_pair(qtbot) -> None:
     assert editor.window().start < editor.window().end
 
 
+@pytest.mark.parametrize(("anchor", "offset", "expected"), [
+    (date(2025, 1, 15), -1, (date(2024, 12, 1), date(2024, 12, 31))),
+    (date(2024, 3, 10), -1, (date(2024, 2, 1), date(2024, 2, 29))),
+    (date(2025, 3, 10), -1, (date(2025, 2, 1), date(2025, 2, 28))),
+])
+def test_month_presets_cross_calendar_boundaries(anchor, offset, expected):
+    assert _month_bounds(anchor, offset) == expected
+
+
+def test_inclusive_dates_build_half_open_window_and_restore(qtbot):
+    editor = WindowEditor("Window")
+    qtbot.addWidget(editor)
+    editor.set_calendar_dates(date(2024, 2, 28), date(2024, 2, 29))
+    editor.hands_checkbox.setChecked(True)
+    editor.hands_spin.setValue(7)
+    draft = editor.selection()
+    assert editor.window() == Window(datetime(2024, 2, 28), datetime(2024, 3, 1), 7)
+    editor.inclusive_checkbox.setChecked(False)
+    editor.restore(draft)
+    assert editor.window() == Window(datetime(2024, 2, 28), datetime(2024, 3, 1), 7)
+
+
+def test_single_inclusive_day_does_not_expand_on_enable(qtbot):
+    editor = WindowEditor("Window")
+    qtbot.addWidget(editor)
+    editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 1))
+    assert editor.window() == Window(datetime(2026, 3, 1), datetime(2026, 3, 2))
+
+
+def test_player_homonyms_require_explicit_room_and_revoke_consent(qtbot, study_db):
+    cursor = study_db.get_cursor()
+    cursor.execute("INSERT INTO Sites (id, name, code) VALUES (?, ?, ?)", (1001, "OtherSynth", "OS"))
+    cursor.execute("INSERT INTO Players (id, name, siteId) VALUES (?, ?, ?)", (1001, "Hero", 1001))
+    try:
+        panel = _panel(study_db, qtbot)
+        panel.study_mode.setCurrentIndex(1)
+        panel.player_edit.setFocus()
+        qtbot.keyClicks(panel.player_edit, "Hero")
+        assert panel.player_choice.count() == 3
+        assert "Several rooms" in panel.coverage_label.text()
+        with pytest.raises(ValueError, match="one identity"):
+            panel._filters()
+        indices = {panel.player_choice.itemData(i).player_id: i for i in range(1, panel.player_choice.count())}
+        panel.player_choice.setCurrentIndex(indices[1])
+        assert panel._filters() == {"player_id": [1]}
+        assert "2026-03-01" in panel.coverage_label.text()
+        panel.consent_checkbox.setChecked(True)
+        panel.consent_statement.setText("Synthetic consent")
+        panel.player_choice.setCurrentIndex(indices[1001])
+        assert panel._filters() == {"player_id": [1001]}
+        assert not panel.consent_checkbox.isChecked()
+        assert not panel.consent_statement.text()
+        assert "No observed dates" in panel.coverage_label.text()
+    finally:
+        study_db.rollback()
+
+
+def test_paired_periods_are_bounded_and_do_not_overlap(qtbot, study_db):
+    panel = _panel(study_db, qtbot)
+    panel.study_mode.setCurrentIndex(1)
+    panel.player_edit.setText("Hero")
+    panel.compare_button.click()
+    assert "bounded" in panel.paired_status_label.text()
+    panel.before_editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 2))
+    panel.after_editor.set_calendar_dates(date(2026, 3, 2), date(2026, 3, 3))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    assert "overlap" in panel.paired_status_label.text()
+    panel.after_editor.set_calendar_dates(date(2026, 3, 3), date(2026, 3, 4))
+    assert not panel.consent_checkbox.isChecked()
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    assert "Delta" in panel.paired_result_label.text()
+
+
+def test_observed_month_preset_selects_adjacent_periods_without_consent(qtbot, study_db, monkeypatch):
+    import fpdb_3_legacy.GuiLongitudinalStudy as gui
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 30, tzinfo=tz)
+
+    monkeypatch.setattr(gui, "datetime", FixedDateTime)
+    panel = _panel(study_db, qtbot)
+    panel.study_mode.setCurrentIndex(1)
+    panel.player_edit.setText("Hero")
+    panel.consent_checkbox.setChecked(True)
+    panel.month_preset.click()
+    assert panel.before_editor.window() == Window(datetime(2026, 2, 1), datetime(2026, 3, 1))
+    assert panel.after_editor.window() == Window(datetime(2026, 3, 1), datetime(2026, 4, 1))
+    assert not panel.consent_checkbox.isChecked()
+
+
 # ---------------------------------------------------------------------------
 # The panel against the hand-checked corpus.
 # ---------------------------------------------------------------------------
@@ -257,6 +351,7 @@ def test_export_writes_the_versioned_files(qtbot, study_db: Database, tmp_path: 
     manifest = json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))
     assert verify_manifest(manifest, document)
     assert document["sample"]["hands"] == 8
+    assert document["population"]["criteria"]["player_id"] == "[redacted]"
     assert "Hero" not in json.dumps(document)
 
 
@@ -379,6 +474,8 @@ def test_paired_edits_and_withdrawal_leave_independent_window_available(qtbot, s
     assert panel.cancel_paired_button.isEnabled()
     panel.cancel_paired_button.click()
     assert not panel.after_editor.hands_checkbox.isChecked()
+    assert not panel.consent_checkbox.isChecked()
+    panel.consent_checkbox.setChecked(True)
     panel.compare_button.click()
     assert "Delta" in panel.paired_result_label.text()
     panel.consent_checkbox.setChecked(False)
