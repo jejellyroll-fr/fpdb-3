@@ -80,6 +80,32 @@ def test_seeded_five_card_winners_match_pinned_binding(rule, game):
         assert pokereval.winners(game=game, pockets=pockets, board=[])["low"] == expected
 
 
+@pytest.mark.parametrize("rule", ["a5", "27"])
+@pytest.mark.parametrize("size", [5, 6, 7])
+def test_best_five_values_match_explicit_native_ranking(rule, size):
+    from fpdb_3_legacy.derived_stats_allin import pokereval
+
+    if pokereval is None or not hasattr(pokereval, "ranking_capabilities"):
+        pytest.skip("explicit ranking API unavailable")
+    capability = "low_27" if rule == "27" else "a5"
+    if capability not in pokereval.ranking_capabilities()["rules"]:
+        pytest.skip("explicit lowball ranking unavailable")
+    rng = random.Random(1581)
+    deck = [rank + suit for rank in "23456789TJQKA" for suit in "cdhs"]
+    values = []
+    for _ in range(250):
+        cards = rng.sample(deck, size)
+        native = pokereval.rank(rule, cards)
+        result = evaluate_lowball(cards, rule)
+        assert native["status"] == "evaluated"
+        # Native and local values use different encodings for paired hands.
+        assert pokereval.rank(rule, result.cards)["value"] == native["value"]
+        values.append((result.key, native["value"]))
+    assert sorted(range(len(values)), key=lambda i: (values[i][0], i)) == sorted(
+        range(len(values)), key=lambda i: (values[i][1], i)
+    )
+
+
 def test_native_a5_values_survive_import_and_cache_rebuild(tmp_path):
     from fpdb_3_legacy.Database import Database
     from fpdb_3_legacy.Importer import Importer
