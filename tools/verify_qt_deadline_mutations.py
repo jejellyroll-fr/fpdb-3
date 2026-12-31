@@ -41,7 +41,7 @@ def main():
             env = dict(os.environ, FPDB_MUTANT=source, QT_QPA_PLATFORM="offscreen")
             env["PYTHONPATH"] = os.pathsep.join([directory, str(Path.cwd()), env.get("PYTHONPATH", "")])
             # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-            run = subprocess.run(  # noqa: S603 - fixed test command
+            run = subprocess.run(  # noqa: S603  # nosec B603 - fixed test command
                 [sys.executable, "-m", "pytest", "-o", "addopts=", "-q", "--tb=short",
                  "-p", "deadline_mutation", "tests/test_ui_instrumentation.py", "-k", "deadline_at_stop"],
                 env=env, text=True, capture_output=True, check=False,
