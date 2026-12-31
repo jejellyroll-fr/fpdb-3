@@ -1549,6 +1549,10 @@ msgid "Heads-up duels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Invalid sample filter."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Last 30 days"
 msgstr ""
 
@@ -8763,9 +8767,8 @@ msgid "Permission denied. Choose another output folder."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Preview hand"
-msgstr "Salvează mâna"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8825,9 +8828,8 @@ msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Profile"
-msgstr "Profil HUD"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
@@ -8844,9 +8846,8 @@ msgid "Rejected"
 msgstr "{} clase selectate"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Remove selected"
-msgstr "Actualizează selecția"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13202,7 +13203,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:34+0100\n"
+"POT-Creation-Date: 2026-12-31 10:47+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -15980,9 +15981,8 @@ msgid "Hand Filters:"
 msgstr "Filtre miini:"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-#, fuzzy
 msgid "Position Heatmap"
-msgstr "Hartă termică a pozițiilor"
+msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Restrict to hand types:"

@@ -1533,6 +1533,10 @@ msgid "Heads-up duels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Invalid sample filter."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Last 30 days"
 msgstr ""
 
@@ -8743,9 +8747,8 @@ msgid "Permission denied. Choose another output folder."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Preview hand"
-msgstr "Guardar mano"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8805,9 +8808,8 @@ msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Profile"
-msgstr "Perfil de HUD"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
@@ -8824,9 +8826,8 @@ msgid "Rejected"
 msgstr "{} clases seleccionadas"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Remove selected"
-msgstr "Actualizar seleccionada"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13206,7 +13207,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:34+0100\n"
+"POT-Creation-Date: 2026-12-31 10:47+0100\n"
 "PO-Revision-Date: 2011-11-13 01:00+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Spanish (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -15963,9 +15964,8 @@ msgid "Hand Filters:"
 msgstr "Filtros de manos:"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-#, fuzzy
 msgid "Position Heatmap"
-msgstr "Mapa de calor por posición"
+msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Restrict to hand types:"

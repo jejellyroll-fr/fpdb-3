@@ -1549,6 +1549,10 @@ msgid "Heads-up duels"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Invalid sample filter."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Last 30 days"
 msgstr ""
 
@@ -8736,9 +8740,8 @@ msgid "Permission denied. Choose another output folder."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Preview hand"
-msgstr "Сохранить раздачу"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8798,9 +8801,8 @@ msgid "Processing locally…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Profile"
-msgstr "Профиль HUD"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Provisional preview. Full batch validation is required before saving."
@@ -8817,9 +8819,8 @@ msgid "Rejected"
 msgstr "Выбрано классов: {}"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-#, fuzzy
 msgid "Remove selected"
-msgstr "Обновить выбранное"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13141,7 +13142,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:34+0100\n"
+"POT-Creation-Date: 2026-12-31 10:47+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
@@ -15890,9 +15891,8 @@ msgid "Hand Filters:"
 msgstr "Фильтры рук:"
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-#, fuzzy
 msgid "Position Heatmap"
-msgstr "Тепловая карта позиций"
+msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
 #, fuzzy

@@ -1457,6 +1457,10 @@ msgid "Table"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Invalid sample filter."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Study periods require the same unit and player identity."
 msgstr ""
 
@@ -11626,7 +11630,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:34+0100\n"
+"POT-Creation-Date: 2026-12-31 10:47+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

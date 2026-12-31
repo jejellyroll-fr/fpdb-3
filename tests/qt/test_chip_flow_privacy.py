@@ -67,6 +67,40 @@ def test_aliases_remain_distinct_with_existing_french_catalog(monkeypatch):
     assert aliases.event(10) != aliases.event(20)
 
 
+def test_aliases_remain_stable_across_samples():
+    from fpdb_3_legacy.chip_flow_privacy import ReviewAliases
+
+    unit = FlowUnit("tournament", "chips", 20)
+    first = aggregate_flows([HandLedger(20, unit, (SeatLedger(20, 1, 100, 0),
+                                                    SeatLedger(30, 2, 100, 200)), 200, 0)])
+    second = aggregate_flows([HandLedger(10, FlowUnit("tournament", "chips", 10),
+                                         (SeatLedger(10, 1, 100, 0), SeatLedger(20, 2, 100, 200)), 200, 0)])
+    aliases = ReviewAliases()
+    aliases.reset(first, {20: "A", 30: "B"})
+    labels = aliases.player(20), aliases.hand(20), aliases.event(20)
+    aliases.reset(second, {10: "C", 20: "A"})
+    assert labels == (aliases.player(20), aliases.hand(20), aliases.event(20))
+    assert aliases.player(10) != aliases.player(20)
+
+
+def test_privacy_hides_open_replays_even_when_close_refused(qtbot):
+    class RefusingReplay:
+        hidden = False
+
+        def hide(self):
+            self.hidden = True
+
+        def close(self):
+            return False
+
+    window = GuiChipFlows(None, None, None, db=object())
+    qtbot.addWidget(window)
+    replay = RefusingReplay()
+    window._replayers.append(replay)
+    window.privacy.setChecked(True)
+    assert replay.hidden and replay in window._replayers
+
+
 def test_privacy_closes_open_study_comparison(qtbot):
     from fpdb_3_legacy.chip_flow_study import StudyCohort, compare_periods
 

@@ -1457,6 +1457,12 @@ msgid "Heads-up duels"
 msgstr "Duels en heads-up"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+#| msgid "Invalid review filter"
+msgid "Invalid sample filter."
+msgstr "Filtre de revue invalide"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Last 30 days"
 msgstr "30 derniers jours"
 
@@ -12171,7 +12177,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:34+0100\n"
+"POT-Creation-Date: 2026-12-31 10:47+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"

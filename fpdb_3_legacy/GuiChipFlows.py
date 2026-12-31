@@ -216,6 +216,7 @@ class GuiChipFlows(QWidget):
         self._return_to_study = None
         self._comparison_dialog = None
         self._replayers: list[Any] = []
+        self._closing_database = False
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         self.scroll = QScrollArea()
@@ -384,6 +385,12 @@ class GuiChipFlows(QWidget):
         self.privacy.toggled.connect(self._privacy_changed)
 
     def _privacy_changed(self, enabled: bool) -> None:
+        current = self.hands.currentItem()
+        hand_id = current.data(Qt.ItemDataRole.UserRole) if current else None
+        if enabled:
+            for replayer in tuple(self._replayers):
+                replayer.hide()
+                replayer.close()
         if enabled and self._comparison_dialog is not None:
             self._comparison_dialog.close()
             self._comparison_dialog = None
@@ -408,6 +415,11 @@ class GuiChipFlows(QWidget):
             self._set_reference_players()
             self._set_summary(self.report)
             self.render()
+            if hand_id is not None:
+                for row in range(self.hands.count()):
+                    if self.hands.item(row).data(Qt.ItemDataRole.UserRole) == hand_id:
+                        self.hands.setCurrentRow(row)
+                        break
         elif enabled:
             self.unit.clear()
             self.status.setText(_("Choose a sample and load flows."))
@@ -555,7 +567,7 @@ class GuiChipFlows(QWidget):
                                  big_blind=round(self.stake.value() * 100) or None,
                                  player_id=self.reference.currentData(), position=self.position.currentData())
         except ValueError as exc:
-            self.status.setText(str(exc))
+            self.status.setText(_("Invalid sample filter.") if self.privacy.isChecked() else str(exc))
             return
         self._study = None
         self._comparison = None
@@ -906,12 +918,20 @@ class GuiChipFlows(QWidget):
 
         try:
             replayer = GuiReplayer(self.config, self.sql, self.mainwin, [hand_id], db=self.db)
+            replayer.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+            self._replayers.append(replayer)
+            replayer.destroyed.connect(lambda _obj=None, player=replayer: self._forget_replayer(player))
             replayer.play_hand(0)
             replayer.raise_()
             replayer.activateWindow()
-            self._replayers.append(replayer)
         except Exception as exc:  # noqa: BLE001 - keep the report open if replay fails.
             self.replay_status.setText(_("Replay unavailable: {message}").format(message=exc))
+
+    def _forget_replayer(self, replayer) -> None:
+        if replayer in self._replayers:
+            self._replayers.remove(replayer)
+        if self._closing_database and not self._replayers:
+            self.close_owned_database()
 
     def shutdown_workers(self) -> None:
         """Join the query before the owning tab or its database is removed."""
@@ -924,6 +944,12 @@ class GuiChipFlows(QWidget):
             self.worker.wait()
 
     def close_owned_database(self) -> None:
+        self._closing_database = True
+        for replayer in tuple(self._replayers):
+            replayer.hide()
+            replayer.close()
+        if self._replayers:
+            return
         if self.owns_db:
             self.db.disconnect()
             self.owns_db = False

@@ -13,12 +13,15 @@ class ReviewAliases:
         players = set(names)
         players.update(player for group in report.groups for edge in group.edges
                        for player in (edge.edge.source, edge.edge.target) if player is not None)
-        self.players = {player: i for i, player in enumerate(sorted(players), 1)}
+        for player in sorted(players):
+            self.players.setdefault(player, len(self.players) + 1)
         hands = {b.hand_id for group in report.groups for b in group.balances}
         hands.update(hand for group in report.groups for edge in group.edges for hand in edge.hand_ids)
-        self.hands = {hand: i for i, hand in enumerate(sorted(hands), 1)}
+        for hand in sorted(hands):
+            self.hands.setdefault(hand, len(self.hands) + 1)
         events = {group.unit.event_id for group in report.groups if group.unit.event_id is not None}
-        self.events = {event: i for i, event in enumerate(sorted(events), 1)}
+        for event in sorted(events):
+            self.events.setdefault(event, len(self.events) + 1)
 
     def player(self, player):
         label = _("Player")
