@@ -1365,6 +1365,7 @@ msgid "Review errors ({count} entries)"
 msgstr "Examiner les erreurs ({count} entrées)"
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Select a room"
 msgstr "Sélectionner une salle"
 
@@ -1376,11 +1377,9 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
-"Select one history file and a native PokerStars room. Unselect configured "
-"directories first."
-msgstr ""
-"Sélectionnez un seul fichier d’historique et une salle PokerStars native. "
-"Décochez d’abord les répertoires configurés."
+"Select one history file and a native room. Unselect configured directories "
+"first."
+msgstr "Sélectionnez un historique et une salle native. Désélectionnez d’abord les dossiers configurés."
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select one history file and unselect configured directories first."
@@ -5940,7 +5939,9 @@ msgstr "Changements à appliquer : {screens}"
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "Apply saves the new setup; no screen changes what it shows."
-msgstr "Appliquer enregistre les nouveaux réglages ; aucun écran ne change d’apparence."
+msgstr ""
+"Appliquer enregistre les nouveaux réglages ; aucun écran ne change "
+"d’apparence."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 #, python-brace-format
@@ -5981,13 +5982,17 @@ msgstr "Mains cash game"
 msgid ""
 "Change the felt and the cards independently. The hand stays on the same "
 "action."
-msgstr "Changez le tapis et les cartes indépendamment. La main reste sur la même action."
+msgstr ""
+"Changez le tapis et les cartes indépendamment. La main reste sur la même "
+"action."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid ""
 "Choose the faces and the back used by the screens that follow the common "
 "deck."
-msgstr "Choisissez les faces et le dos utilisés par les écrans qui suivent le jeu commun."
+msgstr ""
+"Choisissez les faces et le dos utilisés par les écrans qui suivent le jeu "
+"commun."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "Common deck"
@@ -6011,7 +6016,9 @@ msgstr "Aperçu du jeu de cartes actuel"
 msgid ""
 "Custom choices are kept. PNG and GIF exports keep their own appearance "
 "options."
-msgstr "Les choix personnalisés sont conservés. Les exports PNG et GIF gardent leurs propres options d’apparence."
+msgstr ""
+"Les choix personnalisés sont conservés. Les exports PNG et GIF gardent leurs "
+"propres options d’apparence."
 
 #: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
@@ -6063,7 +6070,10 @@ msgstr "Table du replayer"
 msgid ""
 "Return this section to its defaults: the current behaviour for a screen, the "
 "built-in table, the saved common deck. Nothing is saved until you apply."
-msgstr "Remet cette rubrique à ses valeurs par défaut : le comportement actuel pour un écran, la table intégrée, le jeu commun enregistré. Rien n’est enregistré avant Appliquer."
+msgstr ""
+"Remet cette rubrique à ses valeurs par défaut : le comportement actuel pour "
+"un écran, la table intégrée, le jeu commun enregistré. Rien n’est enregistré "
+"avant Appliquer."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "Save the HUD's current faces and back as its own choice"
@@ -6081,13 +6091,17 @@ msgstr "Habillage de la table"
 msgid ""
 "The HUD uses the new cards the next time it starts. Until then, its open "
 "tables keep their cards; nothing is restarted for you."
-msgstr "Le HUD utilise les nouvelles cartes à son prochain démarrage. D’ici là, ses tables ouvertes gardent leurs cartes ; rien n’est redémarré à votre place."
+msgstr ""
+"Le HUD utilise les nouvelles cartes à son prochain démarrage. D’ici là, ses "
+"tables ouvertes gardent leurs cartes ; rien n’est redémarré à votre place."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid ""
 "The cards of the hand list and of its preview. The preview's table uses the "
 "Replayer's felt."
-msgstr "Les cartes de la liste de mains et de son aperçu. La table de l’aperçu utilise le tapis du replayer."
+msgstr ""
+"Les cartes de la liste de mains et de son aperçu. La table de l’aperçu "
+"utilise le tapis du replayer."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "The cards the HUD shows at the tables."
@@ -6110,7 +6124,9 @@ msgstr ""
 msgid ""
 "The skin is also shown in the hand list previews. Their cards stay each "
 "list's own."
-msgstr "L’habillage apparaît aussi dans les aperçus des listes de mains. Leurs cartes restent celles de chaque liste."
+msgstr ""
+"L’habillage apparaît aussi dans les aperçus des listes de mains. Leurs "
+"cartes restent celles de chaque liste."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "Use by screen"
@@ -6124,7 +6140,9 @@ msgstr "Reprendre le jeu commun"
 msgid ""
 "What this screen used before the common deck existed. Kept until you choose "
 "otherwise."
-msgstr "Ce que cet écran utilisait avant le jeu commun. Conservé tant que vous ne choisissez pas autre chose."
+msgstr ""
+"Ce que cet écran utilisait avant le jeu commun. Conservé tant que vous ne "
+"choisissez pas autre chose."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "common deck"
@@ -9212,7 +9230,9 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the card decks of each screen and the Replayer's table skin"
-msgstr "Choisir les jeux de cartes de chaque écran et l’habillage de la table du replayer"
+msgstr ""
+"Choisir les jeux de cartes de chaque écran et l’habillage de la table du "
+"replayer"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Comfortable"
@@ -11666,6 +11686,10 @@ msgid "Debug parse"
 msgstr "Analyser"
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Declare native room"
+msgstr "Déclarer la salle native"
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Derived stats"
 msgstr "Stats dérivées"
 
@@ -11878,6 +11902,10 @@ msgstr "Enregistrer le rapport…"
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Save the report"
 msgstr "Enregistrer le rapport"
+
+#: fpdb_3_legacy/parser_debugger_dialog.py
+msgid "Select the native room before debugging."
+msgstr "Sélectionnez la salle native avant le débogage."
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
@@ -12668,7 +12696,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:44+0100\n"
+"POT-Creation-Date: 2026-12-31 15:08+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
