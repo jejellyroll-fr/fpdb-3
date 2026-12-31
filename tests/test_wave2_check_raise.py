@@ -7,6 +7,7 @@ import pytest
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import add_declared_fixture
 from tests.test_raise_eligibility import _parsed_stats
 
 
@@ -93,7 +94,7 @@ def test_v2_persists_and_rebuilds(tmp_path, branch, expected):
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
     try:
-        importer.addImportFile(str(path), "PokerStars")
+        add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
         assert importer.runImport()[0] == 1
         cursor = database.get_cursor()
 

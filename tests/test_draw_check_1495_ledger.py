@@ -16,6 +16,7 @@ from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.fixed_limit_profiles import FixedLimitProfile, FixedLimitProfileRules
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.WinamaxToFpdb import Winamax
+from tests.helpers.declared_history import add_declared_fixture
 
 DRAW = Path(__file__).parent / "fixtures/hands/pokerstars/draw"
 SYNTHETIC = DRAW / "check_raise_after_pat_synthetic.txt"
@@ -169,7 +170,7 @@ def test_synthetic_draw_persisted_and_hud_rebuilt(importer, fresh_db, monkeypatc
     # This fixture is synthetic. No production profile is claimed for its room.
     if profile_known:
         install_profile(monkeypatch)
-    importer.addImportFile(str(SYNTHETIC), "PokerStars")
+    add_declared_fixture(importer, SYNTHETIC, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     cursor = fresh_db.get_cursor()
@@ -229,7 +230,7 @@ def test_native_five_card_check_raise_keeps_first_response():
 
 
 def test_native_five_card_check_raise_persists_and_rebuilds(importer, fresh_db):
-    importer.addImportFile(str(NATIVE_CHECK_RAISE), "PokerStars")
+    add_declared_fixture(importer, NATIVE_CHECK_RAISE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
     cursor = fresh_db.get_cursor()
