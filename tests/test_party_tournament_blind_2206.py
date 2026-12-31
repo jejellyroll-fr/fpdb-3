@@ -2,13 +2,12 @@
 
 import os
 import tempfile
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial
 from fpdb_3_legacy.PartyPokerToFpdb import PartyPoker
 
@@ -43,15 +42,15 @@ Total pot 3800 | Rake 0
 """
 
 
-def parse(text):
-    parser = PartyPoker(config=Config(), in_path="synthetic.txt", autostart=False)
+def parse(text, config):
+    parser = PartyPoker(config=config, in_path="synthetic.txt", autostart=False)
     parser.setFileType("", "utf8")
     parser.whole_file = text
     return parser.processHand(text)
 
 
-def test_short_big_blind_uses_stack_after_ante():
-    hand = parse(history())
+def test_short_big_blind_uses_stack_after_ante(legacy_config):
+    hand = parse(history(), legacy_config)
     hand.totalPot()
     assert hand.pot.common["Big"] == Decimal(400)
     assert hand.pot.committed["Big"] == Decimal(600)
@@ -66,10 +65,10 @@ def test_short_big_blind_uses_stack_after_ante():
     assert not hand.handsplayers["Big"]["street0VPI"]
 
 
-def test_full_stack_and_explicit_blind():
+def test_full_stack_and_explicit_blind(legacy_config):
     source = history(big_stack=1400, explicit="Big posts big blind 1000.\n")
     source = source.replace("wins 800", "wins 1200").replace("pot 3800", "pot 4200")
-    hand = parse(source)
+    hand = parse(source, legacy_config)
     hand.totalPot()
     assert hand.pot.committed["Big"] == 1000
     assert hand.stacks["Big"] == 0
@@ -77,24 +76,25 @@ def test_full_stack_and_explicit_blind():
     assert dict(hand.collectees) == {"Button": Decimal(1200), "Big": Decimal(3000)}
 
 
-def test_no_ante_keeps_the_full_blind():
+def test_no_ante_keeps_the_full_blind(legacy_config):
     source = history(explicit="Big posts big blind 1000.\n")
     source = source.replace("Button posts ante 400.\n", "").replace("Small posts ante 400.\n", "")
     source = source.replace("Big posts ante 400.\n", "").replace("wins 800", "wins 1000")
-    source = source.replace("wins 3000", "wins 1500").replace("pot 3800", "pot 2500")
-    hand = parse(source)
+    source = source.replace("wins 3000", "wins 2000").replace("pot 3800", "pot 3000")
+    hand = parse(source, legacy_config)
     hand.totalPot()
     assert hand.pot.committed["Big"] == 1000
-    assert hand.totalpot == 2500
-    assert sum(hand.collectees.values()) == 2500
+    assert sum(hand.pot.committed.values()) == 3000
+    assert hand.totalpot == 3000
+    assert sum(hand.collectees.values()) == 3000
 
 
-def test_short_small_blind_uses_stack_after_ante():
+def test_short_small_blind_uses_stack_after_ante(legacy_config):
     source = history(big_stack=10000).replace("Small (10000)", "Small (700)")
     source = source.replace("Small calls 500.", "Big checks.").replace("Small checks.\n", "")
     source = source.replace("Button checks.\n", "Button checks.\nBig checks.\n")
     source = source.replace("Button wins 800", "Button wins 1400").replace("Big wins 3000", "Big wins 2100")
-    hand = parse(source.replace("pot 3800", "pot 3500"))
+    hand = parse(source.replace("pot 3800", "pot 3500"), legacy_config)
     hand.totalPot()
     assert hand.pot.common["Small"] == 400
     assert hand.pot.committed["Small"] == 300
@@ -103,24 +103,38 @@ def test_short_small_blind_uses_stack_after_ante():
     assert sum(hand.collectees.values()) == 3500
 
 
-def test_ante_can_consume_the_entire_stack():
+def test_ante_can_consume_the_entire_stack(legacy_config):
     source = history(big_stack=400).replace("wins 800", "wins 2000").replace("wins 3000", "wins 1200")
-    hand = parse(source.replace("pot 3800", "pot 3200"))
+    hand = parse(source.replace("pot 3800", "pot 3200"), legacy_config)
     hand.totalPot()
     assert hand.pot.common["Big"] == 400
     assert hand.pot.committed["Big"] == 0
     assert hand.stacks["Big"] == 0
     assert hand.totalpot == 3200
+    assert "Big" in hand.pot.pots[0][1]
+
+
+def test_short_big_blind_keeps_nominal_raise_price(legacy_config):
+    source = history().replace("Button calls 1000.", "Button raises 2000.").replace("Small calls 500.", "Small calls 1500.")
+    hand = parse(source, legacy_config)
+    raise_action = next(action for action in hand.actions["PREFLOP"] if action[1] == "raises")
+    assert raise_action[2:5] == (Decimal(1000), Decimal(2000), Decimal(1000))
+
+
+def test_chat_quoting_a_blind_is_ignored(legacy_config):
+    source = history(explicit="Table chat: Big posts big blind 1000.\n")
+    hand = parse(source, legacy_config)
+    assert hand.pot.committed["Big"] == 600
 
 
 @pytest.mark.parametrize("post", ["Big posts big blind 1000.", "Small posts big blind 600."])
-def test_contradictory_explicit_blind_is_refused(post):
+def test_contradictory_explicit_blind_is_refused(post, legacy_config):
     with pytest.raises(FpdbHandPartial, match="contradicts"):
-        parse(history(explicit=post + "\n"))
+        parse(history(explicit=post + "\n"), legacy_config)
 
 
 @pytest.mark.parametrize("mutation", ["original_stack", "double_ante"])
-def test_short_blind_oracle_kills_mutations(monkeypatch, mutation):
+def test_short_blind_oracle_kills_mutations(monkeypatch, mutation, legacy_config):
     original = PartyPoker._inferred_tournament_blind
 
     def mutated(self, hand, player, stack, nominal, posts, amount_group):
@@ -130,7 +144,7 @@ def test_short_blind_oracle_kills_mutations(monkeypatch, mutation):
         return str(amount)
 
     monkeypatch.setattr(PartyPoker, "_inferred_tournament_blind", mutated)
-    hand = parse(history())
+    hand = parse(history(), legacy_config)
     with pytest.raises(AssertionError):
         assert hand.pot.committed["Big"] == 600
         assert hand.stacks["Big"] == 0
@@ -149,8 +163,10 @@ def disposable_database(config, backend):
         finally:
             db.disconnect()
         return
-    with tempfile.TemporaryDirectory(prefix="fpdb-party-", dir="/tmp" if os.name == "posix" else None) as temporary, \
-            _server(backend, Path(temporary), os.environ.get("FPDB_PARTY_2206_MYSQL_BINARY")) as params:
+    with ExitStack() as stack:
+        temporary = stack.enter_context(tempfile.TemporaryDirectory(
+            prefix="fpdb-party-", dir="/tmp" if os.name == "posix" else None))
+        params = stack.enter_context(_server(backend, Path(temporary), os.environ.get("FPDB_PARTY_2206_MYSQL_BINARY")))
         config.get_db_parameters().update(params)
         db = Database(config)
         try:

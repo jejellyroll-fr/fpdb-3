@@ -2047,6 +2047,11 @@ class Hand:
             pot_val = sum((min(v, value) for (v, k) in calls), Decimal(0))
             totalpot += pot_val
             participants = {k for (v, k) in calls}
+            if not self.pot.pots:
+                # An ante-only all-in can win the pooled antes in the main pot.
+                participants.update(player for player, ante in self.pot.antes.items()
+                                    if ante > 0 and self.pot.committed[player] == 0
+                                    and player in self.pot.contenders)
             self.pot.pots.append((pot_val, participants))
             log.debug(f"Created pot: Value={pot_val}, Participants={participants}")
 
