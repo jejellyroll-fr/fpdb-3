@@ -300,6 +300,51 @@ def test_discard_animation_progress_and_reverse_jump(rotation):
     assert not rotation._discard_anim
 
 
+def test_draw_autoplay_speed_pause_and_direct_seek_agree(rotation):
+    rotation.play_hand(1)
+    steps = rotation.replay_model.steps
+    expected = [rotation._frame_from_state(state) for state in rotation.states]
+    draw = _action_indices(rotation, "discards")[0]
+    rotation.autoPlayBox.setChecked(False)
+    rotation.start_clicked(False)
+    rotation.play_clicked(False)
+    for speed in rotation.SPEEDS:
+        rotation.set_speed(speed)
+        assert rotation.playTimer.isActive()
+        assert rotation.playTimer.interval() == int(rotation.ACTION_DELAY_MS / speed)
+    for index in range(1, len(steps)):
+        rotation.increment_state()
+        assert rotation._frame_on_screen() == index
+        assert rotation._frame_from_state(rotation.states[index]) == expected[index]
+    rotation.increment_state()
+    assert not rotation.playing and not rotation.playTimer.isActive()
+
+    rotation.play_clicked(False)
+    rotation.select_frame(draw)
+    assert not rotation._discard_anim
+    rotation.play_clicked(False)
+    assert not rotation.playing and not rotation.playTimer.isActive()
+    for index in (draw + 1, draw - 1, draw, 0):
+        rotation.select_frame(index)
+        assert rotation._frame_from_state(rotation.states[rotation._frame_on_screen()]) == expected[index]
+        assert not rotation._discard_anim
+
+
+def test_seek_before_post_draw_bet_shows_exchange_without_future_action(rotation):
+    rotation.play_hand(1)
+    steps = rotation.replay_model.steps
+    draw = _action_indices(rotation, "discards")[0]
+    index, bet = next((i, step) for i, step in enumerate(steps)
+                      if i > draw and step.kind == STEP_ACTION and step.action == "bets")
+    rotation.play_clicked(False)
+    assert rotation.seek_before_action(bet.actions_applied, bet.actor)
+    assert not rotation.playing
+    assert rotation._frame_on_screen() == index - 1
+    assert not rotation._discard_anim
+    assert any(step.kind == STEP_ACTION and step.action == "discards" for step in steps[:index])
+    assert rotation.replay_context().next_action.actor == bet.actor
+
+
 def test_draw_walk_has_no_exchange_and_returns_blind_excess(rotation):
     rotation.play_hand(4)
     assert not _action_indices(rotation, "discards")
