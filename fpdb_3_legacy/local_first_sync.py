@@ -635,3 +635,25 @@ class ServerConfigView:
 
     def __getattr__(self, name: str) -> Any:
         return getattr(self._config, name)
+
+
+@contextmanager
+def capture_sync(db: Any) -> Iterator[LocalFirstSync | None]:
+    """Keep the local-first worker alive while a capture writes a hand.
+
+    Acquire before the import so the reconciliation floor precedes the first
+    captured hand, including in the standalone capture console.
+    """
+    config = getattr(db, "config", None)
+    if config is None or config.get_db_parameters().get("db-local-first") != "1":
+        yield None
+        return
+    from fpdb_3_legacy.Database import Database  # noqa: PLC0415
+
+    if db.backend != Database.SQLITE or not db.db_path or db.db_path == ":memory:":
+        raise ValueError("Local-first capture requires a file-backed SQLite database")
+    sync = LocalFirstSync.shared(db, lambda: Database(ServerConfigView(config)), db.db_path)
+    try:
+        yield sync
+    finally:
+        sync.release()
