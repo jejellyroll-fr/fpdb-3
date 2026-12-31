@@ -28,7 +28,7 @@ def test_flow_report_loads_and_selects_exact_hands(qtbot, monkeypatch):
     window.show()
     window.load()
     qtbot.waitUntil(lambda: window.report is not None, timeout=5000)
-    qtbot.waitUntil(lambda: window.worker.isFinished(), timeout=5000)
+    qtbot.waitUntil(lambda: window.worker is None or window.worker.isFinished(), timeout=5000)
     assert window.table.rowCount() == 2
     window.mode.setCurrentIndex(window.mode.findData("net"))
     assert window.table.rowCount() == 1
