@@ -305,7 +305,12 @@ def _committed_record(stage: Path, record: Mapping[str, object]) -> bool:
     if _identity(destination) != record["identity"] or _tree(destination) != record["tree"]:
         return False
     mapping = record["mapping"]
-    return mapping is None or _receipt_done(stage, record) or _stamp(Path(str(mapping))) == record["mapping_new"]
+    if mapping is None or _receipt_done(stage, record):
+        return True
+    if not _matches_stamp(Path(str(mapping)), record["mapping_new"]):
+        return False
+    backup = record.get("mapping_backup")
+    return backup is None or _matches_stamp(Path(str(backup)), record["mapping_old"])
 
 
 def publication_committed(stage: Path) -> bool:
@@ -332,24 +337,58 @@ def _recover_transaction(stage: Path) -> bool:
         identity = record["identity"]
         if not partial.name.startswith(PARTIAL_PREFIX) or not identity or not identity[1]:
             raise ValueError("invalid publication identity")
+        committed = _committed_record(stage, record)
         if _identity(partial) != identity:
             if _identity(destination) != identity:
-                # The output was moved or replaced by another process.
                 raise ValueError("publication identity changed")
-            if not _committed_record(stage, record):
-                mapping = record["mapping"]
-                # An unrelated mapping update makes the commit state ambiguous.
-                if mapping is None or _stamp(Path(mapping)) != record["mapping_old"]:
+            if not committed:
+                if record["mapping"] is None:
                     raise ValueError("publication identity changed")
-                # Withdraw only the exact, unchanged directory that we published.
-                if _tree(destination) != record["tree"]:
-                    raise ValueError("publication identity changed")
-                _publish_directory(partial=destination, destination=partial)
+                _withdraw_publication(destination, partial, identity, record["tree"])
+        if not committed:
+            _restore_displaced_mapping(record)
         transaction.unlink()
         (stage / _COMMITTED).unlink(missing_ok=True)
-    except (OSError, ValueError, TypeError, KeyError, IndexError):
+    except (OSError, ValueError, TypeError, KeyError, IndexError, BatchError):
         return False
     return True
+
+
+def _restore_displaced_mapping(record):
+    """Restore a moved mapping only into a vacant name; retain it on conflict."""
+    backup = record.get("mapping_backup")
+    if not backup:
+        return False
+    backup = Path(backup)
+    if not os.path.lexists(backup):
+        return False
+    mapping = Path(record["mapping"])
+    if os.path.lexists(mapping):
+        # Older recovery could have stopped between link and unlink.
+        if not mapping.is_symlink() and not backup.is_symlink() and mapping.samefile(backup):
+            backup.unlink()
+            return True
+        raise ValueError("mapping name occupied")
+    _publish_directory(backup, mapping)
+    return True
+
+
+def _matches_stamp(path, expected):
+    try:
+        return _stamp(path) == expected
+    except OSError:
+        return False
+
+
+def _withdraw_publication(destination, partial, identity, tree):
+    if _identity(destination) != identity or _tree(destination) != tree:
+        raise BatchError("save.rollback_failed")
+    _publish_directory(destination, partial)
+    if _tree(partial) != tree:
+        # A writer changed the directory during withdrawal. Put it back
+        # without replacing anything that appeared at the destination.
+        _publish_directory(partial, destination)
+        raise BatchError("save.rollback_failed")
 
 
 def _begin_transaction(
@@ -372,6 +411,8 @@ def _begin_transaction(
         "identity": identity,
         "mapping_new": mapping_new,
         "mapping_old": previous,
+        "mapping_backup": str(mapping_temp.parent / "previous-private.json")
+        if mapping_temp is not None and previous is not None else None,
         "tree": _tree(partial),
     }
     temporary = stage / (".publication-" + secrets.token_hex(8))
@@ -925,16 +966,17 @@ def _publish(
 def _install_mapping(mapping_temp, mapping_path, previous, partial, destination, identity, tree):
     try:
         _check_mapping_stamp(mapping_path, previous)
-        if previous is None:
-            # Linking creates the name atomically without replacing its owner.
-            os.link(mapping_temp, mapping_path)
-        else:
-            os.replace(mapping_temp, mapping_path)
-    except (FileExistsError, BatchError):
-        if _identity(destination) != identity or _tree(destination) != tree:
-            raise BatchError("save.rollback_failed") from None
-        _publish_directory(destination, partial)
-        raise BatchError("save.mapping_conflict") from None
+        if previous is not None:
+            backup = mapping_temp.parent / "previous-private.json"
+            _publish_directory(mapping_path, backup)
+            _check_mapping_stamp(backup, previous)
+        # An exclusive rename also works on filesystems without hard links.
+        _publish_directory(mapping_temp, mapping_path)
+    except (OSError, BatchError) as error:
+        _withdraw_publication(destination, partial, identity, tree)
+        if isinstance(error, FileExistsError):
+            raise BatchError("save.mapping_conflict") from None
+        raise
 
 
 def _write_outputs(partial: Path, outputs: list[tuple[str, bytes]], should_cancel: Callable[[], bool] | None) -> None:
@@ -959,7 +1001,7 @@ def _prepare_mapping(stage: Path, path: Path, content: bytes, owned: list[tuple[
 
 
 def _check_mapping_stamp(path: Path, previous: list[int] | None) -> None:
-    if _stamp(path) != previous:
+    if not _matches_stamp(path, previous):
         raise BatchError("save.mapping_conflict")
 
 
