@@ -6,6 +6,7 @@ from decimal import Decimal as D
 import pytest
 
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRound, FixedLimitRules, fixed_limit_timeline
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 
 @pytest.mark.parametrize(("cumulative", "original"), [(True, True), (False, False), (None, None)])
@@ -161,7 +162,7 @@ def test_sql_reconstruction_preserves_policy_facts_and_decision_ids(importer, fr
     fixture = Path(__file__).parent / "fixtures/hands/pokerstars/draw/5card_draw.txt"
     path = tmp_path / fixture.name
     path.write_bytes(fixture.read_bytes())
-    importer.addImportFile(str(path), "PokerStars")
+    importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     assert importer.runImport()[0] == 1
     profile = FixedLimitProfile(
         "synthetic", "fivedraw", "ring", "1634-explicit-v1", ((0, D(1)), (1, D(1))),
