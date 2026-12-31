@@ -695,7 +695,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         if hand.gametype["base"] == "stud":
             steal_positions: tuple[int | str, ...] = (2, 1, 0)
         elif (any(x[1] == "button blind" for x in hand.actions[hand.actionStreets[0]])
-              or getattr(hand, "_straddled_button_blinds", ())):
+              or bool(getattr(hand, "_straddled_button_blinds", ()))):
             steal_positions = (3, 2, 1)
         else:
             steal_positions = (1, 0, "S")
