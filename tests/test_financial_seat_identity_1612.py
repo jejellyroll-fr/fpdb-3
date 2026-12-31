@@ -16,8 +16,15 @@ def hand(seats, *, public=False):
         players=list(zip(seats, ("A", "B"))),
         startTime="2026-01-01 12:00:00",
         gametype={
-            "type": "ring", "base": "hold", "category": "holdem", "limitType": "nl",
-            "currency": "USD", "sb": "0.05", "bb": "0.10", "ante": 0, "mix": "none",
+            "type": "ring",
+            "base": "hold",
+            "category": "holdem",
+            "limitType": "nl",
+            "currency": "USD",
+            "sb": "0.05",
+            "bb": "0.10",
+            "ante": 0,
+            "mix": "none",
         },
     )
 
