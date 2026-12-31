@@ -575,6 +575,43 @@ def test_unresolved_pushed_hand_does_not_enter_hud_cache(tmp_path, server_db) ->
         srv.disconnect()
 
 
+@pytest.mark.parametrize("configured_name,expected", [("Player1", True), ("Absent", False), ("", False)])
+def test_pushed_wpn_hud_requires_a_configured_player(tmp_path, server_db, monkeypatch, configured_name, expected):
+    local = _sqlite_db(tmp_path, "wpn")
+    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=local.config, sql=None)
+    importer.database = local
+    importer.setCallHud(False)
+    path = REPO / "tests/fixtures/hands/pokerstars/holdem/cash_nl_6max.txt"
+    assert add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
+    assert importer.runImport()[0] == 1
+    # Reassign only the synthetic fixture's room to exercise the WPN policy.
+    cursor = local.get_cursor()
+    cursor.execute("UPDATE Gametypes SET siteId = 24")
+    cursor.execute("UPDATE Players SET siteId = 24")
+    local.commit()
+
+    def configured_ids(server):
+        cursor = server.get_cursor()
+        cursor.execute("SELECT id FROM Players WHERE name = ? AND siteId = 24", (configured_name,))
+        return [row[0] for row in cursor.fetchall()]
+
+    monkeypatch.setattr(Database, "hero_hands_only_user_ids", configured_ids)
+    sync = LocalFirstSync(local, server_db, local_db_path=local.db_path)
+    try:
+        sync.mark(_local_hand_ids(local))
+        assert sync.push_once() == 1
+    finally:
+        sync.stop()
+        local.disconnect()
+    srv = server_db()
+    try:
+        assert bool(_hud_cache(srv)) is expected
+        # The hand remains stored even when it cannot feed the HUD.
+        assert _rows(srv, "SELECT COUNT(*) FROM Hands") == [(1,)]
+    finally:
+        srv.disconnect()
+
+
 def test_pushing_a_hand_twice_counts_it_once_in_the_hud_cache(tmp_path, server_db) -> None:
     local_db = _sqlite_db(tmp_path, "declared")
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=local_db.config, sql=None)

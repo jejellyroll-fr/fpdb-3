@@ -31,6 +31,7 @@ from typing import Any
 
 from fpdb_3_legacy import latency_profile
 from fpdb_3_legacy.action_enum_stats import derive_counters as derive_action_enum_counters
+from fpdb_3_legacy.hud_room_policy import WPN_SITE_IDS
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("local_first_sync")
@@ -124,6 +125,7 @@ class LocalFirstSync:
             self._own_conn.execute("PRAGMA busy_timeout=60000")
         self._id_maps: dict[str, dict[Any, int]] = {}
         self._tourney_types: dict[int, int] = {}  # server tourney id -> server type id
+        self._batch_hero_ids: set[int] | None = None
         self._ensure_outbox()
         self._users = 0
         self._shared_key = ""
@@ -264,6 +266,7 @@ class LocalFirstSync:
             return 0
         pushed = 0
         done: list[tuple[int, int | None]] = []
+        self._batch_hero_ids = None
         try:
             server = self.server_db_factory()
             sph = server.sql.query["placeholder"]
@@ -498,6 +501,19 @@ class LocalFirstSync:
         if resolved != 1 and not (resolved is None and hand.get("sourceProvenance") is None):
             return
         lc = self._local_conn().cursor()
+        lc.execute(
+            "SELECT g.siteId FROM Hands h JOIN Gametypes g ON g.id = h.gametypeId WHERE h.id = ?",
+            (local_id,),
+        )
+        site = lc.fetchone()
+        if site and self._server_id("Sites", site[0]) in WPN_SITE_IDS:
+            # Resolve configured names in the destination database, where
+            # player IDs may differ from the local IDs. Resolve once per batch.
+            if self._batch_hero_ids is None:
+                self._batch_hero_ids = set(server.hero_hands_only_user_ids())
+            hero_ids = self._batch_hero_ids
+        else:
+            hero_ids = None
         lc.execute(f"SELECT * FROM HandsPlayers WHERE handId = {self._ph()}", (local_id,))  # nosec B608  # nosemgrep
         cols = [d[0] for d in lc.description]
         pdata, pids = {}, {}
@@ -521,6 +537,8 @@ class LocalFirstSync:
             pdata[player] = stats
             pids[player] = self._server_id("Players", player)
         lc.close()
+        if hero_ids is not None and not hero_ids.intersection(pids.values()):
+            return
         start = hand["startTime"]
         start = datetime.fromisoformat(start) if isinstance(start, str) else start
         server.storeHudCache(hand["gametypeId"], None, pids, start, pdata)
