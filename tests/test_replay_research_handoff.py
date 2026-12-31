@@ -84,16 +84,37 @@ def _hands_of(db: Database, player: str) -> list[tuple[int, datetime]]:
 
 
 def _delete_hands(db: Database, hand_ids: list[int]) -> None:
-    """Remove hands from every table that names them: another future, the same past."""
+    """Remove hands from every table that names them."""
     cursor = db.get_cursor()
+    statements = (
+        "DELETE FROM ActionBubbleFactors WHERE handId = ?",
+        "DELETE FROM HandsPlayers WHERE handId = ?",
+        "DELETE FROM HandsActions WHERE handId = ?",
+        "DELETE FROM HandsStove WHERE handId = ?",
+        "DELETE FROM HandsShowdown WHERE handId = ?",
+        "DELETE FROM HandsCashout WHERE handId = ?",
+        "DELETE FROM HandsSituations WHERE handId = ?",
+        "DELETE FROM HandStates WHERE handId = ?",
+        "DELETE FROM PlayerAutoNotes WHERE handId = ?",
+        "DELETE FROM AofDecisions WHERE handId = ?",
+        "DELETE FROM HandBookmarks WHERE handId = ?",
+        "DELETE FROM HandsPots WHERE handId = ?",
+        "DELETE FROM BoardFeatures WHERE handId = ?",
+        "DELETE FROM Boards WHERE handId = ?",
+        "DELETE FROM RawHands WHERE handId = ?",
+        "DELETE FROM HandExternalIds WHERE handId = ?",
+        "DELETE FROM WinamaxStudEvidence WHERE handId = ?",
+    )
+    covered = {statement.split()[2] for statement in statements}
     cursor.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
     tables = [row[0] for row in cursor.fetchall()]
-    marks = ",".join("?" for _ in hand_ids)
     for table in tables:
-        cursor.execute(f"PRAGMA table_info({table})")
-        if "handId" in {row[1] for row in cursor.fetchall()}:
-            cursor.execute(f"DELETE FROM {table} WHERE handId IN ({marks})", hand_ids)  # noqa: S608
-    cursor.execute(f"DELETE FROM Hands WHERE id IN ({marks})", hand_ids)  # noqa: S608
+        cursor.execute("SELECT name FROM pragma_table_info(?)", (table,))
+        if "handId" in {row[0] for row in cursor.fetchall()}:
+            assert table in covered, f"Missing hand cleanup for {table}"
+    for statement in statements:
+        cursor.executemany(statement, [(hand_id,) for hand_id in hand_ids])
+    cursor.executemany("DELETE FROM Hands WHERE id = ?", [(hand_id,) for hand_id in hand_ids])
     db.commit()
 
 
@@ -171,9 +192,9 @@ def futures(imported, tmp_path):
 
 def _start_times(db: Database, hand_ids: list[int]) -> list[datetime]:
     cursor = db.get_cursor()
-    marks = ",".join("?" for _ in hand_ids)
-    cursor.execute(f"SELECT startTime FROM Hands WHERE id IN ({marks})", hand_ids)  # noqa: S608
-    return [parse_time(row[0]) for row in cursor.fetchall()]
+    cursor.execute("SELECT id, startTime FROM Hands")
+    wanted = set(hand_ids)
+    return [parse_time(start) for hand_id, start in cursor.fetchall() if hand_id in wanted]
 
 
 def _answer(db: Database, preset: dict) -> tuple:

@@ -178,7 +178,7 @@ def test_a_measure_that_cannot_be_bounded_is_refused(qtbot, open_replayer, hands
         assert len(warnings) == 2 and browser._query_serial == serial
 
 
-def test_a_frame_without_a_decision_opens_nothing(qtbot, open_replayer, hands) -> None:
+def test_a_frame_without_a_decision_opens_nothing(open_replayer, hands) -> None:
     replayer = open_replayer(len(hands) - 1)
     replayer._seek_slider(0)  # the first frame waits for a posted blind
     assert replayer.research_clicked() is None
@@ -186,7 +186,7 @@ def test_a_frame_without_a_decision_opens_nothing(qtbot, open_replayer, hands) -
     assert replayer._research_windows == []
 
 
-def test_a_session_in_progress_opens_nothing(qtbot, open_replayer, hands, monkeypatch) -> None:
+def test_a_session_in_progress_opens_nothing(open_replayer, hands, monkeypatch) -> None:
     replayer = open_replayer(len(hands) - 1)
     monkeypatch.setattr(GuiReplayer, "_hud_guard_reason", lambda _self: "a session is in progress")
     replayer._seek_slider(decision_frame(replayer))
