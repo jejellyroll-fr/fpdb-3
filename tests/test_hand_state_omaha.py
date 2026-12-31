@@ -7,7 +7,7 @@ Three layers, each against facts that can be checked by hand:
   against a brute-force enumeration of every four-card holding;
 * the refusals -- five- and six-card Omaha, Hi/Lo, other games, partial and
   unknown cards -- each with its reason;
-* the pipeline -- an imported PokerStars PLO regression file and the PLO study
+* the pipeline -- a synthetic PLO showdown and the PLO study
   corpus with its five-card twin, so stored rows, unshown cards, PLO4/PLO5
   separation, the rebuild and the composition guard are read off a database.
 """
@@ -16,7 +16,6 @@ from __future__ import annotations
 
 from collections import Counter
 from itertools import combinations
-from pathlib import Path
 
 import pytest
 
@@ -27,15 +26,44 @@ from fpdb_3_legacy.analytics_query import Query
 from fpdb_3_legacy.analytics_rebuild import AnalyticsRebuilder, StoredSituation
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.equity import load_poker_eval
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.hand_state_composition import MixedVariants, classified_games, compose, compose_hands
 from fpdb_3_legacy.hand_state_store import enumerate_hand_states
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as holdem_golden
 from tests.helpers import plo_golden as plo
 
-ROOT = Path(__file__).resolve().parents[1]
-SHOWDOWN_FILE = ROOT / "regression-test-files/cash/Stars/Flop/PLO-6max-USD-0.50-1.00-201204.shows.2.txt"
 SHOWDOWN_HAND = 1337
+
+# Hand-written input with a full four-card reveal and a two-card muck.
+# Its source is known because the test constructs it here.
+SHOWDOWN_TEXT = """PokerStars Hand #1337: Omaha Pot Limit ($0.50/$1.00 USD) - 2026/01/01 12:00:00 ET
+Table 'Synthetic showdown' 3-max Seat #1 is the button
+Seat 1: plr1 ($100.00 in chips)
+Seat 2: plr3 ($100.00 in chips)
+Seat 3: plr5 ($3.00 in chips)
+plr3: posts small blind $0.50
+plr5: posts big blind $1.00
+*** HOLE CARDS ***
+plr1: folds
+plr3: calls $0.50
+*** FLOP *** [Kc 2s Jc]
+plr3: bets $1.00
+plr5: raises $1.00 to $2.00 and is all-in
+plr3: calls $1.00
+*** TURN *** [Kc 2s Jc] [Qd]
+*** RIVER *** [Kc 2s Jc Qd] [6h]
+*** SHOW DOWN ***
+plr3: shows [Kd Qc Jh 9h] (two pair, Kings and Queens)
+plr5: shows [Ah As]
+plr3 collected $6.00 from pot
+*** SUMMARY ***
+Total pot $6.00 | Rake $0.00
+Board [Kc 2s Jc Qd 6h]
+Seat 1: plr1 (button) folded before Flop
+Seat 2: plr3 (small blind) showed [Kd Qc Jh 9h] and won ($6.00) with two pair, Kings and Queens
+Seat 3: plr5 (big blind) mucked [Ah As]
+"""
 
 # Opponent four-card holdings once the board and the player's own four are out.
 FLOP_HOLDINGS = 148_995  # C(45, 4)
@@ -427,21 +455,24 @@ class TestStore:
 
 @pytest.fixture(scope="module")
 def omaha_db(tmp_path_factory) -> Database:
-    """PLO4 and its five-card twin, a Hold'em hand and a PokerStars PLO showdown, imported once."""
+    """Import the hand-written PLO4/PLO5, Hold'em and showdown inputs once."""
     directory = tmp_path_factory.mktemp("omaha-hand-state")
     config = plo.build_config(directory)
     db = Database(config)
     db.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
+    showdown = directory / "showdown.txt"
+    showdown.write_text(SHOWDOWN_TEXT, encoding="utf-8")
     files = [
         *plo.plo_files(),
         *plo.five_card_files(directory / "five-card"),
         holdem_golden.GOLDEN_DIR / "08_delayed_cbet.txt",
-        SHOWDOWN_FILE,
+        showdown,
     ]
+    declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
     for path in files:
-        importer.addImportFile(str(path), "PokerStars")
+        importer.addImportFile(str(path), "PokerStars", source_declaration=declaration)
     importer.runImport()
     _IMPORTERS.append(importer)
     return db

@@ -148,6 +148,7 @@ class KingsClub(HandHistoryConverter):
         "2-7 Single Draw": ("draw", "27_1draw"),
         "5 Card Draw": ("draw", "fivedraw"),
         "A-5 Triple Draw": ("draw", "a5_3draw"),
+        "Archie": ("draw", "archie"),
         "A-5 Single Draw": ("draw", "a5_1draw"),
         "2-7 Razz": ("stud", "27_razz"),
         "Badacey": ("draw", "badacey"),
@@ -177,7 +178,7 @@ class KingsClub(HandHistoryConverter):
         r"""
           \#(?P<HID>[0-9]+):\s+
           (?P<LIMIT>No\sLimit|Limit|Pot\sLimit)\s
-          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo\s6\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Drawmaha|Captain|Dramadugi|Ari|Super\sStud\sHi\-Lo)\s
+          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo\s6\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|Archie|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Drawmaha|Captain|Dramadugi|Ari|Super\sStud\sHi\-Lo)\s
           \-\s(?P<SB>[,.0-9]+)/(?P<BB>[,.0-9]+)
         """.format(),
         re.MULTILINE | re.VERBOSE,
@@ -502,6 +503,9 @@ class KingsClub(HandHistoryConverter):
             )
 
     def markStreets(self, hand) -> None:  # noqa: PLR0915
+        if hand.gametype["category"] == "archie":
+            self._mark_archie_streets(hand)
+            return
         if hand.gametype["category"] == "sstudhilo":
             self._mark_super_stud_streets(hand)
             return
@@ -729,6 +733,69 @@ class KingsClub(HandHistoryConverter):
                     raise FpdbHandPartial("Ari exposed card also appears in private cards")
         return lines, board_index, board.group(1)
 
+    def _mark_archie_streets(self, hand):
+        """Recover three unmarked draws only from complete ordered exchanges."""
+        lines = hand.handText.splitlines(keepends=True)
+        live = {
+            match.group("PNAME")
+            for pattern in (self.re_PostSB, self.re_PostBB, self.re_HeroCards)
+            for match in pattern.finditer(hand.handText)
+        }
+        folded = set()
+        starts = []
+        seen = set()
+        expected = set()
+        betting = False
+        for index, line in enumerate(lines):
+            if line.startswith("*** SUMMARY"):
+                break
+            action = self.re_Action.fullmatch(line.rstrip("\r\n"))
+            if not action:
+                if re.search(r"\b(?:draws|stands pat|discards)\b", line) and not line.startswith("***"):
+                    raise FpdbHandPartial("Unrecognized Archie exchange")
+                continue
+            name, kind = action["PNAME"], action["ATYPE"].strip()
+            if kind not in ("draws", "stands pat", "discards"):
+                if not starts:
+                    live.add(name)
+                elif seen != expected:
+                    raise FpdbHandPartial("Incomplete Archie draw")
+                else:
+                    betting = True
+                if kind == "folds":
+                    folded.add(name)
+                continue
+            if kind == "draws" and not re.fullmatch(r"[1-5]", action["BET"] or ""):
+                raise FpdbHandPartial("Invalid Archie draw count")
+            if kind == "discards" and (
+                not action["CARDS"] or not 1 <= len(action["CARDS"].split()) <= 5
+            ):
+                raise FpdbHandPartial("Invalid Archie discard")
+            if kind == "discards" and action["DRAWS1"] is not None and (
+                action["DRAWS2"] is not None or len(action["DRAWS1"].split()) != len(action["CARDS"].split())
+            ):
+                raise FpdbHandPartial("Inconsistent Archie replacement count")
+            if not starts or betting or name in seen:
+                if starts and seen != expected:
+                    raise FpdbHandPartial("Ambiguous Archie draw boundary")
+                starts.append(index)
+                expected = live - folded
+                seen = set()
+                betting = False
+            if name not in expected or name in seen or len(starts) > 3:
+                raise FpdbHandPartial("Invalid Archie draw actor")
+            seen.add(name)
+        if len(starts) != 3 or seen != expected:
+            raise FpdbHandPartial("Archie requires three complete draws")
+        self._validate_ari_draw_order(lines, starts)
+        chunks = ["".join(lines[:starts[0]])]
+        chunks.extend("".join(lines[start:end]) for start, end in zip(starts, starts[1:] + [len(lines)]))
+        match = re.fullmatch(
+            r"(?P<DEAL>[^\0]*)\0(?P<DRAWONE>[^\0]*)\0(?P<DRAWTWO>[^\0]*)\0(?P<DRAWTHREE>[^\0]*)",
+            "\0".join(chunks),
+        )
+        hand.addStreets(match)
+
     def _mark_ari_streets(self, hand) -> None:
         """Recover unmarked draws only when every live seat has explicit evidence."""
         lines, board_index, board_card = self._ari_board(hand)
@@ -931,10 +998,10 @@ class KingsClub(HandHistoryConverter):
                     #                        hand.involved = False
                     #                    else:
                     newcards = [x for x in found.group("NEWCARDS").split(" ") if x != "X"]
-                    if hand.gametype["category"] == "drawmadugi":
+                    if hand.gametype["category"] in ("drawmadugi", "archie"):
                         slots = ["0x" if card == "X" else card for card in found.group("NEWCARDS").split(" ")]
                         if len(slots) != 5:
-                            raise FpdbParseError("Dramadugi requires five initial card slots")
+                            raise FpdbParseError("This game requires five initial card slots")
                         if not newcards:
                             hand.addHoleCards(street, found.group("PNAME"), closed=slots, shown=False, mucked=False)
                             continue
@@ -1036,6 +1103,14 @@ class KingsClub(HandHistoryConverter):
                 hand.addHoleCards(
                     street, deal.group("PNAME"), **({"closed": card} if street == "SEVENTH" else {"open": card})
                 )
+
+    def _read_stand_pat(self, hand, street, action) -> None:
+        player = action.group("PNAME")
+        cards = action.group("CARDS")
+        if hand.gametype["category"] == "archie" and not cards:
+            laststreet = hand.allStreets[hand.allStreets.index(street) - 1]
+            cards = hand.join_holecards(player, street=laststreet)
+        hand.addStandsPat(street, player, cards)
 
     def readAction(self, hand, street) -> None:
         # A split hand deals two boards and bets them together. KingsClub writes
@@ -1155,7 +1230,7 @@ class KingsClub(HandHistoryConverter):
                     self.clearMoneyString(action.group("BET")),
                 )
             elif action.group("ATYPE") == " stands pat":
-                hand.addStandsPat(street, action.group("PNAME"), action.group("CARDS"))
+                self._read_stand_pat(hand, street, action)
             else:
                 log.debug(
                     f"DEBUG: Unimplemented {'readAction'}: '{action.group('PNAME')}' '{action.group('ATYPE')}'",

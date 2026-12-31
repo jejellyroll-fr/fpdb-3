@@ -285,21 +285,55 @@ def importer(tmp_path):
     importer.close()
 
 
-def test_a_hand_already_captured_live_is_a_duplicate(importer) -> None:
-    # A database written before #732 holds hands the live capture stored; the
-    # same hands arriving later in a text export must not be stored twice.
-    from fpdb_3_legacy.http_capture_hand_builder import HttpCaptureHandConfig, build_fpdb_hand, import_fpdb_hand
+def _aligned_live_capture() -> dict:
+    """Make a synthetic capture matching the anonymised text export.
 
+    The archived capture and text were anonymised independently. Its seat_idx
+    and buttonpos contain 1-based seats, while the current capture builder
+    expects zero-based indices. The text timestamps have second precision.
+    """
     live = json.loads(LIVE_HAND.read_text(encoding="utf-8"))
     assert live["hand_id"] == "91426500343"
+    names = {
+        "Villain3": "a3b871bf",
+        "Villain4": "9fc84059",
+        "Villain1": "c83408e9",
+        "Villain2": "f1e16b17",
+    }
+
+    def rename(value):
+        if isinstance(value, dict):
+            return {key: rename(item) for key, item in value.items()}
+        if isinstance(value, list):
+            return [rename(item) for item in value]
+        return names.get(value, value) if isinstance(value, str) else value
+
+    live = rename(live)
+    for player in live["players"]:
+        player["seat_idx"] -= 1
+    live["buttonpos"] -= 1
+    live["timestamp"] = live["timestamp"].split(".")[0]
+    return live
+
+
+@pytest.mark.parametrize("conflict", [False, True], ids=["same-hand", "different-time"])
+def test_a_hand_already_captured_live_is_a_duplicate(importer, conflict) -> None:
+    # A synthetic live capture and the matching text share the same room and ID.
+    from fpdb_3_legacy.http_capture_hand_builder import HttpCaptureHandConfig, build_fpdb_hand, import_fpdb_hand
+
+    live = _aligned_live_capture()
+    if conflict:
+        live["timestamp"] = "2026-07-17T23:54:46"
     hand = build_fpdb_hand(live, config=HttpCaptureHandConfig(site_ids={"CoinPoker": CoinPoker.siteId}))
     import_fpdb_hand(hand, importer.database, file_id=1, doinsert=True, printtest=False, starting_hand_id=1)
     importer.database.commit()
 
     importer.addImportFile(str(FIXTURES / "PLO-6max-USD-0.01-0.02-202607.txt"), "auto")
-    stored, duplicates, _partial, _skipped, errors, _time = importer.runImport()
+    stored, duplicates, partial, skipped, errors, _time = importer.runImport()
 
-    assert (stored, duplicates, errors) == (3, 1, 0)
+    assert (stored, duplicates, partial, skipped, errors) == (3, 0 if conflict else 1, int(conflict), 0, 0)
+    if conflict:
+        assert any("[CONFLICT]" in issue for issue in importer.import_issues)
     cursor = importer.database.get_cursor()
     cursor.execute("select count(*) from Hands where siteHandNo = '91426500343'")
     assert cursor.fetchone()[0] == 1
