@@ -173,7 +173,7 @@ def test_archie_import_restart_retry_conflict(archie_db, legacy_config, tmp_path
         assert import_text(fresh, "retry.txt", history())[:2] == (0, 1)
         assert counts(fresh) == before
         changed = history().replace("Seat 1: Alpha ($100.00)", "Seat 1: Alpha ($101.00)")
-        assert import_text(fresh, "conflict.txt", changed)[0] == 0
+        assert import_text(fresh, "conflict.txt", changed)[:3] == (0, 0, 1)
         assert counts(fresh) == before
     finally:
         fresh.disconnect()
