@@ -3,6 +3,7 @@
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from fpdb_3_legacy import stats_preflop as hud_stats
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.database_hud_stats import _DEFAULT_HUD_PARAMS
 from fpdb_3_legacy.Importer import Importer
@@ -28,6 +29,19 @@ HUD_COLUMNS = {
     "squeeze": ("sqz_opp_0", "sqz_0"),
     "rfi": ("rfi_opp_0", "rfi_0"),
     "open_limp": ("open_limp_opp", "open_limp"),
+    "gp_limp": ("gp_limp_opp", "gp_limp"),
+}
+HUD_SOURCE_COLUMNS = {**SQL_COLUMNS, "gp_limp": ("street0OpenLimpChance", "cnt_gp_limp")}
+FORMATTERS = {
+    "vpip": hud_stats.vpip,
+    "pfr": hud_stats.pfr,
+    "steal": hud_stats.steal,
+    "three_bet": hud_stats.three_B,
+    "four_bet": hud_stats.four_B,
+    "squeeze": hud_stats.squeeze,
+    "rfi": hud_stats.rfi_total,
+    "open_limp": hud_stats.open_limp,
+    "gp_limp": hud_stats.gp_limp,
 }
 
 
@@ -93,6 +107,7 @@ def source_totals(sources, rows):
                 totals[name].update(dict(zip(SQL_COLUMNS[metric], expected[metric], strict=True)))
                 assert [bool(rows[site][name][c]) for c in SQL_COLUMNS[metric]] == list(expected[metric])
             assert bool(rows[site][name]["cnt_gp_limp"]) == expected["open_limp"][1]
+            totals[name]["cnt_gp_limp"] += expected["open_limp"][1]
     return totals
 
 
@@ -117,12 +132,19 @@ def check_hud(db, hands, rows, player_ids, totals):
                         rebuilt,
                     )
                     # All-history HUD reads aggregate the declared fixture by player.
-                    assert observed == tuple(totals[name][c] for c in SQL_COLUMNS[metric]), (
-                        site,
-                        name,
-                        metric,
-                        rebuilt,
-                    )
+                    expected = tuple(totals[name][c] for c in HUD_SOURCE_COLUMNS[metric])
+                    assert observed == expected, (site, name, metric, rebuilt)
+                    check_display(single, player, metric, expected)
+
+
+def check_display(stats, player, metric, expected):
+    opportunities, done = expected
+    displayed = FORMATTERS[metric](stats, player)
+    if opportunities:
+        assert displayed[0] == done / opportunities
+        assert displayed[4] == f"({done}/{opportunities})"
+    else:
+        assert displayed[1] == "-"
 
 
 def check_compensated_swap(cursor, sources, hands, rows, player_ids):
