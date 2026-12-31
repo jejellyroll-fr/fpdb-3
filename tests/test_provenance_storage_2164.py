@@ -208,3 +208,30 @@ def test_query_fallback_does_not_change_shared_sql():
     adapt_queries_for_provenance(db)
     assert db.sql.query["report"] == "WHERE 1=1"
     assert "sourceResolved" in sql.query["report"]
+
+
+def test_hud_session_query_filters_other_hands_on_all_backends():
+    from fpdb_3_legacy.database_hud_stats import DatabaseHudStatsMixin
+    from fpdb_3_legacy.SQL import Sql
+
+    for backend in ("sqlite", "mysql", "postgresql"):
+        queries = Sql(db_server=backend).query
+        seen = []
+
+        class Cursor:
+            description = [("player_id",)]
+
+            def execute(self, query, _params):
+                seen.append(query)
+
+            def fetchone(self):
+                return None
+
+        db = SimpleNamespace(
+            sql=SimpleNamespace(query=queries), db_server=backend,
+            _get_table_columns=lambda _table: {"sourceProvenance", "sourceResolved"},
+            hand_1day_ago=0, get_cursor=Cursor,
+            hero_hands_only_user_ids=lambda: (),
+        )
+        DatabaseHudStatsMixin.get_stats_from_hand_session(db, 1, {}, None, "A", 1, 10, "A", 1, 10)
+        assert "AND (h2.sourceResolved IS NULL OR h2.sourceResolved = TRUE)" in seen[0]
