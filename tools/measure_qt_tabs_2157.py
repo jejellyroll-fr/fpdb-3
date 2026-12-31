@@ -291,7 +291,7 @@ def main():
         }
         inventory = {name: lines for name, lines in inventory.items() if lines}
         # nosemgrep
-        sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, timeout=5).strip()  # noqa: S603, S607
+        sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True, timeout=5).strip()  # noqa: S603, S607  # nosec B603, B607 - fixed git command
         summary = {}
         for route in sorted(set(routes)):
             for temperature in ("first_in_process", "reopen"):

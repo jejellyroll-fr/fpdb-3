@@ -180,7 +180,7 @@ def main():
             PYTHONDONTWRITEBYTECODE="1",
         )
         # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
-        run = subprocess.run(  # noqa: S603 - fixed pytest command
+        run = subprocess.run(  # noqa: S603  # nosec B603 - fixed pytest command
             [
                 sys.executable,
                 "-m",
