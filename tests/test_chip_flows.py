@@ -90,7 +90,7 @@ def test_stored_golden_hands_filter_and_reimport_idempotence(tmp_path):
         importer.database = db
         for path in golden.golden_files():
             importer.addImportFile(str(path), "PokerStars",
-                                   source_declaration=SourceDeclaration("PokerStars", SourceKind.NATIVE))
+                                   source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
         importer.runImport()
 
     import_corpus()
