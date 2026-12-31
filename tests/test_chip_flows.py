@@ -15,8 +15,8 @@ from fpdb_3_legacy.chip_flows import (
     reconcile_flow,
 )
 from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from tests.helpers import analytics_golden as golden
 
 USD = FlowUnit("cash", "USD")
