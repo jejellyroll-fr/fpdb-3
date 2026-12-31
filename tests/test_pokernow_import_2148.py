@@ -85,8 +85,11 @@ def test_renamed_file_requires_explicit_session_and_csv_is_not_misidentified(tmp
     path = tmp_path / "renamed.csv"
     write_csv(path)
     converter = PokerNow(config, in_path=str(path), autostart=False)
-    assert converter.allHandsAsList() == []
-    assert converter.numErrors == 1
+    assert converter.allHandsAsList() == ["file-error"]
+    from fpdb_3_legacy.Exceptions import FpdbParseError
+    import pytest
+    with pytest.raises(FpdbParseError, match="source session ID"):
+        converter.processHand("file-error")
     explicit = PokerNow(config, in_path=str(path), session_key="session", autostart=False)
     assert len(explicit.allHandsAsList()) == 1
     assert not PokerNow.re_identify.search("entry,at,order\nordinary,2026-01-15,1\n")
@@ -167,5 +170,25 @@ def test_existing_database_registers_site_and_rejects_id_collision(tmp_path):
         db.commit()
         with pytest.raises(ValueError, match="already assigned"):
             db.ensure_sites_rows()
+    finally:
+        db.disconnect()
+
+
+def test_quoted_header_and_file_error_accounting(tmp_path):
+    config = config_for(tmp_path)
+    db = Database(config)
+    try:
+        db.recreate_tables()
+        valid = tmp_path / "poker_now_log_pgl-session1.csv"
+        write_csv(valid)
+        with valid.open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.reader(stream))
+        with valid.open("w", encoding="utf-8", newline="") as stream:
+            csv.writer(stream, quoting=csv.QUOTE_ALL).writerows(rows)
+        assert PokerNow.re_identify.search(valid.read_text())
+        renamed = tmp_path / "renamed.csv"
+        renamed.write_bytes(valid.read_bytes())
+        assert import_file(config, db, renamed)[:5] == (0, 0, 0, 0, 1)
+        assert import_file(config, db, valid)[:3] == (1, 0, 0)
     finally:
         db.disconnect()

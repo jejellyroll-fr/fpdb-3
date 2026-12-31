@@ -21,8 +21,11 @@ _ACTION = re.compile(
 )
 _AWARD = re.compile(rf'"([^"]+)" collected ({_NUMBER}) from pot(?: with .+| on the second run)?')
 _RETURN = re.compile(rf'Uncalled bet of ({_NUMBER}) returned to "([^"]+)"')
-_SHOW = re.compile(r'"[^"]+" shows a .+')
+_SHOW = re.compile(r'"([^"]+)" shows a (.+)')
 _CARD = re.compile(r"(10|[2-9TJQKA])([♥♦♣♠])")
+_SHOWN_CARD = r"(?:10|[2-9TJQKA])(?:[♥♦♣♠]|[hdcs])"
+_SHOWN_PAIR = re.compile(rf"({_SHOWN_CARD})[, ]+({_SHOWN_CARD})")
+_SUITS = str.maketrans({"♥": "h", "♦": "d", "♣": "c", "♠": "s"})
 
 
 class LedgerError(ValueError):
@@ -52,6 +55,7 @@ class HandLedger:
     actions: tuple[LedgerAction, ...]
     board: tuple[str, ...]
     net: dict[str, Decimal] = field(repr=False)
+    shown: dict[str, tuple[str, ...] | None] = field(repr=False)
 
 
 def _seats(entry: str, identities: PlayerIdentities) -> tuple[LedgerSeat, ...]:
@@ -82,6 +86,17 @@ def _board(entry: str, previous: tuple[str, ...]) -> tuple[str, ...]:
     return found
 
 
+def _shown_cards(text):
+    text = text.removesuffix(".").strip()
+    if text.startswith("[") and text.endswith("]"):
+        text = text[1:-1].strip()
+    match = _SHOWN_PAIR.fullmatch(text)
+    if not match:
+        # A description or five-card combination cannot establish hole cards.
+        return None
+    return tuple(("T" + card[2:] if card.startswith("10") else card).translate(_SUITS) for card in match.groups())
+
+
 class _Accounting:
     def __init__(self, seats, identities):
         self.identities = identities
@@ -95,6 +110,7 @@ class _Accounting:
         self.actions: list[LedgerAction] = []
         self.street = "preflop"
         self.board: tuple[str, ...] = ()
+        self.shown: dict[str, tuple[str, ...] | None] = {}
         self.blinds: set[str] = set()
         self.betting_started = False
         self.awarding = False
@@ -202,6 +218,18 @@ class _Accounting:
         self.won[player] += amount
         self.actions.append(LedgerAction(player, self.street, "collect", amount))
 
+    def show(self, match):
+        player = self.player(match[1])
+        if player in self.folded or player in self.shown:
+            raise LedgerError("invalid_show")
+        self.shown[player] = _shown_cards(match[2])
+
+    def check_shown_cards(self):
+        cards = [card.translate(_SUITS) for card in self.board]
+        cards.extend(card for pair in self.shown.values() if pair for card in pair)
+        if len(set(cards)) != len(cards):
+            raise LedgerError("duplicate_cards")
+
     def check_award_eligibility(self):
         # Each contribution level forms a pot available only to players who
         # reached that level. Allocate restricted pots before the main pot.
@@ -229,9 +257,10 @@ class _Accounting:
         if len(self.stacks) - len(self.folded) > 1 and len(self.board) != 5:
             raise LedgerError("incomplete_showdown")
         self.check_award_eligibility()
+        self.check_shown_cards()
         self.check_street_commitments()
         net = {player: self.won[player] - self.paid[player] for player in self.stacks}
-        return HandLedger(seats, tuple(self.actions), self.board, net)
+        return HandLedger(seats, tuple(self.actions), self.board, net, self.shown)
 
 
 def validate_pokernow_ledger(block: PokerNowBlock, identities: PlayerIdentities | None = None) -> HandLedger:
@@ -256,6 +285,8 @@ def validate_pokernow_ledger(block: PokerNowBlock, identities: PlayerIdentities 
             accounting.returned(match)
         elif entry.startswith(("Flop:", "Turn:", "River:")):
             accounting.advance(entry)
-        elif not _SHOW.fullmatch(entry):
+        elif match := _SHOW.fullmatch(entry):
+            accounting.show(match)
+        else:
             raise LedgerError("unrecognized_action")
     return accounting.finish(seats)
