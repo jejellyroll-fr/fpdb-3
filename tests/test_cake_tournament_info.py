@@ -55,3 +55,28 @@ def test_the_simple_header_falls_back_to_the_prize_in_the_name(config: Config) -
 
     assert hand.tourNo == "9541472"
     assert (hand.buyin, hand.fee) == (100, 0)
+
+
+FREEROLL = "regression-test-files/tour/Cake/Flop/NLHE-10max-FREE-MTT-201912.txt"
+
+
+def test_a_freeroll_header_is_read_not_dropped_as_partial(config: Config) -> None:
+    """"-- FREEROLL -- $0 + $0 --" was no buy-in type the header pattern knew.
+
+    No header pattern matched, the trailing "finished 21 out of 66 players"
+    line made determineGameType raise FpdbHandPartial, and the hand was lost
+    (the parametrized test above skips a fixture without a complete hand).
+    """
+    parser = Cake(config=config, in_path=FREEROLL, autostart=True)
+    hands = parser.getProcessedHands()
+
+    assert (len(hands), parser.numPartial, parser.numErrors) == (1, 0, 0)
+    hand = hands[0]
+    assert hand.gametype["type"] == "tour"
+    assert hand.tourNo == "16780181"
+    assert (hand.buyin, hand.fee) == (0, 0)
+    assert hand.buyinCurrency == "FREE"
+    # 8 antes of 25, three 300 calls and the 150 small blind, three 300 flop
+    # calls, two 1,434 turn calls and the two 2,081 river all-in calls.
+    assert hand.totalpot == 9180
+    assert hand.collectees == {"lcid86won": 9180}

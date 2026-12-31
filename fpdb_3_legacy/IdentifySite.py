@@ -51,6 +51,9 @@ except ImportError:
 # logging has been set up in fpdb.py or HUD_main.py, use their settings:
 log = get_logger("identify_site")
 
+#: The Cake network's own room: its skins share one parser and file format.
+CAKE_ROOM = "Cake"
+
 IDENTIFY_SITE_IMPORT_ERRORS = (AttributeError, ImportError, TypeError, ValueError)
 IDENTIFY_SITE_DECODE_ERRORS = (UnicodeDecodeError,)
 
@@ -294,6 +297,23 @@ class IdentifySite:
         paths like the other multi-skin networks do.
         """
         return self._select_network_skin_site(path, fallback_site, "PartyPoker")
+
+    def _select_cake_skin_site(self, path, fallback_site):
+        """Return the configured Cake network skin site for this file.
+
+        Every Cake skin (Everygame, Juicy Stakes, RedStar, Doyles Room, Sun
+        Poker, ...) shares ``CakeToFpdb`` and its ``site_id = 17``, so only the
+        last ``<hhc>`` of the config survives in ``self.sitelist`` -- "Sun
+        Poker" in the shipped configuration, so every Cake hand was filed under
+        Sun Poker (site 114). The hand history names no skin, so resolve it
+        from the configured HH/TS paths, then the enabled skin, and otherwise
+        file the hand under the network's own room rather than that survivor.
+        """
+        supported = getattr(self.config, "supported_sites", None) or {}
+        hhcs = getattr(self.config, "hhcs", None) or {}
+        if CAKE_ROOM in supported or CAKE_ROOM in hhcs:
+            fallback_site = self._site_named(fallback_site, CAKE_ROOM)
+        return self._select_network_skin_site(path, fallback_site, CAKE_ROOM)
 
     @staticmethod
     def _configured_path_length(site: Any, norm_path: str) -> int:
@@ -566,6 +586,8 @@ class IdentifySite:
                     f.undecided_hero = self._undecided_ipoker_hero(path, whole_file)
                 elif filter_name == "PartyPoker":
                     selected_site = self._select_partypoker_skin_site(path, site)
+                elif filter_name == "Cake":
+                    selected_site = self._select_cake_skin_site(path, site)
                 else:
                     selected_site = site
                 f.site = selected_site

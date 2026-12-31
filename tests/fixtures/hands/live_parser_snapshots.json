@@ -404,8 +404,8 @@
     "sha256": "d541db7cd3ec3dbb1ec6102f4e82ce2915f70cbc46c716bf37bf8135919050bd"
   },
   "regression-tour/Cake/Flop/NLHE-10max-FREE-MTT-201912.txt": {
-    "hand_count": 0,
-    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    "hand_count": 1,
+    "sha256": "278e3b5065939874575ddd4f99ca74f0990837ef7cdec96edfff0ec5aea2d251"
   },
   "regression-tour/Cake/Flop/NLHE-10max-USD-MTT-0.05-201206.minus.sign.b4.rake.txt": {
     "hand_count": 1,
