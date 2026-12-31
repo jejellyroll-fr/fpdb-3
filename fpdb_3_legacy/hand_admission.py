@@ -82,7 +82,8 @@ def _compatible(left, right):
 
 def _stacks(players):
     """Zero and missing stacks do not establish a starting amount."""
-    return tuple(sorted((p[0], int(Decimal(p[2]) * 100) if len(p) > 2 and p[2] else 0) for p in players))
+    return tuple(sorted((_seat_number(p[0], p[1]), int(Decimal(p[2]) * 100) if len(p) > 2 and p[2] else 0)
+                        for p in players))
 
 
 def _facts(hand):
