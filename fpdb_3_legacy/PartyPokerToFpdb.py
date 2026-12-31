@@ -769,7 +769,7 @@ class PartyPoker(HandHistoryConverter):
             seats = {match.group("PNAME"): Decimal(self.clearMoneyString(match.group("CASH"))) for match in seat_matches}
         except PARTYPOKER_DECIMAL_ERRORS:
             return None
-        posts = {"small": [], "big": []}
+        posts: dict[str, list[tuple[str, Decimal]]] = {"small": [], "big": []}
         pattern = re.compile(
             r"(?P<name>.+) posts (?P<kind>small|big) blind "
             r"[\[(]?(?P<symbol>[$€])?(?P<amount>[0-9][0-9,.]*)"

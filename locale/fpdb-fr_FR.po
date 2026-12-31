@@ -1112,7 +1112,7 @@ msgid "Folder"
 msgstr "Dossier"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiLongitudinalStudy.py fpdb_3_legacy/GuiStudyExplorer.py
 msgid "From"
 msgstr "De"
 
@@ -1497,8 +1497,9 @@ msgstr "Limite de mains"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiGraphViewer.py
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
@@ -1648,8 +1649,10 @@ msgstr "Tournoi"
 msgid "Tournaments"
 msgstr "Tournois"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Unavailable"
@@ -2114,7 +2117,8 @@ msgstr "Sans-showdown"
 msgid "PNG images (*.png)"
 msgstr "Images PNG (*.png)"
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/results_calendar.py
 msgid "Profit"
 msgstr "Profit"
 
@@ -2682,16 +2686,117 @@ msgid "Check the selection and try again."
 msgstr "Vérifiez la sélection et réessayez."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose a player"
+msgstr "Choisir un joueur"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose two bounded calendar periods."
+msgstr "Choisissez deux périodes calendaires délimitées."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Compare two periods"
+msgstr "Comparer deux périodes"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Comparison changed. Record consent and compare again to show results."
 msgstr ""
 "La comparaison a changé. Enregistrez le consentement et relancez la "
 "comparaison pour afficher les résultats."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Edit periods and consent"
+msgstr "Modifier les périodes et le consentement"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Enter an exact player name"
+msgstr "Saisissez le nom exact du joueur"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export comparison"
+msgstr "Exporter la comparaison"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export comparison…"
+msgstr "Exporter la comparaison…"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export single period…"
+msgstr "Exporter la période…"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Game or stake composition differs between periods."
+msgstr "La composition des jeux ou limites diffère entre les périodes."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Include the entire end date"
+msgstr "Inclure toute la date de fin"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Latest observed complete month and preceding month"
+msgstr "Dernier mois complet observé et mois précédent"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "No hands match this window. Change the selection and compute again."
 msgstr ""
 "Aucune main ne correspond à cette période. Modifiez la sélection et relancez "
 "le calcul."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No hands selected. Choose one identity and room."
+msgstr "Aucune main sélectionnée. Choisissez une identité et une salle."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates are available for this player."
+msgstr "Aucune date observée n’est disponible pour ce joueur."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates for this player."
+msgstr "Aucune date observée pour ce joueur."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected or no matching name."
+msgstr "Aucun joueur sélectionné ou aucun nom correspondant."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected."
+msgstr "Aucun joueur sélectionné."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Observed dates (UTC)"
+msgstr "Dates observées (UTC)"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player identity and room"
+msgstr "Identité et salle du joueur"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player lookup failed."
+msgstr "La recherche du joueur a échoué."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Review both calendar periods and record consent before comparing."
+msgstr ""
+"Vérifiez les deux périodes et enregistrez le consentement avant de comparer."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Several rooms match. Choose the intended identity."
+msgstr "Plusieurs salles correspondent. Choisissez l’identité voulue."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Single period"
+msgstr "Période unique"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Strictly before"
+msgstr "Strictement avant"
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "The two periods must be ordered and must not overlap."
+msgstr "Les deux périodes doivent être ordonnées et ne pas se chevaucher."
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Through date"
+msgstr "Jusqu’au jour inclus"
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Window changed. Compute the study to show current results."
@@ -3386,7 +3491,7 @@ msgstr "Cartes basses visibles derrière"
 msgid "Matching hands"
 msgstr "Mains correspondantes"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/longitudinal_summary.py
 msgid "Measure"
 msgstr "Mesure"
 
@@ -5940,7 +6045,9 @@ msgstr "Changements à appliquer : {screens}"
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "Apply saves the new setup; no screen changes what it shows."
-msgstr "Appliquer enregistre les nouveaux réglages ; aucun écran ne change d’apparence."
+msgstr ""
+"Appliquer enregistre les nouveaux réglages ; aucun écran ne change "
+"d’apparence."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 #, python-brace-format
@@ -5981,13 +6088,17 @@ msgstr "Mains cash game"
 msgid ""
 "Change the felt and the cards independently. The hand stays on the same "
 "action."
-msgstr "Changez le tapis et les cartes indépendamment. La main reste sur la même action."
+msgstr ""
+"Changez le tapis et les cartes indépendamment. La main reste sur la même "
+"action."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid ""
 "Choose the faces and the back used by the screens that follow the common "
 "deck."
-msgstr "Choisissez les faces et le dos utilisés par les écrans qui suivent le jeu commun."
+msgstr ""
+"Choisissez les faces et le dos utilisés par les écrans qui suivent le jeu "
+"commun."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "Common deck"
@@ -6011,7 +6122,9 @@ msgstr "Aperçu du jeu de cartes actuel"
 msgid ""
 "Custom choices are kept. PNG and GIF exports keep their own appearance "
 "options."
-msgstr "Les choix personnalisés sont conservés. Les exports PNG et GIF gardent leurs propres options d’apparence."
+msgstr ""
+"Les choix personnalisés sont conservés. Les exports PNG et GIF gardent leurs "
+"propres options d’apparence."
 
 #: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
@@ -6063,7 +6176,10 @@ msgstr "Table du replayer"
 msgid ""
 "Return this section to its defaults: the current behaviour for a screen, the "
 "built-in table, the saved common deck. Nothing is saved until you apply."
-msgstr "Remet cette rubrique à ses valeurs par défaut : le comportement actuel pour un écran, la table intégrée, le jeu commun enregistré. Rien n’est enregistré avant Appliquer."
+msgstr ""
+"Remet cette rubrique à ses valeurs par défaut : le comportement actuel pour "
+"un écran, la table intégrée, le jeu commun enregistré. Rien n’est enregistré "
+"avant Appliquer."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "Save the HUD's current faces and back as its own choice"
@@ -6081,13 +6197,17 @@ msgstr "Habillage de la table"
 msgid ""
 "The HUD uses the new cards the next time it starts. Until then, its open "
 "tables keep their cards; nothing is restarted for you."
-msgstr "Le HUD utilise les nouvelles cartes à son prochain démarrage. D’ici là, ses tables ouvertes gardent leurs cartes ; rien n’est redémarré à votre place."
+msgstr ""
+"Le HUD utilise les nouvelles cartes à son prochain démarrage. D’ici là, ses "
+"tables ouvertes gardent leurs cartes ; rien n’est redémarré à votre place."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid ""
 "The cards of the hand list and of its preview. The preview's table uses the "
 "Replayer's felt."
-msgstr "Les cartes de la liste de mains et de son aperçu. La table de l’aperçu utilise le tapis du replayer."
+msgstr ""
+"Les cartes de la liste de mains et de son aperçu. La table de l’aperçu "
+"utilise le tapis du replayer."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "The cards the HUD shows at the tables."
@@ -6110,7 +6230,9 @@ msgstr ""
 msgid ""
 "The skin is also shown in the hand list previews. Their cards stay each "
 "list's own."
-msgstr "L’habillage apparaît aussi dans les aperçus des listes de mains. Leurs cartes restent celles de chaque liste."
+msgstr ""
+"L’habillage apparaît aussi dans les aperçus des listes de mains. Leurs "
+"cartes restent celles de chaque liste."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "Use by screen"
@@ -6124,7 +6246,9 @@ msgstr "Reprendre le jeu commun"
 msgid ""
 "What this screen used before the common deck existed. Kept until you choose "
 "otherwise."
-msgstr "Ce que cet écran utilisait avant le jeu commun. Conservé tant que vous ne choisissez pas autre chose."
+msgstr ""
+"Ce que cet écran utilisait avant le jeu commun. Conservé tant que vous ne "
+"choisissez pas autre chose."
 
 #: fpdb_3_legacy/cards_table_dialog.py
 msgid "common deck"
@@ -9125,6 +9249,90 @@ msgstr ""
 "qui n'en écrit pas, ces captures lisent les mains dans le client lui-même. "
 "Chacune reste désactivée tant que vous ne l'activez pas."
 
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "A"
+msgstr "A"
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "B"
+msgstr "B"
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "B − A"
+msgstr "B − A"
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid ""
+"Each interval resamples sessions within its period. The change interval "
+"resamples both periods and calculates their difference in each replicate. "
+"Dependence across periods is not modeled. Overlap of the individual "
+"intervals does not determine the interval of the change. These figures "
+"describe the observed sample and do not establish a change in skill."
+msgstr "Chaque intervalle rééchantillonne les sessions de sa période. L’intervalle du changement rééchantillonne les deux périodes et calcule leur différence à chaque répétition. La dépendance entre périodes n’est pas modélisée. Le chevauchement des intervalles individuels ne détermine pas celui du changement. Ces chiffres décrivent l’échantillon observé et ne démontrent pas un changement de niveau."
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "How to read these intervals"
+msgstr "Comment lire ces intervalles"
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Interval unavailable"
+msgstr "Intervalle indisponible"
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Intervals on a shared bb/100 scale"
+msgstr "Intervalles sur une échelle bb/100 commune"
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Shared scale"
+msgstr "Échelle commune"
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "excludes zero"
+msgstr "exclut zéro"
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "includes zero"
+msgstr "contient zéro"
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "resamples"
+msgstr "rééchantillonnages"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Hands with a big blind"
+msgstr "Mains avec grosse blind"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (bb)"
+msgstr "Baisse maximale (bb)"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (money)"
+msgstr "Baisse maximale (monnaie)"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Period comparison"
+msgstr "Comparaison des périodes"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Realized bb/100"
+msgstr "bb/100 réalisés"
+
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
+msgid "Sessions"
+msgstr "Sessions"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Total bb"
+msgstr "Total bb"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Withheld"
+msgstr "Masqué"
+
 #: fpdb_3_legacy/menu_layout.py
 msgid "About"
 msgstr "À propos"
@@ -9212,7 +9420,9 @@ msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Choose the card decks of each screen and the Replayer's table skin"
-msgstr "Choisir les jeux de cartes de chaque écran et l’habillage de la table du replayer"
+msgstr ""
+"Choisir les jeux de cartes de chaque écran et l’habillage de la table du "
+"replayer"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Comfortable"
@@ -11354,10 +11564,6 @@ msgid "Player stats"
 msgstr "Statistiques du joueur"
 
 #: fpdb_3_legacy/nav_sidebar.py
-msgid "Sessions"
-msgstr "Sessions"
-
-#: fpdb_3_legacy/nav_sidebar.py
 msgid "Settings and more"
 msgstr "Réglages et autres menus"
 
@@ -12668,7 +12874,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:44+0100\n"
+"POT-Creation-Date: 2026-12-31 15:12+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -18789,9 +18995,6 @@ msgstr ""
 #~ msgstr ""
 #~ "Ne pas le faire va probablement générer un comportement anormal tel que "
 #~ "des plantages de fpdb ou des corruptions de données,..."
-
-#~ msgid "Not read yet for this seat."
-#~ msgstr "Pas encore lu pour ce siège."
 
 #~ msgid "Not using numpy to define variance in sqlite."
 #~ msgstr "N'utilise pas numpy pour définir la variance dans sqlite"

@@ -20,6 +20,7 @@ from fpdb_3_legacy.http_capture_hand_builder import (
     import_fpdb_hand,
 )
 from fpdb_3_legacy.http_capture_ofc import build_ofc_hand, import_ofc_hand
+from fpdb_3_legacy.local_first_sync import capture_sync
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.swc_native_capture import native_hand_is_publicly_importable
 
@@ -389,6 +390,20 @@ def _enrich_or_rollback(db: Any, hand_data: dict[str, Any], *, doinsert: bool) -
         raise
 
 
+def _store_captured_hand(db: Any, hand: Any) -> None:
+    """Queue a committed native capture without losing it if marking fails."""
+    with capture_sync(db) as sync:
+        import_fpdb_hand(hand, db, file_id=_ensure_capture_file(db), doinsert=True)
+        # A caller may own an outer transaction. Its eventual commit is
+        # covered by reconciliation; an independent outbox write here could
+        # block on the uncommitted hand or queue a rolled-back ID.
+        if sync is not None and not getattr(db, "_in_transaction", 0) and getattr(hand, "dbid_hands", None):
+            try:
+                sync.mark([hand.dbid_hands])
+            except Exception:  # noqa: BLE001 - reconciliation recovers the committed hand.
+                log.exception("Could not mark captured hand for local-first sync")
+
+
 def _import_native_hand(db: Any, hand_data: dict[str, Any], *, doinsert: bool) -> HttpCaptureImportResult:
     repaired_hand_id = _enrich_or_rollback(db, hand_data, doinsert=doinsert)
     candidate = _native_public_import_copy(hand_data)
@@ -419,7 +434,7 @@ def _import_native_hand(db: Any, hand_data: dict[str, Any], *, doinsert: bool) -
         hand = build_fpdb_hand(candidate, config=config)
         if hasattr(db, "resetBulkCache"):
             db.resetBulkCache()
-        import_fpdb_hand(hand, db, file_id=_ensure_capture_file(db), doinsert=True)
+        _store_captured_hand(db, hand)
     except CaptureNotImportableError as error:
         return HttpCaptureImportResult(site_hand_no, "native", None, None, "skipped", str(error))
     except FpdbHandDuplicate:
