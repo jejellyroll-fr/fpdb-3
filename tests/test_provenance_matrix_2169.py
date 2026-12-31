@@ -79,7 +79,7 @@ def test_stored_identity_and_live_eligibility(case, tmp_path, importer, fresh_db
     monkeypatch.setattr(module, "ZMQSender", Sender)
     importer.callHud = True
     path = tmp_path / "synthetic.txt"
-    path.write_text(sample(case, 1001))
+    path.write_text(sample(case, 1001), encoding="utf-8")
     assert importer.addImportFile(str(path), source_declaration=case.declaration)
     assert importer.runImport()[0] == 1
     cursor = fresh_db.get_cursor()
@@ -94,6 +94,8 @@ def test_stored_identity_and_live_eligibility(case, tmp_path, importer, fresh_db
         assert owner == case.owner and bool(resolved) == case.eligible
         assert load_hand_provenance(fresh_db, hand_id).reason == case.reason
         assert sent == ([hand_id] if case.eligible else [])
+        cursor.execute("SELECT COUNT(*) FROM HandsPlayers WHERE handId=?", (hand_id,))
+        assert cursor.fetchone() == (2,)
         cursor.execute(
             "SELECT COUNT(*) FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId "
             "JOIN Hands h ON h.id=hp.handId JOIN Gametypes g ON g.id=h.gametypeId "
@@ -114,13 +116,18 @@ def test_unsupported_headers_never_create_business_rows(room, tmp_path, importer
     path = tmp_path / "synthetic.txt"
     text = history(room, 1001)
     if room == "MPLPoker":
-        text = text.replace("Hold'em No Limit", "5 Card Pot Limit Omaha")
+        text = text.replace("Hold'em No Limit", "5 Card Omaha Pot Limit")
     if room == "SupremaPoker":
         text = text.replace(
             "Hold'em No Limit ($0.05/$0.10 USD) -",
             "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
         )
-    path.write_text(text)
+    path.write_text(text, encoding="utf-8")
+    if room == "MPLPoker":
+        from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
+        from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+        with pytest.raises(FpdbParseError, match="Unsupported explicit"):
+            PokerStars(importer.config, in_path="synthetic.txt", autostart=False).processHand(text)
     if importer.addImportFile(str(path)):
         assert importer.runImport()[0] == 0
     assert counts(fresh_db) == before
@@ -132,7 +139,7 @@ def test_converted_declaration_is_never_treated_as_native(producer, tmp_path, im
 
     before = counts(fresh_db)
     path = tmp_path / "synthetic.txt"
-    path.write_text(history("PokerStars", 1001))
+    path.write_text(history("PokerStars", 1001), encoding="utf-8")
     declaration = SourceDeclaration(producer, SourceKind.CONVERTED, producer=producer)
     assert importer.addImportFile(str(path), source_declaration=declaration)
     assert importer.runImport()[0] == 0
@@ -144,7 +151,7 @@ def test_erased_header_and_filename_cannot_establish_origin(tmp_path, importer, 
     folder = tmp_path / "PokerStars.FR"
     folder.mkdir()
     path = folder / "native-EUR.txt"
-    path.write_text(history("PokerStars", 1001).replace("PokerStars Hand", "Hand"))
+    path.write_text(history("PokerStars", 1001).replace("PokerStars Hand", "Hand"), encoding="utf-8")
     if importer.addImportFile(str(path)):
         importer.runImport()
     cursor = fresh_db.get_cursor()
@@ -166,7 +173,7 @@ def test_unrepresentable_identifiers_are_never_truncated(number, tmp_path, impor
 
     before = counts(fresh_db)
     path = tmp_path / "synthetic.txt"
-    path.write_text(history("PokerStars", number))
+    path.write_text(history("PokerStars", number), encoding="utf-8")
     if importer.addImportFile(str(path)):
         assert importer.runImport()[0] == 0
     assert counts(fresh_db) == before
@@ -179,13 +186,23 @@ def test_declared_mixed_file_permutations_and_retry(tmp_path, importer, fresh_db
     samples = [history("PokerStars", 1001), history("PokerBros", 1002), history("PokerStars", 1003)]
     for index, order in enumerate(itertools.permutations(samples)):
         path = tmp_path / f"batch-{index}.txt"
-        path.write_text("\n".join(order))
+        path.write_text("\n".join(order), encoding="utf-8")
         assert importer.addImportFile(str(path), source_declaration=declaration)
         result = importer.runImport()
         assert result[0] == (2 if index == 0 else 0)
+        if index:
+            assert result[1] == 2
+        assert importer.provenance_counts.get(SourceReason.CONFLICT.value, 0) >= 1
+        cursor = fresh_db.get_cursor()
+        try:
+            cursor.execute("SELECT h.siteHandNo, s.name FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
+                           "JOIN Sites s ON s.id=g.siteId ORDER BY h.siteHandNo")
+            assert cursor.fetchall() == [(1001, "PokerStars.FR"), (1003, "PokerStars.FR")]
+        finally:
+            cursor.close()
     before = counts(fresh_db)
     path = tmp_path / "undeclared.txt"
-    path.write_text(history("PokerStars", 1004))
+    path.write_text(history("PokerStars", 1004), encoding="utf-8")
     assert importer.addImportFile(str(path))
     assert importer.runImport()[0] == 1
     cursor = fresh_db.get_cursor()
@@ -206,7 +223,7 @@ def test_restart_split_files_and_report_population(tmp_path, importer, fresh_db,
 
     declaration = SourceDeclaration("PokerStars.FR", SourceKind.NATIVE)
     first = tmp_path / "first.txt"
-    first.write_text(history("PokerStars", 1001))
+    first.write_text(history("PokerStars", 1001), encoding="utf-8")
     assert importer.addImportFile(str(first), source_declaration=declaration)
     assert importer.runImport()[0] == 1
 
@@ -216,11 +233,11 @@ def test_restart_split_files_and_report_population(tmp_path, importer, fresh_db,
     restarted.database = restarted_db
     try:
         duplicate = tmp_path / "duplicate.txt"
-        duplicate.write_text(history("PokerStars", 1001))
+        duplicate.write_text(history("PokerStars", 1001), encoding="utf-8")
         assert restarted.addImportFile(str(duplicate), source_declaration=declaration)
         assert restarted.runImport()[:2] == (0, 1)
         other = tmp_path / "other.txt"
-        other.write_text(history("PokerStars", 1002))
+        other.write_text(history("PokerStars", 1002), encoding="utf-8")
         assert restarted.addImportFile(str(other))
         assert restarted.runImport()[0] == 1
     finally:
@@ -247,3 +264,12 @@ def test_restart_split_files_and_report_population(tmp_path, importer, fresh_db,
         assert {row[0] for row in cursor.fetchall()} == {rows[0][0]}
     finally:
         cursor.close()
+
+
+def test_legacy_identifier_validator_rejects_lossy_values():
+    from fpdb_3_legacy.hand_admission import legacy_hand_number
+
+    assert legacy_hand_number("001001") is None
+    assert legacy_hand_number(str(2**63)) is None
+    assert legacy_hand_number("550e8400-e29b-41d4-a716-446655440001") is None
+    assert legacy_hand_number("1001") == 1001
