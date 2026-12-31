@@ -6,25 +6,29 @@ from bisect import bisect_left, bisect_right
 from datetime import timedelta
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtGui import QColor, QTextCharFormat, QTextCursor
+from PySide6.QtCore import QEvent, Qt, QTimer
+from PySide6.QtGui import QColor, QGuiApplication, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialog,
     QFileDialog,
-    QFormLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
+    QListWidgetItem,
+    QMenu,
     QMessageBox,
     QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QScrollArea,
     QSpinBox,
     QSplitter,
+    QStackedWidget,
     QTextEdit,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -55,7 +59,12 @@ class HandHistoryBatchDialog(QDialog):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
         self.setWindowTitle(_("Anonymize Hand Histories"))
-        self.resize(800, 680)
+        screen = parent.screen() if parent is not None else QGuiApplication.primaryScreen()
+        available = screen.availableGeometry() if screen is not None else None
+        self.resize(min(1000, max(320, available.width() - 32)) if available else 1000,
+                    min(650, max(240, available.height() - 48)) if available else 650)
+        self._compact = None
+        self._drawer_open = False
         self._active: QtBatchJob | None = None
         self._kind = ""
         # Keep closed Qt objects parent-owned until the dialog is destroyed.
@@ -78,12 +87,14 @@ class HandHistoryBatchDialog(QDialog):
         self._page_units = [0]
         self._page_text_units = 0
         self._next_offset: int | None = None
+        self._visible_content = ""
+        self._visible_insertions: list[int] | None = None
 
         self.inputs = QListWidget()
         self.inputs.setAccessibleName(_("Selected files and folders"))
         self.add_files = QPushButton(_("Add files…"))
         self.add_folder = QPushButton(_("Add folder…"))
-        self.remove = QPushButton(_("Remove selected"))
+        self.remove = QPushButton(_("Remove"))
         self.try_sample = QPushButton(_("Try a sample…"))
         self.profile = QComboBox()
         self.profile.addItem(_("Contributor — masked identifiers"), Profile.CONTRIBUTOR)
@@ -121,6 +132,7 @@ class HandHistoryBatchDialog(QDialog):
         self.hand_hint.setWordWrap(True)
         self.masked = QPlainTextEdit()
         self.masked.setReadOnly(True)
+        self.masked.setMinimumHeight(110)
         self.masked.setAccessibleName(_("Masked output"))
         self.original = QPlainTextEdit()
         self.original.setReadOnly(True)
@@ -149,53 +161,19 @@ class HandHistoryBatchDialog(QDialog):
         self.offer_text.setMaximumHeight(80)
         self.offer_text.hide()
         self.close_button = QPushButton(_("Close"))
-
-        source_buttons = QHBoxLayout()
-        for button in (self.add_files, self.add_folder, self.remove, self.try_sample):
-            source_buttons.addWidget(button)
-        form = QFormLayout()
-        form.addRow(_("Profile"), self.profile)
-        form.addRow(_("Fixture room"), self.room)
-        shift_row = QHBoxLayout()
-        shift_row.addWidget(self.custom_shift)
-        shift_row.addWidget(self.shift_weeks)
-        form.addRow(_("Time shift"), shift_row)
-        form.addRow(self.policy_details)
-        destination_row = QHBoxLayout()
-        destination_row.addWidget(self.destination)
-        destination_row.addWidget(self.browse)
-        form.addRow(_("Output folder"), destination_row)
-        actions = QHBoxLayout()
-        actions.addWidget(self.review)
-        actions.addWidget(self.cancel)
+        self.settings_toggle = QToolButton()
+        self.settings_toggle.setText(_("Files and settings"))
+        self.settings_toggle.setCheckable(True)
+        self.review_export = QPushButton(_("Review and export"))
+        self.back_to_preview = QPushButton(_("Back to preview"))
+        self.retained_summary = QLabel()
+        self.retained_summary.setWordWrap(True)
+        self.settings_panel = QWidget()
+        self.pages = QStackedWidget()
         panes = QSplitter(Qt.Orientation.Horizontal)
         panes.addWidget(self.masked)
         panes.addWidget(self.original)
-        layout = QVBoxLayout(self)
-        layout.addWidget(self.inputs)
-        layout.addLayout(source_buttons)
-        layout.addLayout(form)
-        layout.addLayout(actions)
-        layout.addWidget(self.progress)
-        layout.addWidget(self.status)
-        layout.addWidget(self.files)
-        hand_row = QFormLayout()
-        hand_row.addRow(_("Preview hand"), self.hand)
-        layout.addLayout(hand_row)
-        layout.addWidget(self.hand_hint)
-        layout.addWidget(self.highlight)
-        layout.addWidget(self.reveal)
-        layout.addWidget(panes, 2)
-        layout.addLayout(pages)
-        layout.addWidget(self.report)
-        layout.addWidget(self.names)
-        layout.addWidget(self.approve)
-        bottom = QHBoxLayout()
-        bottom.addWidget(self.save)
-        bottom.addWidget(self.package)
-        bottom.addWidget(self.close_button)
-        layout.addLayout(bottom)
-        layout.addWidget(self.offer_text)
+        self._build_layout(panes, pages)
 
         self.add_files.clicked.connect(self._add_files)
         self.add_folder.clicked.connect(self._add_folder)
@@ -205,8 +183,8 @@ class HandHistoryBatchDialog(QDialog):
         self.custom_shift.toggled.connect(self._shift_changed)
         self.shift_weeks.valueChanged.connect(self._shift_changed)
         self.policy_details.clicked.connect(self._explain_policy)
-        self.highlight.toggled.connect(self._show_file)
-        self.room.currentIndexChanged.connect(self._invalidate)
+        self.highlight.toggled.connect(self._refresh_highlight)
+        self.room.currentIndexChanged.connect(self._settings_changed)
         self.destination.textChanged.connect(self._destination_changed)
         self.browse.clicked.connect(self._choose_destination)
         self.review.clicked.connect(self._start_preview)
@@ -214,7 +192,7 @@ class HandHistoryBatchDialog(QDialog):
         self.files.currentIndexChanged.connect(self._configure_hand)
         self.files.currentIndexChanged.connect(self._file_changed)
         self.hand.valueChanged.connect(self._hand_changed)
-        self.reveal.toggled.connect(self._show_file)
+        self.reveal.toggled.connect(self._redraw_preview)
         self.masked.verticalScrollBar().valueChanged.connect(
             lambda value: self._sync_review_scroll(self.original, value)
         )
@@ -228,7 +206,197 @@ class HandHistoryBatchDialog(QDialog):
         self.save.clicked.connect(self._save)
         self.package.clicked.connect(self._package)
         self.close_button.clicked.connect(self.close)
+        self.settings_toggle.toggled.connect(self._toggle_settings)
+        self.inputs.currentRowChanged.connect(self._update_controls)
+        self.review_export.clicked.connect(self._open_export)
+        self.back_to_preview.clicked.connect(self._back_to_preview)
         self._update_controls()
+        self._set_compact(self.width())
+
+    def _build_layout(self, panes, pages):
+        menu = self._build_settings()
+        self._build_preview(panes, pages, menu)
+        self._build_export()
+
+    def _build_settings(self):
+        add = QToolButton()
+        add.setText(_("Add"))
+        add.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        menu = QMenu(add)
+        menu.addAction(self.add_files.text(), self.add_files.click)
+        menu.addAction(self.add_folder.text(), self.add_folder.click)
+        add.setMenu(menu)
+        self.inputs.setMinimumHeight(60)
+        self.inputs.setMaximumHeight(160)
+        self.room_warning = QLabel(_("Developer fixtures retain IDs and timestamps. Keep them private."))
+        self.room_warning.setWordWrap(True)
+        self.room_row = QWidget()
+        room_layout = QVBoxLayout(self.room_row)
+        room_layout.setContentsMargins(0, 0, 0, 0)
+        room_layout.addWidget(QLabel(_("Fixture room")))
+        room_layout.addWidget(self.room)
+        room_layout.addWidget(self.room_warning)
+        settings = QVBoxLayout(self.settings_panel)
+        settings.addWidget(QLabel(_("History files")))
+        settings.addWidget(self.inputs)
+        source_row = QHBoxLayout()
+        source_row.addWidget(add)
+        source_row.addWidget(self.remove)
+        settings.addLayout(source_row)
+        settings.addWidget(self.try_sample)
+        settings.addWidget(QLabel(_("Privacy profile")))
+        settings.addWidget(self.profile)
+        settings.addWidget(self.room_row)
+        settings.addWidget(self.custom_shift)
+        settings.addWidget(self.shift_weeks)
+        settings.addWidget(self.policy_details)
+        settings.addStretch(1)
+        self.settings_panel.setMinimumWidth(0)
+        self.settings_scroll = QScrollArea()
+        self.settings_scroll.setWidgetResizable(True)
+        self.settings_scroll.setWidget(self.settings_panel)
+        self.settings_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.settings_scroll.setMaximumWidth(380)
+        self.settings_scroll.setMinimumWidth(0)
+        return menu
+
+    def _build_preview(self, panes, pages, menu):
+        self.report_toggle = QToolButton()
+        self.report_toggle.setText(_("Privacy report"))
+        self.report_toggle.setCheckable(True)
+        self.report_toggle.setChecked(True)
+        self.report_toggle.toggled.connect(self.report.setVisible)
+        preview = QWidget()
+        preview_layout = QVBoxLayout(preview)
+        preview_layout.setContentsMargins(0, 0, 0, 0)
+        nav = QHBoxLayout()
+        nav.addWidget(self.files, 1)
+        nav.addWidget(self.hand)
+        preview_layout.addLayout(nav)
+        preview_layout.addWidget(self.hand_hint)
+        options = QHBoxLayout()
+        options.addWidget(self.highlight)
+        options.addWidget(self.reveal)
+        preview_layout.addLayout(options)
+        preview_layout.addWidget(panes, 1)
+        preview_layout.addLayout(pages)
+        preview_layout.addWidget(self.retained_summary)
+        preview_layout.addWidget(self.report_toggle)
+        preview_layout.addWidget(self.report)
+        workspace = QWidget()
+        workspace_layout = QVBoxLayout(workspace)
+        workspace_layout.setContentsMargins(0, 0, 0, 0)
+        workspace_layout.addWidget(self.settings_toggle)
+        self.workspace_split = QSplitter(Qt.Orientation.Horizontal)
+        self.workspace_split.addWidget(self.settings_scroll)
+        self.preview_area = QStackedWidget()
+        self.preview_area.addWidget(self._empty_preview(menu))
+        self.preview_area.addWidget(preview)
+        self.workspace_split.addWidget(self.preview_area)
+        self.workspace_split.setStretchFactor(1, 1)
+        self.workspace_split.setSizes([320, 700])
+        workspace_layout.addWidget(self.workspace_split, 1)
+        self.pages.addWidget(workspace)
+
+    def _empty_preview(self, menu):
+        empty = QWidget()
+        empty_layout = QVBoxLayout(empty)
+        empty_layout.addStretch(1)
+        heading = QLabel(_("Choose hand histories"))
+        heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        empty_layout.addWidget(heading)
+        empty_add = QToolButton()
+        empty_add.setText(_("Add files or folders"))
+        empty_add.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        empty_add.setMenu(menu)
+        empty_layout.addWidget(empty_add, 0, Qt.AlignmentFlag.AlignCenter)
+        empty_sample = QPushButton(_("Try a sample…"))
+        empty_sample.clicked.connect(self.try_sample.click)
+        empty_layout.addWidget(empty_sample, 0, Qt.AlignmentFlag.AlignCenter)
+        empty_layout.addStretch(1)
+        return empty
+
+    def _build_export(self):
+        export = QWidget()
+        export_layout = QVBoxLayout(export)
+        export_layout.addWidget(QLabel(_("Review and export")))
+        warning = QLabel(_("Check the output names, destination and retained information before approving. "
+                           "Distinctive play can still identify a hand."))
+        warning.setWordWrap(True)
+        export_layout.addWidget(warning)
+        self.export_summary = QLabel()
+        self.export_summary.setWordWrap(True)
+        export_layout.addWidget(self.export_summary)
+        export_layout.addWidget(self.names)
+        export_layout.addWidget(QLabel(_("Output folder")))
+        destination_row = QHBoxLayout()
+        destination_row.addWidget(self.destination, 1)
+        destination_row.addWidget(self.browse)
+        export_layout.addLayout(destination_row)
+        export_layout.addWidget(self.approve)
+        export_layout.addWidget(self.package)
+        export_layout.addWidget(self.offer_text)
+        export_layout.addStretch(1)
+        self.pages.addWidget(export)
+
+        layout = QVBoxLayout(self)
+        layout.addWidget(self.pages, 1)
+        layout.addWidget(self.progress)
+        layout.addWidget(self.status)
+        footer = QHBoxLayout()
+        footer.addWidget(self.back_to_preview)
+        footer.addStretch(1)
+        for button in (self.cancel, self.review, self.review_export, self.save, self.close_button):
+            button.setAutoDefault(False)
+            footer.addWidget(button)
+        layout.addLayout(footer)
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if hasattr(self, "workspace_split"):
+            self._set_compact(event.size().width())
+
+    def _set_compact(self, width: int) -> None:
+        compact = width < 800
+        if compact == self._compact:
+            return
+        self._compact = compact
+        self._drawer_open = not compact
+        self.settings_toggle.blockSignals(True)
+        self.settings_toggle.setChecked(self._drawer_open)
+        self.settings_toggle.blockSignals(False)
+        self.settings_toggle.setVisible(compact)
+        self.settings_scroll.setVisible(self._drawer_open)
+        self.report_toggle.setChecked(not compact)
+        self.report.setVisible(self._preview is not None and not compact)
+        self.hand_hint.setVisible(not compact or not getattr(self, "_hand_hint_optional", False))
+        if self._drawer_open:
+            self.workspace_split.setSizes([320, max(320, width - 320)])
+
+    def _toggle_settings(self, opened: bool) -> None:
+        self._drawer_open = opened
+        self.settings_scroll.setVisible(opened)
+        if opened:
+            self.workspace_split.setSizes([320, max(300, self.width() - 320)])
+
+    def _open_export(self) -> None:
+        if self._active is not None or self._preview is None or not self._preview.report.ready:
+            return
+        self.reveal.setChecked(False)
+        self.approve.setChecked(False)
+        self.export_summary.setText(self.retained_summary.text())
+        self.pages.setCurrentIndex(1)
+        self._update_controls()
+
+    def _back_to_preview(self) -> None:
+        self.approve.setChecked(False)
+        self.pages.setCurrentIndex(0)
+        self._update_controls()
+
+    def event(self, event) -> bool:
+        if event.type() == QEvent.Type.WindowDeactivate and hasattr(self, "reveal"):
+            self.reveal.setChecked(False)
+        return super().event(event)
 
     def _try_sample(self) -> None:
         from fpdb_3_legacy.hh_sample_dialog import SampleDialog
@@ -247,18 +415,67 @@ class HandHistoryBatchDialog(QDialog):
             self._add([path])
 
     def _add(self, paths: list[str]) -> None:
-        existing = {self.inputs.item(i).text() for i in range(self.inputs.count())}
+        existing = {self._input_path(self.inputs.item(i)) for i in range(self.inputs.count())}
         for path in paths:
             if path and path not in existing:
-                self.inputs.addItem(path)
+                self._add_input(path)
                 existing.add(path)
-        self._invalidate()
+        if self.inputs.count() and self.inputs.currentRow() < 0:
+            self.inputs.setCurrentRow(0)
+        self._settings_changed()
+
+    @staticmethod
+    def _input_path(item: QListWidgetItem) -> str:
+        return item.data(Qt.ItemDataRole.UserRole) or item.text()
+
+    def _add_input(self, path: str) -> None:
+        item = QListWidgetItem(Path(path).name or path)
+        item.setData(Qt.ItemDataRole.UserRole, path)
+        item.setToolTip(path)
+        self.inputs.addItem(item)
+
+    def _input_statuses(self, preview: PreviewResult | None = None) -> None:
+        results = {file.ordinal: file for file in preview.report.files} if preview else {}
+        selected = {Path(self._input_path(self.inputs.item(i))).absolute(): [] for i in range(self.inputs.count())}
+        if preview:
+            for source in preview.items:
+                path = source.path.absolute()
+                for parent in (path, *path.parents):
+                    if parent in selected and source.ordinal in results:
+                        selected[parent].append(results[source.ordinal])
+        for index in range(self.inputs.count()):
+            item = self.inputs.item(index)
+            path = Path(self._input_path(item))
+            item.setData(Qt.ItemDataRole.UserRole, str(path))
+            label = path.name or str(path)
+            matching = selected[path.absolute()]
+            if matching:
+                hands = sum(file.hands for file in matching)
+                rejected = sum(file.state is FileState.REJECTED for file in matching)
+                skipped = sum(file.state is FileState.SKIPPED for file in matching)
+                label += _(" · %d hands") % hands
+                if rejected:
+                    label += _(" · %d rejected") % rejected
+                if skipped:
+                    label += _(" · %d skipped") % skipped
+                if not rejected and not skipped:
+                    label += _(" · Validated")
+                codes = sorted({finding.code for file in matching for finding in file.findings})
+                item.setToolTip(str(path) + ("\n" + ", ".join(codes) if codes else ""))
+            else:
+                item.setToolTip(str(path))
+            item.setText(label)
 
     def _remove(self) -> None:
         row = self.inputs.currentRow()
         if row >= 0:
             self.inputs.takeItem(row)
-            self._invalidate()
+            self._settings_changed()
+
+    def _settings_changed(self, *_args) -> None:
+        self._invalidate()
+        if self.inputs.count() and not self._closing:
+            self._refresh.start()
 
     def _profile_changed(self) -> None:
         self.room.setEnabled(self.profile.currentData() == Profile.DEVELOPER_FIXTURE)
@@ -274,7 +491,7 @@ class HandHistoryBatchDialog(QDialog):
             self._supersede_preview()
         self._invalidate()
         self._reuse = reuse
-        if reuse is not None and self.inputs.count() and not self._closing:
+        if self.inputs.count() and not self._closing:
             self._refresh.start()
 
     def _explain_policy(self) -> None:
@@ -301,12 +518,17 @@ class HandHistoryBatchDialog(QDialog):
     def _invalidate(self) -> None:
         self._refresh.stop()
         self._reuse = None
+        self._visible_content = ""
+        self._visible_insertions = None
         self.approve.setChecked(False)
         self.reveal.setChecked(False)
         self.original.hide()
         self.masked.clear()
         self.original.clear()
         self.report.clear()
+        self.retained_summary.clear()
+        self._input_statuses()
+        self.pages.setCurrentIndex(0)
         self.files.blockSignals(True)
         self.files.clear()
         self.files.blockSignals(False)
@@ -334,6 +556,12 @@ class HandHistoryBatchDialog(QDialog):
 
     def _update_controls(self, *_args) -> None:
         busy = self._active is not None
+        contributor = self.profile.currentData() == Profile.CONTRIBUTOR
+        exporting = self.pages.currentIndex() == 1
+        self.preview_area.setCurrentIndex(int(bool(self.inputs.count()) or self._preview is not None))
+        self.report_toggle.setVisible(self._preview is not None)
+        self.report.setVisible(self._preview is not None and self.report_toggle.isChecked())
+        self.hand_hint.setVisible(not self._compact or not getattr(self, "_hand_hint_optional", False))
         for widget in (
             self.inputs,
             self.add_files,
@@ -346,11 +574,26 @@ class HandHistoryBatchDialog(QDialog):
         ):
             widget.setEnabled(not busy)
         self.room.setEnabled(not busy and self.profile.currentData() == Profile.DEVELOPER_FIXTURE)
+        self.room_row.setVisible(not contributor)
+        self.custom_shift.setVisible(contributor)
+        self.shift_weeks.setVisible(contributor and self.custom_shift.isChecked())
+        self.try_sample.setVisible(not self.inputs.count())
+        self.remove.setEnabled(not busy and self.inputs.currentRow() >= 0)
         edit_shift = not busy or (self._kind == "preview" and self._active_reuse is not None)
         self.custom_shift.setEnabled(edit_shift and self.profile.currentData() == Profile.CONTRIBUTOR)
         self.shift_weeks.setEnabled(edit_shift and self.profile.currentData() == Profile.CONTRIBUTOR
                                     and self.custom_shift.isChecked())
         self.review.setEnabled(not busy and self.inputs.count() > 0)
+        self.progress.setVisible(busy)
+        self.cancel.setVisible(busy)
+        self.review.setVisible(not exporting and bool(self.inputs.count()))
+        self.review.setText(_("Refresh preview") if self._preview is not None else _("Build preview"))
+        self.review_export.setVisible(not exporting and self._preview is not None and self._preview.report.ready
+                                      and not busy)
+        self.review_export.setEnabled(not busy and self._preview is not None and self._preview.report.ready)
+        self.back_to_preview.setVisible(exporting)
+        self.save.setVisible(exporting)
+        self.package.setVisible(exporting and contributor)
         self.cancel.setEnabled(busy)
         browsing_provisional = busy and self._kind == "preview" and bool(self._provisional_files)
         self.files.setEnabled((not busy and self._preview is not None) or browsing_provisional)
@@ -374,18 +617,23 @@ class HandHistoryBatchDialog(QDialog):
         )
         self.save.setEnabled(
             not busy
+            and exporting
             and self._preview is not None
             and self._preview.report.ready
             and self.approve.isChecked()
             and bool(self.destination.text().strip())
         )
+        self.review.setDefault(not exporting and self._preview is None and not busy)
+        self.review_export.setDefault(not exporting and self._preview is not None
+                                      and self._preview.report.ready and not busy)
+        self.save.setDefault(exporting and self.save.isEnabled())
 
     def _start_preview(self) -> None:
         if self._active is not None or not self.inputs.count():
             return
         reuse = self._reuse
         self._invalidate()
-        paths = [Path(self.inputs.item(i).text()) for i in range(self.inputs.count())]
+        paths = [Path(self._input_path(self.inputs.item(i))) for i in range(self.inputs.count())]
         profile = Profile(self.profile.currentData())
         options = BatchOptions(
             profile=profile, room=self.room.currentText() if profile is Profile.DEVELOPER_FIXTURE else None,
@@ -533,6 +781,7 @@ class HandHistoryBatchDialog(QDialog):
 
     def _display_report(self, preview: PreviewResult) -> None:
         report = preview.report
+        self._input_statuses(preview)
         rows = []
         states = {
             "validated": _("Validated"),
@@ -546,6 +795,8 @@ class HandHistoryBatchDialog(QDialog):
             rows.append(
                 f"{file.ordinal}. {paths.get(file.ordinal, '—')} · {file.room or '—'} · {state} · {file.hands} — {codes}"
             )
+            if file.state is FileState.REJECTED:
+                rows.append(_("Check this file's format and completeness, then rebuild the preview."))
         rows.extend(finding.code for finding in report.findings)
         if report.masked:
             rows.append(_("Masked fields") + " — " + ", ".join(f"{k}: {v}" for k, v in report.masked.items()))
@@ -568,6 +819,7 @@ class HandHistoryBatchDialog(QDialog):
             }
             rows.append(_("Retained information") + " — " + ", ".join(retained.get(k, k) for k in report.retained))
             rows.append(_("Distinctive play and retained details can still identify a hand."))
+            self.retained_summary.setText(rows[-2])
         self.report.setPlainText("\n".join(rows))
         self._file_index = {file.ordinal: file for file in report.files}
         self._item_index = {item.ordinal: item for item in preview.items}
@@ -579,7 +831,14 @@ class HandHistoryBatchDialog(QDialog):
         self.files.blockSignals(False)
         self._configure_hand()
         self._file_changed()
-        self.status.setText(_("Preview ready for review.") if report.ready else _("Preview has blocking checks."))
+        self._set_report_state(report.ready)
+
+    def _set_report_state(self, ready: bool) -> None:
+        if ready:
+            self.status.setText(_("Preview ready for review."))
+        else:
+            self.report_toggle.setChecked(True)
+            self.status.setText(_("Preview has blocking checks. Open the privacy report to review affected files."))
 
     def _file_changed(self, *_args) -> None:
         self._page_offsets = [0]
@@ -603,6 +862,8 @@ class HandHistoryBatchDialog(QDialog):
             self._show_file()
 
     def _show_file(self, *_args) -> None:
+        self._visible_content = ""
+        self._visible_insertions = None
         self.masked.clear()
         self.original.clear()
         self.original.hide()
@@ -610,20 +871,7 @@ class HandHistoryBatchDialog(QDialog):
             return
         ordinal = self.files.currentData()
         if self._preview is None:
-            if self._provisional_dir is None or ordinal not in self._provisional_files:
-                return
-            entry = self._entry(ordinal, self.hand.value())
-            try:
-                content, self._next_offset = self._read_page(
-                    self._provisional_dir / f"{ordinal}.txt", self._page_offsets[-1],
-                    stop=entry.end if entry is not None else None,
-                )
-                self._page_text_units = len(content.encode("utf-16-le")) // 2
-                self.masked.setPlainText(content)
-                self.page_label.setText(_("Page %d · provisional") % len(self._page_offsets))
-                self._update_controls()
-            except OSError:
-                self.status.setText(_("The provisional preview is unavailable. Wait for full validation."))
+            self._show_provisional(ordinal)
             return
         file = self._file_index.get(ordinal)
         entry = self._entry(ordinal, self.hand.value())
@@ -635,6 +883,7 @@ class HandHistoryBatchDialog(QDialog):
                 stop=entry.end if entry is not None else None,
             )
             self._page_text_units = len(content.encode("utf-16-le")) // 2
+            self._visible_content = content
             self.masked.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
             self.original.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
             self.masked.setPlainText(content)
@@ -657,6 +906,7 @@ class HandHistoryBatchDialog(QDialog):
                     self.masked.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
                     self.original.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
                     self.masked.setPlainText(aligned)
+                    self._visible_insertions = insertions
                     self._highlight_page(ordinal, content, insertions)
                     self.original.setPlainText(original)
                     self.original.show()
@@ -665,6 +915,22 @@ class HandHistoryBatchDialog(QDialog):
             self.status.setText(_("The local preview could not be read. Build a new preview."))
             self.approve.setChecked(False)
             self.approve.setEnabled(False)
+
+    def _show_provisional(self, ordinal) -> None:
+        if self._provisional_dir is None or ordinal not in self._provisional_files:
+            return
+        entry = self._entry(ordinal, self.hand.value())
+        try:
+            content, self._next_offset = self._read_page(
+                self._provisional_dir / f"{ordinal}.txt", self._page_offsets[-1],
+                stop=entry.end if entry is not None else None,
+            )
+            self._page_text_units = len(content.encode("utf-16-le")) // 2
+            self.masked.setPlainText(content)
+            self.page_label.setText(_("Page %d · provisional") % len(self._page_offsets))
+            self._update_controls()
+        except OSError:
+            self.status.setText(_("The provisional preview is unavailable. Wait for full validation."))
 
     def _entry(self, ordinal: int, number: int):
         """Look up a private staged range without scanning the batch on the GUI thread."""
@@ -691,6 +957,7 @@ class HandHistoryBatchDialog(QDialog):
             if self._provisional_dir is not None and ordinal in self._provisional_files else 0
         )
         indexed = count > 0 and self._entry(ordinal, count) is not None
+        self._hand_hint_optional = indexed and self._preview is not None
         self.hand.blockSignals(True)
         self.hand.setRange(0, count if indexed else 0)
         self.hand.setValue(0)
@@ -712,6 +979,19 @@ class HandHistoryBatchDialog(QDialog):
         self._next_offset = None
         self.reveal.setChecked(False)
         self._show_file()
+
+    def _redraw_preview(self, *_args) -> None:
+        position = self.masked.verticalScrollBar().value()
+        self._show_file()
+        self.masked.verticalScrollBar().setValue(position)
+        if self.reveal.isChecked():
+            self._sync_review_scroll(self.original, position)
+
+    def _refresh_highlight(self, *_args) -> None:
+        ordinal = self.files.currentData()
+        if ordinal is not None:
+            self._highlight_page(ordinal, self._visible_content, self._visible_insertions)
+
     def _sync_review_scroll(self, target: QPlainTextEdit, value: int) -> None:
         if self.reveal.isChecked():
             scroll_bar = target.verticalScrollBar()
@@ -805,7 +1085,7 @@ class HandHistoryBatchDialog(QDialog):
         paths = [str(item.path) for item in self._preview.items if item.ordinal in keep]
         self.inputs.clear()
         for path in paths:
-            self.inputs.addItem(path)
+            self._add_input(path)
         self._invalidate()
         if paths:
             self._start_preview()
@@ -831,6 +1111,7 @@ class HandHistoryBatchDialog(QDialog):
     def _save(self) -> None:
         if (
             self._active is not None
+            or self.pages.currentIndex() != 1
             or self._preview is None
             or not self.approve.isChecked()
             or not self.destination.text().strip()
@@ -844,7 +1125,9 @@ class HandHistoryBatchDialog(QDialog):
         self._watch(job, "save")
 
     def _package(self) -> None:
-        if self._active is not None or self._preview is None or not self.approve.isChecked():
+        if (self._active is not None or self.pages.currentIndex() != 1
+                or self._preview is None or not self.approve.isChecked()
+                or self._preview.options.profile is not Profile.CONTRIBUTOR):
             return
         from fpdb_3_legacy.hh_package_dialog import PackageSelectionDialog
 
