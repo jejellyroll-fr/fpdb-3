@@ -85,6 +85,27 @@ def test_return_is_not_counted_twice():
     assert financial_checks(h)["status"] == "pass"
 
 
+def test_doubled_return_is_detected_as_commitment_mismatch():
+    h = hand()
+    h.actions["RIVER"].append(("B", "raises", D(".10"), D(".30"), D(0)))
+    h.pot.returned = {"B": D(".10")}
+    assert financial_checks(h)["status"] == "pass"
+
+    h.pot.returned["B"] += D(".10")
+    result = financial_checks(h)
+    assert result["status"] == "fail"
+    assert "commitments_minus_returns" in reasons(result)
+
+
+def test_single_missing_action_is_detected_at_source_street():
+    h = hand()
+    assert financial_checks(h, SOURCE)["status"] == "pass"
+    h.actions["RIVER"].pop()
+    result = financial_checks(h, SOURCE)
+    assert result["status"] == "fail"
+    assert any(issue["reason"] == "river_source_order" and issue["street"] == "RIVER" for issue in result["issues"])
+
+
 def test_unavailable_and_external_money_are_explicit():
     h = hand()
     h.gametype["type"] = "tour"
