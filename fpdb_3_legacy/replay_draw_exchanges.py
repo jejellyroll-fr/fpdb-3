@@ -27,6 +27,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
 
 from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
@@ -142,18 +143,40 @@ def _hand_label(hand: Any) -> str:
     return str(getattr(hand, "handid", None) or getattr(hand, "dbid_hands", None) or "")
 
 
+def _draw_count(value: Any, size: int) -> int | None:
+    # Hand.addDiscard stores Decimal values. Never truncate a fractional
+    # count or interpret a boolean as an observed exchange.
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        if not value.isascii() or not value.isdecimal():
+            return None
+        value = value.lstrip("0") or "0"
+        if len(value) > len(str(size)):
+            return None
+        value = int(value)
+    if isinstance(value, Decimal):
+        if not value.is_finite() or not 0 <= value <= size or value != value.to_integral_value():
+            return None
+        value = int(value)
+    if not isinstance(value, int) or not 0 <= value <= size:
+        return None
+    return value
+
+
 def read_count(action: tuple[Any, ...], size: int = 5) -> tuple[str, int | None]:
     """The status and count a source draw action records, for a hand of ``size`` cards.
 
     A count outside 0..``size`` cannot be a draw of this format: unknown.
     """
+    if len(action) < 2:
+        return STATUS_UNKNOWN, None
     if action[1] == "stands pat":
         return STATUS_PAT, 0
-    try:
-        count = int(action[2]) if len(action) > 2 and action[2] is not None else None
-    except (TypeError, ValueError):
-        count = None
-    if count is None or not 0 <= count <= size:
+    if action[1] != "discards":
+        return STATUS_UNKNOWN, None
+    count = _draw_count(action[2] if len(action) > 2 else None, size)
+    if count is None:
         return STATUS_UNKNOWN, None
     if count == 0:
         return STATUS_RECORDED_ZERO, 0
