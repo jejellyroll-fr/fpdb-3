@@ -73,6 +73,8 @@ HEADER_ART_PAD_Y = 8
 HEADER_ART_WIDTH_STEP = 40
 #: The smallest size a seat's name and stack are written in, before the name is shortened.
 SEAT_LINE_MIN_POINT_SIZE = 7
+#: The share of a draw animation spent on the discards before the new cards leave the deck (#1617).
+DRAW_ARRIVAL_START = 0.35
 
 
 @dataclass
@@ -444,6 +446,7 @@ class ReplayScenePainter:
         highlight_color: str = "#ffd34d",
         lift_highlight: bool = True,
         down_indices: frozenset[int] = frozenset(),
+        hidden_indices: frozenset[int] = frozenset(),
     ) -> None:
         if not cards:
             return
@@ -463,6 +466,10 @@ class ReplayScenePainter:
         if card_images is None:
             return
         for index, card in enumerate(cards):
+            if index in hidden_indices:
+                # A slot whose card is still on its way from the deck (#1617).
+                x += spacing
+                continue
             is_win = card in highlight and card not in {"0", "0x", None}
             is_down = index in down_indices
             card_token = f"T{card[-1]}" if isinstance(card, str) and len(card) == 3 and card.startswith("10") else card
@@ -592,6 +599,53 @@ class ReplayScenePainter:
             x += spacing
         painter.restore()
 
+    def _card_slot_rect(self, count: int, index: int, rect: QRectF) -> QRectF:
+        """Where slot ``index`` of ``count`` overlapping hole cards is drawn in ``rect``."""
+        options = self.options
+        card_w = options.render_card_width
+        spacing = options.render_card_spacing
+        total = card_w + spacing * (count - 1)
+        return QRectF(rect.center().x() - total / 2 + spacing * index, rect.y(), card_w, options.render_card_height)
+
+    @staticmethod
+    def arrival_progress(progress: float) -> float:
+        """How far the drawn cards have travelled when the draw animation is at ``progress``.
+
+        The discards leave first; the new cards start at :data:`DRAW_ARRIVAL_START`
+        and land at 1, eased, so start, middle and end frames are fixed by the
+        progress alone.
+        """
+        t = max(0.0, min(1.0, (progress - DRAW_ARRIVAL_START) / (1.0 - DRAW_ARRIVAL_START)))
+        return t * t * (3 - 2 * t)
+
+    def _draw_arriving_cards(self, painter, cards, slots, seat, layout, progress) -> None:
+        """The cards just drawn travel from the deck at the table's centre to their slots (#1617).
+
+        Unknown cards are backs; only what the frame shows is drawn face up.
+        """
+        e = self.arrival_progress(progress)
+        card_images = self.options.card_images
+        if e <= 0.0 or card_images is None:
+            return
+        center = layout.table_rect.center()
+        painter.save()
+        painter.setOpacity(0.35 + 0.65 * e)
+        for index in slots:
+            if index >= len(cards):
+                continue
+            target = self._card_slot_rect(len(cards), index, seat.cards_rect)
+            start_x = center.x() - target.width() / 2
+            start_y = center.y() - target.height() / 2
+            rect = QRectF(
+                start_x + (target.x() - start_x) * e,
+                start_y + (target.y() - start_y) * e,
+                target.width(),
+                target.height(),
+            )
+            pixmap = card_images[Card.encodeCard(cards[index])]
+            painter.drawPixmap(Deck.aspect_fit_rect(pixmap.width(), pixmap.height(), rect).toRect(), pixmap)
+        painter.restore()
+
     # -- seats ----------------------------------------------------------------------------------
 
     def _combo_badge(self, player: ReplayPlayer, seat: SeatLayout, card_scale: float):
@@ -628,6 +682,39 @@ class ReplayScenePainter:
             top = inner_top
         top = max(HEADER_HEIGHT + 2, min(top, usable_bottom - pill_h))
         return QRectF(seat.panel_rect.center().x() - pill_w / 2, top, pill_w, pill_h), combo_text, combo_font
+
+    @staticmethod
+    def exchange_badge_rect(seat: SeatLayout, text: str, font: QFont) -> QRectF:
+        """Where a seat's Draw exchange marker goes: on the panel's top-right corner."""
+        metrics = QFontMetrics(font)
+        pill_w = metrics.horizontalAdvance(text) + 12
+        pill_h = metrics.height() + 4
+        panel = seat.panel_rect
+        return QRectF(panel.right() - pill_w + 4, panel.top() - pill_h / 2, pill_w, pill_h)
+
+    def _draw_exchange_badge(
+        self, painter: QPainter, player: ReplayPlayer, seat: SeatLayout, card_scale: float
+    ) -> None:
+        """The seat's exchange this round (#1617): PAT, D<n>, or a dashed marker when uncertain.
+
+        A recorded zero, an unreadable count and an unrecorded exchange are drawn
+        dashed: the source does not state that the player stood pat.
+        """
+        text = player.draw_badge or ""
+        font = QFont("Helvetica", max(7, int(8 * card_scale)), QFont.Weight.Bold)
+        rect = self.exchange_badge_rect(seat, text, font)
+        certain = player.draw_status in {"pat", "draw"}
+        pen = QPen(QColor("#8fd3ff") if certain else QColor("#c4cdd4"), 1.2)
+        if not certain:
+            pen.setStyle(Qt.PenStyle.DashLine)
+        painter.save()
+        painter.setPen(pen)
+        painter.setBrush(QColor(12, 30, 44, 235) if certain else QColor(24, 28, 32, 235))
+        painter.drawRoundedRect(rect, rect.height() / 2, rect.height() / 2)
+        painter.setPen(QColor("#e6f5ff") if certain else QColor("#c4cdd4"))
+        painter.setFont(font)
+        painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
+        painter.restore()
 
     def seat_line(self, player: ReplayPlayer, width: float, font: QFont) -> str:
         """The name and the stack of a seat in ``width``: a long name is shortened, the stack never is.
@@ -670,6 +757,12 @@ class ReplayScenePainter:
 
         cards = self._visible_cards(player, street, is_final_frame)
         panel_above_cards = seat.panel_rect.center().y() < seat.cards_rect.center().y()
+        draw_progress = options.discard_progress.get(player.name)
+        arriving = (
+            frozenset(player.replaced_slots)
+            if player.replaced_slots and draw_progress is not None and draw_progress < 1.0
+            else frozenset()
+        )
         if player.action == "folds":
             # Folded: muck the cards (slide toward the centre, rotate and fade).
             self._draw_folded_cards(painter, cards, seat, layout, options.fold_progress.get(player.name, 1.0))
@@ -693,7 +786,10 @@ class ReplayScenePainter:
                 dim_others=bool(highlight),
                 lift_up=not panel_above_cards,
                 down_indices=self._down_card_slots(),
+                hidden_indices=arriving,
             )
+            if arriving:
+                self._draw_arriving_cards(painter, cards, sorted(arriving), seat, layout, draw_progress)
 
         # Draw-game discard: animate the discarded cards flying off to the muck.
         if player.discard_count:
@@ -760,6 +856,9 @@ class ReplayScenePainter:
             seat.panel_rect.height() * 0.48,
         )
         painter.drawText(action_rect, Qt.AlignmentFlag.AlignCenter, action_text)
+
+        if player.draw_badge:
+            self._draw_exchange_badge(painter, player, seat, card_scale)
 
         badge = self._combo_badge(player, seat, card_scale) if is_final_frame else None
         if badge is not None:

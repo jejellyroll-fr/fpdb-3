@@ -13160,8 +13160,20 @@ msgid "discards %s"
 msgstr "jette %s"
 
 #: fpdb_3_legacy/replay_labels.py
+msgid "draws 0 (recorded, pat not stated)"
+msgstr "tire 0 (enregistré, servi non indiqué)"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "draws an unknown number of cards"
+msgstr "tire un nombre inconnu de cartes"
+
+#: fpdb_3_legacy/replay_labels.py
 msgid "folds"
 msgstr "passe"
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "no draw recorded"
+msgstr "aucun tirage enregistré"
 
 #: fpdb_3_legacy/replay_labels.py
 msgid "raises"

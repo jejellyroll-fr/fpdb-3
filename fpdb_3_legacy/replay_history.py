@@ -23,7 +23,15 @@ from typing import Any
 
 from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.i18n import gettext as _
-from fpdb_3_legacy.replay_labels import action_label, collected_text, named_line, street_label, with_all_in
+from fpdb_3_legacy.replay_labels import (
+    action_label,
+    collected_text,
+    exchange_cards,
+    exchange_label,
+    named_line,
+    street_label,
+    with_all_in,
+)
 
 PHASE = "phase"
 ACTION = "action"
@@ -247,7 +255,16 @@ def _action_entry(
     # Cards the table hides ("Hide Cards") stay hidden here too: no villain hand ahead of its showdown.
     visible = shows_cards is None or shows_cards(player.name)
     cards = _known_hole_cards(player) if visible else ()
-    text = _action_text(verb, action, player, None if amount is None else money(amount), cards, show_discards=visible)
+    exchange = getattr(player, "drawExchange", None)
+    if verb in {"discards", "stands pat"} and exchange is not None:
+        # The exchange says what the source establishes (#1617): a recorded zero
+        # is not a pat. Its cards follow the table's card visibility.
+        shown = exchange_cards(exchange) if visible else ""
+        text = named_line(player.name, f"{exchange_label(exchange)} {shown}".strip())
+    else:
+        text = _action_text(
+            verb, action, player, None if amount is None else money(amount), cards, show_discards=visible
+        )
     return ReplayHistoryEntry(
         index=index,
         kind=ACTION,
@@ -293,7 +310,35 @@ def _state_entries(
     player = _actor(state)
     if player is None or not player.action:
         return []
-    return [_action_entry(index, previous, player, money, shows_cards)]
+    return [
+        *_unrecorded_exchange_entries(index, state, previous),
+        _action_entry(index, previous, player, money, shows_cards),
+    ]
+
+
+def _unrecorded_exchange_entries(index: int, state: Any, previous: Any | None) -> list[ReplayHistoryEntry]:
+    """A line for each live player whose exchange this round was not recorded (#1617).
+
+    It appears where the round's exchange ends, before the betting resumes.
+    """
+    entries = []
+    for player in _players(state):
+        exchange = getattr(player, "drawExchange", None)
+        if getattr(exchange, "status", None) != "unrecorded":
+            continue
+        before = (getattr(previous, "players", None) or {}).get(player.name) if previous is not None else None
+        if before is not None and getattr(before, "drawExchange", None) == exchange:
+            continue
+        entries.append(
+            ReplayHistoryEntry(
+                index=index,
+                kind=ACTION,
+                text=named_line(player.name, exchange_label(exchange)),
+                player=player.name,
+                action="unrecorded draw",
+            )
+        )
+    return entries
 
 
 def replay_history_entries(

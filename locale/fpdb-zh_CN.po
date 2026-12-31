@@ -13989,9 +13989,22 @@ msgid "discards %s"
 msgstr ""
 
 #: fpdb_3_legacy/replay_labels.py
+msgid "draws 0 (recorded, pat not stated)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
+msgid "draws an unknown number of cards"
+msgstr ""
+
+#: fpdb_3_legacy/replay_labels.py
 #, fuzzy
 msgid "folds"
 msgstr "文件夹"
+
+#: fpdb_3_legacy/replay_labels.py
+#, fuzzy
+msgid "no draw recorded"
+msgstr "文件%s无法找到"
 
 #: fpdb_3_legacy/replay_labels.py
 #, fuzzy

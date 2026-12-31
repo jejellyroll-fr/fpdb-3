@@ -10,7 +10,7 @@ Nothing here touches Qt, so the action history can use it without a display.
 
 from __future__ import annotations
 
-from typing import Final
+from typing import Any, Final
 
 from fpdb_3_legacy.i18n import N_
 from fpdb_3_legacy.i18n import gettext as _
@@ -65,6 +65,35 @@ def action_label(action: str | None) -> str:
     if verb == "discards" and count:
         return _("discards %s") % count
     return key
+
+
+def exchange_label(exchange: Any) -> str:
+    """What a Draw exchange establishes, in words (#1617).
+
+    A recorded zero is not called a pat and an absent record is not a zero: the
+    words say only what the source states.
+    """
+    status = getattr(exchange, "status", None)
+    if status == "pat":
+        return _("stands pat")
+    if status == "draw":
+        # The seat says "discards 2" too: the same words in both places.
+        return _("discards %s") % exchange.count
+    if status == "recorded_zero":
+        return _("draws 0 (recorded, pat not stated)")
+    if status == "unrecorded":
+        return _("no draw recorded")
+    return _("draws an unknown number of cards")
+
+
+def exchange_cards(exchange: Any) -> str:
+    """The cards an exchange shows: discarded, then drawn; empty when they are hidden."""
+    discarded = tuple(getattr(exchange, "discarded", ()) or ())
+    drawn = tuple(card for card in getattr(exchange, "replacements", ()) or () if card != "0x")
+    if not discarded:
+        return ""
+    text = f"[{' '.join(discarded)}]"
+    return f"{text} → [{' '.join(drawn)}]" if drawn else text
 
 
 def street_label(street: str | None) -> str:

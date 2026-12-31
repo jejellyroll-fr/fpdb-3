@@ -151,6 +151,42 @@ choice is removed, for every decision of the corpus.
 | `table_size_unknown` | a stored hand loaded without its `Gametypes.maxSeats`: `table_size` is 0 (unknown) |
 | `awaiting_street`, `forced_action`, `draw_action_not_modelled`, `action_not_modelled`, `situation_not_derived` | why one frame has no decision context |
 
+### Draw exchanges (#1617)
+
+A Draw exchange keeps its own replay step and its `HandsActions` number, but it
+is never a decision: the frame before an exchange has `next_action.kind ==
+"draw"`, no `decision`, and `draw_action_not_modelled` stays in its
+diagnostics, since no situation model exists for the choice of cards. What the
+exchange showed is stated by `fpdb_3_legacy/replay_draw_exchanges.py`, outside
+Qt, for the formats of `SUPPORTED_DRAW_FORMATS`, each with its hand size and
+number of draws:
+
+| category | game | cards | draws |
+| --- | --- | --- | --- |
+| `a5_3draw` | A-5 Triple Draw | 5 | 3 |
+| `27_3draw` | 2-7 Triple Draw | 5 | 3 |
+| `27_1draw` | 2-7 Single Draw | 5 | 1 |
+| `badugi` | Badugi | 4 | 3 |
+
+Any other Draw format (5 Card Draw, A-5 Single Draw, Badacey, Badeucey,
+Drawmaha) keeps the plain replay, and `exchange_support()` names it
+`unsupported_variant:<category>`. A hand with a draw in a round its format does
+not have is not modelled either (`round_limit_exceeded:<category>`), and a
+count larger than the hand is `unknown`.
+
+| status | source | seat marker |
+| --- | --- | --- |
+| `pat` | an explicit `stands pat` | `PAT` |
+| `draw` | a count above zero | `D<n>` |
+| `recorded_zero` | a recorded draw of zero cards, no pat stated | `D0`, dashed |
+| `unknown` | a draw whose count cannot be read | `D?`, dashed |
+| `unrecorded` | a live player with no exchange in a round that was played | `D?`, dashed, shown once the round's exchange is over |
+
+The marker lasts the round (through its betting) and is cleared when the next
+round opens, on a fold and on the result frame. Discarded, kept and drawn
+cards are read from the replay states, which already apply the card visibility
+rules, so a later showdown cannot change an earlier exchange.
+
 Run-it-twice is supported. The decisions all come before the runs, and the
 run-out frames deal both boards with no decision pending. Open Face Chinese
 replays have no context: `replay_context()` returns `None`.

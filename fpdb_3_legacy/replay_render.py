@@ -59,7 +59,13 @@ from fpdb_3_legacy.GuiReplayer import (
 )
 from fpdb_3_legacy.hand_share import game_name
 from fpdb_3_legacy.localized_formats import get_format_locale, set_format_locale
-from fpdb_3_legacy.replay_context import STEP_ACTION, STEP_END, STEP_PHASE, ReplayStep
+from fpdb_3_legacy.replay_context import DRAW_ACTIONS, STEP_ACTION, STEP_END, STEP_PHASE, ReplayStep
+from fpdb_3_legacy.replay_draw_exchanges import (
+    DRAW_ROUNDS,
+    exchange_for_action,
+    exchange_support,
+    unrecorded_exchange,
+)
 from fpdb_3_legacy.replay_labels import step_heading
 from fpdb_3_legacy.replay_scene import ReplayScenePainter, SceneOptions
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
@@ -180,6 +186,7 @@ def build_replay_model(
     board = getattr(hand, "board", {}) or {}
     last_shown_idx = -1
     street_groups = replay_street_groups(hand)
+    models_exchanges = exchange_support(hand) is None
     for idx, group in enumerate(street_groups):
         if any(hand.actions.get(street) or board.get(street) for street in group) or any(
             street in open_streets for street in group
@@ -220,13 +227,20 @@ def build_replay_model(
         if getattr(hand, "bombPot", 0) and is_run_it:
             state.street = street.rstrip("123")
             seen_streets.append(state.street)
+        # The exchange of a modelled Draw round (#1617): shown from its own step
+        # through the betting that follows, and cleared when the next round opens.
+        exchange_round = models_exchanges and street in DRAW_ROUNDS
+        exchanged: set[str] = _open_exchange_round(state) if exchange_round else set()
         states.append(state)
         steps.append(ReplayStep(STEP_PHASE, idx, state.street, applied))
         for action_street, action in street_actions:
+            previous = state
             state = copy.deepcopy(state)
             state.updateForAction(action)
             states.append(state)
             applied += 1
+            if exchange_round:
+                exchange_round = _record_exchange(hand, action_street, action, applied, previous, state, exchanged)
             steps.append(
                 ReplayStep(
                     STEP_ACTION,
@@ -238,6 +252,9 @@ def build_replay_model(
                     action=str(action[1]),
                 ),
             )
+        if exchange_round:
+            # A round of exchanges only (everyone all-in): it closes on its last step.
+            _close_exchange(hand, street, state, state, exchanged)
 
     state = copy.deepcopy(state)
     state.endHand(hand.collectees, hand.pot.returned)
@@ -250,6 +267,78 @@ def build_replay_model(
         seen_streets=set(seen_streets),
         steps=steps,
     )
+
+
+def _open_exchange_round(state: Any) -> set[str]:
+    """Clear the previous round's exchanges as a Draw round opens; the players seen so far: none."""
+    for player in state.players.values():
+        player.drawExchange = None
+    return set()
+
+
+def _record_exchange(  # pylint: disable=too-many-arguments
+    hand: Any, street: str, action: Any, action_no: int, previous: Any, state: Any, exchanged: set[str]
+) -> bool:
+    """Attach the exchange ``action`` records to its actor; False once betting has resumed."""
+    if action[1] not in DRAW_ACTIONS:
+        # Betting has resumed: the exchange is over for this round.
+        _close_exchange(hand, street, previous, state, exchanged)
+        return False
+    actor = state.players[action[0]]
+    actor.drawExchange = exchange_for_action(
+        hand,
+        street,
+        action,
+        action_no,
+        actor.seat,
+        previous.players[action[0]].holecards,
+        actor.holecards,
+        getattr(actor, "discardCards", ()),
+    )
+    exchanged.add(actor.name)
+    return True
+
+
+def _replaced_slots(player: Any, exchange: Any) -> tuple[int, ...]:
+    """The hole-card slots the player's draw just filled, on the frame of that draw.
+
+    Known replacements sit where the hand shows them. Otherwise the last ``count``
+    slots stand for them: the cards are backs, so which slots changed cannot be
+    seen and is not claimed.
+    """
+    if not player.justacted or not (player.action or "").startswith("discards"):
+        return ()
+    hole = list(player.holecards or [])
+    count = getattr(exchange, "count", None)
+    if count is None:
+        count = getattr(player, "discardCount", 0) or 0
+    count = min(int(count), len(hole))
+    if count <= 0:
+        return ()
+    drawn = [card for card in getattr(exchange, "replacements", ()) or () if _is_real_card(card)]
+    if len(drawn) == count and all(card in hole for card in drawn):
+        return tuple(sorted(hole.index(card) for card in drawn))
+    return tuple(range(len(hole) - count, len(hole)))
+
+
+def _frame_exchange(state: Any, player: Any) -> Any:
+    """The exchange marker a seat shows: it lasts the round; a fold or the result frame drops it."""
+    if getattr(player, "folded", False) or getattr(state, "ended", False):
+        return None
+    return getattr(player, "drawExchange", None)
+
+
+def _close_exchange(hand: Any, street: str, live_state: Any, state: Any, exchanged: set[str]) -> None:
+    """Mark the live players of ``live_state`` with no exchange in this round as unrecorded.
+
+    An absent exchange is never read as a pat: the frame says that nothing was
+    recorded. ``state`` is the frame the round's exchange ends on.
+    """
+    for name, player in live_state.players.items():
+        if name in exchanged or getattr(player, "folded", False):
+            continue
+        target = state.players[name]
+        target.drawExchange = unrecorded_exchange(hand, street, name, target.seat)
 
 
 def compute_run_winners(players: list[ReplayPlayer], board_runs: list[list[str]], base: str, category: str) -> list:
@@ -318,6 +407,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
         board_runs = [single] if single else [[]]
     players = []
     for player in state.players.values():
+        exchange = _frame_exchange(state, player)
         visible_hole = list(player.holecards or [])
         if is_showdown and getattr(hand, "phenomStudShows", None):
             shown = hand.phenomStudShows.get(player.name, [])
@@ -373,6 +463,9 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
                     if player.justacted and (player.action or "").startswith("discards")
                     else []
                 ),
+                draw_badge=exchange.badge if exchange is not None else None,
+                draw_status=exchange.status if exchange is not None else None,
+                replaced_slots=_replaced_slots(player, exchange),
             )
         )
     complete_phenom_stud = getattr(hand, "sitename", "") != "Phenom" or all(
