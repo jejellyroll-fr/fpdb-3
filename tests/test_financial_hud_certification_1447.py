@@ -91,7 +91,8 @@ def check_compensated_hud_mutation(grouped, names, expected):
             check_hud(mutated, player, expected[names[player]])
 
 
-def test_source_decisions_reach_single_and_grouped_hud_before_and_after_rebuild(tmp_path):
+@pytest.mark.parametrize("declare_native", [True, False], ids=["declared", "undeclared"])
+def test_source_decisions_reach_single_and_grouped_hud_before_and_after_rebuild(tmp_path, declare_native):
     expected = source_counts()
     config = build_config(tmp_path, config_file="HUD_config.xml.example")
     db = Database(config)
@@ -99,9 +100,10 @@ def test_source_decisions_reach_single_and_grouped_hud_before_and_after_rebuild(
     db.close_connection()
     importer = Importer(None, {"testData": False, "threads": 1}, config)
     try:
-        # Choose a controlled native skin for this fixture's downstream test.
+        # Exercise the same fixture with and without a controlled declaration.
+        declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE) if declare_native else None
         importer.addImportFile(
-            str(FIXTURE), "PokerStars", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+            str(FIXTURE), "PokerStars", source_declaration=declaration
         )
         assert importer.runImport()[0] == 78
     finally:
@@ -112,10 +114,16 @@ def test_source_decisions_reach_single_and_grouped_hud_before_and_after_rebuild(
         names = dict(db.connection.execute("SELECT id, name FROM Players"))
         assert len(hands) == 78
         assert set(names.values()) == set(expected)
+        resolved = db.connection.execute("SELECT sourceResolved FROM Hands").fetchall()
+        assert [bool(row[0]) for row in resolved] == [declare_native] * 78
         for rebuilt in (False, True):
             if rebuilt:
                 db.rebuild_cache(None, None, "HudCache")
             grouped = db.get_stats_from_hands(hands)
+            if not declare_native:
+                assert all(not grouped.get(hand, {}) for hand in hands)
+                assert all(not db.get_stats_from_hand(hand) for hand in hands)
+                continue
             assert set(grouped) == set(hands)
             check_compensated_hud_mutation(grouped[hands[0]], names, expected)
             for hand in hands:
