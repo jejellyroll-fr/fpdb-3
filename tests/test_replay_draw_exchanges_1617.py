@@ -342,3 +342,19 @@ def test_exchange_words_are_translated_in_french(monkeypatch):
         STATUS_UNKNOWN: "tire un nombre inconnu de cartes",
         STATUS_UNRECORDED: "aucun tirage enregistré",
     }
+
+
+def _slots(hand, model, action_no):
+    index = next(i for i, s in enumerate(model.steps) if s.kind == STEP_ACTION and s.actions_applied == action_no)
+    return {p.name: p.replaced_slots for p in frame_from_state(hand, model.states[index]).players if p.replaced_slots}
+
+
+def test_drawn_cards_land_in_the_slots_the_frame_shows(kingsclub, merge):
+    model = _model(kingsclub)
+    assert _slots(kingsclub, model, 17) == {"Player2": (3, 4)}  # two backs: the last two slots
+    assert _slots(kingsclub, model, 18) == {}  # a pat draws nothing
+    assert _slots(kingsclub, model, 19) == {"Hero": (4,)}  # the As, where the hand shows it
+    assert _slots(kingsclub, model, 20) == {}  # betting: nothing arrives
+    merge_model = _model(merge)
+    assert _slots(merge, merge_model, 8) == {"Hero": (2, 4)}  # Ad and 9s
+    assert _slots(merge, merge_model, 16) == {}  # a recorded zero draws nothing

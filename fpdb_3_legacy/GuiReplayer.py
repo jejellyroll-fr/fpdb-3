@@ -528,6 +528,9 @@ class ReplayPlayer:
     # ("PAT", "D2", "D0", "D?") and its status, while that round lasts (#1617).
     draw_badge: str | None = None
     draw_status: str | None = None
+    # Draw games: the hole-card slots filled by the cards just drawn, on the frame
+    # of the draw itself; they arrive from the deck while the discard animates.
+    replaced_slots: tuple[int, ...] = ()
     # Run-it-twice/three: hole card -> list of run outline colours (one per run
     # whose winning combination this card is part of).
     hole_run_colors: dict[str, list[str]] = field(default_factory=dict)

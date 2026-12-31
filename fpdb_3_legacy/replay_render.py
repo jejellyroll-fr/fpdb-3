@@ -299,6 +299,28 @@ def _record_exchange(  # pylint: disable=too-many-arguments
     return True
 
 
+def _replaced_slots(player: Any, exchange: Any) -> tuple[int, ...]:
+    """The hole-card slots the player's draw just filled, on the frame of that draw.
+
+    Known replacements sit where the hand shows them. Otherwise the last ``count``
+    slots stand for them: the cards are backs, so which slots changed cannot be
+    seen and is not claimed.
+    """
+    if not player.justacted or not (player.action or "").startswith("discards"):
+        return ()
+    hole = list(player.holecards or [])
+    count = getattr(exchange, "count", None)
+    if count is None:
+        count = getattr(player, "discardCount", 0) or 0
+    count = min(int(count), len(hole))
+    if count <= 0:
+        return ()
+    drawn = [card for card in getattr(exchange, "replacements", ()) or () if _is_real_card(card)]
+    if len(drawn) == count and all(card in hole for card in drawn):
+        return tuple(sorted(hole.index(card) for card in drawn))
+    return tuple(range(len(hole) - count, len(hole)))
+
+
 def _frame_exchange(state: Any, player: Any) -> Any:
     """The exchange marker a seat shows: it lasts the round; a fold or the result frame drops it."""
     if getattr(player, "folded", False) or getattr(state, "ended", False):
@@ -443,6 +465,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
                 ),
                 draw_badge=exchange.badge if exchange is not None else None,
                 draw_status=exchange.status if exchange is not None else None,
+                replaced_slots=_replaced_slots(player, exchange),
             )
         )
     complete_phenom_stud = getattr(hand, "sitename", "") != "Phenom" or all(

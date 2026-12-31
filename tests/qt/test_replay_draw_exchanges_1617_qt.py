@@ -130,6 +130,40 @@ def test_offscreen_render_draws_markers_and_discards_deterministically(
     assert render(hero_draw + 1) != with_markers
 
 
+def test_drawn_cards_arrive_at_deterministic_start_middle_and_end(qapp, stored, legacy_config, fresh_db):
+    from fpdb_3_legacy.replay_scene import ReplayScenePainter
+
+    hand = hand_factory(stored[0], legacy_config, fresh_db)
+    model = replay_render.build_replay_model(hand, info="")
+    hero_draw = next(i for i, s in enumerate(model.steps) if s.kind == STEP_ACTION and s.actions_applied == 19)
+
+    def render(progress=None):
+        extra = {} if progress is None else {"discard_progress": {"Hero": progress}}
+        options = RenderOptions(logical_width=960, logical_height=640, locale="", **extra)
+        return render_frame_image(hand, hero_draw, options).image
+
+    still = render()
+    waiting, leaving, middle, landed = render(0.2), render(0.35), render(0.7), render(1.0)
+    assert ReplayScenePainter.arrival_progress(0.2) == 0.0
+    assert 0.0 < ReplayScenePainter.arrival_progress(0.7) < 1.0
+    assert ReplayScenePainter.arrival_progress(1.0) == 1.0
+    assert render(0.7) == middle  # same progress, same pixels
+    assert waiting != middle != landed and waiting != still
+    # Landed, the frame is the still frame: no card twice, no card missing.
+    assert landed == still
+    assert leaving != still
+
+
+def test_a_seek_shows_drawn_cards_already_in_place(replayer):
+    hero_draw = _index(replayer, 19)
+    replayer.select_frame(hero_draw - 1)
+    replayer.stateSlider.setValue(hero_draw)
+    assert replayer._discard_progress("Hero") is not None  # stepping forward animates
+    replayer.select_frame(0)
+    replayer.select_frame(hero_draw)
+    assert replayer._discard_progress("Hero") is None  # a jump shows the end state
+
+
 # -- second slice: the synthetic 2-7 rotation of #1642 (D13, M02) -----------------------------------------------------
 
 from tests.qt.test_replayer_draw_rotation import rotation  # noqa: E402,F401  # the fixture, reused as it is
