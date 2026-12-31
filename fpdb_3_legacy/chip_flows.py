@@ -157,12 +157,20 @@ class AggregateEdge:
 
 
 @dataclass(frozen=True)
+class PlayerHandBalance:
+    player_id: int
+    hand_id: int
+    amount: int
+
+
+@dataclass(frozen=True)
 class FlowGroup:
     unit: FlowUnit
     edges: tuple[AggregateEdge, ...]
     resolved: int
     heads_up: int
     charges: int
+    balances: tuple[PlayerHandBalance, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -172,12 +180,21 @@ class FlowReport:
     examined: int
 
 
+def _player_balances(hand_id: int, slices: list[HandLedger]) -> list[PlayerHandBalance]:
+    nets: Counter[int] = Counter()
+    for ledger in slices:
+        for seat in ledger.seats:
+            nets[seat.player_id] += seat.net
+    return [PlayerHandBalance(player, hand_id, net) for player, net in sorted(nets.items())]
+
+
 def aggregate_flows(ledgers: Iterable[HandLedger]) -> FlowReport:
     """Aggregate only within a currency or tournament event, retaining hand IDs."""
     groups: dict[FlowUnit, dict[tuple[int | None, int | None, str], list[FlowSource]]] = {}
     counts: Counter[FlowUnit] = Counter()
     heads_up: Counter[FlowUnit] = Counter()
     charges: Counter[FlowUnit] = Counter()
+    balances: dict[FlowUnit, list[PlayerHandBalance]] = defaultdict(list)
     exclusions: Counter[str] = Counter()
     by_hand: dict[int, list[HandLedger]] = defaultdict(list)
     for ledger in ledgers:
@@ -195,6 +212,7 @@ def aggregate_flows(ledgers: Iterable[HandLedger]) -> FlowReport:
             exclusions[reason] += 1
             continue
         unit = slices[0].unit
+        balances[unit].extend(_player_balances(hand_id, slices))
         counts[unit] += 1
         charges[unit] += sum(s.charges or 0 for s in slices)
         heads_up[unit] += int(any(r.heads_up_net is not None for r in results))
@@ -212,7 +230,8 @@ def aggregate_flows(ledgers: Iterable[HandLedger]) -> FlowReport:
                           tuple(sorted({item.hand_id for item in items})), tuple(items))
             for (source, target, kind), items in sorted(edges.items(), key=lambda item: str(item[0]))
         )
-        result_groups.append(FlowGroup(unit, aggregated, counts[unit], heads_up[unit], charges[unit]))
+        result_groups.append(FlowGroup(unit, aggregated, counts[unit], heads_up[unit], charges[unit],
+                                       tuple(balances[unit])))
     return FlowReport(tuple(result_groups), tuple(sorted(exclusions.items())), len(by_hand))
 
 
@@ -228,6 +247,7 @@ class FlowFilter:
     big_blind: int | None = None
     player_id: int | None = None
     position: str | None = None
+    hand_ids: tuple[int, ...] | None = None
 
     def __post_init__(self) -> None:
         from datetime import date
@@ -247,6 +267,9 @@ class FlowFilter:
             raise ValueError("Invalid reference player")
         if self.big_blind is not None and (not _units(self.big_blind) or not self.big_blind):
             raise ValueError("Invalid big blind")
+        if self.hand_ids is not None and (len(self.hand_ids) > 10000 or
+                                           any(not _units(hand) or not hand for hand in self.hand_ids)):
+            raise ValueError("Invalid hand selection")
 
 
 def _stored_ledger(hand_id: int, rows: list, names: dict[int, str]) -> HandLedger:
@@ -288,6 +311,8 @@ def _date_boundary(day: str, *, next_day: bool = False, local: bool = False, zon
 def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]]:
     """Read a bounded sample using stored integer columns and portable SQL."""
     placeholder = db.sql.query["placeholder"]
+    if placeholder not in {"?", "%s"}:
+        raise ValueError("Unsupported SQL parameter placeholder")
     from .chip_flow_units import sample_predicates
     from .hand_provenance import statistics_eligibility_sql
 
@@ -305,13 +330,28 @@ def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]
         params.append("ring" if filters.kind == "cash" else "tour")
     conditions.extend(extra)
     params.extend(values)
-    where = " WHERE " + " AND ".join(conditions) if conditions else ""
     cursor = db.get_cursor()
-    cursor.execute(
-        "SELECT h.id FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId" + where
-        + f" ORDER BY h.startTime DESC, h.id DESC LIMIT {placeholder}", (*params, filters.limit),
-    )
-    ids = [row[0] for row in cursor.fetchall()]
+    base = "SELECT h.id, h.startTime FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId"
+    order = f" ORDER BY h.startTime DESC, h.id DESC LIMIT {placeholder}"
+    if filters.hand_ids is None:
+        where = " WHERE " + " AND ".join(conditions) if conditions else ""
+        query = " ".join((base, where, order))  # Fixed SQL fragments and validated placeholders only.
+        cursor.execute(query, (*params, filters.limit))
+        ids = [row[0] for row in cursor.fetchall()]
+    else:
+        # Keep each query below SQLite's variable limit, then apply the global
+        # ordering and cap across all batches.
+        requested = tuple(dict.fromkeys(filters.hand_ids))
+        matches = []
+        for offset in range(0, len(requested), 200):
+            batch = requested[offset:offset + 200]
+            clause = f"h.id IN ({','.join([placeholder] * len(batch))})"
+            where = " WHERE " + " AND ".join([*conditions, clause])
+            query = " ".join((base, where, order))  # Fixed SQL fragments and validated placeholders only.
+            cursor.execute(query, (*params, *batch, filters.limit))
+            matches.extend(cursor.fetchall())
+        matches.sort(key=lambda row: (row[1] or "", row[0]), reverse=True)
+        ids = [row[0] for row in matches[:filters.limit]]
     ledgers: list[HandLedger] = []
     names: dict[int, str] = {}
     for offset in range(0, len(ids), 200):

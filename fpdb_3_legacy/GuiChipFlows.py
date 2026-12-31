@@ -41,6 +41,7 @@ from PySide6.QtWidgets import (
 from .chip_flow_inspector import inspect_hands, load_metadata
 from .chip_flow_presentation import FlowSelection, balance_edges, selection_key
 from .chip_flow_sankey import FlowSankey
+from .chip_flow_study import compare_periods, period_balance
 from .chip_flow_units import load_blinds, normalized_amount
 from .chip_flow_viewer import open_exact_viewer
 from .chip_flows import AggregateEdge, FlowFilter, FlowReport, load_flows
@@ -148,10 +149,11 @@ class _FlowWorker(QThread):
     ready = Signal(object, object, object)
     failed = Signal(str)
 
-    def __init__(self, db: Any, filters: FlowFilter, parent: QWidget, config=None) -> None:
+    def __init__(self, db: Any, filters: FlowFilter, parent: QWidget, config=None, study=None) -> None:
         super().__init__(parent)
         self.db, self.filters = db, filters
         self.config = config
+        self.study = study
 
     def run(self) -> None:
         try:
@@ -170,6 +172,18 @@ class _FlowWorker(QThread):
                         logging.getLogger(__name__).debug("Blind metadata unavailable")
                         blinds = {}
                     metadata = (*metadata, blinds)
+                if self.study:
+                    first, second = self.study
+                    period_balance(first, report)
+                    comparison = None
+                    if second is not None:
+                        try:
+                            other, _ = load_flows(db, second.query())
+                            comparison = compare_periods(first, report, second, other)
+                        except Exception:  # noqa: BLE001 - keep the first period available.
+                            logging.getLogger(__name__).exception("Second study period unavailable")
+                            comparison = False
+                    metadata = (*((metadata + ({},))[:3]), comparison)
             self.ready.emit(report, names, metadata)
         except Exception as exc:  # noqa: BLE001 - report the worker failure to the UI.
             self.failed.emit(str(exc))
@@ -194,6 +208,9 @@ class GuiChipFlows(QWidget):
         self.selection: FlowSelection | None = None
         self.dates, self.cards = {}, {}
         self.blinds = {}
+        self._study = None
+        self._comparison = None
+        self._return_to_study = None
         self._replayers: list[Any] = []
         root = QVBoxLayout(self)
         root.addWidget(QLabel(_("Post-session chip flows")))
@@ -274,6 +291,20 @@ class GuiChipFlows(QWidget):
         self.bb.toggled.connect(self.render)
         row.addWidget(self.bb)
         root.addLayout(row)
+        study_row = QHBoxLayout()
+        self.study_status = QLabel()
+        self.study_status.setTextFormat(Qt.TextFormat.PlainText)
+        self.study_status.setWordWrap(True)
+        study_row.addWidget(self.study_status)
+        self.compare_button = QPushButton(_("Compare periods"))
+        self.compare_button.clicked.connect(self._compare_periods)
+        study_row.addWidget(self.compare_button)
+        self.return_button = QPushButton(_("Return to Study Explorer"))
+        self.return_button.clicked.connect(self._return_to_explorer)
+        study_row.addWidget(self.return_button)
+        root.addLayout(study_row)
+        self.compare_button.hide()
+        self.return_button.hide()
         self.split = QSplitter(Qt.Orientation.Horizontal)
         self.views = QTabWidget()
         self.sankey = FlowSankey()
@@ -396,6 +427,8 @@ class GuiChipFlows(QWidget):
 
     def _filters_changed(self, *_args: Any) -> None:
         self._generation += 1
+        self._comparison = None
+        self.compare_button.hide()
         self._pending = None
         if self.report is None and not self._workers:
             return
@@ -446,7 +479,33 @@ class GuiChipFlows(QWidget):
         except ValueError as exc:
             self.status.setText(str(exc))
             return
-        if self.worker is not None and not self.run_button.isEnabled():
+        self._study = None
+        self._comparison = None
+        self._return_to_study = None
+        self.return_button.hide()
+        self.study_status.clear()
+        self.compare_button.hide()
+        self._start_query(filters)
+
+    def load_study(self, first, second=None, *, return_to_study=None) -> None:
+        """Entry point for an Explorer caller with already resolved cohorts."""
+        translated_chips = _('chips')
+        if second and (first.unit != second.unit or first.player_id != second.player_id):
+            raise ValueError(_("Study periods require the same unit and player identity."))
+        self._generation += 1
+        self.run_button.setEnabled(True)
+        self._study = (first, second)
+        self._comparison = None
+        self._return_to_study = return_to_study
+        self.return_button.setVisible(callable(return_to_study))
+        self.compare_button.hide()
+        unit = first.unit.currency if first.unit.kind == "cash" else f"{first.unit.event_id} · {translated_chips}"
+        self.study_status.setText(_("Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}").format(
+            player=first.player_id, hands=len(first.hand_ids), cap=first.cap, unit=unit, filters=dict(first.filters)))
+        self._start_query(first.query())
+
+    def _start_query(self, filters: FlowFilter) -> None:
+        if self.worker is not None and self.worker.isRunning() and not self.run_button.isEnabled():
             return
         self._generation += 1
         generation = self._generation
@@ -469,7 +528,7 @@ class GuiChipFlows(QWidget):
         self._start_worker(filters, generation)
 
     def _start_worker(self, filters: FlowFilter, generation: int) -> None:
-        self.worker = _FlowWorker(self.db, filters, self, self.config)
+        self.worker = _FlowWorker(self.db, filters, self, self.config, self._study)
         worker = self.worker
         self._workers.add(worker)
         worker.ready.connect(lambda report, names, metadata: self.loaded(report, names, metadata)
@@ -493,17 +552,12 @@ class GuiChipFlows(QWidget):
         self.report, self.names = report, names
         self.dates, self.cards = (metadata or ({}, {}))[:2]
         self.blinds = metadata[2] if metadata and len(metadata) > 2 else {}
-        self.reference.blockSignals(True)
-        selected_player = self.reference.currentData()
-        self.reference.clear()
-        self.reference.addItem(_("Any"), None)
-        players = dict(self.names)
-        if selected_player is not None:
-            players.setdefault(selected_player, str(selected_player))
-        for player, name in sorted(players.items(), key=lambda pair: (pair[1], pair[0])):
-            self.reference.addItem(name, player)
-        self.reference.setCurrentIndex(max(0, self.reference.findData(selected_player)))
-        self.reference.blockSignals(False)
+        self._comparison = metadata[3] if metadata and len(metadata) > 3 else None
+        if self._study and self._study[1] is not None:
+            self.compare_button.setVisible(bool(self._comparison))
+            if self._comparison is False:
+                self.study_status.setText(self.study_status.text() + " · " + _("Second period unavailable"))
+        self._set_reference_players()
         self.unit.blockSignals(True)
         self.unit.clear()
         for group in report.groups:
@@ -522,6 +576,41 @@ class GuiChipFlows(QWidget):
         if not report.examined:
             self.status.setText(_("No hands match the selected sample."))
         self.render()
+        if self._study:
+            player = self._study[0].player_id
+            for item in self.edges:
+                if player in (item.edge.source, item.edge.target):
+                    self._select_key(selection_key(self.unit.currentData(), self.mode.currentData(), item))
+                    break
+
+    def _set_reference_players(self) -> None:
+        self.reference.blockSignals(True)
+        selected_player = self.reference.currentData()
+        self.reference.clear()
+        self.reference.addItem(_("Any"), None)
+        players = dict(self.names)
+        if selected_player is not None:
+            players.setdefault(selected_player, str(selected_player))
+        for player, name in sorted(players.items(), key=lambda pair: (pair[1], pair[0])):
+            self.reference.addItem(name, player)
+        self.reference.setCurrentIndex(max(0, self.reference.findData(selected_player)))
+        self.reference.blockSignals(False)
+
+    def _compare_periods(self) -> None:
+        if not self._comparison or not self._study:
+            return
+        from .chip_flow_comparison import FlowComparisonDialog  # noqa: PLC0415
+
+        unit = self._study[0].unit
+        label = unit.currency if unit.kind == "cash" else str(unit.event_id) + " · " + _("chips")
+        dialog = FlowComparisonDialog(self._comparison, self._study, lambda value: f"{_signed(value)} {label}",
+                                      self.open_hand, self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.show()
+
+    def _return_to_explorer(self) -> None:
+        if callable(self._return_to_study):
+            self._return_to_study()
 
     def failed(self, message: str) -> None:
         self.report = None
