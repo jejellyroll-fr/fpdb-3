@@ -63,3 +63,29 @@ The existing context benchmark also exercises real parsed Hold'em, Draw and
 Stud fixtures with `python -m tools.benchmark_research_contexts --iterations 20`.
 These measurements do not establish a production latency budget or certify
 other database engines. Results vary with host load.
+
+## Complete pipeline instrumentation
+
+Run `python -m tools.benchmark_research_index_pipeline --hands 1 10 40 --runs 3 --memory`.
+This uses the same isolated SQLite fixture and full Draw Research report as
+the persisted benchmark. A separate instrumented pass counts SQL statements,
+canonical row normalizations, normalization sorts and per-hand indexes.
+Uninstrumented CPU and elapsed medians are followed by an optional allocation
+pass. Every pass must produce the same report digest.
+
+On macOS ARM64, Python 3.11.16 and SQLite 3.55.0, the following local run
+produced these results. The workload repeats one 26-action hand with distinct
+synthetic IDs.
+
+| Hands | Decisions | SELECTs | Normalizations | Indexes | CPU ms | Elapsed ms | Peak traced bytes |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 7 | 10 | 3 | 1 | 4.722 | 4.724 | 346,364 |
+| 10 | 70 | 91 | 30 | 10 | 45.349 | 45.418 | 1,606,407 |
+| 40 | 280 | 10 | 120 | 40 | 176.880 | 177.148 | 6,693,373 |
+
+Transition reporting now reuses the stats prepared during decision analysis.
+The regression compares the complete report with the former preparation
+path and verifies one fewer normalization per hand. The SELECT counts reflect
+the loader threshold, with individual loads below it. The long synthetic
+prefix benchmark above remains the separate stress test for retained prefixes.
+These measurements do not certify a production latency budget.
