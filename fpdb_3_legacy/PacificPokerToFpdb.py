@@ -717,14 +717,15 @@ class PacificPoker(HandHistoryConverter):
     def _settle_allin_antes(self, hand, awards):
         """Separate a proven unmatched ante from heads-up all-in awards."""
         antes = hand.pot.antes
-        if (
-            hand.gametype["type"] != "tour"
-            or hand.sb is None or hand.bb is None
-            or Decimal(str(hand.sb)) != 0 or Decimal(str(hand.bb)) != 0
-            or len(antes) != 2 or any(value <= 0 for value in antes.values())
-            or any(hand.stacks[player] != 0 for player in antes)
-            or any(hand.actions.get(street) for street in hand.actionStreets if street != "BLINDSANTES")
-        ):
+        if hand.gametype["type"] != "tour" or hand.sb is None or hand.bb is None:
+            return awards
+        if Decimal(str(hand.sb)) != 0 or Decimal(str(hand.bb)) != 0:
+            return awards
+        if len(antes) != 2 or any(value <= 0 for value in antes.values()):
+            return awards
+        if any(hand.stacks[player] != 0 for player in antes):
+            return awards
+        if any(hand.actions.get(street) for street in hand.actionStreets if street != "BLINDSANTES"):
             return awards
         ordered = sorted(antes, key=antes.get)
         low, high = ordered

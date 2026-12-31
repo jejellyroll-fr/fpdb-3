@@ -54,8 +54,8 @@ def parse(text, config):
 def test_unmatched_ante_is_returned_once(awards, returned, legacy_config):
     hand = parse(history(awards=awards, returned=returned), legacy_config)
     hand.totalPot()
-    assert hand.pacific_raw_ante_awards == tuple((p, Decimal(n)) for p, n in awards)
-    assert hand.pacific_ante_return == ("Big", Decimal(9900))
+    assert getattr(hand, "pacific_raw_ante_awards") == tuple((p, Decimal(n)) for p, n in awards)
+    assert getattr(hand, "pacific_ante_return") == ("Big", Decimal(9900))
     assert hand.pot.returned == {"Big": Decimal(9900)}
     assert hand.pot.common == {"Big": Decimal(2900), "Short": Decimal(2900)}
     assert hand.stacks == {"Big": Decimal(9900), "Short": Decimal(0)}
