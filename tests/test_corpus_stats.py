@@ -131,7 +131,10 @@ def test_the_stats_stage_records_the_battery_in_the_header(tmp_path, registry):
     assert record["import"] == runner.IMPORT_OK
 
 
-def test_stars_78_hand_fixture_reports_all_rows_and_cache_stages(registry):
+def test_stars_78_hand_fixture_reports_all_rows_and_cache_stages(registry, monkeypatch):
+    from tests.helpers.financial_corpus_sources import declare_native_stars_fixture
+
+    declare_native_stars_fixture(monkeypatch, ROOT)
     fixture = "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
     report = runner.run(
         [runner.Selection("fpdb-native-fixtures", fixture)],

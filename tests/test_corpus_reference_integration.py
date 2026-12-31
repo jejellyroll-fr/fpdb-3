@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.helpers.financial_corpus_sources import declare_native_stars_fixture
 from tools.corpus import fetch, run
 
 
@@ -30,6 +31,7 @@ def test_reference_counters_survive_cache_rebuild_by_player_and_position(monkeyp
 
     path = "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
     root = Path(__file__).resolve().parents[1]
+    declare_native_stars_fixture(monkeypatch, root)
     source = (root / path).read_text(encoding="utf-8")
     expected = {}
     for part in source.split("PokerStars Game #")[1:]:
