@@ -601,8 +601,12 @@ class GuiChipFlows(QWidget):
             return
         from .chip_flow_comparison import FlowComparisonDialog  # noqa: PLC0415
 
-        dialog = FlowComparisonDialog(self._comparison, self._study, _signed, self.open_hand, self)
-        dialog.exec()
+        unit = self._study[0].unit
+        label = unit.currency if unit.kind == "cash" else str(unit.event_id) + " · " + _("chips")
+        dialog = FlowComparisonDialog(self._comparison, self._study, lambda value: f"{_signed(value)} {label}",
+                                      self.open_hand, self)
+        dialog.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        dialog.show()
 
     def _return_to_explorer(self) -> None:
         if callable(self._return_to_study):
