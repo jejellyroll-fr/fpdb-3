@@ -35,6 +35,35 @@ def test_tools_menu_contains_dialog():
     assert any(item.handler == "show_hand_history_batch" for item in tools.items)
 
 
+def test_change_navigation_uses_only_current_highlights_without_reparsing(qtbot, tmp_path, monkeypatch):
+    from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+
+    source = tmp_path / "synthetic.txt"
+    source.write_text(HORSE_TRANSCRIPT, encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog._add([str(source)])
+    qtbot.waitUntil(lambda: dialog._preview is not None, timeout=30000)
+    monkeypatch.setattr(QtBatchJob, "start_preview", lambda *_a, **_kw: pytest.fail("Unexpected preview"))
+    positions = dialog._change_positions.copy()
+    assert len(positions) >= 2
+    assert dialog.next_change.isEnabled() and not dialog.previous_change.isEnabled()
+    dialog.next_change.click()
+    assert dialog.masked.textCursor().position() == positions[0]
+    dialog.next_change.click()
+    assert dialog.masked.textCursor().position() == positions[1]
+    dialog.previous_change.click()
+    assert dialog.masked.textCursor().position() == positions[0]
+    dialog.highlight.setChecked(False)
+    assert not dialog.next_change.isEnabled() and not dialog.previous_change.isEnabled()
+    assert not dialog.original.isVisible()
+    dialog.highlight.setChecked(True)
+    assert dialog._change_positions == positions
+    dialog._invalidate()
+    assert not dialog.next_change.isEnabled()
+
+
 def test_preview_reveal_invalidate_and_save(qtbot, tmp_path):
     source = tmp_path / "synthetic.txt"
     source.write_text(HORSE_TRANSCRIPT, encoding="utf-8")

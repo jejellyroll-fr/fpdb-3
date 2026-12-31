@@ -92,6 +92,8 @@ class HandHistoryBatchDialog(QDialog):
         self._next_offset: int | None = None
         self._visible_content = ""
         self._visible_insertions: list[int] | None = None
+        self._change_positions: list[int] = []
+        self._change_index = -1
 
         self.inputs = QListWidget()
         self.inputs.setAccessibleName(_("Selected files and folders"))
@@ -121,6 +123,10 @@ class HandHistoryBatchDialog(QDialog):
             self.policy_details.setText(" ".join(words[:midpoint]) + "\n" + " ".join(words[midpoint:]))
         self.highlight = QCheckBox(_("Highlight masked fields"))
         self.highlight.setChecked(True)
+        self.previous_change = QPushButton(_("Previous change on page"))
+        self.next_change = QPushButton(_("Next change on page"))
+        self.previous_change.setEnabled(False)
+        self.next_change.setEnabled(False)
         self.destination = QLineEdit()
         self.destination.setPlaceholderText(_("New output folder"))
         self.browse = QPushButton(_("Choose parent folder…"))
@@ -204,6 +210,8 @@ class HandHistoryBatchDialog(QDialog):
         self.shift_weeks.valueChanged.connect(self._shift_changed)
         self.policy_details.clicked.connect(self._explain_policy)
         self.highlight.toggled.connect(self._refresh_highlight)
+        self.previous_change.clicked.connect(lambda: self._navigate_change(-1))
+        self.next_change.clicked.connect(lambda: self._navigate_change(1))
         self.room.currentIndexChanged.connect(self._settings_changed)
         self.destination.textChanged.connect(self._destination_changed)
         self.browse.clicked.connect(self._choose_destination)
@@ -301,6 +309,11 @@ class HandHistoryBatchDialog(QDialog):
         preview_layout.addLayout(options)
         preview_layout.addWidget(panes, 1)
         preview_layout.addLayout(pages)
+        changes = QHBoxLayout()
+        changes.addWidget(self.previous_change)
+        changes.addWidget(self.next_change)
+        changes.addStretch(1)
+        preview_layout.addLayout(changes)
         preview_layout.addWidget(self.report_toggle)
         preview_layout.addWidget(self.report)
         workspace = QWidget()
@@ -656,6 +669,7 @@ class HandHistoryBatchDialog(QDialog):
         self._reuse = None
         self._visible_content = ""
         self._visible_insertions = None
+        self._reset_change_navigation([])
         self.approve.setChecked(False)
         self.reveal.setChecked(False)
         self.original.hide()
@@ -1028,6 +1042,7 @@ class HandHistoryBatchDialog(QDialog):
             self._show_file()
 
     def _show_file(self, *_args) -> None:
+        self._reset_change_navigation([])
         self._visible_content = ""
         self._visible_insertions = None
         self.masked.clear()
@@ -1169,6 +1184,27 @@ class HandHistoryBatchDialog(QDialog):
             self._highlight_page(ordinal, self._visible_content, self._visible_insertions)
         else:
             self.masked.setExtraSelections([])
+            self._reset_change_navigation([])
+
+    def _reset_change_navigation(self, positions: list[int]) -> None:
+        self._change_positions = sorted(set(positions))
+        self._change_index = -1
+        self._update_change_navigation()
+
+    def _update_change_navigation(self) -> None:
+        self.previous_change.setEnabled(self._change_index > 0)
+        self.next_change.setEnabled(self._change_index + 1 < len(self._change_positions))
+
+    def _navigate_change(self, step: int) -> None:
+        index = self._change_index + step
+        if not 0 <= index < len(self._change_positions):
+            return
+        self._change_index = index
+        cursor = self.masked.textCursor()
+        cursor.setPosition(self._change_positions[index])
+        self.masked.setTextCursor(cursor)
+        self.masked.ensureCursorVisible()
+        self._update_change_navigation()
 
     def _sync_review_scroll(self, target: QPlainTextEdit, value: int) -> None:
         if self.reveal.isChecked():
@@ -1200,6 +1236,7 @@ class HandHistoryBatchDialog(QDialog):
                 selection.format.setToolTip(span.category.value)
                 selections.append(selection)
         self.masked.setExtraSelections(selections)
+        self._reset_change_navigation([selection.cursor.selectionStart() for selection in selections])
 
     @staticmethod
     def _read_page(path: Path, offset: int, *, stop: int | None = None) -> tuple[str, int | None]:
