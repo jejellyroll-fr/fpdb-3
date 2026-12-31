@@ -1086,7 +1086,6 @@ msgid "Use the HUD interval when the HUD is stopped"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
 msgid ""
 "macOS does not let fpdb read this folder:\n"
@@ -1407,6 +1406,16 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
+msgid "All dates"
+msgstr "Alle bestanden"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "All examined hands were excluded · {reasons}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
 msgid "All games"
 msgstr "Alle bestanden"
 
@@ -1445,16 +1454,18 @@ msgstr ""
 msgid "Currency or tournament"
 msgstr "Toernooi"
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "Eigen regels"
+
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid ""
-"Examined {total} hands · {resolved} reconciled · {heads} heads-up net "
-"transfers · Charges {charge} · Excluded {excluded}"
+msgid "Filters changed. Analyze the selection to update the report."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1488,6 +1499,15 @@ msgid "Heads-up net transfers"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Last 30 days"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_builtin_presets.py
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Load flows"
 msgstr "Notities laden"
@@ -1496,6 +1516,15 @@ msgstr "Notities laden"
 #, fuzzy
 msgid "Loading flows…"
 msgstr "Handen laden…"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "No hands match the selected sample."
+msgstr "Geen hand past bij de gekozen filters."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "No heads-up net transfers"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "No resolved flows"
@@ -1524,6 +1553,11 @@ msgstr ""
 msgid "Replay unavailable: {message}"
 msgstr "Voorbeeld bijwerken"
 
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy
+msgid "Sample period"
+msgstr "Min. steekproef"
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
@@ -1531,6 +1565,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Through"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_builtin_presets.py
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Today"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -1551,10 +1590,31 @@ msgstr "Toernooi"
 msgid "Use the table to inspect these flows."
 msgstr "Dubbelklik op de rij om de handen ervan te laden."
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Yesterday"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "chips"
 msgstr "fiches"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, fuzzy, python-brace-format
+msgid "{date} calendar"
+msgstr "Resultaten"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{tournament} {id} · {chips}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid ""
+"{unit} · {resolved} reconciled hands · {heads} heads-up net transfers · "
+"Charges {charge}"
+msgstr ""
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
@@ -3872,8 +3932,8 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "Probeer er een van:"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
-#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/replayer_panel.py fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Unavailable"
@@ -3989,7 +4049,8 @@ msgstr ""
 msgid "to"
 msgstr "tot"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "unknown"
 msgstr "Onbekende site"
@@ -5660,6 +5721,12 @@ msgstr "GitHub-repository"
 msgid "Links"
 msgstr "Links"
 
+#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/results_calendar.py
+#, fuzzy
+msgid "Loading…"
+msgstr "Handen laden…"
+
 #: fpdb_3_legacy/GuiVersionInfo.py
 #, fuzzy
 msgid "Packaging"
@@ -5854,6 +5921,16 @@ msgstr "Koppeling toevoegen"
 #, fuzzy
 msgid "Browse"
 msgstr "Bladeren"
+
+#: fpdb_3_legacy/ModernSitePreferences.py
+msgid "Check the privacy settings for the app that launches FPDB."
+msgstr ""
+
+#: fpdb_3_legacy/ModernSitePreferences.py
+msgid ""
+"Choose a readable history folder, retry detection, or leave this room "
+"disabled."
+msgstr ""
 
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, fuzzy
@@ -6541,10 +6618,6 @@ msgstr ""
 msgid "Knockouts this month"
 msgstr "Toernooi"
 
-#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
-msgid "Last 7 days"
-msgstr ""
-
 #: fpdb_3_legacy/filter_builtin_presets.py
 #, fuzzy
 msgid "No Limit Hold'em"
@@ -6581,10 +6654,6 @@ msgstr ""
 #, fuzzy
 msgid "This month"
 msgstr "Vorige actie"
-
-#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
-msgid "Today"
-msgstr ""
 
 #: fpdb_3_legacy/filter_chips.py
 #, fuzzy
@@ -6729,11 +6798,6 @@ msgstr ""
 #, fuzzy
 msgid "All history"
 msgstr "Alle handen"
-
-#: fpdb_3_legacy/filter_presentation.py
-#, fuzzy
-msgid "Custom dates"
-msgstr "Eigen regels"
 
 #: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
 msgid "This year"
@@ -12921,7 +12985,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 00:40+0100\n"
+"POT-Creation-Date: 2026-12-31 08:13+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -15205,11 +15269,6 @@ msgstr ""
 #, fuzzy
 msgid "Load seats"
 msgstr "Notities laden"
-
-#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/results_calendar.py
-#, fuzzy
-msgid "Loading…"
-msgstr "Handen laden…"
 
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid ""
