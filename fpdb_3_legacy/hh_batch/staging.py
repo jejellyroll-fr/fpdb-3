@@ -879,9 +879,13 @@ def _publish_directory(partial: Path, destination: Path) -> None:
 
 
 def publish_file(source: Path, destination: Path) -> None:
-    """Give ``source`` the name ``destination``, which must not exist."""
+    """Move a private verified file to a vacant name atomically.
+
+    The caller stages the file beside the destination on the same filesystem.
+    Exclusive rename also works on filesystems without hard links.
+    """
     try:
-        os.link(source, destination)
+        _publish_directory(source, destination)
     except FileExistsError:
         raise BatchError("save.destination_exists") from None
     except PermissionError:

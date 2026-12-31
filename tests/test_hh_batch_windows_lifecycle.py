@@ -344,11 +344,44 @@ def test_w12_cancel_then_retry_has_fresh_state(tmp_path, monkeypatch):
     assert source.read_text(encoding="utf-8") == "synthetic"
 
 
-def test_publish_file_never_creates_a_placeholder_when_link_is_unavailable(tmp_path, monkeypatch):
+def test_publish_file_works_without_hardlinks(tmp_path, monkeypatch):
     source, destination = tmp_path / "private.zip", tmp_path / "out.zip"
     source.write_bytes(b"complete")
     monkeypatch.setattr(staging.os, "link", lambda *_args: (_ for _ in ()).throw(OSError("unsupported")))
+    staging.publish_file(source, destination)
+    assert destination.read_bytes() == b"complete"
+    assert not source.exists()
+
+
+def test_publish_file_never_creates_a_placeholder_when_rename_is_unavailable(tmp_path, monkeypatch):
+    source, destination = tmp_path / "private.zip", tmp_path / "out.zip"
+    source.write_bytes(b"complete")
+    monkeypatch.setattr(staging, "_publish_directory", lambda *_args: (_ for _ in ()).throw(OSError("unsupported")))
     with pytest.raises(BatchError, match="save.write_failed"):
         staging.publish_file(source, destination)
     assert source.read_bytes() == b"complete"
     assert not destination.exists()
+
+
+@pytest.mark.parametrize("occupant", ["file", "directory", "symlink"])
+def test_publish_file_preserves_concurrent_destination(tmp_path, occupant):
+    source, destination = tmp_path / "private.zip", tmp_path / "out.zip"
+    source.write_bytes(b"complete")
+    if occupant == "file":
+        destination.write_bytes(b"foreign")
+    elif occupant == "directory":
+        destination.mkdir()
+    else:
+        try:
+            destination.symlink_to(tmp_path / "missing")
+        except OSError:
+            pytest.skip("Symlink creation unavailable")
+    with pytest.raises(BatchError, match="save.destination_exists"):
+        staging.publish_file(source, destination)
+    assert source.read_bytes() == b"complete"
+    if occupant == "file":
+        assert destination.read_bytes() == b"foreign"
+    elif occupant == "directory":
+        assert destination.is_dir()
+    else:
+        assert destination.is_symlink()
