@@ -70,6 +70,7 @@ def test_session_guard_query_reads_epoch_seconds_from_sqlite(tmp_path) -> None:
                                  (3, '2026-10-03 12:31:00', 2), (4, '2026-10-02 08:00:00', 1);
         INSERT INTO HandsPlayers VALUES (1, 7, -150, -150), (2, 7, 300, 250), (3, 7, 50, 50),
                                         (4, 7, 10, 10), (2, 8, -300, -250);
+        ALTER TABLE Hands ADD COLUMN sourceResolved BOOLEAN;
         """
     )
 
