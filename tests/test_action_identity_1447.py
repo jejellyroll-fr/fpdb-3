@@ -34,7 +34,7 @@ def _source_blinds(before):
     return seats, paid, price, facing_no, facing_name, len(posts)
 
 
-def _source_actions(source):
+def _source_actions(source, *, include_verb=False):
     """Read ordinary NLHE source actions without production betting helpers."""
     before, _, play = source.partition("*** HOLE CARDS ***")
     seats, paid, price, facing_no, facing_name, action_no = _source_blinds(before)
@@ -65,6 +65,8 @@ def _source_actions(source):
                 facing_no if due else None,
             )
         )
+        if include_verb:
+            rows[-1] += (verb,)
         if verb == "calls":
             paid[name] += _action_amount(line, verb)
         elif verb in ("raises", "bets"):
@@ -132,3 +134,90 @@ def test_full_action_and_facing_identity_from_source(monkeypatch):
     assert metadata == {("PokerStars.COM", "NLHE", True)}
     differences = [key for key, rows in expected.items() if observed.get(key) != rows]
     assert not differences, f"{len(differences)} hands have mismatched source action or facing identity"
+
+
+def _stored_source_actions(db):
+    cursor = db.get_cursor()
+    cursor.execute(
+        "SELECT h.siteHandNo, a.actionNo, a.street, a.actionId, hp.seatNo, p.name "
+        "FROM HandsActions a JOIN Hands h ON h.id = a.handId "
+        "JOIN HandsPlayers hp ON hp.handId = h.id AND hp.playerId = a.playerId "
+        "JOIN Players p ON p.id = a.playerId WHERE a.street >= 0 ORDER BY h.siteHandNo, a.actionNo"
+    )
+    result = {}
+    for hand, number, street, action, seat, name in cursor.fetchall():
+        result.setdefault(str(hand), []).append((number, street, action, seat, name))
+    return result
+
+
+def _check_persisted_mutations(db, expected):
+    cursor = db.get_cursor()
+    cursor.execute(
+        "SELECT a.id, b.id, a.playerId, b.playerId, h.siteHandNo, a.actionNo, b.actionNo "
+        "FROM HandsActions a JOIN HandsActions b ON a.handId = b.handId "
+        "AND a.street = b.street AND a.amount = b.amount AND a.id < b.id "
+        "AND a.playerId <> b.playerId JOIN Hands h ON h.id = a.handId "
+        "WHERE a.street >= 0 AND a.actionId = 10 AND b.actionId = 10 LIMIT 1"
+    )
+    pair = cursor.fetchone()
+    assert pair is not None
+    first, second, first_player, second_player, hand, first_no, second_no = pair
+    hand = str(hand)
+    cursor.execute("SAVEPOINT identity_mutation")
+    try:
+        # Equal zero-value folds must retain their distinct actors.
+        cursor.execute("UPDATE HandsActions SET playerId = ? WHERE id = ?", (second_player, first))
+        cursor.execute("UPDATE HandsActions SET playerId = ? WHERE id = ?", (first_player, second))
+        changed = _stored_source_actions(db)
+        assert [row[0] for row, original in zip(changed[hand], expected[hand], strict=True) if row != original] == [
+            first_no,
+            second_no,
+        ]
+    finally:
+        cursor.execute("ROLLBACK TO identity_mutation")
+        cursor.execute("RELEASE identity_mutation")
+
+    cursor.execute("SAVEPOINT identity_mutation")
+    try:
+        cursor.execute("DELETE FROM HandsActions WHERE id = ?", (first,))
+        changed = _stored_source_actions(db)
+        assert changed[hand] == [row for row in expected[hand] if row[0] != first_no]
+        assert changed != expected
+    finally:
+        cursor.execute("ROLLBACK TO identity_mutation")
+        cursor.execute("RELEASE identity_mutation")
+    assert _stored_source_actions(db) == expected
+
+
+def test_persisted_source_action_identity(importer, fresh_db, legacy_config, tmp_path):
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+
+    # These are the persisted action IDs and street numbers for ordinary NLHE.
+    verbs = {"folds": 10, "checks": 11, "calls": 6, "raises": 7, "bets": 8}
+    streets = {"preflop": 0, "flop": 1, "turn": 2, "river": 3}
+    expected = {}
+    for part in FIXTURE.read_text(encoding="utf-8").split("PokerStars Game #")[1:]:
+        hand = part.split(":", 1)[0]
+        rows = _source_actions("PokerStars Game #" + part, include_verb=True)
+        expected[hand] = [(n, streets[street], verbs[verb], seat, name) for n, seat, name, street, _, _, verb in rows]
+    assert len(expected) == 78
+    assert sum(map(len, expected.values())) == 703
+
+    source = tmp_path / FIXTURE.name
+    source.write_bytes(FIXTURE.read_bytes())
+    importer.addImportFile(str(source), "PokerStars")
+    assert importer.runImport()[:3] == (78, 0, 0)
+    assert _stored_source_actions(fresh_db) == expected
+
+    reopened = Database(legacy_config)
+    try:
+        assert _stored_source_actions(reopened) == expected
+        retry = Importer(None, {"testData": False, "threads": 1}, legacy_config, sql=None)
+        retry.database = reopened
+        retry.addImportFile(str(source), "PokerStars")
+        assert retry.runImport()[:3] == (0, 78, 0)
+        assert _stored_source_actions(reopened) == expected
+        _check_persisted_mutations(reopened, expected)
+    finally:
+        reopened.disconnect()
