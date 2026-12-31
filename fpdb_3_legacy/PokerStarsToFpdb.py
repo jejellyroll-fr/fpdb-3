@@ -448,9 +448,19 @@ class PokerStars(HandHistoryConverter):
                 club_cash_stakes,
                 head,
             )
+        if re.match(rf"^{PokerStars._room_header} Hand #", head):
+            # Some skins print Level without a level number.
             head = re.sub(
-                r" - Level \((?P<sb>[\d.]+)/(?P<bb>[\d.]+) - Ante (?P<a>[\d.]+)\)",
+                r" - Level\s+\((?P<sb>[\d.]+)/(?P<bb>[\d.]+) - Ante (?P<a>[\d.]+)\)",
                 r" (ante \g<a>, \g<sb>/\g<bb>)",
+                head,
+            )
+            head = re.sub(r" - Level\s+(?=\([\d.]+/[\d.]+\))", " ", head)
+            # Grouping separators in the blind amounts are not decimals.
+            head = re.sub(
+                r"\((?P<stakes>[$€£¥]?[\d,]+(?:\.\d+)?/[$€£¥]?[\d,]+(?:\.\d+)?)"
+                r"(?P<suffix> (?:USD|EUR|GBP|CNY|COP))?\)",
+                lambda m: "(" + re.sub(r"(?<=\d),(?=\d{3}(?:\D|$))", "", m["stakes"]) + (m["suffix"] or "") + ")",
                 head,
             )
         head = re.sub(rf"(?<=\d)\s*/\s*(?={currency}\d)", "/", head)
@@ -1824,7 +1834,8 @@ class PokerStars(HandHistoryConverter):
             else:
                 hand.isKO = False
 
-            info["BIRAKE"] = info["BIRAKE"].strip("$€£₹")
+            # Some skins print a single buy-in without a separate fee.
+            info["BIRAKE"] = (info["BIRAKE"] or "0").strip("$€£₹")
             hand.buyin = int(100 * Decimal(info["BIAMT"])) + hand.koBounty
             hand.fee = int(100 * Decimal(info["BIRAKE"]))
         else:
