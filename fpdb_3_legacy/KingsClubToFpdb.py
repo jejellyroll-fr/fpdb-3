@@ -137,6 +137,7 @@ class KingsClub(HandHistoryConverter):
         "Big O": ("hold", "5_omaha8"),
         "Omaha 5 Card": ("hold", "5_omahahi"),
         "Omaha 6 Card": ("hold", "6_omahahi"),
+        "Omaha Hi-Lo 6 Card": ("hold", "6_omaha8"),
         "Short Deck Holdem": ("hold", "6_holdem"),
         "Razz": ("stud", "razz"),
         "Seven Card Stud": ("stud", "studhi"),
@@ -176,7 +177,7 @@ class KingsClub(HandHistoryConverter):
         r"""
           \#(?P<HID>[0-9]+):\s+
           (?P<LIMIT>No\sLimit|Limit|Pot\sLimit)\s
-          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Drawmaha|Captain|Dramadugi|Ari|Super\sStud\sHi\-Lo)\s
+          (?P<GAME>Holdem|Short\sDeck\sHoldem|Razz|Seven\sCard\sStud|Seven\sCard\sStud\sHi\-Lo|Omaha|Omaha\s(5|6)\sCard|Omaha\sHi\-Lo\s6\sCard|Omaha\sHi\-Lo|Badugi|2\-7\sTriple\sDraw|2\-7\sSingle\sDraw|5\sCard\sDraw|Big\sO|2\-7\sRazz|Badacey|Badeucey|A\-5\sTriple\sDraw|A\-5\sSingle\sDraw|2\-7\sDrawmaha|Drawmaha|Captain|Dramadugi|Ari|Super\sStud\sHi\-Lo)\s
           \-\s(?P<SB>[,.0-9]+)/(?P<BB>[,.0-9]+)
         """.format(),
         re.MULTILINE | re.VERBOSE,
