@@ -190,6 +190,7 @@ class Winning(HandHistoryConverter):
         ^Seat\s(?P<SEAT>[0-9]+):\s
         (?P<PNAME>.*)\s
         \((?P<CASH>[{NUM}]+)\)
+        (?:[ \t]+\((?i:chop[ \t]+is[ \t]+on)\))*
         \.$
         """.format(**substitutions),
         re.MULTILINE | re.VERBOSE,
@@ -1006,8 +1007,11 @@ class Winning(HandHistoryConverter):
 
     def _readPlayerStacks1(self, hand) -> None:
         pre, post = hand.handText.split("------ Summary ------")
-        m = self.re_PlayerInfo1.finditer(pre)
-        for a in m:
+        seats = list(self.re_PlayerInfo1.finditer(pre))
+        declared = re.findall(r"(?m)^Seat[ \t]+[0-9]+:", pre)
+        if len(seats) != len(declared):
+            raise FpdbHandPartial("Unrecognized WPN seat stack")
+        for a in seats:
             hand.addPlayer(
                 int(a.group("SEAT")),
                 a.group("PNAME"),
