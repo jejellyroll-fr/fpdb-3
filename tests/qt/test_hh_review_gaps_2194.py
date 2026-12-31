@@ -80,6 +80,25 @@ def test_folder_can_be_pruned_individually(qtbot, tmp_path):
     assert (tmp_path / "b.txt").read_text(encoding="utf-8") == EIGHT_GAME
 
 
+def test_rejected_files_show_recovery_steps(qtbot, tmp_path):
+    from tests.helpers.hh_synthetic import HORSE_TRANSCRIPT
+
+    (tmp_path / "a.txt").write_text(HORSE_TRANSCRIPT, encoding="utf-8")
+    (tmp_path / "b.txt").write_text(HORSE_TRANSCRIPT, encoding="utf-8")
+    (tmp_path / "c.txt").write_text("unsupported synthetic text", encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog._add([str(tmp_path)])
+    qtbot.waitUntil(lambda: dialog._preview is not None, timeout=30000)
+    assert dialog.inputs.count() == 3
+    dialog.report_toggle.click()
+    assert dialog.report.isVisible()
+    assert "Remove the duplicate file and retry." in dialog.report.toPlainText()
+    assert "complete history in a supported format" in dialog.report.toPlainText()
+    assert (tmp_path / "b.txt").read_text(encoding="utf-8") == HORSE_TRANSCRIPT
+
+
 @pytest.mark.parametrize("size", [(1000, 650), (800, 680), (640, 680)])
 def test_primary_action_inside_window_after_resize(qtbot, size):
     dialog = HandHistoryBatchDialog()

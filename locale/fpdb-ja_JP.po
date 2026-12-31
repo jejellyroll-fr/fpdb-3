@@ -8468,14 +8468,19 @@ msgid "Cards"
 msgstr "カード:"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the file permissions or choose a readable copy, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Check the output names, destination and retained information before "
 "approving. Distinctive play can still identify a hand."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
-msgstr ""
+#, fuzzy
+msgid "Choose a file containing complete hands, then retry."
+msgstr "結果を分割するディメンションを選択します。"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8777,6 +8782,17 @@ msgstr "選択されたクラス: {}"
 #, fuzzy
 msgid "Remove"
 msgstr "削除"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Remove the duplicate file and retry."
+msgstr "選択を更新"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Remove this file or choose a complete history in a supported format, then "
+"retry."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13125,7 +13141,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:56+0100\n"
+"POT-Creation-Date: 2026-12-31 09:52+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"

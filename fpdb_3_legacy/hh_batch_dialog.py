@@ -111,6 +111,12 @@ class HandHistoryBatchDialog(QDialog):
         self.shift_weeks.setSuffix(_(" weeks earlier"))
         self.shift_weeks.setEnabled(False)
         self.policy_details = QPushButton(_("Explain privacy fields…"))
+        policy_text = self.policy_details.text()
+        self.policy_details.setAccessibleName(policy_text)
+        if self.policy_details.fontMetrics().horizontalAdvance(policy_text) > 250:
+            words = policy_text.split()
+            midpoint = len(words) // 2
+            self.policy_details.setText(" ".join(words[:midpoint]) + "\n" + " ".join(words[midpoint:]))
         self.highlight = QCheckBox(_("Highlight masked fields"))
         self.highlight.setChecked(True)
         self.destination = QLineEdit()
@@ -244,6 +250,7 @@ class HandHistoryBatchDialog(QDialog):
         source_row = QHBoxLayout()
         source_row.addWidget(add)
         source_row.addWidget(self.remove)
+        source_row.addStretch(1)
         settings.addLayout(source_row)
         settings.addWidget(self.try_sample)
         settings.addWidget(QLabel(_("Privacy profile")))
@@ -257,7 +264,7 @@ class HandHistoryBatchDialog(QDialog):
         self.settings_scroll = QScrollArea()
         self.settings_scroll.setWidgetResizable(True)
         self.settings_scroll.setWidget(self.settings_panel)
-        self.settings_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.settings_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.settings_scroll.setMaximumWidth(380)
         self.settings_scroll.setMinimumWidth(0)
         return menu
@@ -392,8 +399,7 @@ class HandHistoryBatchDialog(QDialog):
         self.settings_toggle.blockSignals(False)
         self.settings_toggle.setVisible(compact)
         self.settings_scroll.setVisible(self._drawer_open)
-        self.report_toggle.setChecked(not compact)
-        self.report.setVisible(self._preview is not None and not compact)
+        self.report.setVisible(self._preview is not None and self.report_toggle.isChecked())
         self.hand_hint.setVisible(not compact or not getattr(self, "_hand_hint_optional", False))
         if self._drawer_open:
             self.workspace_split.setSizes([320, max(320, width - 320)])
@@ -858,14 +864,15 @@ class HandHistoryBatchDialog(QDialog):
             "skipped": _("Skipped"),
         }
         paths = {item.ordinal: item.path.name for item in preview.items}
+        reasons = {item.ordinal: item.reason for item in preview.items}
         for file in report.files:
             codes = ", ".join(finding.code for finding in file.findings)
             state = states.get(file.state.value, file.state.value)
             rows.append(
                 f"{file.ordinal}. {paths.get(file.ordinal, '—')} · {file.room or '—'} · {state} · {file.hands} — {codes}"
             )
-            if file.state is FileState.REJECTED:
-                rows.append(_("Check this file's format and completeness, then rebuild the preview."))
+            if file.state in (FileState.REJECTED, FileState.SKIPPED):
+                rows.append(self._source_guidance(reasons.get(file.ordinal, "")))
         rows.extend(finding.code for finding in report.findings)
         if report.masked:
             rows.append(_("Masked fields") + " — " + ", ".join(f"{k}: {v}" for k, v in report.masked.items()))
@@ -901,6 +908,16 @@ class HandHistoryBatchDialog(QDialog):
         self._configure_hand()
         self._file_changed()
         self._set_report_state(report.ready)
+
+    @staticmethod
+    def _source_guidance(reason: str) -> str:
+        if reason == "inventory.duplicate_content":
+            return _("Remove the duplicate file and retry.")
+        if reason in ("inventory.unreadable", "inventory.undecodable", "inventory.not_regular_file"):
+            return _("Check the file permissions or choose a readable copy, then retry.")
+        if reason == "inventory.empty":
+            return _("Choose a file containing complete hands, then retry.")
+        return _("Remove this file or choose a complete history in a supported format, then retry.")
 
     def _set_report_state(self, ready: bool) -> None:
         if ready:

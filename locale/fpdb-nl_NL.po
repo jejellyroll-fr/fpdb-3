@@ -8486,14 +8486,19 @@ msgid "Cards"
 msgstr "Kaarten:"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the file permissions or choose a readable copy, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Check the output names, destination and retained information before "
 "approving. Distinctive play can still identify a hand."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
-msgstr ""
+#, fuzzy
+msgid "Choose a file containing complete hands, then retry."
+msgstr "Kies een dimensie om het resultaat op te splitsen."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -8786,6 +8791,17 @@ msgstr "{} klassen geselecteerd"
 #, fuzzy
 msgid "Remove"
 msgstr "Verwijderen"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Remove the duplicate file and retry."
+msgstr "Selectie bijwerken"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Remove this file or choose a complete history in a supported format, then "
+"retry."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13092,7 +13108,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:56+0100\n"
+"POT-Creation-Date: 2026-12-31 09:52+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
