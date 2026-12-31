@@ -25,6 +25,7 @@ from types import MappingProxyType
 from typing import Any
 
 from fpdb_3_legacy import Configuration, ipoker_rooms
+from fpdb_3_legacy.hand_provenance import SourceDeclaration
 from fpdb_3_legacy.HandHistoryConverter import HandHistoryConverter, unpack_sqlite_hand_history
 from fpdb_3_legacy.import_failure_cache import FailureCache, is_sidecar_file
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -84,6 +85,7 @@ class FPDBFile:
         self.gametype: object = False
         self.hero = "-"
         self.fileId: int | None = None
+        self.source_declaration: SourceDeclaration | None = None
         self.undecided_hero: str | None = None  # an iPoker hero whose room only the user can tell (#702)
 
 
