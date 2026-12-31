@@ -58,3 +58,12 @@ exclude unresolved provenance. Historical rows with no provenance remain
 eligible. Databases without the provenance columns retain the historical
 behavior until migration. The analytics cache version changes when this
 eligibility rule changes so older aggregates are rebuilt.
+
+The headless import accepts `--provenance-json` to print an additional JSON
+line containing a versioned `hand_provenance` summary. Its `by_reason` counts
+cover recorded source decisions for that run, including refused hands.
+`unresolved` counts decisions without a supported declaration. The summary
+contains no filenames, player names or hand text. Other adapters do not yet
+record these decisions, so the count can be lower than the number of hands
+encountered. The importer also exposes the same data through
+`provenance_report()`.

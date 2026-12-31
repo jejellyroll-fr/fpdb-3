@@ -562,3 +562,52 @@ def test_partial_import_moved_to_imported_directory_remains_debuggable(bulk_impo
     }
 
     assert widget._failed_import_paths() == [moved_history]
+
+
+@pytest.mark.qt
+def test_origin_preview_is_scoped_to_unchanged_file_and_selection(bulk_import_widget, tmp_path, monkeypatch):
+    from fpdb_3_legacy import gui_import_origin
+    from fpdb_3_legacy.gui_import_origin import file_stamp
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+
+    widget, lock = bulk_import_widget
+    path = tmp_path / "synthetic.txt"
+    path.write_text("synthetic")
+    widget.importDir.setText(str(path))
+
+    class AcceptedPreview:
+        declaration = SourceDeclaration("PokerStars.FR", SourceKind.NATIVE)
+        stamp = file_stamp(path)
+
+        def __init__(self, *args):
+            pass
+
+        def exec(self):
+            return 1
+
+    monkeypatch.setattr(gui_import_origin, "ImportOriginDialog", AcceptedPreview)
+    widget._preview_origin_clicked()
+    assert widget.declare_native.isChecked() and widget.declared_room.currentData() == "PokerStars.FR"
+    assert widget._origin_preview_stamp == file_stamp(path)
+    warnings = []
+    monkeypatch.setattr("fpdb_3_legacy.GuiBulkImport.QMessageBox.warning", lambda *a: warnings.append(a))
+    path.write_text("changed synthetic history")
+    widget.load_clicked()
+    assert warnings and not lock.acquired
+    widget.declared_room.setCurrentIndex(widget.declared_room.findData("PokerStars.COM"))
+    assert widget._origin_preview_stamp is None
+    widget.importDir.setText(str(tmp_path / "other.txt"))
+    assert not widget._origin_preview_required and not widget.declare_native.isChecked()
+
+
+def test_bulk_worker_rechecks_preview_before_import(tmp_path):
+    from fpdb_3_legacy.gui_import_origin import file_stamp
+    from fpdb_3_legacy.GuiBulkImport import BulkImportThread
+
+    path = tmp_path / "synthetic.txt"
+    path.write_text("first")
+    worker = BulkImportThread(None, [], preview_file=(str(path), file_stamp(path)))
+    worker._check_preview_file()
+    path.write_text("changed")
+    with pytest.raises(ValueError, match="Preview it again"):
+        worker._check_preview_file()
