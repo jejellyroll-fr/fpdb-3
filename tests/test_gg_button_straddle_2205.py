@@ -105,7 +105,7 @@ def test_money_oracle_kills_blind_mutations(monkeypatch, mutation, legacy_config
 
     def mutated(self, player, blindtype, amount, **kwargs):
         if mutation == "drop_other" and player == "Other" and blindtype == "big blind":
-            return None
+            return
         original(self, player, blindtype, amount, **kwargs)
         if mutation == "double_button" and player == "Button" and blindtype == "straddle":
             original(self, player, "button blind", "0.10")
