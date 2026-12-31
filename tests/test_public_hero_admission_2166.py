@@ -62,7 +62,7 @@ def test_public_hero_seats_survive_restart_and_conflicts(public_db, legacy_confi
         cursor.close()
         assert import_text(fresh, "first-retry.txt", first)[:2] == (0, 1)
         assert import_text(fresh, "second-retry.txt", second)[:2] == (0, 1)
-        assert import_text(fresh, "conflict.txt", conflict)[0] == 0
+        assert import_text(fresh, "conflict.txt", conflict)[:3] == (0, 0, 1)
         assert counts(fresh) == before
     finally:
         fresh.disconnect()
