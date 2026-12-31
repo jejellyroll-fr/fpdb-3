@@ -44,3 +44,11 @@ single-file import dialog or pass `--declare-native-room` to the import CLI.
 This records the user's declaration. Undeclared imports remain available for
 hand review and do not contribute to statistical caches or live HUD updates.
 No historical records are relabelled automatically.
+
+For Auto Import, stop the importer and use **Declare a native PokerStars
+history folder** to confirm a configured room and its folder for the current
+session. The declaration applies to matching hand histories as they arrive.
+Keep converted histories in a separate folder. Changing the configured path or
+introducing overlapping watched folders revokes the declaration. Restarting
+the application requires a new declaration. Tournament summaries and other
+text formats are not covered.

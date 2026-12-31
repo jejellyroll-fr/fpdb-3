@@ -21,6 +21,7 @@ def test_developer_fixture_previews_real_history(qtbot, tmp_path):
     dialog.review.click()
     qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
     assert dialog._preview and dialog._preview.report.ready, dialog.report.toPlainText()
+    dialog.review_export.click()
     dialog.approve.setChecked(True)
     assert dialog.save.isEnabled()
     dialog.save.click()
@@ -49,6 +50,7 @@ def test_preview_reveal_invalidate_and_save(qtbot, tmp_path):
     assert not dialog.original.isVisible()
     dialog.reveal.setChecked(True)
     assert "Alice" in dialog.original.toPlainText()
+    dialog.review_export.click()
     dialog.approve.setChecked(True)
     assert dialog.save.isEnabled()
     dialog.destination.setText(str(tmp_path / "published-again"))
@@ -74,6 +76,7 @@ def test_source_changed_after_approval_cannot_publish(qtbot, tmp_path):
     dialog.review.click()
     qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
     assert dialog._preview and dialog._preview.report.ready
+    dialog.review_export.click()
     dialog.approve.setChecked(True)
     source.write_text(HORSE_TRANSCRIPT + "private change\n", encoding="utf-8")
     dialog.save.click()
@@ -179,6 +182,7 @@ def test_private_package_from_desktop(qtbot, tmp_path, monkeypatch):
     dialog._add([str(source)])
     dialog.review.click()
     qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    dialog.review_export.click()
     dialog.approve.setChecked(True)
 
     def choose(selection):
