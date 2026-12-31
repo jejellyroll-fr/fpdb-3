@@ -12721,6 +12721,10 @@ msgid "The finding could not be saved."
 msgstr "Le résultat n’a pas pu être enregistré."
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "The finding was saved, but the review could not be refreshed."
+msgstr "Le résultat a été enregistré, mais la revue n’a pas pu être actualisée."
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
 msgid "The scenario could not be matched or saved. Review it again."
 msgstr ""
 "Le scénario n’a pas pu être associé ou enregistré. Examinez-le à nouveau."

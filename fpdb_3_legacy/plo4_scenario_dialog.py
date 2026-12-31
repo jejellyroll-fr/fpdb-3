@@ -89,6 +89,22 @@ def _load_review(owner, hand, hand_id, hero, bundle, key_path):
     return key, public, load_scenario(Path(bundle), public)
 
 
+def _refresh_saved(owner, pane, hand_id):
+    try:
+        pane.refresh()
+        pane.annotations_changed.emit(hand_id)
+    except Exception:  # noqa: BLE001 - the note has already been committed
+        QMessageBox.warning(owner, _("PLO4 scenario"), _("The finding was saved, but the review could not be refreshed."))
+
+
+def _restore_frame_if_current(owner, hand, hand_id, target, original_frame):
+    if owner.shared_hand is not hand or owner.current_hand_id() != hand_id:
+        return
+    context = owner.replay_context()
+    if context is not None and context.next_action is not None and context.next_action.action_no == target.action_no:
+        owner._seek_slider(original_frame)
+
+
 def review_scenario(owner):
     """Pause, bind the selected file to this hand, then ask before saving."""
     hand, hand_id, hero = owner.shared_hand, owner.shared_hand_id, owner.Heroes
@@ -127,8 +143,7 @@ def review_scenario(owner):
             raise ScenarioRefusal("selection_changed")
         pane.repo.append_note_if_unchanged(hand_id, expected, finding)
         saved = True
-        pane.refresh()
-        pane.annotations_changed.emit(hand_id)
+        _refresh_saved(owner, pane, hand_id)
     except (ValueError, OSError, StopIteration):
         QMessageBox.warning(
             owner, _("PLO4 scenario"), _("The scenario could not be matched or saved. Review it again.")
@@ -136,5 +151,5 @@ def review_scenario(owner):
     except Exception:  # noqa: BLE001 - database and Qt boundary
         QMessageBox.warning(owner, _("PLO4 scenario"), _("The finding could not be saved."))
     finally:
-        if sought and not saved and owner.shared_hand is hand and owner.current_hand_id() == hand_id:
-            owner._seek_slider(original_frame)
+        if sought and not saved:
+            _restore_frame_if_current(owner, hand, hand_id, target, original_frame)
