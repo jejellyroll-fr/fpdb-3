@@ -154,6 +154,7 @@ def measure(host, handler):  # noqa: C901, PLR0915 - one measurement lifecycle
     heartbeat.setInterval(50)
     heartbeat.timeout.connect(lambda: ticks.append(clock()))
     interaction = QTimer()
+    interaction.setTimerType(Qt.TimerType.PreciseTimer)
     interaction.setInterval(20)
     interaction.timeout.connect(lambda: actions.append(clock()))
     poll = QTimer()
@@ -206,6 +207,7 @@ def measure(host, handler):  # noqa: C901, PLR0915 - one measurement lifecycle
     poll.stop()
     click_at = state.get("click", end)
     gaps = [(b - a) * 1000 for a, b in zip(ticks, ticks[1:])]
+    action_gaps = [(b - a) * 1000 for a, b in zip(actions, actions[1:])]
     late = max((max(0, gap - 50) for gap in gaps), default=0)
     paint = state.get("paint")
     timing = host.timings[-1] if len(host.timings) > start_count else None
@@ -218,6 +220,7 @@ def measure(host, handler):  # noqa: C901, PLR0915 - one measurement lifecycle
         max_heartbeat_lateness_ms=late,
         max_raw_gap_ms=max(gaps, default=0),
         interaction_ticks_after_click=sum(t >= click_at for t in actions),
+        max_interaction_lateness_ms=max((max(0, gap - 20) for gap in action_gaps), default=0),
         phases={} if timing is None else timing.phases,
         profiler_total_ms=None if timing is None else timing.total_ms,
     )
@@ -262,6 +265,7 @@ def main():
             "tab_hand_viewer",
         ]
         samples = []
+        seen = set()
         for repetition in range(args.repetitions):
             for route in routes:
                 try:
@@ -269,7 +273,8 @@ def main():
                 except Exception as exc:  # noqa: BLE001
                     row = dict(handler=route, errors=[type(exc).__name__ + ": " + str(exc)])
                 row["repetition"] = repetition
-                row["temperature"] = "first_in_process" if repetition == 0 else "reopen"
+                row["temperature"] = "reopen" if route in seen else "first_in_process"
+                seen.add(route)
                 samples.append(row)
         db.disconnect()
         host.close()
@@ -291,7 +296,13 @@ def main():
                 ]
                 if rows:
                     summary[route + ":" + temperature] = {}
-                    for metric in ("first_paint_ms", "useful_ms", "max_heartbeat_lateness_ms", "max_raw_gap_ms"):
+                    for metric in (
+                        "first_paint_ms",
+                        "useful_ms",
+                        "max_heartbeat_lateness_ms",
+                        "max_raw_gap_ms",
+                        "max_interaction_lateness_ms",
+                    ):
                         values = sorted(r[metric] for r in rows if r.get(metric) is not None)
                         if values:
                             import math
@@ -311,6 +322,7 @@ def main():
             geometry=[900, 600],
             scale=app.primaryScreen().devicePixelRatio(),
             corpus="empty synthetic SQLite",
+            database_backend="sqlite",
             build="source",
             useful_definition="first paint and completed Version report when applicable",
             p95_method="nearest rank",
