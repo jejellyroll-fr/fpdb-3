@@ -1,0 +1,10 @@
+{
+  "tests": "259",
+  "failures": "0",
+  "errors": "0",
+  "skipped": "1",
+  "time": "19.990",
+  "expected_failures": [
+    "test_opening_three_tabs_never_freezes_the_ui"
+  ]
+}

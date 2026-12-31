@@ -373,6 +373,9 @@ def _restore_displaced_mapping(record):
     if os.path.lexists(mapping):
         # Older recovery could have stopped between link and unlink.
         if not mapping.is_symlink() and not backup.is_symlink() and mapping.samefile(backup):
+            previous = record.get("mapping_old")
+            if previous is None or not _matches_stamp(backup, previous) or not _matches_stamp(mapping, previous):
+                raise ValueError("restored mapping changed")
             backup.unlink()
             return True
         raise ValueError("mapping name occupied")
@@ -390,11 +393,11 @@ def _matches_stamp(path, expected):
 def _withdraw_publication(destination, partial, identity, tree):
     if _identity(destination) != identity or _tree(destination) != tree:
         raise BatchError("save.rollback_failed")
-    _publish_directory(destination, partial)
+    _publish_directory(partial=destination, destination=partial)
     if _tree(partial) != tree:
         # A writer changed the directory during withdrawal. Put it back
         # without replacing anything that appeared at the destination.
-        _publish_directory(partial, destination)
+        _publish_directory(partial=partial, destination=destination)
         raise BatchError("save.rollback_failed")
 
 
