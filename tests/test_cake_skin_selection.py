@@ -19,19 +19,26 @@ SHIPPED_CONFIG = ROOT / "HUD_config.xml"
 FREEROLL = ROOT / "regression-test-files" / "tour" / "Cake" / "Flop" / "NLHE-10max-FREE-MTT-201912.txt"
 
 
-def _config_site(name: str, hh_path: str, *, enabled: bool = False) -> SimpleNamespace:
-    return SimpleNamespace(site_name=name, network="Cake", HH_path=hh_path, TS_path="", enabled=enabled)
+def _config_site(name: str, hh_path: str, *, enabled: bool = False, converter: str = "CakeToFpdb") -> SimpleNamespace:
+    return SimpleNamespace(
+        site_name=name, network="Cake", HH_path=hh_path, TS_path="", enabled=enabled, converter=converter
+    )
 
 
 def _selector(*sites: SimpleNamespace) -> IdentifySite:
     idsite = object.__new__(IdentifySite)
-    idsite.config = SimpleNamespace(supported_sites={s.site_name: s for s in sites}, hhcs={})
+    idsite.config = SimpleNamespace(
+        supported_sites={s.site_name: s for s in sites},
+        hhcs={s.site_name: SimpleNamespace(converter=s.converter) for s in sites},
+    )
     return idsite
 
 
 class TestSkinSelection:
     def test_unplaced_file_goes_to_the_network_room_not_the_last_hhc(self, tmp_path: Path) -> None:
-        idsite = _selector(_config_site("Cake", str(tmp_path / "cake")), _config_site("Sun Poker", str(tmp_path / "sun")))
+        idsite = _selector(
+            _config_site("Cake", str(tmp_path / "cake")), _config_site("Sun Poker", str(tmp_path / "sun"))
+        )
         survivor = SimpleNamespace(name="Sun Poker")
 
         chosen = idsite._select_cake_skin_site(str(tmp_path / "elsewhere" / "hand.txt"), survivor)
@@ -52,14 +59,31 @@ class TestSkinSelection:
             _config_site("Everygame Poker", str(tmp_path / "everygame"), enabled=True),
         )
 
-        chosen = idsite._select_cake_skin_site(str(tmp_path / "elsewhere" / "hand.txt"), SimpleNamespace(name="Sun Poker"))
+        chosen = idsite._select_cake_skin_site(
+            str(tmp_path / "elsewhere" / "hand.txt"), SimpleNamespace(name="Sun Poker")
+        )
 
         assert chosen.name == "Everygame Poker"
+
+    def test_an_enabled_room_with_another_converter_never_gets_a_cake_file(self, tmp_path: Path) -> None:
+        """BetOnline is declared on the Cake network but has its own converter."""
+        idsite = _selector(
+            _config_site("Cake", str(tmp_path / "cake")),
+            _config_site("BetOnline Poker", str(tmp_path / "betonline"), enabled=True, converter="BetOnlineToFpdb"),
+        )
+
+        chosen = idsite._select_cake_skin_site(
+            str(tmp_path / "elsewhere" / "hand.txt"), SimpleNamespace(name="Sun Poker")
+        )
+
+        assert chosen.name == "Cake"
 
     def test_without_a_cake_room_the_survivor_is_kept(self, tmp_path: Path) -> None:
         idsite = _selector(_config_site("Sun Poker", str(tmp_path / "sun")))
 
-        chosen = idsite._select_cake_skin_site(str(tmp_path / "elsewhere" / "hand.txt"), SimpleNamespace(name="Sun Poker"))
+        chosen = idsite._select_cake_skin_site(
+            str(tmp_path / "elsewhere" / "hand.txt"), SimpleNamespace(name="Sun Poker")
+        )
 
         assert chosen.name == "Sun Poker"
 
