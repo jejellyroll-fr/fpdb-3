@@ -8644,13 +8644,17 @@ msgid "Cards"
 msgstr "Cartes:"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the file permissions or choose a readable copy, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid ""
 "Check the output names, destination and retained information before "
 "approving. Distinctive play can still identify a hand."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
+msgid "Choose a file containing complete hands, then retry."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8695,6 +8699,10 @@ msgid "Configurable"
 msgstr "Configura"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Confirm private ZIP"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
 msgstr ""
 
@@ -8716,6 +8724,10 @@ msgstr ""
 #, fuzzy
 msgid "Create private package…"
 msgstr "Crea el tema"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Create the private ZIP at the selected destination?"
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Developer fixture — identifiers retained"
@@ -8893,7 +8905,15 @@ msgid "Processing cancelled."
 msgstr "Consulta cancel·lada."
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing cancelled. Retry the preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing locally…"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Proposed output names"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8920,6 +8940,16 @@ msgstr "{} classes seleccionades"
 #, fuzzy
 msgid "Remove"
 msgstr "Treu"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Remove the duplicate file and retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Remove this file or choose a complete history in a supported format, then "
+"retry."
+msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 #, fuzzy
@@ -13237,7 +13267,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:55+0100\n"
+"POT-Creation-Date: 2026-12-31 11:03+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
