@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMenu,
     QPushButton,
+    QScrollArea,
     QSpinBox,
     QSplitter,
     QTableWidget,
@@ -213,7 +214,14 @@ class GuiChipFlows(QWidget):
         self._comparison = None
         self._return_to_study = None
         self._replayers: list[Any] = []
-        root = QVBoxLayout(self)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        content = QWidget()
+        root = QVBoxLayout(content)
+        self.scroll.setWidget(content)
+        outer.addWidget(self.scroll)
         root.addWidget(QLabel(_("Post-session chip flows")))
         self.privacy = QCheckBox(_("Privacy mode"))
         root.addWidget(self.privacy)
@@ -669,7 +677,7 @@ class GuiChipFlows(QWidget):
     def failed(self, message: str) -> None:
         self.report = None
         self.group_status.clear()
-        self.status.setText(_("Flows unavailable.") if self.privacy.isChecked() else
+        self.status.setText(_("Chip flows could not be loaded.") if self.privacy.isChecked() else
                             _("Flows unavailable: {message}").format(message=message))
 
     def _name(self, player: int | None) -> str:

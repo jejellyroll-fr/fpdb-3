@@ -40,6 +40,7 @@ def test_diagram_and_table_visible_after_compact_resize(qtbot):
     window.resize(640, 580)
     window.show()
     qtbot.wait(20)
+    assert window.width() == 640 and window.height() == 580
     window.resize(1366, 768)
     qtbot.wait(20)
     assert window.views.isVisible()
