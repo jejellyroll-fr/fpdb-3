@@ -109,6 +109,8 @@ class PositionalTab(QWidget):
         self._set_metrics()
 
     def _set_metrics(self) -> None:
+        translated_net = _('Net')
+        translated_unknown_currency = _('Unknown currency')
         current = self.metric_combo.currentData()
         self.metric_combo.blockSignals(True)
         self.metric_combo.clear()
@@ -116,7 +118,7 @@ class PositionalTab(QWidget):
             self.metric_combo.addItem(label, key)
         currencies = sorted({c for row in self.position_stats.values() for c in row["net_by_currency"]})
         for currency in currencies:
-            self.metric_combo.addItem(f'{_("Net")} · {currency or _("Unknown currency")}', ("net", currency))
+            self.metric_combo.addItem(f'{translated_net} · {currency or translated_unknown_currency}', ("net", currency))
         idx = self.metric_combo.findData(current)
         self.metric_combo.setCurrentIndex(max(0, idx))
         self.metric_combo.blockSignals(False)
@@ -179,6 +181,12 @@ class PositionalTab(QWidget):
             self._updating = False
 
     def _build_seats(self) -> None:
+        translated_players = _("players")
+        translated_seats = _("seats")
+        translated_all_positions = _("All positions")
+        translated_hands = _("hands")
+        translated_all_positions = _('All positions')
+        translated_hands = _('hands')
         while self.seats.count():
             item = self.seats.takeAt(0)
             if item.widget():
@@ -213,12 +221,16 @@ class PositionalTab(QWidget):
             self._buttons[key] = button
             self.seats.addWidget(button, y, x)
         total = position_total(list(self.position_stats.values()))
-        center = QLabel(f'{_("All positions")}\n{self._number(self._value(total))}\n{total["n"]} {_("hands")}')
+        center = QLabel(f'{translated_all_positions}\n{self._number(self._value(total))}\n{total["n"]} {translated_hands}')
         center.setAlignment(Qt.AlignmentFlag.AlignCenter)
         center.setWordWrap(True)
         self.seats.addWidget(center, 1, 1, 2, 2)
 
     def _select(self, role: str, *, emit: bool = True) -> None:
+        translated_hands = _("hands")
+        translated_known = _("known")
+        translated_hands = _('hands')
+        translated_known = _('known')
         if role and role not in self.position_stats:
             return
         changed = role != self.selected_role
@@ -233,9 +245,9 @@ class PositionalTab(QWidget):
                 break
         row = self.position_stats.get(role)
         if row:
-            self.detail.setText(f'{role} · {row["n"]} {_("hands")} · ' + " · ".join(
+            self.detail.setText(f'{role} · {row["n"]} {translated_hands} · ' + " · ".join(
                 f'{m.upper()}: {self._number(row.get(m), "%")} ({row[m + "_hits"]}/{row[m + "_chances"]}, '
-                f'{row[m + "_covered"]}/{row["n"]} {_("known")})' for m in ("vpip", "pfr")))
+                f'{row[m + "_covered"]}/{row["n"]} {translated_known})' for m in ("vpip", "pfr")))
         else:
             self.detail.clear()
         self._updating = was_updating
