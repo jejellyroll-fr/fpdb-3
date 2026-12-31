@@ -105,7 +105,7 @@ def test_failed_launch_releases_only_its_lock_and_can_retry(qtbot, config, monke
             def start(self):
                 fail()
 
-            def isRunning(self):
+            def isRunning(self):  # pylint: disable=invalid-name  # Qt thread API
                 return False
 
         monkeypatch.setattr(GuiBulkImport, "BulkImportThread", FailedThread)

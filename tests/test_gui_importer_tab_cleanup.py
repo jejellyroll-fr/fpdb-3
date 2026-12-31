@@ -100,7 +100,10 @@ def test_auto_start_failure_before_worker_releases_its_acquisition(failure):
         importer.setCallHud.side_effect = RuntimeError("configuration failed")
     else:
         tab._start_owned_hud.side_effect = RuntimeError("launch failed")
-    tab._finalize_auto_import_stop = lambda: tab._auto_lease.release()
+    def finalize_stop():
+        tab._auto_lease.release()
+
+    tab._finalize_auto_import_stop = finalize_stop
     button.setChecked.side_effect = lambda _checked: GuiAutoImport.startClicked(tab)
 
     GuiAutoImport.startClicked(tab)
