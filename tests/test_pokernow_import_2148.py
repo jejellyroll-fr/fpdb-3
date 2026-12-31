@@ -156,6 +156,8 @@ def test_existing_database_registers_site_and_rejects_id_collision(tmp_path):
     try:
         db.recreate_tables()
         cursor = db.get_cursor()
+        cursor.execute("SELECT name FROM Sites WHERE id = 166")
+        assert cursor.fetchone()[0] == "MPLPoker"
         cursor.execute("DELETE FROM Sites WHERE id = 168")
         db.commit()
         db.ensure_sites_rows()
