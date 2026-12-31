@@ -4061,6 +4061,10 @@ def hand_factory(hand_id, config, db_connection):
     from fpdb_3_legacy.hand_provenance import load_hand_provenance
 
     hand_instance.source_provenance = load_hand_provenance(db_connection, hand_id)
+    if gameinfo["sitename"] == "PokerMavens":
+        from fpdb_3_legacy.poker_mavens_identity import restore_mavens_identities
+
+        restore_mavens_identities(db_connection, hand_instance, hand_id, config.get_site_id("PokerMavens"))
     hand_instance.handid_selected = hand_id  # hand_instance does not supply this, create it here
     log.debug(f"exiting hand_factory for hand {hand_id}")
 
