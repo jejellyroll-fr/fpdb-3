@@ -95,3 +95,13 @@ def test_rejects_inconsistent_omaha_evidence(tmp_path, before, after):
     parser = Phenom(make_legacy_config(tmp_path), in_path="unused.txt", autostart=False)
     with pytest.raises(FpdbHandPartial):
         parser.processHand(history().replace(before, after))
+
+
+def test_omaha_extra_live_blind_requires_check_before_raise(tmp_path):
+    parser = Phenom(make_legacy_config(tmp_path), in_path="unused.txt", autostart=False)
+    text = history().replace("*** HOLE CARDS ***", "Cedar: posts big blind $1.00\n*** HOLE CARDS ***")
+    text = text.replace("Aster: raises", "Cedar: checks\nAster: raises")
+    assert parser.determineGameType(text)["category"] == "omahahi"
+    with pytest.raises(FpdbHandPartial):
+        parser.determineGameType(text.replace("Cedar: checks\n", "").replace(
+            "Beryl: calls $2.00", "Beryl: calls $2.00\nCedar: checks"))

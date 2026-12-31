@@ -202,7 +202,10 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         if len(posts) == 3:
             # The evidenced extra big blind checks before the first raise.
             # Without that action its live/dead status is ambiguous.
-            deal = hand_text.partition("*** DEALING HANDS ***")[2].partition("*** FIRST DRAW ***")[0]
+            if "*** HOLE CARDS ***" in hand_text:
+                deal = hand_text.partition("*** HOLE CARDS ***")[2].partition("*** FLOP ***")[0]
+            else:
+                deal = hand_text.partition("*** DEALING HANDS ***")[2].partition("*** FIRST DRAW ***")[0]
             extra_check = re.search(r"^" + re.escape(posts[2]["name"]) + r": checks\s*$", deal, re.MULTILINE)
             aggression = re.search(r"^.+?: (?:raises|bets)\b", deal, re.MULTILINE)
             if not extra_check or (aggression and extra_check.start() > aggression.start()):
@@ -288,8 +291,8 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             raise FpdbHandPartial("Invalid Phenom community street markers")
         for index, marker in enumerate(markers):
             if marker[1] in expected:
-                street = "PREFLOP" if marker[1] == "HOLE CARDS" else marker[1]
-                hand.streets[street] = hand.handText[marker.end():markers[index + 1].start()]
+                street_name = "PREFLOP" if marker[1] == "HOLE CARDS" else marker[1]
+                hand.streets[street_name] = hand.handText[marker.end():markers[index + 1].start()]
 
     def readBlinds(self, hand):
         if hand.gametype["base"] == "stud":
@@ -373,7 +376,7 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
                 raise FpdbHandPartial("Unexpected Phenom Stud draw")
             self._apply_action(hand, street, player, match, drawn, discarded)
 
-    def readCommunityCards(self, hand, street):
+    def readCommunityCards(self, hand, street):  # pylint: disable=invalid-name
         pattern = rf"^\*\*\* {street} \*\*\*([^\r\n]*)$"
         lines = list(re.finditer(pattern, hand.handText, re.MULTILINE))
         text = lines[0][1].strip() if len(lines) == 1 else ""
@@ -385,9 +388,11 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         expected = 3 if street == "FLOP" else 1
         cards = groups[-1].split() if groups else []
         dealt = {card for groups in hand.holecards.get("PREFLOP", {}).values() for group in groups for card in group}
-        if (len(cards) != expected or len(set(cards + prior)) != len(cards + prior) or dealt.intersection(cards)
-                or (street == "FLOP" and len(groups) != 1)
-                or (street != "FLOP" and (len(groups) != 2 or groups[0].split() != prior))):
+        if len(cards) != expected or len(set(cards + prior)) != len(cards + prior) or dealt.intersection(cards):
+            raise FpdbHandPartial("Invalid Phenom community cards")
+        if street == "FLOP" and len(groups) != 1:
+            raise FpdbHandPartial("Invalid Phenom community cards")
+        if street != "FLOP" and (len(groups) != 2 or groups[0].split() != prior):
             raise FpdbHandPartial("Invalid Phenom community cards")
         hand.setCommunityCards(street, cards)
 
@@ -556,16 +561,18 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             return
         if hand.gametype["base"] == "hold":
             size = 5 if hand.gametype["category"].startswith("5_") else 4
-            seen = set()
+            seen: set[str] = set()
             board = {card for cards in hand.board.values() for card in cards}
             private = hand.holecards.get("PREFLOP", {})
             for match in re.finditer(r"^(.+?): shows \[([^\]]+)\]", hand.handText, re.MULTILINE):
                 player, cards = match[1], match[2].split()
                 other_cards = {card for name, groups in private.items() if name != player
                                for group in groups for card in group}
-                if (not _CARDS.fullmatch(f"[{match[2]}]") or len(cards) != size or len(set(cards)) != size
-                        or seen.intersection(cards) or board.intersection(cards) or other_cards.intersection(cards)
-                        or (player == hand.hero and set(cards) != set(hand.holecards["PREFLOP"][player][1]))):
+                if not _CARDS.fullmatch(f"[{match[2]}]") or len(cards) != size or len(set(cards)) != size:
+                    raise FpdbHandPartial("Invalid Phenom shown cards")
+                if seen.intersection(cards) or board.intersection(cards) or other_cards.intersection(cards):
+                    raise FpdbHandPartial("Invalid Phenom shown cards")
+                if player == hand.hero and set(cards) != set(hand.holecards["PREFLOP"][player][1]):
                     raise FpdbHandPartial("Invalid Phenom shown cards")
                 seen.update(cards)
                 hand.addShownCards(cards, player)
