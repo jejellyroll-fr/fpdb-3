@@ -11,6 +11,8 @@ from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
 from fpdb_3_legacy.parse_logging import private_parse_logging
 from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS, PokerStars
 
+_GENERIC_HEADER = re.compile(r"^\ufeff?(?:(?P<room>[^\r\n#]{1,80}?)\s+)?(?:Hand|Game|GAME)\s#\d+:", re.MULTILINE)
+
 MAX_PREVIEW_CHARACTERS = 8 * 1024 * 1024
 MAX_PREVIEW_HANDS = 5000
 
@@ -65,10 +67,10 @@ def _validate_input(text, declaration):
 def _split_blocks(text):
     """Keep every header, including incomplete and foreign hands, in order."""
     text = text.replace("\r\n", "\n").replace("\xa0", " ")
-    headers = list(re.finditer(r"^\ufeff?" + PokerStars.re_identify.pattern, text, re.MULTILINE))
+    starts = sorted({match.start() for pattern in (_GENERIC_HEADER, re.compile(
+        r"^\ufeff?" + PokerStars.re_identify.pattern, re.MULTILINE)) for match in pattern.finditer(text)})
     blocks = []
-    if len(headers) > 1:
-        starts = [match.start() for match in headers]
+    if len(starts) > 1:
         prefix = text[:starts[0]]
         if prefix.strip("\ufeff\x00 \t\r\n"):
             blocks.append(prefix)
@@ -83,6 +85,10 @@ def _split_blocks(text):
 
 @private_parse_logging()
 def _inspect_block(block, ordinal, config, declaration):
+    generic_header = _GENERIC_HEADER.match(block.lstrip())
+    if generic_header and not PokerStars.re_identify.match(block.lstrip("\ufeff")):
+        status = PreviewStatus.UNSUPPORTED if generic_header.group("room") else PreviewStatus.AMBIGUOUS
+        return None, PreviewHand(ordinal, status, SourceReason.MISSING.value)
     converted = declaration is not None and declaration.kind == SourceKind.CONVERTED
     parser = PokerStars(
         config, in_path="preview.txt", autostart=False, source_declaration=None if converted else declaration
