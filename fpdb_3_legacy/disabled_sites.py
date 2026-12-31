@@ -39,7 +39,8 @@ from __future__ import annotations
 DISABLED_SITES: frozenset[str] = frozenset()
 
 IMPORT_ONLY_SITES: frozenset[str] = frozenset({
-    "BetRivers", "CoinPoker", "GGPoker", "ClubGG", "PPPoker", "Pokerrr 2", "RedDragon",
+    "BetRivers", "CoinPoker", "GGPoker", "1WinPoker", "BetPlay", "PokerPlanets", "StockPoker", "Weplay",
+    "ClubGG", "PPPoker", "Pokerrr 2", "RedDragon",
 })
 
 
