@@ -124,7 +124,9 @@ class Pkr(HandHistoryConverter):
     )
 
     re_Identify = re.compile("Starting\\sHand\\s\\#\\d+")
-    re_SplitHands = re.compile("\n\n+")
+    # PKR also inserts blank lines around rebuys and other table messages.
+    # Only a new table header begins another hand.
+    re_SplitHands = re.compile(r"\n[ \t]*\n+(?=Table #\d+ - )")
     re_TailSplitHands = re.compile("(\n\n\n+)")
     re_Button = re.compile("Seat #(?P<BUTTON>\\d+) is the button", re.MULTILINE)
     re_Board = re.compile(r"(?P<CARDS>\[.+\])")
