@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>FPDB-3 · Anonymiser les historiques · Démonstration</title>
+<style>
+:root{color-scheme:light dark;background:light-dark(#e9e9ee,#14141c)}
+body{margin:0 auto;width:min(100%,1000px);padding:clamp(0px,calc((100vw - 1000px)/2),32px) 0}
+.cursor-interaction{cursor:pointer}
+button:disabled{cursor:default}
+</style>
+</head>
+<body>
+<div id="fpdb-hist" lang="fr">
+  <div class="hp-window">
+    <header class="hp-bar">
+      <div class="hp-brand"><span class="hp-dots" aria-hidden="true"><b></b><b></b><b></b></span>FPDB</div>
+      <h2>Anonymiser les historiques</h2>
+      <span class="hp-demo">Données fictives</span>
+    </header>
+    <button class="hp-drawer" type="button" aria-expanded="false" aria-controls="hp-config" id="hp-drawer">
+      <i data-lucide="sliders-horizontal" aria-hidden="true"></i><span id="hp-now"></span><strong>Modifier</strong>
+    </button>
+    <div class="hp-work">
+      <aside class="hp-sidebar" id="hp-config">
+        <section>
+          <div class="hp-line">
+            <h3>Fichiers <span id="hp-count"></span></h3>
+            <button type="button" class="hp-link" id="hp-choose" aria-label="Ajouter des fichiers ou un dossier"><i data-lucide="plus" aria-hidden="true"></i>Ajouter</button>
+          </div>
+          <div id="hp-list" aria-label="Historiques sélectionnés"></div>
+        </section>
+        <section class="hp-settings">
+          <div class="hp-line">
+            <h3>Confidentialité</h3>
+            <button type="button" id="hp-info" class="hp-icon" aria-label="Détails du profil" data-tooltip="Détails du profil"><i data-lucide="circle-help" aria-hidden="true"></i></button>
+          </div>
+          <label for="hp-profile" class="hp-label">Profil</label>
+          <select id="hp-profile">
+            <option value="contrib">Contributeur</option>
+            <option value="dev">Test développeur</option>
+          </select>
+          <div id="hp-standard">
+            <div class="hp-note">Pseudos et identifiants masqués.</div>
+            <label class="hp-check hp-shift"><input type="checkbox" id="hp-shift" checked>Décaler les dates</label>
+            <label class="hp-weeks"><input type="number" id="hp-weeks" aria-label="Nombre de semaines à soustraire" min="1" max="5200" value="5"><span id="hp-unit">semaines plus tôt</span></label>
+            <div class="hp-warning" id="hp-no-shift" hidden>Les dates d’origine resteront visibles.</div>
+          </div>
+          <div id="hp-dev" hidden>
+            <div class="hp-warning">Identifiants et dates d’origine visibles. Usage privé uniquement.</div>
+            <label for="hp-room" class="hp-label">Room de test</label>
+            <select id="hp-room"><option>PokerStars</option><option>Unibet</option><option>Winamax</option></select>
+          </div>
+        </section>
+        <button type="button" class="hp-quiet" id="hp-sample"><i data-lucide="flask-conical" aria-hidden="true"></i>Charger un exemple</button>
+      </aside>
+      <main class="hp-main">
+        <div class="hp-line hp-top">
+          <h3 id="hp-heading">Aperçu masqué</h3>
+          <div class="hp-pager" id="hp-pager">
+            <button type="button" id="hp-back" class="hp-icon" aria-label="Main précédente"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
+            <select id="hp-hand" aria-label="Main à afficher"></select>
+            <button type="button" id="hp-next" class="hp-icon" aria-label="Main suivante"><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <div id="hp-content">
+          <div class="hp-editor">
+            <div class="hp-tools">
+              <label class="hp-check"><input type="checkbox" checked id="hp-highlight">Surligner les modifications</label>
+              <button type="button" id="hp-compare" class="hp-link" aria-pressed="false"><i data-lucide="columns-2" aria-hidden="true"></i><span>Comparer à l’original</span></button>
+            </div>
+            <div id="hp-view"></div>
+            <div class="hp-pages" hidden id="hp-pages">
+              <button type="button" id="hp-prev-page" class="hp-icon" aria-label="Page précédente"><i data-lucide="chevron-left" aria-hidden="true"></i></button>
+              <span id="hp-page-num"></span>
+              <button type="button" id="hp-next-page" class="hp-icon" aria-label="Page suivante"><i data-lucide="chevron-right" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <div class="hp-privacy">
+            <div class="hp-summary">
+              <i data-lucide="eye" aria-hidden="true"></i>
+              <div><strong>Restent visibles</strong><div id="hp-visible"></div></div>
+            </div>
+            <button type="button" class="hp-link" id="hp-report"><i data-lucide="clipboard-list" aria-hidden="true"></i>Rapport</button>
+          </div>
+        </div>
+        <div id="hp-message" hidden></div>
+      </main>
+    </div>
+    <footer class="hp-foot">
+      <div class="hp-footnote"><i data-lucide="lock-keyhole" aria-hidden="true"></i><div><strong id="hp-totals" aria-live="polite"></strong><span>Traitement local</span></div></div>
+      <button type="button" id="hp-action" class="hp-primary"><span>Vérifier et exporter</span><i data-lucide="arrow-right" aria-hidden="true"></i></button>
+    </footer>
+  </div>
+  <dialog id="hp-dialog" aria-labelledby="hp-dlg-heading">
+    <div class="hp-line"><h3 id="hp-dlg-heading"></h3><button type="button" class="hp-icon" aria-label="Fermer" id="hp-close"><i data-lucide="x" aria-hidden="true"></i></button></div>
+    <div id="hp-panel"></div>
+  </dialog>
+</div>
+<style>
+#fpdb-hist{
+  color-scheme:light dark;
+  --p-ink:light-dark(#20202c,#f3f2fa);--p-muted:light-dark(#605f70,#b6b5c7);
+  --p-panel:light-dark(#ffffff,#20212c);--p-aside:light-dark(#f6f6fa,#262733);
+  --p-chrome:light-dark(#efeff4,#30313d);--p-field:light-dark(#fff,#1c1d27);
+  --p-hover:light-dark(#e9e9f1,#363747);--p-line:light-dark(#dfdfe8,#3c3d4e);
+  --p-edge:light-dark(#ccccd9,#505163);--p-ink2:light-dark(#393947,#d7d6e5);
+  --p-purple:light-dark(#6738b9,#caabff);--p-tint:light-dark(#ece5fc,#403553);
+  --p-mark:light-dark(#ece4ff,#46355f);--p-mark-ink:light-dark(#58299e,#e0c3ff);
+  --p-button:light-dark(#7041bd,#c5a1ff);--p-button-ink:light-dark(#fff,#221335);
+  --p-risk:light-dark(#91480f,#f4c18d);--p-risk-bg:light-dark(#fff1dc,#423123);
+  --p-alert:light-dark(#af323f,#ff9eaa);--p-dim:light-dark(#2522354d,#0c0b168c);
+  --p-success:light-dark(#26785b,#7cdcb8);
+  font:13px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",system-ui,sans-serif;
+  color:var(--p-ink);text-align:left;container-type:inline-size;
+}
+#fpdb-hist *{box-sizing:border-box;min-width:0}
+#fpdb-hist [hidden]{display:none!important}
+#fpdb-hist .hp-window{background:var(--p-panel);border:1px solid var(--p-edge);border-radius:14px;overflow:hidden}
+#fpdb-hist :is(h2,h3,p){font:inherit;margin:0;color:inherit;letter-spacing:normal}
+#fpdb-hist h2{font-size:14px;font-weight:650;letter-spacing:-.25px;text-align:center}
+#fpdb-hist h3{font-size:15px;font-weight:650;letter-spacing:-.27px}
+#fpdb-hist strong{font-weight:600}
+#fpdb-hist :is(svg,i[data-lucide]){display:inline-block;width:16px;height:16px;flex-shrink:0;vertical-align:middle;stroke-width:1.8}
+#fpdb-hist :is(button,input,select){font:inherit;color:inherit;letter-spacing:normal;box-shadow:none;margin:0}
+#fpdb-hist :where(button,select,input[type=number]){background:var(--p-field);border:1px solid var(--p-edge);border-radius:7px;min-height:32px;padding:5px 10px}
+#fpdb-hist button{display:inline-flex;align-items:center;justify-content:center;gap:6px;line-height:1.35;font-weight:550;transition:background .12s}
+#fpdb-hist :is(button,select):not(:disabled):hover{background-color:var(--p-hover)}
+#fpdb-hist button:disabled{opacity:.42}
+#fpdb-hist :is(.hp-icon,.hp-link,.hp-quiet){min-height:28px;padding:4px 5px;background:transparent;border:0;color:var(--p-muted)}
+#fpdb-hist .hp-icon{width:28px;flex-shrink:0}
+#fpdb-hist .hp-link{color:var(--p-purple);font-size:12.5px;gap:4px}
+#fpdb-hist .hp-quiet{font-size:12.5px;align-self:flex-start;margin-top:auto;gap:8px}
+#fpdb-hist :is(.hp-link,.hp-icon):hover{color:var(--p-purple)}
+#fpdb-hist button.hp-primary{color:var(--p-button-ink);background:var(--p-button);border:0;gap:10px;padding:9px 16px;min-height:37px;font-size:13px;font-weight:620;border-radius:8px}
+#fpdb-hist button.hp-primary:not(:disabled):hover{background-color:color-mix(in srgb,var(--p-button) 90%,var(--p-ink))}
+#fpdb-hist button.hp-drawer{display:none}
+#fpdb-hist i[data-lucide]{display:none}
+#fpdb-hist :is(.hp-icon,#hp-choose) i[data-lucide]{display:inline-flex;font:normal 19px/1 -apple-system,system-ui,sans-serif;align-items:center;justify-content:center}
+#fpdb-hist i[data-lucide="x"]:before{content:"×"}
+#fpdb-hist i[data-lucide="chevron-left"]:before{content:"‹"}
+#fpdb-hist i[data-lucide="chevron-right"]:before{content:"›"}
+#fpdb-hist i[data-lucide="plus"]:before{content:"+"}
+#fpdb-hist i[data-lucide="circle-help"]:before{content:"?";font-size:13px;border:1px solid;border-radius:12px;width:15px;line-height:15px}
+#fpdb-hist select{width:100%;padding:5px 7px;appearance:auto;background-image:none}
+#fpdb-hist input[type=checkbox]{width:15px;height:15px;flex-shrink:0;accent-color:var(--p-button);appearance:auto}
+#fpdb-hist .hp-check{display:flex;align-items:center;gap:8px;font-size:13px}
+#fpdb-hist .hp-line,#fpdb-hist .hp-tools,#fpdb-hist .hp-foot,#fpdb-hist .hp-privacy{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#fpdb-hist .hp-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:12px 17px;background:var(--p-chrome);border-bottom:1px solid var(--p-line)}
+#fpdb-hist .hp-brand{display:flex;align-items:center;gap:17px;font-size:12px;font-weight:700;letter-spacing:.55px;color:var(--p-muted)}
+#fpdb-hist .hp-dots{display:flex;align-items:center;gap:7px}
+#fpdb-hist .hp-dots b{display:block;width:11px;height:11px;border-radius:100%;background:#ff6058;border:1px solid #0001}
+#fpdb-hist .hp-dots b:nth-child(2){background:#ffbd44}
+#fpdb-hist .hp-dots b:nth-child(3){background:#28c840}
+#fpdb-hist .hp-demo{justify-self:end;font-size:11.5px;color:var(--p-muted)}
+#fpdb-hist .hp-work{display:grid;grid-template-columns:clamp(225px,27.5%,274px) minmax(0,1fr)}
+#fpdb-hist .hp-sidebar{background:var(--p-aside);padding:16px;display:flex;flex-direction:column;gap:18px;border-right:1px solid var(--p-line)}
+#fpdb-hist .hp-settings{border-top:1px solid var(--p-line);padding:15px 2px 6px}
+#fpdb-hist #hp-count{margin-left:3px;font-size:12px;font-weight:500;letter-spacing:0;color:var(--p-muted)}
+#fpdb-hist #hp-list{margin:9px -4px 0;display:grid;gap:4px}
+#fpdb-hist .hp-item{display:flex;align-items:center;gap:1px;padding:2px 4px 2px 0;border-radius:8px}
+#fpdb-hist .hp-item.current{background:var(--p-tint);color:var(--p-mark-ink)}
+#fpdb-hist .hp-item:not(.current):hover{background:var(--p-hover)}
+#fpdb-hist .hp-row{justify-content:flex-start;background:none;border:0;text-align:left;gap:9px;padding:8px 4px 8px 9px;flex:1}
+#fpdb-hist .hp-row:not(:disabled):hover{background-color:transparent}
+#fpdb-hist .hp-row :is(svg,i){width:18px;height:18px;color:var(--p-muted)}
+#fpdb-hist .current .hp-row :is(svg,i){color:var(--p-purple)}
+#fpdb-hist .hp-row span{overflow-wrap:anywhere}
+#fpdb-hist .hp-row small{display:block;color:var(--p-muted);font-size:11.5px;font-weight:400;margin-top:3px}
+#fpdb-hist .hp-row small.hp-bad{color:var(--p-alert)}
+#fpdb-hist .hp-remove :is(svg,i){width:14px;height:14px}
+#fpdb-hist .hp-label{display:block;margin:11px 0 5px;color:var(--p-ink2);font-weight:550;font-size:12.5px}
+#fpdb-hist .hp-note{color:var(--p-muted);font-size:12px;margin:6px 0 0}
+#fpdb-hist .hp-shift{margin:18px 0 9px}
+#fpdb-hist .hp-weeks{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--p-ink2)}
+#fpdb-hist input[type=number]{padding:4px 6px;width:62px;font-variant-numeric:tabular-nums;color:var(--p-ink)}
+#fpdb-hist .hp-warning{display:block;color:var(--p-risk);background:var(--p-risk-bg);border-radius:7px;padding:9px 11px;font-size:12.5px;margin:10px 0 0}
+#fpdb-hist .hp-main{display:flex;flex-direction:column;padding:15px 20px 14px;gap:12px}
+#fpdb-hist .hp-top h3{font-size:17px;letter-spacing:-.5px}
+#fpdb-hist .hp-pager,#fpdb-hist .hp-pages{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12.5px;font-variant-numeric:tabular-nums}
+#fpdb-hist .hp-pager select{width:auto;min-height:29px;font-weight:500;background-color:var(--p-aside);border-color:var(--p-line);padding:3px 6px}
+#fpdb-hist .hp-pages{justify-content:center;border-top:1px solid var(--p-line);padding:4px}
+#fpdb-hist #hp-content{flex:1;display:flex;flex-direction:column;gap:14px}
+#fpdb-hist .hp-editor{border:1px solid var(--p-line);border-radius:10px;overflow:hidden;background:var(--p-field);flex:1;display:flex;flex-direction:column}
+#fpdb-hist .hp-tools{padding:7px 12px 7px 15px;background:var(--p-aside);border-bottom:1px solid var(--p-line);gap:4px 10px}
+#fpdb-hist .hp-tools .hp-check{font-size:12.5px}
+#fpdb-hist #hp-view{flex:1}
+#fpdb-hist .hp-paper{padding:15px 16px;background:var(--p-field);color:var(--p-ink2)}
+#fpdb-hist .hp-mono{font:12.5px/1.68 "SFMono-Regular",Consolas,"Liberation Mono",monospace;font-variant-ligatures:none;overflow-wrap:anywhere}
+#fpdb-hist .hp-code{display:grid;grid-template-columns:21px minmax(0,1fr);column-gap:13px;align-items:start}
+#fpdb-hist .hp-n{user-select:none;text-align:right;font-size:11.5px;line-height:21px;color:var(--p-muted);opacity:.85}
+#fpdb-hist .hp-code em{font-style:normal;color:var(--p-muted)}
+#fpdb-hist .hp-cardtext{font-weight:600;color:var(--p-ink)}
+#fpdb-hist mark{font:inherit;padding:1px 2px;border-radius:3px;color:inherit;background:transparent}
+#fpdb-hist .hp-highlighted mark{background:var(--p-mark);color:var(--p-mark-ink)}
+#fpdb-hist .hp-highlighted .hp-source mark{background:var(--p-risk-bg);color:var(--p-risk)}
+#fpdb-hist .hp-columns{display:grid;grid-template-columns:1fr 1fr}
+@supports (grid-template-rows:subgrid){
+  @container (min-width:481px){
+    #fpdb-hist .hp-columns{grid-template-rows:repeat(16,auto);align-content:start}
+    #fpdb-hist .hp-columns>div{display:grid;grid-template-rows:subgrid;grid-row:1 / -1}
+    #fpdb-hist .hp-columns .hp-paper{display:grid;grid-template-rows:subgrid;grid-row:2 / -1}
+  }
+}
+#fpdb-hist .hp-columns .hp-source{border-right:1px solid var(--p-line)}
+#fpdb-hist .hp-cols-head{font-size:12px;background:var(--p-aside);padding:7px 12px;font-weight:600;color:var(--p-purple);border-bottom:1px solid var(--p-line)}
+#fpdb-hist .hp-source .hp-cols-head{color:var(--p-risk)}
+#fpdb-hist .hp-columns .hp-paper{padding:12px}
+#fpdb-hist .hp-columns .hp-code{display:block}
+#fpdb-hist .hp-columns .hp-n{display:none}
+#fpdb-hist .hp-columns .hp-mono{font-size:12px}
+#fpdb-hist .hp-privacy{gap:7px 12px}
+#fpdb-hist .hp-summary{display:flex;align-items:flex-start;gap:9px;color:var(--p-muted);font-size:12.5px;flex:1 1 207px}
+#fpdb-hist .hp-summary :is(svg,i){margin-top:2px}
+#fpdb-hist .hp-summary strong{display:block;color:var(--p-ink);margin-bottom:2px}
+#fpdb-hist .hp-foot{border-top:1px solid var(--p-line);padding:14px 20px;background:var(--p-panel);gap:12px}
+#fpdb-hist .hp-footnote,#fpdb-hist .hp-footnote>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#fpdb-hist .hp-footnote{font-size:12.5px;color:var(--p-muted)}
+#fpdb-hist .hp-footnote strong{color:var(--p-ink)}
+#fpdb-hist .hp-footnote span{border-left:1px solid var(--p-line);padding-left:10px}
+#fpdb-hist #hp-message{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:26px 12px;min-height:215px;border:1px dashed var(--p-edge);border-radius:10px;background:var(--p-aside)}
+#fpdb-hist #hp-message>svg{width:30px;height:30px;color:var(--p-purple)}
+#fpdb-hist #hp-message p{max-width:330px;color:var(--p-muted)}
+#fpdb-hist #hp-message progress{width:min(230px,90%);accent-color:var(--p-button)}
+#fpdb-hist dialog{background:var(--p-panel);color:var(--p-ink);border:1px solid var(--p-edge);border-radius:14px;width:min(450px,95%);padding:18px 20px;margin:auto;font:inherit;box-shadow:0 12px 45px var(--p-dim)}
+#fpdb-hist dialog::backdrop{background:var(--p-dim)}
+#fpdb-hist dialog h3{font-size:17px}
+#fpdb-hist #hp-panel{display:grid;gap:13px;margin-top:13px;color:var(--p-ink2)}
+#fpdb-hist #hp-panel :is(.hp-note,.hp-warning,.hp-label){margin:0}
+#fpdb-hist #hp-panel .hp-choices{display:grid;gap:7px}
+#fpdb-hist #hp-panel .hp-choices button{padding:11px;gap:11px;text-align:left;justify-content:flex-start}
+#fpdb-hist #hp-panel .hp-choices button>span{display:grid;gap:2px}
+#fpdb-hist #hp-panel .hp-choices .hp-note{font-weight:400}
+#fpdb-hist #hp-panel .hp-check{align-items:flex-start}
+#fpdb-hist #hp-panel .hp-check input{margin-top:2px}
+#fpdb-hist .hp-pair{display:grid;gap:6px}
+#fpdb-hist .hp-pair strong{color:var(--p-ink)}
+#fpdb-hist .hp-pair+.hp-pair{padding-top:10px;border-top:1px solid var(--p-line)}
+#fpdb-hist .hp-ok{color:var(--p-success);display:flex;align-items:center;gap:7px;font-weight:600}
+#fpdb-hist .hp-alert{color:var(--p-alert)}
+#fpdb-hist .hp-bottom{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+@container (max-width:780px){
+  #fpdb-hist .hp-main{padding:14px}
+  #fpdb-hist .hp-sidebar{padding:13px}
+  #fpdb-hist .hp-paper{padding:13px 10px}
+  #fpdb-hist .hp-mono{font-size:12px;line-height:1.75}
+  #fpdb-hist .hp-tools{padding:6px 8px}
+  #fpdb-hist .hp-tools .hp-check,#fpdb-hist .hp-tools .hp-link{font-size:12px}
+  #fpdb-hist .hp-code{grid-template-columns:18px minmax(0,1fr);column-gap:10px}
+}
+@container (max-width:650px){
+  #fpdb-hist button.hp-drawer{display:flex;width:100%;text-align:left;gap:8px;justify-content:flex-start;background:var(--p-aside);padding:11px 15px;border-radius:0;border:0;border-bottom:1px solid var(--p-line);font-size:12px}
+  #fpdb-hist .hp-drawer strong{margin-left:auto;color:var(--p-purple)}
+  #fpdb-hist .hp-drawer[aria-expanded=false]+.hp-work .hp-sidebar{display:none}
+  #fpdb-hist .hp-work{grid-template-columns:minmax(0,1fr)}
+  #fpdb-hist .hp-sidebar{border:0;border-bottom:1px solid var(--p-line);gap:10px;display:grid;grid-template-columns:1fr 1fr;padding:12px 15px}
+  #fpdb-hist .hp-settings{border:0;border-left:1px solid var(--p-line);padding:0 0 0 14px}
+  #fpdb-hist .hp-quiet{display:none}
+  #fpdb-hist .hp-label{margin-top:4px}
+  #fpdb-hist .hp-shift{margin:10px 0 5px}
+  #fpdb-hist .hp-dots{display:none}
+  #fpdb-hist .hp-bar{padding:12px}
+  #fpdb-hist .hp-demo{text-align:right}
+  #fpdb-hist .hp-foot{padding:12px 15px}
+}
+@container (max-width:480px){
+  #fpdb-hist .hp-bar{grid-template-columns:auto 1fr}
+  #fpdb-hist .hp-bar h2{text-align:left;font-size:13px}
+  #fpdb-hist .hp-brand{display:none}
+  #fpdb-hist .hp-sidebar{grid-template-columns:minmax(0,1fr);gap:12px}
+  #fpdb-hist .hp-settings{border:0;padding:10px 0 0;border-top:1px solid var(--p-line)}
+  #fpdb-hist .hp-row{padding:5px 9px}
+  #fpdb-hist .hp-row span{display:flex;align-items:baseline;gap:2px 8px;flex-wrap:wrap}
+  #fpdb-hist .hp-top h3{font-size:15px}
+  #fpdb-hist .hp-top{gap:6px}
+  #fpdb-hist .hp-main{padding:12px}
+  #fpdb-hist .hp-foot{justify-content:center}
+  #fpdb-hist #hp-action{width:100%}
+  #fpdb-hist .hp-columns{grid-template-columns:1fr}
+  #fpdb-hist .hp-columns .hp-source{border-right:none;border-bottom:1px solid var(--p-line)}
+  #fpdb-hist .hp-privacy{align-items:flex-start}
+  #fpdb-hist dialog{padding:14px}
+}
+@media(pointer:coarse){
+  #fpdb-hist :is(button,button.hp-icon,button.hp-link,button.hp-primary,select,#hp-hand,input[type=number],.hp-check){min-height:44px}
+  #fpdb-hist :is(select,#hp-hand,input[type=number]){font-size:16px}
+  #fpdb-hist button.hp-icon{width:44px}
+}
+</style>
+<script>
+(()=>{
+  const root=document.getElementById('fpdb-hist');
+  const el=id=>root.querySelector('#hp-'+id);
+  const on=(id,fn,event='click')=>el(id).addEventListener(event,fn);
+  const icon=n=>'<i data-lucide="'+n+'" aria-hidden="true"></i>';
+  const icons=()=>{
+    root.querySelectorAll('button,select,label,input[type=checkbox]').forEach(x=>x.classList.add('cursor-interaction'));
+    if(globalThis.lucide)globalThis.lucide.createIcons({attrs:{width:16,height:16}});
+  };
+  const files=[
+    {name:'Tournoi_01.txt',hands:3,day:26},
+    {name:'Tournoi_02.txt',hands:2,day:29},
+    {name:'Tournoi_03.txt',hands:4,day:30},
+    {name:'Incomplet.txt',hands:0,day:30}
+  ];
+  const rooms=['PokerStars','Unibet','Winamax'];
+  const cards=['As Kh','Qd Qs','Jc Ts','8s 8h','Kd Jh','7c 6c','Ah Ad','4c 5d','Qc Ks'];
+  const yes=()=>el('profile').value==='contrib';
+  const room=()=>yes()?'PokerStars':rooms[el('room').selectedIndex];
+  const shift=()=>yes()&&el('shift').checked?Number(el('weeks').value):0;
+  const show=(id,v)=>{el(id).hidden=!v};
+  const dlg=el('dialog');
+  let batch=[0,1],pick=0,index=0,all=false,compare=false,timer=0,cancelled=false;
+  const count=()=>batch.reduce((n,k)=>n+files[k].hands,0);
+  const plural=(n,name)=>n+' '+name+(n===1?'':'s');
+  const totals=()=>plural(batch.length,'fichier')+' · '+plural(count(),'main');
+  const blocked=()=>batch.find(k=>!files[k].hands);
+  function settings(){
+    show('standard',yes());show('dev',!yes());
+    el('weeks').parentElement.hidden=!el('shift').checked;
+    show('no-shift',!el('shift').checked);
+    el('unit').textContent=plural(Number(el('weeks').value),'semaine').split(' ')[1]+' plus tôt';
+  }
+  function rows(){
+    el('count').textContent='('+batch.length+')';
+    el('list').innerHTML=batch.map(k=>{
+      let f=files[k];
+      return '<div class="hp-item '+(k===pick?'current':'')+'">'+
+      '<button type="button" class="hp-row" data-pick="'+k+'" aria-pressed="'+(k===pick)+'">'+
+      icon(f.hands?'file-text':'file-warning')+'<span>'+f.name+
+      (f.hands?'<small>'+room()+' · '+plural(f.hands,'main')+'</small>':'<small class="hp-bad">Fichier rejeté</small>')+
+      '</span></button><button type="button" class="hp-icon hp-remove" data-remove="'+k+'" aria-label="Retirer '+f.name+'" data-tooltip="Retirer de la sélection">'+icon('x')+'</button></div>';
+    }).join('') || '<div class="hp-note">Aucun historique sélectionné.</div>';
+  }
+  function timeFor(n,offset){
+    const d=new Date(Date.UTC(2026,11,files[pick].day-7*offset,20,37+n,14+n));
+    return d.toISOString().slice(0,19).replaceAll('-','/').replace('T',' ')+' CET';
+  }
+  function handText(original){
+    const seq=pick*3+index;
+    const annotation=(originalText,sub,change=true)=>change?'<mark>'+(original?originalText:sub)+'</mark>':originalText;
+    const number=annotation(241608421803+seq,804327015521+seq,yes());
+    const tourney=annotation(4892510741+pick,7014236120+pick,yes());
+    const table=annotation((4892510741+pick)+' 9',(7014236120+pick)+' 3',yes());
+    const date=annotation(timeFor(index,0),timeFor(index,shift()),Boolean(shift()));
+    const hero=annotation('NuitBleue','Hero');
+    const villain=annotation(['Moka17','JazzRoyal','Noroit_8'][pick],'Player_0'+(pick+2));
+    const n=1550+seq*50, sb=index%2?villain:hero, bb=index%2?hero:villain;
+    const c=cards[seq];
+    const lines=[
+      room()+' Hand #'+number+': Tournament #'+tourney+',',
+      'Hold\'em No Limit - Level III (25/50) - '+date,
+      'Table \''+table+'\' 2-max Seat #'+(1+index%2)+' is the button',
+      'Seat 1: '+hero+' ('+n+' in chips)',
+      'Seat 2: '+villain+' ('+(3000-n)+' in chips)',
+      sb+': posts small blind 25',
+      bb+': posts big blind 50',
+      '<em>*** HOLE CARDS ***</em>',
+      'Dealt to '+hero+' <span class="hp-cardtext">['+c+']</span>',
+      sb+': raises 100 to 150',
+      bb+': folds',
+      'Uncalled bet (100) returned to '+sb,
+      sb+' collected 100 from pot',
+      '<em>*** SUMMARY ***</em>',
+      'Total pot 100 | Rake 0'
+    ];
+    if(!yes()&&room()!=='PokerStars'){
+      lines[0]=room()+' · Main #'+number+' · Tournoi #'+tourney;
+      lines[1]='Hold’em NL · 25 / 50 · '+date;
+      lines[2]='Table '+table+' · Heads-up';
+    }
+    return lines.map((s,j)=>'<div class="hp-code"><span class="hp-n" aria-hidden="true">'+(j+1)+'</span><span>'+s+'</span></div>').join('');
+  }
+  function display(){
+    const size=files[pick].hands;
+    el('hand').innerHTML=Array.from({length:size},(_,i)=>'<option value="'+i+'">Main '+(i+1)+' sur '+size+'</option>').join('')+'<option value="all">Fichier entier</option>';
+    el('hand').value=all?'all':String(index);
+    el('back').disabled=el('prev-page').disabled=index===0;
+    el('next').disabled=el('next-page').disabled=index===size-1;
+    show('back',!all);show('next',!all);show('pages',all);
+    el('page-num').textContent='Page '+(index+1)+' sur '+size;
+    el('compare').setAttribute('aria-pressed',String(compare));
+    el('compare').querySelector('span').textContent=compare?'Masquer l’original':'Comparer à l’original';
+    el('heading').textContent=compare?'Comparaison locale':yes()?'Aperçu masqué':'Aperçu de test';
+    const part=original=>'<div class="'+(original?'hp-source':'hp-copy')+'">'+
+      (compare?'<div class="hp-cols-head">'+(original?'Original · local uniquement':yes()?'Copie masquée':'Copie de test')+'</div>':'')+
+      '<div class="hp-paper hp-mono">'+handText(original)+'</div></div>';
+    el('view').className=(compare?'hp-columns ':'')+(el('highlight').checked?'hp-highlighted':'');
+    el('view').innerHTML=(compare?part(true):'')+part(false);
+    el('visible').textContent=yes()?(shift()?'Cartes, actions, mises et gains.':'Dates d’origine, cartes, actions, mises et gains.'):'Identifiants, dates d’origine et détails du jeu.';
+  }
+  function render(){
+    settings();rows();
+    el('now').textContent=batch.length?files[pick].name+' · '+(yes()?'Contributeur':'Test développeur'):'Fichiers et profil';
+    const bad=blocked();
+    const canSee=batch.length&&files[pick].hands&&!timer&&!cancelled;
+    show('content',canSee);show('pager',canSee);show('message',!canSee);
+    el('totals').textContent=batch.length?totals():'Aucun fichier';
+    el('action').querySelector('span').textContent=timer?'Annuler':cancelled?'Relancer l’aperçu':!batch.length?'Ajouter des fichiers':bad!==undefined?(pick===bad?'Retirer le fichier rejeté':'Voir le fichier rejeté'):'Vérifier et exporter';
+    el('action').classList.toggle('hp-primary',!timer);
+    el('heading').textContent='Aperçu';
+    if(canSee){display();el('message').replaceChildren()}
+    else {
+      el('view').replaceChildren();
+      el('message').innerHTML=timer?
+        icon('shield')+'<h3>Préparation de l’aperçu…</h3><progress aria-label="Préparation de l’aperçu"></progress>':
+        cancelled?icon('circle-pause')+'<h3>Préparation interrompue</h3><p>Relancez l’aperçu pour vérifier les nouvelles copies.</p>':
+        !batch.length?icon('folder-plus')+'<h3>Ajoutez des historiques de mains</h3><p>Choisissez des fichiers ou un dossier pour voir les copies masquées.</p><button type="button" data-load>Essayer avec un exemple</button>':
+        icon('file-warning')+'<h3>Historique incomplet</h3><p>La dernière main de ce fichier est tronquée. Retirez le fichier pour poursuivre.</p>';
+    }
+    icons();
+  }
+  function refresh(){
+    clearTimeout(timer);
+    cancelled=false;compare=false;
+    if(!batch.includes(pick))pick=batch[0];
+    if(!batch.length)timer=0;
+    else timer=setTimeout(()=>{timer=0;render()},480);
+    render();
+  }
+  function setBatch(items,selected){
+    batch=items;pick=selected;index=0;all=false;
+    if(dlg.open)dlg.close();
+    refresh();
+  }
+  const remove=k=>setBatch(batch.filter(x=>x!==k),pick);
+  const sample=()=>{
+    el('profile').value='contrib';el('shift').checked=true;el('weeks').value=5;
+    setBatch([0,1],0);
+  };
+  function loadItem(k){
+    pick=k;index=0;all=false;compare=false;render();
+  }
+  function modal(title,html){
+    hideOriginal();
+    el('dlg-heading').textContent=title;
+    el('panel').innerHTML=html;
+    icons();
+    if(!dlg.open)dlg.showModal();
+  }
+  const line=(name,value)=>'<div class="hp-pair"><strong>'+name+'</strong><div>'+value+'</div></div>';
+  function add(){
+    const available=files.map((f,i)=>i).filter(i=>!batch.includes(i));
+    let html='<div class="hp-note">La démonstration utilise uniquement des historiques fictifs.</div><div class="hp-choices">';
+    available.forEach(k=>{
+      html+='<button type="button" data-add="'+k+'">'+icon('file-plus-2')+'<span>'+files[k].name+'<span class="hp-note">'+(k===3?'Tester un fichier rejeté':plural(files[k].hands,'main'))+'</span></span></button>';
+    });
+    const folder=available.filter(k=>files[k].hands);
+    if(folder.length)html+='<button type="button" data-folder>'+icon('folder-plus')+'<span>Dossier « Tournois »<span class="hp-note">'+plural(folder.length,'nouveau fichier').replace('nouveau fichiers','nouveaux fichiers')+' · doublons ignorés</span></span></button>';
+    if(!available.length)html+='<p>Tous les exemples sont déjà dans la sélection.</p>';
+    modal('Ajouter des historiques',html+'</div>');
+    el('panel').querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>setBatch([...batch,Number(b.dataset.add)],Number(b.dataset.add)));
+    const chooseFolder=el('panel').querySelector('[data-folder]');
+    if(chooseFolder)chooseFolder.onclick=()=>setBatch([...batch,...folder],folder[0]);
+  }
+  function report(policy){
+    compare=false;render();
+    let html=policy?'':'<div class="hp-pair"><strong>'+totals()+'</strong>'+batch.map(k=>'<div class="'+(files[k].hands?'hp-ok':'hp-alert')+'">'+icon(files[k].hands?'circle-check':'file-warning')+' '+files[k].name+' · '+(files[k].hands?'Validé':'Rejeté')+'</div>').join('')+'</div>';
+    html+=line('Masqués',yes()?'Pseudos, compte du joueur et identifiants de main, de table et de tournoi.':'Pseudos des joueurs dans cet exemple.');
+    if(yes())html+=line('Retirés si présents','Chat, texte libre et métadonnées personnelles.');
+    if(shift())html+=line('Dates décalées',plural(shift(),'semaine')+' plus tôt pour toutes les mains. Les intervalles sont conservés.');
+    html+=line('Conservés',el('visible').textContent)+
+      '<div class="hp-warning">'+(yes()?'Une combinaison de cartes et d’actions peut encore permettre de reconnaître une main.':'Les identifiants et dates d’origine sont conservés. Réservez ces fichiers aux tests privés.')+'</div>'+
+      '<div class="hp-bottom"><button type="button" id="hp-return">Retour à l’aperçu</button></div>';
+    modal(policy?'Profil '+(yes()?'Contributeur':'Test développeur'):'Rapport de confidentialité',html);
+    on('return',()=>dlg.close());
+  }
+  const locations=['Documents','Bureau','Téléchargements'];
+  function exportPanel(){
+    compare=false;render();
+    modal('Vérifier l’export',
+      '<div class="hp-pair"><label class="hp-label" for="hp-format">Format de sortie</label><select id="hp-format"><option value="copies">Dossier de copies</option>'+
+      (yes()?'<option value="zip">Archive ZIP privée</option>':'')+'</select></div>'+
+      '<div class="hp-pair"><label class="hp-label" for="hp-place">Emplacement simulé</label><select id="hp-place">'+locations.map(v=>'<option>'+v+'</option>').join('')+'</select><div id="hp-destination" class="hp-note"></div></div>'+
+      '<div class="hp-pair"><strong id="hp-files-label"></strong><div id="hp-outputs"></div></div>'+
+      '<div class="hp-warning"><strong>Restent visibles</strong> · '+el('visible').textContent+' '+(yes()?'Une main peut encore être reconnue.':'Usage privé uniquement.')+'</div>'+
+      '<label class="hp-check"><input id="hp-agree" type="checkbox">J’ai vérifié les copies et les informations conservées.</label>'+
+      '<div class="hp-bottom"><button type="button" id="hp-cancel">Retour</button><button type="button" class="hp-primary" id="hp-confirm" disabled>Simuler l’export</button></div>');
+    const zip=()=>el('format').value==='zip';
+    const chosen=()=>zip()?el('outputs').querySelectorAll('input:checked').length:count();
+    function verify(){
+      el('confirm').disabled=!chosen()||!el('agree').checked;
+      el('files-label').textContent=zip()?'Mains à inclure · '+chosen()+' / '+count():'Noms des copies · '+plural(count(),'main');
+    }
+    function invalidate(){
+      el('agree').checked=false;
+      el('destination').textContent=locations[el('place').selectedIndex]+' / '+(zip()?'private-hand-review.zip':'anonymized-histories');
+      verify();
+    }
+    function configure(){
+      el('outputs').innerHTML=batch.map((k,j)=>{
+        const label='historique-0'+(j+1)+'.txt';
+        return zip()?'<div class="hp-line" style="padding:5px 0"><span>'+label+'</span><div class="hp-line">'+
+          Array.from({length:files[k].hands},(_,i)=>'<label class="hp-check"><input type="checkbox" checked aria-label="'+label+' main '+(i+1)+'">'+(i+1)+'</label>').join('')+'</div></div>':
+          '<div class="hp-line"><span>'+label+'</span><span>'+plural(files[k].hands,'main')+'</span></div>';
+      }).join('');
+      icons();invalidate();
+    }
+    configure();
+    on('format',configure,'change');on('place',invalidate,'change');on('outputs',invalidate,'change');
+    on('agree',verify,'change');on('cancel',()=>dlg.close());
+    on('confirm',()=>{
+      if(!el('agree').checked||!chosen()||blocked()!==undefined||timer||cancelled)return;
+      modal('Simulation terminée','<div class="hp-ok">'+icon('circle-check')+' '+plural(chosen(),'main')+' · '+(zip()?'Archive privée':'Copies locales')+'</div><p>Aucun fichier créé, modifié ou envoyé.</p><div class="hp-bottom"><button id="hp-done" type="button" class="hp-primary">Terminer</button></div>');
+      on('done',()=>dlg.close());
+    });
+  }
+  on('close',()=>dlg.close());
+  on('drawer',()=>{
+    const open=el('drawer').getAttribute('aria-expanded')!=='true';
+    el('drawer').setAttribute('aria-expanded',String(open));
+    el('drawer').querySelector('strong').textContent=open?'Réduire':'Modifier';
+    hideOriginal();
+  });
+  on('choose',add);on('sample',sample);on('info',()=>report(true));on('report',()=>report(false));
+  on('profile',refresh,'change');on('shift',refresh,'change');on('room',refresh,'change');
+  on('weeks',()=>{
+    const v=Number(el('weeks').value);
+    el('weeks').value=Math.min(5200,Math.max(1,Math.floor(v)||1));refresh();
+  },'change');
+  on('list',e=>{
+    const choose=e.target.closest('[data-pick]'),del=e.target.closest('[data-remove]');
+    if(choose){
+      loadItem(Number(choose.dataset.pick));
+      el('list').querySelector('.current .hp-row').focus({preventScroll:true});
+    }else if(del)remove(Number(del.dataset.remove));
+  });
+  on('message',e=>{
+    if(e.target.closest('[data-load]'))sample();
+  });
+  function move(i){index=Math.max(0,Math.min(files[pick].hands-1,i));compare=false;display()}
+  on('hand',()=>{all=el('hand').value==='all';move(all?0:Number(el('hand').value))},'change');
+  ['back','prev-page'].forEach(id=>on(id,()=>move(index-1)));
+  ['next','next-page'].forEach(id=>on(id,()=>move(index+1)));
+  on('highlight',()=>el('view').classList.toggle('hp-highlighted',el('highlight').checked),'change');
+  on('compare',()=>{compare=!compare;display()});
+  on('action',()=>{
+    if(timer){clearTimeout(timer);timer=0;cancelled=true;render()}
+    else if(cancelled)refresh();
+    else if(!batch.length)add();
+    else if(blocked()!==undefined){if(pick===blocked())remove(pick);else loadItem(blocked())}
+    else exportPanel();
+  });
+  function hideOriginal(){if(compare){compare=false;display()}}
+  window.addEventListener('blur',hideOriginal);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)hideOriginal()});
+  root.addEventListener('keydown',e=>{if(e.key==='Escape')hideOriginal()});
+  render();
+})();
+</script>
+
+</body>
+</html>
