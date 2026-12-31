@@ -61,6 +61,14 @@ class MavensIdentityPlanner:
         self.site_id = site_id
         self.server_scope = server_scope
         self.reserved: dict[tuple[str, int], ExternalIdentity] = {}
+        cursor = store.connection.cursor()
+        try:
+            cursor.execute(f"SELECT name FROM Sites WHERE id={store.placeholder}", (site_id,))  # nosec B608
+            row = cursor.fetchone()
+        finally:
+            cursor.close()
+        if row is None or row[0] != "PokerMavens":
+            raise ExternalIdentityConflict("Poker Mavens site registration does not match")
 
     def _root(self, kind, number):
         cursor = self.store.connection.cursor()

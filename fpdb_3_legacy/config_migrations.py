@@ -428,6 +428,11 @@ def _preserve_107_to_108(doc, template) -> None:
     del doc, template
 
 
+def _add_sites_108_to_109(doc, template) -> None:
+    """Register the disabled offline Poker Mavens site."""
+    _add_sites(doc, template, ("PokerMavens",))
+
+
 def _repair_renamed_references(doc) -> None:
     aux_names = {cx.attr(n, "name") for n in cx.find_all(doc, "aw")}
     if "Classic_HUD" not in aux_names and "ClassicHud" in aux_names:
@@ -468,6 +473,7 @@ MIGRATIONS = (
     (105, 106, _add_sites_105_to_106),
     (106, 107, _add_sites_106_to_107),
     (107, 108, _preserve_107_to_108),
+    (108, 109, _add_sites_108_to_109),
 )
 
 

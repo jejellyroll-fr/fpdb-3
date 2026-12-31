@@ -12,12 +12,14 @@ def database():
     connection = sqlite3.connect(":memory:")
     connection.execute("PRAGMA foreign_keys=ON")
     connection.executescript("""
+        CREATE TABLE Sites (id INTEGER PRIMARY KEY, name TEXT);
         CREATE TABLE Gametypes (id INTEGER PRIMARY KEY, siteId INTEGER);
         CREATE TABLE TourneyTypes (id INTEGER PRIMARY KEY, siteId INTEGER);
         CREATE TABLE Hands (id INTEGER PRIMARY KEY, gametypeId INTEGER, siteHandNo BIGINT);
         CREATE TABLE Tourneys (id INTEGER PRIMARY KEY, tourneyTypeId INTEGER, siteTourneyNo BIGINT);
-        INSERT INTO Gametypes VALUES (1, 154);
-        INSERT INTO TourneyTypes VALUES (1, 154);
+        INSERT INTO Gametypes VALUES (1, 155);
+        INSERT INTO TourneyTypes VALUES (1, 155);
+        INSERT INTO Sites VALUES (155, 'PokerMavens');
     """)
     for statement in schema_statements("sqlite"):
         connection.execute(statement)
@@ -30,7 +32,7 @@ def _header(host="Example", tournament="0042", number="00700-02"):
 
 
 def _planner(connection, scope="server-a"):
-    return MavensIdentityPlanner(ExternalIdentityStore(connection, "sqlite"), 154, server_scope=scope)
+    return MavensIdentityPlanner(ExternalIdentityStore(connection, "sqlite"), 155, server_scope=scope)
 
 
 def test_plan_bind_and_reload_preserves_original_tokens(database):
@@ -89,3 +91,9 @@ def test_missing_scope_or_tournament_is_refused(database):
         _planner(database, "").plan(_header())
     with pytest.raises(ValueError, match="tournament"):
         _planner(database).plan(_header(tournament=None))
+
+
+def test_wrong_site_registration_is_refused(database):
+    database.execute("UPDATE Sites SET name='Other' WHERE id=155")
+    with pytest.raises(ExternalIdentityConflict, match="registration"):
+        _planner(database)
