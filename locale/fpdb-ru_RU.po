@@ -1447,7 +1447,6 @@ msgid "Review errors ({count} entries)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Select a room"
 msgstr "Выбрать все"
@@ -1458,8 +1457,8 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
-"Select one history file and a native room. Unselect configured directories "
-"first."
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -1744,6 +1743,7 @@ msgstr "Турниры"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
@@ -9897,16 +9897,56 @@ msgid ""
 "until you turn it on."
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "A"
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "B"
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_intervals.py
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "B − A"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid ""
+"Each interval resamples sessions within its period. The change interval "
+"resamples both periods and calculates their difference in each replicate. "
+"Dependence across periods is not modeled. Overlap of the individual "
+"intervals does not determine the interval of the change. These figures "
+"describe the observed sample and do not establish a change in skill."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "How to read these intervals"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Interval unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Intervals on a shared bb/100 scale"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Shared scale"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "excludes zero"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "includes zero"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "resamples"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
@@ -12711,10 +12751,6 @@ msgid "Debug parse"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Declare native room"
-msgstr ""
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
 #, fuzzy
 msgid "Derived stats"
 msgstr "Поиск румов..."
@@ -12946,10 +12982,6 @@ msgstr "Сохранить пресет"
 #, fuzzy
 msgid "Save the report"
 msgstr "Сохранить пресет"
-
-#: fpdb_3_legacy/parser_debugger_dialog.py
-msgid "Select the native room before debugging."
-msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Sidecar"
@@ -13776,7 +13808,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:13+0100\n"
+"POT-Creation-Date: 2026-12-31 15:12+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"

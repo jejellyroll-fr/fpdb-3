@@ -271,12 +271,22 @@ def test_reimport_during_build_reads_one_sqlite_snapshot(draw_store, legacy_conf
 
 
 @pytest.mark.parametrize("failure", ["cancel", "merge_error"])
-def test_partial_build_releases_spool_and_read_snapshot(draw_store, legacy_config, tmp_path, monkeypatch, failure):
+def test_partial_build_releases_spool_and_read_snapshot(
+    draw_store, importer, legacy_config, tmp_path, monkeypatch, failure,
+):
     import tempfile
 
     from fpdb_3_legacy.Hand import hand_factory
     from fpdb_3_legacy.research_draw_stream import DrawResearchSnapshot
 
+    # Keep a third hand available after the injected failure on hand two.
+    # The shared store contains one hand from each of its two fixtures.
+    third = tmp_path / "synthetic-third-hand.txt"
+    text = FIXTURE.read_text(encoding="utf-8")
+    assert "PokerStars Hand #4234567890:" in text
+    third.write_text(text.replace("PokerStars Hand #4234567890:", "PokerStars Hand #4234567891:", 1), encoding="utf-8")
+    add_declared_fixture(importer, third, "PokerStars", "PokerStars.COM")
+    assert importer.runImport()[0] == 1
     draw_store.connection.commit()
     with open_draw_research(draw_store, {}, batch_size=1) as baseline:
         expected = baseline.materialize()
