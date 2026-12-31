@@ -272,6 +272,11 @@ class DerivedStatsBase:
         """Calculate call statistics for a given street."""
         for act in hand.actions[hand.actionStreets[i + 1]]:
             if act[1] in ("calls"):
+                # WPN can retain a disconnected all-in as a zero-debit call
+                # marker. It preserves the event in HandsActions, but no
+                # voluntary call occurred. Reloading does not retain the flag.
+                if getattr(hand, "sitename", "") == "WinningPoker" and len(act) > 2 and act[2] == 0:
+                    continue
                 player_stats = self.handsplayers[act[0]]
                 # Initialize street stats if they don't exist (for run-it-twice scenarios)
                 if f"street{i}Calls" not in player_stats:
