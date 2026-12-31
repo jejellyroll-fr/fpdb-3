@@ -76,3 +76,30 @@ def test_accessible_full_title_and_favorite_state(catalog):
     assert item.data(Qt.ItemDataRole.AccessibleDescriptionRole) == "Favorite"
     widget.set_favorite(target, False)
     assert item.data(Qt.ItemDataRole.AccessibleDescriptionRole) == "Not a favorite"
+
+
+def test_large_unchanged_catalog_keeps_items_and_refreshes_favorites(qtbot):
+    from dataclasses import replace
+
+    from fpdb_3_legacy.research_study_explorer import StudyListRow
+
+    rows = tuple(StudyListRow(str(i), f"Study {i}", "NLHE", f"Study {i}", False) for i in range(2000))
+    widget = GuiStudyExplorerList()
+    qtbot.addWidget(widget)
+    widget.resize(380, 240)
+    widget.set_rows(rows)
+    widget.show()
+    assert widget.select_id("1200")
+    listing = widget.list_widget
+    listing.scrollToItem(listing.currentItem())
+    scroll = listing.verticalScrollBar().value()
+    item = listing.currentItem()
+    widget.set_rows(rows, "1200")
+    assert listing.currentItem() is item
+    assert listing.verticalScrollBar().value() == scroll
+    widget.set_favorite("1200", True)
+    widget.set_rows(rows, "1200")
+    assert listing.currentItem().data(Qt.ItemDataRole.AccessibleDescriptionRole) == "Not a favorite"
+    updated = (*rows[:1200], replace(rows[1200], favorite=True), *rows[1201:])
+    widget.set_rows(updated, "1200")
+    assert listing.currentItem().data(Qt.ItemDataRole.AccessibleDescriptionRole) == "Favorite"
