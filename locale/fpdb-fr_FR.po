@@ -20514,3 +20514,11 @@ msgstr ""
 
 #~ msgid "↓ Down"
 #~ msgstr "↓ Descendre"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Previous change on page"
+msgstr "Modification précédente sur la page"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Next change on page"
+msgstr "Modification suivante sur la page"
