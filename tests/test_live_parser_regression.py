@@ -207,13 +207,15 @@ KNOWN_EMPTY = {
     # two players seated on one seat, an unrecognised heads-up export header,
     # a left-the-table hand the Cake converter refuses, a
     # tournament summary rather than hands, an empty tournament header field,
-    # and an action by a player the anonymised preamble never seated.
+    # an action by a player the anonymised preamble never seated, and a
+    # converted tournament ID outside the signed BIGINT storage range.
     "regression-tour/BetOnline/Flop/NLHE-10max-USD-MTT-201603.two.players.one.seat.txt",
     "regression-tour/Bovada/Flop/NLHE-HU-USD-STT - $20-$1 - 201509.partial.hand.txt",
     "regression-tour/Cake/Flop/NLHE-2max-USD-STT-0.75-201212.player.left.the.table.txt",
     "regression-tour/FTP/Flop/NLHE-9max-STT-USD-8.30-201211.step.txt",
     "regression-tour/OnGame/NLHE-9max-200906.missing.tourno.txt",
     "regression-tour/PartyPoker/Flop/NLHE-1-EUR-STT-201211.tourno.missing.txt",
+    "regression-tour/Stars/Flop/PLO8-6max-USD-11-1-202105.Chico.Converted.txt",
 }
 
 # The pot equation -- collected + rake == total pot -- holds everywhere except
