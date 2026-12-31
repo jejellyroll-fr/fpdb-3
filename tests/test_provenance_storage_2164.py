@@ -95,6 +95,9 @@ def test_provisional_hands_do_not_feed_caches_or_live_hud(tmp_path, importer, fr
                 text_format="PokerStars", header_room="PokerStars",
                 declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE),
             )
+        else:
+            from dataclasses import replace
+            hand.source_provenance = replace(hand.source_provenance, reason=SourceReason.EXPLICIT)
         return hand
 
     monkeypatch.setattr(PokerStars, "processHand", parse)
@@ -129,3 +132,53 @@ def test_provisional_hands_do_not_feed_caches_or_live_hud(tmp_path, importer, fr
         assert cursor.fetchone()[0] == 2
     finally:
         cursor.close()
+
+def test_malformed_provenance_is_ignored(tmp_path, importer, fresh_db):
+    import pytest
+
+    from fpdb_3_legacy.hand_provenance import HandProvenance
+
+    for record in ([], None, "invalid"):
+        with pytest.raises((ValueError, AttributeError)):
+            HandProvenance.from_record(record)
+    path = tmp_path / "hand.txt"
+    path.write_text(history("PokerStars", 1001))
+    assert importer.addImportFile(str(path))
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SELECT id FROM Hands")
+        hand_id = cursor.fetchone()[0]
+        cursor.execute("UPDATE Hands SET sourceProvenance = '[]'")
+        assert load_hand_provenance(fresh_db, hand_id) is None
+    finally:
+        cursor.close()
+
+
+def test_format_compatibility_is_not_native_proof_but_keeps_legacy_statistics():
+    from fpdb_3_legacy.hand_provenance import eligible_for_statistics
+
+    decision = resolve_provenance(text_format="PokerStars", header_room="PokerStars", compatible_room="PokerStars")
+    assert not decision.resolved
+    assert decision.reason == SourceReason.COMPATIBILITY
+    assert eligible_for_statistics(SimpleNamespace(source_provenance=decision))
+
+
+def test_filename_and_equal_ids_do_not_establish_provenance(legacy_config):
+    first = PokerStars(legacy_config, in_path="Full Tilt Poker.txt", autostart=False)
+    second = PokerStars(legacy_config, in_path="PokerStars.txt", autostart=False)
+    a = first.processHand(history("PokerStars", 1001)).source_provenance
+    b = second.processHand(history("PokerStars", 1001)).source_provenance
+    assert a == b and not a.resolved and a.room is None
+    explicit = resolve_provenance(text_format="PokerStars", header_room="Full Tilt Poker")
+    assert explicit.room == "Full Tilt Poker" and not explicit.resolved and explicit.id_namespace is None
+
+
+def test_query_fallback_does_not_change_shared_sql():
+    from fpdb_3_legacy.hand_provenance import adapt_queries_for_provenance
+
+    sql = SimpleNamespace(query={"report": "WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)"})
+    db = SimpleNamespace(sql=sql, is_connected=lambda: True, _get_table_columns=lambda _table: set())
+    adapt_queries_for_provenance(db)
+    assert db.sql.query["report"] == "WHERE 1=1"
+    assert "sourceResolved" in sql.query["report"]
