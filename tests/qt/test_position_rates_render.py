@@ -23,3 +23,13 @@ def test_missing_position_rates_render_without_errors(qtbot):
     tab.update_position_data({"6-max · SB": _row("SB", 6, 1, 0),
                               "9-max · SB": _row("SB", 9, 2, None)})
     assert [tab.comparison.item(i, 0).text() for i in range(2)] == ["6-max · SB", "9-max · SB"]
+
+
+def test_net_keeps_cents_in_comparison(qtbot):
+    tab = PositionalTab()
+    qtbot.addWidget(tab)
+    row = _row("CO", 6, 0, 0)
+    row["net_by_currency"] = {"EUR": 1.23}
+    tab.update_position_data({"CO": row})
+    tab.metric_combo.setCurrentIndex(tab.metric_combo.count() - 1)
+    assert tab.comparison.item(0, 1).text() == "1.23 EUR"
