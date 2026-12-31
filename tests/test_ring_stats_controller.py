@@ -42,7 +42,7 @@ def test_position_projection_counts_only_known_paired_facts() -> None:
         ["holdem"], ["EUR"], 0, force_position=True,
     )
     import re
-    projection = re.search(r"count\(1\)\s+AS n(.*?)(?=,case when sum\(cast\(hp.street0VPIChance)", sql, re.S).group(1)
+    projection = re.search(r"(,sum\(case when .*?)(?=,case when sum\(cast\(hp.street0VPIChance)", sql, re.S).group(1)
     db = sqlite3.connect(":memory:")
     try:
         db.execute("create table hp(street0VPI, street0VPIChance, street0Aggr, street0AggrChance)")
@@ -54,6 +54,59 @@ def test_position_projection_counts_only_known_paired_facts() -> None:
         assert (hits, chances, covered, p_hits, p_chances, p_covered) == (1, 2, 3, 1, 2, 3)
     finally:
         db.close()
+
+
+def test_position_roles_preserve_nine_handed_identity_and_sparse_selections() -> None:
+    aggregate = controller.RingStatsController._aggregate_positions
+    columns = ["plposition", "n", "position_seats", "position_base", "currency", "net"]
+    codes = ["S", "B", "0", "1", "2", "3", "4", "5", "6"]
+    rows = [(code, 1, 9, "hold", "EUR", i + 1) for i, code in enumerate(codes)]
+    result = aggregate(rows, columns)
+    assert len(result) == 9
+    assert result["CO"]["net"] == 4
+    assert result["HJ"]["net"] == 5
+    assert sum(r["n"] for r in result.values()) == 9
+    assert sum(r["net"] for r in result.values()) == 45
+    assert aggregate(list(reversed(rows)), columns) == result
+    sparse = aggregate([rows[2], rows[3]], columns)
+    assert set(sparse) == {"Btn", "CO"}
+    six = aggregate([(code, 1, 6, "hold", "EUR", i + 1)
+                     for i, code in enumerate(codes[:6])], columns)
+    assert six["CO"]["net"] == 4 and sum(r["net"] for r in six.values()) == 21
+    mixed = aggregate([("S", 1, 2, "hold", "EUR", 5), ("SB", 1, 6, "hold", "USD", 7),
+                       ("?", 1, 6, "stud", "EUR", 3)], columns)
+    assert len(mixed) == 3
+    assert any(r["role"] == "Btn/SB" for r in mixed.values())
+    assert any("Unclassified" in r["role"] for r in mixed.values())
+    aliases = aggregate([("S", 1, 6, "hold", "EUR", 5), ("SB", 1, 6, "hold", "USD", 7)], columns)
+    assert aliases["SB"]["n"] == 2 and aliases["SB"]["net"] is None
+
+
+def test_position_view_links_selection_and_clears_stale_rows(qapp) -> None:
+    from fpdb_3_legacy.ring_stats.views.positional_view import PositionalTab
+
+    app = qapp
+    rows = controller.RingStatsController._aggregate_positions(
+        [("0", 2, 6, "hold", "EUR", 3), ("1", 3, 6, "hold", "EUR", -2)],
+        ["plposition", "n", "position_seats", "position_base", "currency", "net"],
+    )
+    tab = PositionalTab()
+    tab.resize(960, 450)
+    tab.update_position_data(rows)
+    tab.show()
+    app.processEvents()
+    tab._buttons["CO"].click()
+    assert tab.selected_role == "CO"
+    assert tab.comparison.item(tab.comparison.currentRow(), 0).text() == "CO"
+    tab.resize(640, 350)
+    app.processEvents()
+    assert tab.table_widget.isHidden()
+    assert tab.selected_role == "CO"
+    tab.clear_positions()
+    assert tab.comparison.rowCount() == 0 and not tab.detail.text()
+    tab.update_position_data(rows)
+    assert tab.selected_role == "CO"
+    tab.close()
 
 
 def test_debug_log_uses_configured_logger(monkeypatch) -> None:
@@ -208,3 +261,18 @@ def test_every_result_callback_asks_before_it_acts() -> None:
             and call.func.attr == "is_current_result"
         ]
         assert guards, f"{name} does not check whether its result is still wanted"
+
+
+def test_position_unknown_blinds_and_invalid_codes_are_preserved() -> None:
+    assert controller.position_role("4", 6, "hold", False) == "Unclassified (4)"
+    assert controller.position_role("³", 6) == "Unclassified (³)"
+    assert controller.position_role("9" * 5000, 6).startswith("Unclassified")
+    rows = [("1", None, 6, "hold", False, "EUR", 5), ("1", None, 6, "hold", True, "EUR", 7)]
+    stats = controller.RingStatsController._aggregate_positions(
+        rows, ["plposition", "n", "position_seats", "position_base", "position_blinds", "currency", "net"])
+    assert sum(row["n"] for row in stats.values()) == 2
+    assert sum(row["net"] for row in stats.values()) == 12
+    assert set(stats) == {"Unclassified (1)", "CO"}
+    missing = controller.RingStatsController._aggregate_positions(
+        [("S", "EUR", 3)], ["plposition", "currency", "net"])
+    assert missing["SB"]["n"] == 1
