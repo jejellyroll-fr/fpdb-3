@@ -284,6 +284,10 @@ class DatabaseConnectionMixin:
             # existing databases keep working (showdown / cashout details).
             self.ensure_feature_tables_on_connect()
 
+        from fpdb_3_legacy.hand_provenance import adapt_queries_for_provenance
+
+        adapt_queries_for_provenance(self)
+
         self.gtcache: Any = None  # GameTypeId cache
         self.tcache: Any = None  # TourneyId cache
         self.pcache: Any = None  # PlayerId cache

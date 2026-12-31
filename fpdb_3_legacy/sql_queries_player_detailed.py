@@ -165,7 +165,8 @@ def player_detailed_report_queries(db_server: str) -> dict[str, str]:
                        inner join Gametypes gt  on  (gt.Id = h.gametypeId)
                        inner join Sites s       on  (s.Id = gt.siteId)
                        inner join Players p     on  (p.Id = hp.playerId)
-                  where hp.playerId in <player_test>
+                  where (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+                    and hp.playerId in <player_test>
                   <game_test>
                   <site_test>
                   <currency_test>
@@ -368,7 +369,8 @@ def player_detailed_report_queries(db_server: str) -> dict[str, str]:
                        inner join Gametypes gt  on  (gt.Id = h.gametypeId)
                        inner join Sites s       on  (s.Id = gt.siteId)
                        inner join Players p     on  (p.Id = hp.playerId)
-                  where hp.playerId in <player_test>
+                  where (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+                    and hp.playerId in <player_test>
                   <game_test>
                   <site_test>
                   <currency_test>
@@ -562,7 +564,8 @@ def player_detailed_report_queries(db_server: str) -> dict[str, str]:
                        inner join Gametypes gt  on  (gt.Id = h.gametypeId)
                        inner join Sites s       on  (s.Id = gt.siteId)
                        inner join Players p     on  (p.Id = hp.playerId)
-                  where hp.playerId in <player_test>
+                  where (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+                    and hp.playerId in <player_test>
                   <game_test>
                   <site_test>
                   <currency_test>

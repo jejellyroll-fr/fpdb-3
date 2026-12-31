@@ -889,6 +889,11 @@ class DatabaseHudStatsMixin:
         seats_min/max params give seats limits, only include stats if between these values.
         """
         query = self.sql.query["get_stats_from_hand_session"]
+        from fpdb_3_legacy.hand_provenance import statistics_eligibility_sql
+
+        eligibility = statistics_eligibility_sql(self, "h2")
+        for clause in ("WHERE h.id = %s", "WHERE h.id = ?", "WHERE hp.handId = %s", "WHERE hp.handId = ?"):
+            query = query.replace(clause, clause + " AND " + eligibility)
         query = query.replace("<signed>", "signed ") if self.db_server == "mysql" else query.replace("<signed>", "")
         # ACR/WPN (#719): the other hands of the session count only if the user
         # played them, like the HUD cache the aggregated path reads.
