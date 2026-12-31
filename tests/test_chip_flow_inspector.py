@@ -2,7 +2,7 @@
 
 from types import SimpleNamespace
 
-from fpdb_3_legacy.chip_flow_inspector import inspect_hands, load_metadata, permitted_cards
+from fpdb_3_legacy.chip_flow_inspector import balance_summary, inspect_hands, load_metadata, permitted_cards
 from fpdb_3_legacy.chip_flows import AggregateEdge, FlowEdge, FlowSource
 
 
@@ -40,8 +40,44 @@ def test_metadata_is_batched_and_only_configured_heroes_get_cards():
 
     cursor = Cursor()
     db = SimpleNamespace(sql=SimpleNamespace(query={"placeholder": "?"}), get_cursor=lambda: cursor)
-    config = SimpleNamespace(get_hero_aliases=lambda _site: ["Hero"])
+    config = SimpleNamespace(get_hero_aliases=lambda _site: ["Hero", "Other"])
     dates, cards = load_metadata(db, list(range(201)), config)
     assert [len(batch) for batch in cursor.batches] == [200, 200]
     assert cursor.batches[1][0] == 200 and all(value is None for value in cursor.batches[1][1:])
-    assert dates[1] == "2026-01-01" and cards == {1: permitted_cards("holdem", (14, 28))}
+    assert dates[1] and cards == {
+        1: "Hero: " + permitted_cards("holdem", (14, 28)),
+        2: "Other: " + permitted_cards("holdem", (15, 29)),
+    }
+
+def test_balance_summary_nets_slices_per_distinct_hand():
+    item = AggregateEdge(FlowEdge(3, None, 9, "balance"), (5, 9),
+                         (FlowSource(5, 0, 1, 25), FlowSource(5, 1, 2, -30), FlowSource(9, None, None, -4)))
+    assert balance_summary(inspect_hands(item, balance=True)) == (-9, 0, 9, 2)
+
+
+def test_missing_time_and_multiple_configured_hands():
+    from fpdb_3_legacy.chip_flow_inspector import _local_date
+
+    assert not _local_date("1970-01-01 00:00:00")
+    assert _local_date("2026-01-01 00:00:00")
+
+def test_failed_viewer_handoff_restores_previous_tab(monkeypatch):
+    import sys
+    from types import ModuleType
+
+    from fpdb_3_legacy.chip_flow_viewer import open_exact_viewer
+
+    class Viewer:
+        def reload_hands(self, _ids, *, external_hand_selection):
+            assert external_hand_selection
+            return False
+
+    module = ModuleType("fpdb_3_legacy.GuiHandViewer")
+    module.GuiHandViewer = Viewer
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    selected = object()
+    notebook = SimpleNamespace(currentWidget=lambda: selected, setCurrentWidget=lambda widget: calls.append(widget))
+    calls = []
+    owner = SimpleNamespace(threads=[Viewer()], nb=notebook, tab_hand_viewer=lambda _: None)
+    assert not open_exact_viewer(owner, [1, 1])
+    assert calls == [selected]

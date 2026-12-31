@@ -33,7 +33,7 @@ from PySide6.QtWidgets import (
     QWidgetAction,
 )
 
-from .chip_flow_inspector import inspect_hands, load_metadata
+from .chip_flow_inspector import balance_summary, inspect_hands, load_metadata
 from .chip_flow_presentation import FlowSelection, balance_edges, selection_key
 from .chip_flow_sankey import FlowSankey
 from .chip_flow_viewer import open_exact_viewer
@@ -156,7 +156,8 @@ class _FlowWorker(QThread):
                     try:
                         metadata = load_metadata(db, ids, self.config)
                     except Exception:  # noqa: BLE001 - optional metadata must not hide amounts.
-                        logging.getLogger(__name__).debug("Hand metadata unavailable", exc_info=True)
+                        metadata = None
+                        logging.getLogger(__name__).warning("Hand metadata unavailable", exc_info=True)
             self.ready.emit(report, names, metadata)
         except Exception as exc:  # noqa: BLE001 - report the worker failure to the UI.
             self.failed.emit(str(exc))
@@ -279,6 +280,7 @@ class GuiChipFlows(QWidget):
         root.addWidget(self.split, 1)
         root.addWidget(self.tabs, 1)
         self.inspector_status = QLabel()
+        self.inspector_status.setTextFormat(Qt.TextFormat.PlainText)
         self.inspector_status.setWordWrap(True)
         root.addWidget(self.inspector_status)
         inspector_controls = QHBoxLayout()
@@ -296,7 +298,7 @@ class GuiChipFlows(QWidget):
         root.addLayout(inspector_controls)
         self.hands = QListWidget()
         self.hands.setMaximumHeight(120)
-        self.hands.itemActivated.connect(lambda _item: self._replay_selected())
+        self.hands.itemDoubleClicked.connect(lambda _item: self._replay_selected())
         self.hands.currentItemChanged.connect(self._show_sources)
         root.addWidget(self.hands)
         self.sources = QTreeWidget()
@@ -537,10 +539,13 @@ class GuiChipFlows(QWidget):
                     self.table.selectRow(row)
                     self.table.blockSignals(False)
                 break
+        self.replay_status.clear()
         self._selected_item = self.edges[index]
         self._refresh_hands()
 
     def _refresh_hands(self, *_args) -> None:
+        current = self.hands.currentItem()
+        previous_id = current.data(Qt.ItemDataRole.UserRole) if current else None
         self.hands.clear()
         self.sources.clear()
         self.replay_button.setEnabled(False)
@@ -554,12 +559,10 @@ class GuiChipFlows(QWidget):
                              order=self.hand_order.currentData())
         if balance:
             player = item.edge.source if item.edge.source is not None else item.edge.target
-            related = [e for e in self.edges if player in (e.edge.source, e.edge.target)]
-            gains = sum(e.edge.amount for e in related if e.edge.target == player)
-            losses = sum(e.edge.amount for e in related if e.edge.source == player)
+            net, gains, losses, count = balance_summary(rows)
             self.inspector_status.setText(_("{player} · Net {net} · Gains {gains} · Losses {losses} · {hands} hands").format(
-                player=self._name(player), net=_signed(gains - losses), gains=_amount(gains),
-                losses=_amount(losses), hands=len(rows)))
+                player=self._name(player), net=_signed(net), gains=_amount(gains),
+                losses=_amount(losses), hands=count))
         else:
             self.inspector_status.setText(_("{source} → {target} · {amount} · {hands} hands").format(
                 source=self._name(item.edge.source), target=self._name(item.edge.target),
@@ -573,7 +576,8 @@ class GuiChipFlows(QWidget):
             self.hands.addItem(entry)
         self.viewer_button.setEnabled(bool(rows))
         if rows:
-            self.hands.setCurrentRow(0)
+            selected = next((i for i, row in enumerate(rows) if row.hand_id == previous_id), 0)
+            self.hands.setCurrentRow(selected)
 
     def _show_sources(self, current, _previous) -> None:
         self.sources.clear()
@@ -595,6 +599,7 @@ class GuiChipFlows(QWidget):
             self.open_hand(item.data(Qt.ItemDataRole.UserRole))
 
     def _open_viewer(self) -> None:
+        self.replay_status.clear()
         ids = [self.hands.item(i).data(Qt.ItemDataRole.UserRole) for i in range(self.hands.count())]
         if ids and not open_exact_viewer(self.mainwin, ids):
             self.replay_status.setText(_("The exact selection could not be opened in Hand Viewer."))
