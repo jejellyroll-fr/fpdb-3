@@ -16,6 +16,7 @@ from fpdb_3_legacy.chip_flows import (
 )
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Importer import Importer
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from tests.helpers import analytics_golden as golden
 
 USD = FlowUnit("cash", "USD")
@@ -88,7 +89,8 @@ def test_stored_golden_hands_filter_and_reimport_idempotence(tmp_path):
         importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
         importer.database = db
         for path in golden.golden_files():
-            importer.addImportFile(str(path), "PokerStars")
+            importer.addImportFile(str(path), "PokerStars",
+                                   source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
         importer.runImport()
 
     import_corpus()
