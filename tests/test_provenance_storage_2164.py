@@ -1,0 +1,131 @@
+from types import SimpleNamespace
+
+from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.hand_provenance import (
+    SourceDeclaration,
+    SourceKind,
+    SourceReason,
+    load_hand_provenance,
+    resolve_provenance,
+    store_hand_provenance,
+)
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+from tests.test_stars_room_boundaries_2163 import history
+
+
+def test_import_and_reload_provenance(tmp_path, importer, fresh_db, legacy_config):
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    assert importer.addImportFile(str(path))
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SELECT id, sourceResolved FROM Hands")
+        hand_id, resolved = cursor.fetchone()
+    finally:
+        cursor.close()
+    assert not resolved
+    decision = load_hand_provenance(fresh_db, hand_id)
+    assert decision.reason == SourceReason.COMPATIBILITY
+    assert hand_factory(hand_id, legacy_config, fresh_db).source_provenance == decision
+
+    declared = resolve_provenance(
+        text_format="PokerStars",
+        header_room="PokerStars",
+        declaration=SourceDeclaration("PokerStars.FR", SourceKind.NATIVE, id_namespace="stars-fr"),
+    )
+    with fresh_db.transaction():
+        store_hand_provenance(fresh_db, [SimpleNamespace(dbid_hands=hand_id, source_provenance=declared)])
+    assert hand_factory(hand_id, legacy_config, fresh_db).source_provenance == declared
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SELECT sourceResolved FROM Hands")
+        assert cursor.fetchone()[0]
+    finally:
+        cursor.close()
+
+
+def test_existing_rows_remain_unknown_after_migration(tmp_path, importer, fresh_db):
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    assert importer.addImportFile(str(path))
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SELECT id FROM Hands")
+        hand_id = cursor.fetchone()[0]
+        cursor.execute("ALTER TABLE Hands DROP COLUMN sourceProvenance")
+        cursor.execute("ALTER TABLE Hands DROP COLUMN sourceResolved")
+    finally:
+        cursor.close()
+    fresh_db.__dict__.pop("_hand_provenance_columns", None)
+    assert load_hand_provenance(fresh_db, hand_id) is None
+    fresh_db.ensure_hands_columns()
+    fresh_db.ensure_hands_columns()
+    fresh_db.__dict__.pop("_hand_provenance_columns", None)
+    assert load_hand_provenance(fresh_db, hand_id) is None
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SELECT sourceProvenance, sourceResolved FROM Hands")
+        assert cursor.fetchone() == (None, None)
+    finally:
+        cursor.close()
+
+
+def test_provisional_hands_do_not_feed_caches_or_live_hud(tmp_path, importer, fresh_db, monkeypatch):
+    import importlib
+
+    module = importlib.import_module("fpdb_3_legacy.Importer")
+    sent = []
+
+    class Sender:
+        def send_hand_id(self, hand_id, *args):
+            sent.append(hand_id)
+
+    monkeypatch.setattr(module, "ZMQSender", Sender)
+    importer.callHud = True
+    original = PokerStars.processHand
+
+    def parse(self, text):
+        hand = original(self, text)
+        hand.callHud = True
+        hand.cacheSessions = True
+        if "#1001" in text:
+            hand.source_provenance = resolve_provenance(
+                text_format="PokerStars", header_room="PokerStars",
+                declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE),
+            )
+        return hand
+
+    monkeypatch.setattr(PokerStars, "processHand", parse)
+    path = tmp_path / "mixed.txt"
+    path.write_text("\n".join([history("PokerStars", 1001), history("PokerStars", 1002)]))
+    assert importer.addImportFile(str(path))
+    assert importer.runImport()[0] == 2
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SELECT id, sourceResolved FROM Hands ORDER BY id")
+        rows = cursor.fetchall()
+        assert [bool(row[1]) for row in rows] == [True, False]
+        assert sent == [rows[0][0]]
+        cursor.execute("SELECT SUM(n) FROM HudCache")
+        assert cursor.fetchone()[0] == 2
+        cursor.execute("SELECT SUM(n) FROM CardsCache")
+        assert cursor.fetchone()[0] == 2
+        from fpdb_3_legacy.sql_queries_cash_profit import period_results_queries
+
+        query = period_results_queries()["periodResultsHands"]
+        for token, value in {
+            "<player_test>": "(SELECT id FROM Players)",
+            "<startdate_test>": "2000-01-01",
+            "<enddate_test>": "2099-12-31",
+            "<limit_test>": "", "<game_test>": "", "<currency_test>": "", "<seats_test>": "",
+        }.items():
+            query = query.replace(token, value)
+        cursor.execute(query)
+        assert {row[0] for row in cursor.fetchall()} == {rows[0][0]}
+        fresh_db.rebuild_hand_caches()
+        cursor.execute("SELECT SUM(n) FROM HudCache")
+        assert cursor.fetchone()[0] == 2
+    finally:
+        cursor.close()
