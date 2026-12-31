@@ -175,6 +175,7 @@ def test_headless_switches_on_actual_hud_state_and_reloads(config):
     assert starts == [0, 4, 6, 9]
 
 
+@pytest.mark.qt
 @pytest.mark.usefixtures("qapp")
 def test_gui_poll_does_not_overlap_and_uses_saved_intervals(config):
     config.set_import_intervals(2, 8)
@@ -198,6 +199,7 @@ def test_gui_poll_does_not_overlap_and_uses_saved_intervals(config):
     gui.close()
 
 
+@pytest.mark.qt
 @pytest.mark.usefixtures("qapp")
 def test_gui_slow_worker_and_pending_timeout_do_not_start_another(config):
     config.set_import_intervals(1, 4)
@@ -264,6 +266,7 @@ def test_cli_rejects_invalid_or_gui_override(args):
     assert exc.value.code == 2
 
 
+@pytest.mark.qt
 @pytest.mark.usefixtures("qapp")
 def test_gui_and_headless_polling_have_equal_hand_totals_and_latency(config):
     config.set_import_intervals(2, 5)
@@ -319,6 +322,7 @@ def test_gui_and_headless_polling_have_equal_hand_totals_and_latency(config):
     assert all(any(hand <= start <= hand + 5 for start in gui[0]) for hand in arrivals)
 
 
+@pytest.mark.qt
 @pytest.mark.usefixtures("qapp")
 def test_controls_follow_an_already_reloaded_config_without_losing_edits(config):
     settings = {"db-host": "", "db-user": "", "db-password": "", "db-databaseName": ""}
