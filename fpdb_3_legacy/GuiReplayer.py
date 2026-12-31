@@ -1807,7 +1807,8 @@ class GuiReplayer(QWidget):
         applied comes back through :meth:`appearance_changed`, like for every
         other open view.
         """
-        from fpdb_3_legacy.cards_table_dialog import open_cards_table  # noqa: PLC0415  # the dialog imports Deck and the pickers
+        # Import lazily because the dialog imports Deck and the pickers.
+        from fpdb_3_legacy.cards_table_dialog import open_cards_table  # noqa: PLC0415
 
         resume = bool(getattr(self, "playing", False))
         if resume:
