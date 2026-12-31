@@ -30,7 +30,13 @@ class _BatchCursor:
         self._cursor: Any = None
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> Any:
-        return self.execute_hand_read(None, sql, params)
+        # Provenance uses a direct cursor read, including for buffered hands.
+        provenance_queries = (
+            "SELECT sourceProvenance FROM Hands WHERE id=?",
+            "SELECT sourceProvenance FROM Hands WHERE id=%s",
+        )
+        key = "handProvenance" if sql in provenance_queries else None
+        return self.execute_hand_read(key, sql, params)
 
     def execute_hand_read(self, key: str | None, sql: str, params: Sequence[Any]) -> Any:
         hand_id = params[0] if len(params) == 1 else None
@@ -90,6 +96,14 @@ class _BatchCursor:
         rows = self._rows[self._offset:]
         self._offset = len(self._rows)
         return rows
+
+    def close(self) -> None:
+        cursor, self._cursor = self._cursor, None
+        self._rows = []
+        self._offset = 0
+        self.description = None
+        if cursor is not None:
+            cursor.close()
 
 
 class _BatchConnection:
