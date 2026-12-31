@@ -24,6 +24,20 @@ SOURCES = [
 ]
 
 
+@pytest.mark.parametrize(("start", "end", "expected"), [
+    (None, None, None), (0, None, 0), (12.50, None, 12.50), (12.50, 0, 0), (12.50, 1875, 18.75),
+])
+def test_missing_and_zero_bounties_remain_distinct(start, end, expected):
+    from decimal import Decimal
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.stats_knockout import _current_bounty
+
+    hand = SimpleNamespace(players=[[1, "Hero", 100, None, start]], endBounty={"Hero": end})
+    result = _current_bounty(hand, "Hero")
+    assert result == (Decimal(str(expected)) if expected is not None else None)
+
+
 def _exercise(tmp_path, config, site, source, rotation):
     copy = tmp_path / source.name
     shutil.copy(source, copy)
@@ -133,8 +147,13 @@ def test_synthetic_native_format_ko_and_pko_replay(tmp_path, name, expected):
         if name == "tournament_pko.txt":
             players = {i: {"screen_name": p[1]} for i, p in enumerate(hand.players)}
             hero = next(i for i, p in enumerate(hand.players) if p[1] == "Hero")
+            assert Stats.do_stat(players, player=hero, stat="bounty", hand_instance=hand)[0] == 15
             before = Stats.do_stat(players, player=hero, stat="bounty", hand_instance=_ReplayedHand(hand))
+            assert before[0] == 10
             hand.endBounty["Hero"] *= 2
+            assert Stats.do_stat(players, player=hero, stat="bounty", hand_instance=_ReplayedHand(hand)) == before
+            hand.endBounty["Hero"] = 0
+            assert Stats.do_stat(players, player=hero, stat="bounty", hand_instance=hand)[0] == 0
             assert Stats.do_stat(players, player=hero, stat="bounty", hand_instance=_ReplayedHand(hand)) == before
     finally:
         cursor.close()
