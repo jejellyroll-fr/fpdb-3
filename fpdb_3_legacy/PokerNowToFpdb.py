@@ -1,3 +1,4 @@
+# pylint: disable=invalid-name
 """Offline PokerNow CSV import through the validated chip ledger."""
 
 from __future__ import annotations
