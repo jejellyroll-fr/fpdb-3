@@ -47,7 +47,7 @@ def _board(cards):
     cards = tuple(cards)
     if len(cards) != 5:
         return (0, 0, 0, 0, 0)
-    flop = tuple(sorted(cards[:3])) if all(cards[:3]) else (0, 0, 0)
+    flop = tuple(sorted(cards[:3]))
     return (*flop, *cards[3:])
 
 
@@ -65,10 +65,10 @@ def _hand_board(hand):
 
 
 def _compatible(left, right):
-    # Missing cards are unknown evidence. A known disagreement is a conflict.
+    # Different board coverage leaves equivalence unproven. Keep the hand for review.
     left_stacks, right_stacks = dict(left[-3]), dict(right[-3])
     return (left[:-3] == right[:-3] and left[-1] == right[-1]
-            and all(not a or not b or a == b for a, b in zip(left[-2], right[-2], strict=True))
+            and left[-2] == right[-2]
             and all(not a or not right_stacks.get(seat) or a == right_stacks[seat]
                     for seat, a in left_stacks.items()))
 
