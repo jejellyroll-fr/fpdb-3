@@ -26,7 +26,7 @@ SOURCES = (
 
 
 @pytest.fixture
-def stored(importer, fresh_db, legacy_config, tmp_path):
+def stored(importer, fresh_db, tmp_path):
     ids = []
     for source, site in SOURCES:
         if not source.exists():
@@ -109,9 +109,8 @@ def test_hand_change_clears_exchange_markers_and_non_draw_control_has_none(repla
     assert _badges(replayer, 0) == {}
 
 
-def test_offscreen_render_draws_markers_and_discards_deterministically(
-    qapp, stored, legacy_config, fresh_db, monkeypatch
-):
+@pytest.mark.usefixtures("qapp")
+def test_offscreen_render_draws_markers_and_discards_deterministically(stored, legacy_config, fresh_db, monkeypatch):
     hand = hand_factory(stored[0], legacy_config, fresh_db)
     model = replay_render.build_replay_model(hand, info="")
     hero_draw = next(i for i, s in enumerate(model.steps) if s.kind == STEP_ACTION and s.actions_applied == 19)
@@ -130,7 +129,8 @@ def test_offscreen_render_draws_markers_and_discards_deterministically(
     assert render(hero_draw + 1) != with_markers
 
 
-def test_drawn_cards_arrive_at_deterministic_start_middle_and_end(qapp, stored, legacy_config, fresh_db):
+@pytest.mark.usefixtures("qapp")
+def test_drawn_cards_arrive_at_deterministic_start_middle_and_end(stored, legacy_config, fresh_db):
     from fpdb_3_legacy.replay_scene import ReplayScenePainter
 
     hand = hand_factory(stored[0], legacy_config, fresh_db)
