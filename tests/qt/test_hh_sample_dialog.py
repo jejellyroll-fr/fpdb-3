@@ -112,7 +112,7 @@ def test_opening_sample_preserves_real_selection(qtbot, tmp_path, monkeypatch):
     monkeypatch.setattr(SampleDialog, "exec", lambda _self: 0)
     main._try_sample()
     assert main.inputs.count() == 1
-    assert main.inputs.item(0).text() == str(real)
+    assert main._input_path(main.inputs.item(0)) == str(real)
     assert real.read_text(encoding="utf-8") == "unchanged"
 
 
