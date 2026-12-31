@@ -11,6 +11,7 @@ import pytest
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.raise_eligibility import hand_decision_timeline
 from fpdb_3_legacy.statistical_repair import SQLiteMaintenanceLock, preview
@@ -202,7 +203,8 @@ def _clean_reference(tmp_path, root, fixture, backend):
     importer.database = db
     try:
         db.recreate_tables()
-        importer.addImportFile(str(fixture), "PokerStars")
+        importer.addImportFile(str(fixture), "PokerStars",
+                               source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
         assert importer.runImport()[0] == 78
         # The caller uses these values only for final assertions.
         return _player_rows(db), _cache_rows(db), _user_squeeze_reads(db)
@@ -358,7 +360,8 @@ def test_squeeze_repair_matches_clean_import_rows_and_caches(tmp_path, backend):
     importer.database = db
     fixture = root / "regression-test-files/cash/Stars/Flop/NLHE-6max-USD-0.05-0.10-200911.txt"
     try:
-        importer.addImportFile(str(fixture), "PokerStars")
+        importer.addImportFile(str(fixture), "PokerStars",
+                               source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
         assert importer.runImport()[0] == 78
         def players(view):
             return tuple(_execute(view,

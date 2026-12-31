@@ -18,6 +18,7 @@ import pytz
 
 from fpdb_3_legacy import hud_day
 from fpdb_3_legacy import period_results as pr
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 
 ROOT = Path(__file__).resolve().parent.parent
 NEW_YORK = pytz.timezone("America/New_York")
@@ -363,7 +364,8 @@ def fixture_imported(tmp_path):
     schema.close_connection()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.setCallHud(False)
-    importer.addImportFile(str(STARS_FILE), "auto")
+    importer.addImportFile(str(STARS_FILE), "auto",
+                           source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     stored, _duplicates, _partial, _skipped, errors, _time = importer.runImport()
     assert stored > 0
     assert errors == 0

@@ -54,7 +54,7 @@ def _amount(value: int | Fraction) -> str:
     return f"{number.scaleb(-2):.2f}"
 
 
-def _signed(value: int) -> str:
+def _signed(value: int | Fraction) -> str:
     return ("+" if value > 0 else "") + _amount(value)
 
 
@@ -167,6 +167,7 @@ class _FlowWorker(QThread):
                     try:
                         blinds = load_blinds(db, ids)
                     except Exception:  # noqa: BLE001 - unknown blinds remain unavailable.
+                        logging.getLogger(__name__).debug("Blind metadata unavailable")
                         blinds = {}
                     metadata = (*metadata, blinds)
             self.ready.emit(report, names, metadata)
@@ -680,10 +681,6 @@ class GuiChipFlows(QWidget):
         if rows:
             selected = next((i for i, row in enumerate(rows) if row.hand_id == previous_id), 0)
             self.hands.setCurrentRow(selected)
-
-    def _sum_display(self, items):
-        values = [self._edge_value(item) for item in items]
-        return None if any(value is None for value in values) else sum(values)
 
     def _show_sources(self, current, _previous) -> None:
         self.sources.clear()
