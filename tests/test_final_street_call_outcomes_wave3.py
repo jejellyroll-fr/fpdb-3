@@ -9,6 +9,7 @@ from fpdb_3_legacy import analytics_definitions, hud_analytics_stats
 from fpdb_3_legacy.Aux_Hud import SimpleStat
 from fpdb_3_legacy.hud_read_service import HudPreparedHand, HudReadService
 from fpdb_3_legacy.table_info import TableInfo
+from tests.helpers.declared_history import add_declared_fixture
 
 FIXTURE = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud" / "7stud.txt"
 WIN = "stud7_final_street_call_win_frequency_v1"
@@ -18,7 +19,7 @@ COVERAGE = "stud7_final_street_call_showdown_coverage_v1"
 def _import_text(importer, tmp_path, text, hand_id, name="case.txt"):
     path = tmp_path / name
     path.write_text(text.replace("3234567890", str(hand_id)), encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored == 1
 
@@ -108,7 +109,7 @@ def test_non_stud_category_is_excluded_from_final_street_metric(importer, fresh_
 
 def test_native_holdem_fixture_is_excluded_from_stud_call_metrics(importer, fresh_db):
     holdem_fixture = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "holdem" / "cash_nl_6max.txt"
-    importer.addImportFile(str(holdem_fixture), "PokerStars")
+    add_declared_fixture(importer, holdem_fixture, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored
     assert _rows(fresh_db, WIN) == {}
@@ -136,7 +137,7 @@ def test_native_holdem_fixture_is_excluded_from_stud_call_metrics(importer, fres
 
 def test_stud_call_definition_reaches_a_rendered_hud_cell(importer, fresh_db):
     app = QApplication.instance() or QApplication([])
-    importer.addImportFile(str(FIXTURE), "PokerStars")
+    add_declared_fixture(importer, FIXTURE, "PokerStars", "PokerStars.COM")
     stored, *_ = importer.runImport()
     assert stored
 
