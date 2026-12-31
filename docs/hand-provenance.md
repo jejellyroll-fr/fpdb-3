@@ -21,7 +21,9 @@ and identifier namespace contract can be applied atomically.
 The current integration attaches decisions to parsed PokerStars-format hands
 and aggregates reason counts in the importer. Provisional hands remain stored
 for review and are excluded from import-time statistical caches, cache rebuilds,
-HUD notifications and the cash-profit and detailed-player reports. Historical
+HUD notifications and the cash-profit, detailed-player, opponent, session,
+position and tournament chip-EV reports. Statistical category, currency and
+position filters also exclude them. Historical
 rows with null provenance retain their existing statistics behavior. Other
 report paths, other adapters and the manual declaration workflow remain open
 under #2164 and #2168. Resolving a provisional hand requires rebuilding its

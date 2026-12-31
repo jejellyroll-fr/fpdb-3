@@ -127,5 +127,32 @@ def test_provisional_hands_do_not_feed_caches_or_live_hud(tmp_path, importer, fr
         fresh_db.rebuild_hand_caches()
         cursor.execute("SELECT SUM(n) FROM HudCache")
         assert cursor.fetchone()[0] == 2
+        _assert_report_filters(cursor, rows[0][0])
     finally:
         cursor.close()
+
+
+def _assert_report_filters(cursor, resolved_id):
+    from fpdb_3_legacy.SQL import Sql
+
+    queries = Sql(db_server="sqlite").query
+    session_query = queries["sessionStats"]
+    for token, value in {
+        "<ampersand_s>": "%s", "<player_test>": "(SELECT id FROM Players)",
+        "<datestest>": "BETWEEN '2000-01-01' AND '2099-12-31'",
+        "<limit_test>": "", "<game_test>": "", "<seats_test>": "", "<currency_test>": "",
+    }.items():
+        session_query = session_query.replace(token, value)
+    cursor.execute(session_query)
+    assert {row[0] for row in cursor.fetchall()} == {resolved_id}
+    cursor.execute("SELECT siteId FROM Gametypes LIMIT 1")
+    site_id = cursor.fetchone()[0]
+    cursor.execute("SELECT name FROM Players WHERE siteId=? LIMIT 1", (site_id,))
+    name = cursor.fetchone()[0]
+    cursor.execute(queries["getCategoryBySiteAndPlayerRing"], (site_id, name))
+    assert cursor.fetchall()
+    cursor.execute("UPDATE Hands SET sourceResolved=FALSE")
+    cursor.execute(queries["getCategoryBySiteAndPlayerRing"], (site_id, name))
+    assert cursor.fetchall() == []
+    cursor.execute(session_query)
+    assert cursor.fetchall() == []

@@ -44,7 +44,8 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE gt.siteId = ? AND p.name = ? AND gt.type = 'ring'
+        WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+          AND gt.siteId = ? AND p.name = ? AND gt.type = 'ring'
         """
 
     elif db_server == "postgresql":
@@ -54,7 +55,8 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE gt.siteId = %s AND p.name = %s AND gt.type = 'ring'
+        WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+          AND gt.siteId = %s AND p.name = %s AND gt.type = 'ring'
         """
 
     elif db_server == "sqlite":
@@ -64,7 +66,8 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE gt.siteId = ? AND p.name = ? AND gt.type = 'ring'
+        WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+          AND gt.siteId = ? AND p.name = ? AND gt.type = 'ring'
         """
 
     if db_server == "mysql":
@@ -101,7 +104,8 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE gt.siteId = ? AND p.name = ?
+        WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+          AND gt.siteId = ? AND p.name = ?
         """
 
     elif db_server == "postgresql":
@@ -111,7 +115,8 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE gt.siteId = %s AND p.name = %s
+        WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+          AND gt.siteId = %s AND p.name = %s
         """
 
     elif db_server == "sqlite":
@@ -121,7 +126,8 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE gt.siteId = ? AND p.name = ?
+        WHERE (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+          AND gt.siteId = ? AND p.name = ?
         """
 
     # query['getLimits'] = already defined further up
@@ -151,9 +157,11 @@ def filter_queries(db_server: str) -> dict[str, str]:
                                   WHERE type = 'ring'
                                   order by type, limitType DESC, bb_or_buyin DESC"""
 
-    query["getPositions"] = """select distinct position
+    query["getPositions"] = """select distinct gt.position
                                   from HandsPlayers gt
-                                  order by position"""
+                                  join Hands h on h.id = gt.handId
+                                  where (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
+                                  order by gt.position"""
 
     return query
 
