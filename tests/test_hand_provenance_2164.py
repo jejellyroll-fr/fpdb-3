@@ -35,6 +35,7 @@ def test_source_decisions_round_trip(header, compatible, declaration, reason):
     )
     assert decision.reason == reason
     assert HandProvenance.from_record(json.loads(json.dumps(decision.to_record()))) == decision
+    assert decision.to_record()["certainty"] == decision.certainty.value
     assert decision.resolved == (reason == SourceReason.DECLARED)
 
 
