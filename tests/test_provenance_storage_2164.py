@@ -221,7 +221,7 @@ def test_hud_session_query_filters_other_hands_on_all_backends():
         class Cursor:
             description = [("player_id",)]
 
-            def execute(self, query, _params):
+            def execute(self, query, _params, *, seen=seen):
                 seen.append(query)
 
             def fetchone(self):
