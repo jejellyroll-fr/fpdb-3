@@ -1,0 +1,86 @@
+{
+  "python": "3.12.14",
+  "qt": "6.11.1",
+  "os": "Darwin",
+  "architecture": "arm64",
+  "samples": [
+    {
+      "pass": 0
+    },
+    {
+      "phase": "git rev-parse --short HEAD",
+      "ms": 18.124958005500957
+    },
+    {
+      "phase": "git rev-parse --abbrev-ref HEAD",
+      "ms": 20.098624983802438
+    },
+    {
+      "phase": "git status --porcelain",
+      "ms": 1109.6788330178242
+    },
+    {
+      "phase": "import numpy",
+      "ms": 153.35179198882543
+    },
+    {
+      "phase": "import pandas",
+      "ms": 1004.2577920248732
+    },
+    {
+      "phase": "platform",
+      "ms": 16.83237499673851
+    },
+    {
+      "phase": "database snapshot",
+      "ms": 0.015541998436674476
+    },
+    {
+      "phase": "complete collection",
+      "ms": 74.7321670060046
+    },
+    {
+      "phase": "HTML and document layout",
+      "ms": 2.1702089870814234
+    },
+    {
+      "pass": 1
+    },
+    {
+      "phase": "git rev-parse --short HEAD",
+      "ms": 19.592791999457404
+    },
+    {
+      "phase": "git rev-parse --abbrev-ref HEAD",
+      "ms": 20.186125009786338
+    },
+    {
+      "phase": "git status --porcelain",
+      "ms": 34.906916989712045
+    },
+    {
+      "phase": "import numpy",
+      "ms": 0.07733298116363585
+    },
+    {
+      "phase": "import pandas",
+      "ms": 0.007583992555737495
+    },
+    {
+      "phase": "platform",
+      "ms": 0.004291010554879904
+    },
+    {
+      "phase": "database snapshot",
+      "ms": 0.013250013580545783
+    },
+    {
+      "phase": "complete collection",
+      "ms": 77.01950002228841
+    },
+    {
+      "phase": "HTML and document layout",
+      "ms": 0.28091701096855104
+    }
+  ]
+}
