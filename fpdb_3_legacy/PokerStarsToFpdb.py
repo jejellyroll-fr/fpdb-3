@@ -332,11 +332,11 @@ class PokerStars(HandHistoryConverter):
         "CNY": r"\¥",
     }  # ADD Euro, Sterling, etc HERE
     substitutions: ClassVar[dict[str, str]] = {
-        "LEGAL_ISO": "USD|EUR|GBP|CAD|FPP|SC|INR|CNY|COP",  # legal ISO currency codes
-        "LS": r"\$|\xe2\x82\xac|\u20ac|\£|\u20b9|\¥|Rs\.\s|",  # legal currency symbols - Euro(cp1252, utf-8)
+        "LEGAL_ISO": "USD|EUR|GBP|CAD|FPP|SC|INR|CNY|COP|RSD",  # legal ISO currency codes
+        "LS": r"\$|\xe2\x82\xac|\u20ac|\£|\u20b9|\¥|Rs\.\s|РСД|",  # legal currency symbols - Euro(cp1252, utf-8)
         "PLYR": r"[ \t]*(?P<PNAME>.+?)",
-        "CUR": r"(\$|\xe2\x82\xac|\u20ac||\£|\u20b9|\¥|Rs\.\s|)",
-        "LSC": r"\$\xe2\x82\xac\u20ac\£\u20b9\¥Rs\.",
+        "CUR": r"(\$|\xe2\x82\xac|\u20ac||\£|\u20b9|\¥|Rs\.\s|РСД|)",
+        "LSC": r"\$\xe2\x82\xac\u20ac\£\u20b9\¥Rs\.РСД",
         "BRKTS": (
             r"(\(button\) |\(small blind\) |\(big blind\) |\(button blind\) |"
             r"\(button\) \(small blind\) |\(small blind\) \(button\) |"
@@ -470,6 +470,7 @@ class PokerStars(HandHistoryConverter):
         "¥": "CNY",
         "₹": "INR",
         "Rs. ": "INR",
+        "РСД": "RSD",
     }
 
     @staticmethod
