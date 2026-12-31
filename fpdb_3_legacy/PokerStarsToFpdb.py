@@ -52,6 +52,20 @@ if TYPE_CHECKING:
 # PokerStars HH Format
 log = get_logger("pokerstars_parser")
 
+_CLUBGG_BOMB_HEADER = re.compile(
+    r"^(?P<prefix>ClubGG Hand #\d+:[ \t]+)Bomb Pot (?P<game>Hold'em No Limit) "
+    r"\((?P<c>[¥$€£])(?P<sb>\d+(?:\.\d+)?)/(?P=c)(?P<bb>\d+(?:\.\d+)?)"
+    r" - Ante (?P=c)(?P<ante>\d+(?:\.\d+)?) (?P<iso>CNY|USD|EUR|GBP)\)"
+)
+_CLUBGG_CURRENCIES = {"¥": "CNY", "$": "USD", "€": "EUR", "£": "GBP"}
+
+
+def _clubgg_bomb_header(text: str):
+    match = _CLUBGG_BOMB_HEADER.match(text)
+    if match and _CLUBGG_CURRENCIES[match["c"]] == match["iso"]:
+        return match
+    return None
+
 # Site ID constants
 SITE_POKERSTARS_COM = 32
 SITE_POKERSTARS_FR = 33
@@ -434,6 +448,11 @@ class PokerStars(HandHistoryConverter):
             raise TypeError("PokerStars hand text must be a string")
         head, separator, tail = text.partition("\n")
         currency = r"(?:\$|€|£|¥|₹|Rs\.\s)?"
+        if bomb := _clubgg_bomb_header(head):
+            head = (
+                f"{bomb['prefix']}{bomb['game']} ({bomb['c']}ante {bomb['ante']}, "
+                f"{bomb['sb']}/{bomb['c']}{bomb['bb']} {bomb['iso']})" + head[bomb.end():]
+            )
         if head.startswith("ClubGG Hand #"):
             # ClubGG puts the ante after the blinds. Convert the header to
             # the shared parser's ante-before-blinds representation.
@@ -1571,12 +1590,32 @@ class PokerStars(HandHistoryConverter):
             raise FpdbParseError("Missing hand source evidence")
 
     def processHand(self, handText):
+        bomb = _clubgg_bomb_header(handText)
         self.hand_provenance = None
         declared_room = self.source_declaration.room if self.source_declaration else None
         self._evenbet_generic = handText.startswith("Poker Hand #")
         handText, self._evenbet_room = normalize_evenbet(handText, declared_room)
         try:
             hand = super().processHand(handText)
+            if bomb:
+                # The antes fund the pot. There are no blinds or preflop bets.
+                posts = hand.actions.get("BLINDSANTES", [])
+                ante = Decimal(bomb["ante"])
+                if (
+                    ante <= 0 or len(posts) < 2 or len({post[0] for post in posts}) != len(posts)
+                    or {post[0] for post in posts} != {player[1] for player in hand.players} - hand.sitout
+                    or any(post[1] != "ante" or post[2] != ante for post in posts)
+                    or hand.actions.get("PREFLOP") or not hand.board.get("FLOP")
+                    or not getattr(hand, "rake_parsed", False) or hand.rake is None or hand.totalpot is None
+                    or sum(hand.pot.committed.values(), Decimal(0))
+                    + sum(hand.pot.common.values(), Decimal(0)) + hand.pot.stp != hand.totalpot
+                    or sum(hand.collectees.values(), Decimal(0)) + hand.rake != hand.totalpot
+                ):
+                    raise FpdbHandPartial("ClubGG bomb pot contributions or payouts do not reconcile")
+                cents = ante * len(posts) * 100
+                if cents != cents.to_integral_value():
+                    raise FpdbHandPartial("ClubGG bomb pot cannot be represented in cents")
+                hand.bombPot = int(cents)
             hand.source_provenance = self.hand_provenance
             return hand
         finally:
