@@ -192,8 +192,6 @@ def test_compact_translated_themes(qtbot, tmp_path, monkeypatch, language, dark)
 def test_expanding_folder_never_promotes_external_links(qtbot, tmp_path):
     from types import SimpleNamespace
 
-    from PySide6.QtWidgets import QListWidget
-
     from fpdb_3_legacy.hh_batch.contracts import SourceItem
 
     folder = tmp_path / "selected"
@@ -207,10 +205,37 @@ def test_expanding_folder_never_promotes_external_links(qtbot, tmp_path):
         link.symlink_to(outside)
     except OSError:
         pytest.skip("Symlinks unavailable")
-    inputs = QListWidget()
-    qtbot.addWidget(inputs)
-    inputs.addItem(str(folder))
-    host = SimpleNamespace(inputs=inputs, _input_path=lambda item: item.text(), _add_input=inputs.addItem)
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog._add_input(str(folder))
     preview = SimpleNamespace(items=(SourceItem(1, inside), SourceItem(2, link, reason="inventory.link_outside_selection")))
-    HandHistoryBatchDialog._expand_selected_folders(host, preview)
-    assert [inputs.item(i).text() for i in range(inputs.count())] == [str(inside)]
+    dialog._expand_selected_folders(preview)
+    assert [dialog._input_path(dialog.inputs.item(i)) for i in range(dialog.inputs.count())] == [str(inside)]
+    assert dialog._preview_paths() == [folder]
+    assert not dialog._valid_destination(str(folder / "output"))
+
+
+def test_folder_refresh_keeps_boundaries_and_pruned_selections(qtbot, tmp_path):
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.hh_batch.contracts import SourceItem
+
+    folder = tmp_path / "selected"
+    folder.mkdir()
+    first, second = folder / "a.txt", folder / "b.txt"
+    first.write_text("a")
+    second.write_text("b")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog._add_input(str(folder))
+    dialog._expand_selected_folders(SimpleNamespace(items=(SourceItem(1, first), SourceItem(2, second))))
+    assert dialog._preview_paths() == [folder]
+    dialog.inputs.takeItem(1)
+    assert dialog._preview_paths() == [first]
+    first.unlink()
+    try:
+        first.symlink_to(tmp_path / "private.txt")
+    except OSError:
+        pytest.skip("Symlinks unavailable")
+    with pytest.raises(ValueError):
+        dialog._preview_paths()

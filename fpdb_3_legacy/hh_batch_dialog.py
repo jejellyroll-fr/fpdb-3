@@ -72,6 +72,7 @@ class HandHistoryBatchDialog(QDialog):
         self._retired: list[QtBatchJob] = []
         self._preview_job: QtBatchJob | None = None
         self._preview: PreviewResult | None = None
+        self._folder_selections: dict[Path, tuple[Path, set[Path]]] = {}
         self._file_index: dict[int, FileResult] = {}
         self._item_index: dict[int, SourceItem] = {}
         self._provisional_dir: Path | None = None
@@ -177,11 +178,21 @@ class HandHistoryBatchDialog(QDialog):
         self.back_to_preview = QPushButton(_("Back to preview"))
         self.retained_summary = QLabel()
         self.retained_summary.setWordWrap(True)
+        self.retained_scroll = QScrollArea()
+        self.retained_scroll.setWidgetResizable(True)
+        self.retained_scroll.setMinimumWidth(96)
+        self.retained_scroll.setMaximumWidth(180)
+        self.retained_scroll.setWidget(self.retained_summary)
+        self.retained_scroll.hide()
         self.settings_panel = QWidget()
         self.pages = QStackedWidget()
         panes = QSplitter(Qt.Orientation.Horizontal)
         panes.addWidget(self.masked)
         panes.addWidget(self.original)
+        panes.addWidget(self.retained_scroll)
+        panes.setStretchFactor(0, 4)
+        panes.setStretchFactor(1, 4)
+        panes.setStretchFactor(2, 1)
         self._build_layout(panes, pages)
 
         self.add_files.clicked.connect(self._add_files)
@@ -290,7 +301,6 @@ class HandHistoryBatchDialog(QDialog):
         preview_layout.addLayout(options)
         preview_layout.addWidget(panes, 1)
         preview_layout.addLayout(pages)
-        preview_layout.addWidget(self.retained_summary)
         preview_layout.addWidget(self.report_toggle)
         preview_layout.addWidget(self.report)
         workspace = QWidget()
@@ -346,6 +356,10 @@ class HandHistoryBatchDialog(QDialog):
         destination_row.addWidget(self.destination, 1)
         destination_row.addWidget(self.browse)
         export_layout.addLayout(destination_row)
+        self.destination_hint = QLabel(_("Choose a new destination. Existing files and folders are never overwritten."))
+        self.destination_hint.setWordWrap(True)
+        self.destination_hint.hide()
+        export_layout.addWidget(self.destination_hint)
         export_layout.addWidget(self.approve)
         export_layout.addWidget(self.package)
         export_layout.addWidget(self.offer_text)
@@ -516,15 +530,39 @@ class HandHistoryBatchDialog(QDialog):
             item.setText(label)
 
     def _expand_selected_folders(self, preview: PreviewResult) -> None:
-        paths = [Path(self._input_path(self.inputs.item(i))) for i in range(self.inputs.count())]
-        expanded = []
+        paths = [Path(self._input_path(self.inputs.item(i))).absolute() for i in range(self.inputs.count())]
+        selected = set(paths)
+        source_paths = {source.path.absolute() for source in preview.items}
+        roots = {path: (path.resolve(), set()) for path in paths if path not in source_paths and path.is_dir()}
+        roots.update({path: entry for path, entry in self._folder_selections.items() if entry[1] & selected})
+        children: dict[Path, set[Path]] = {root: set() for root in roots}
+        for source in preview.items:
+            path = source.path.absolute()
+            if source.reason == "inventory.link_outside_selection":
+                continue
+            for parent in path.parents:
+                if parent in roots and Path(os.path.realpath(path)).is_relative_to(roots[parent][0]):
+                    children[parent].add(path)
+                    break
+        owners = {child: root for root, (_real, previous) in roots.items()
+                  if previous and previous <= selected for child in previous}
+        expanded, emitted = [], set()
         for path in paths:
-            root = Path(os.path.realpath(path))
-            children = [source.path for source in preview.items
-                        if path.absolute() in source.path.absolute().parents
-                        and source.reason != "inventory.link_outside_selection"
-                        and Path(os.path.realpath(source.path)).is_relative_to(root)]
-            expanded.extend(children or [path])
+            if path in children and children[path]:
+                expanded.extend(sorted(children[path]))
+                emitted.add(path)
+            elif path in owners:
+                root = owners[path]
+                if root not in emitted:
+                    expanded.extend(sorted(children[root] or roots[root][1]))
+                    emitted.add(root)
+            else:
+                expanded.append(path)
+        self._folder_selections = {
+            root: (real, previous if previous and not previous <= selected else children[root] or previous)
+            for root, (real, previous) in roots.items()
+            if children[root] or previous
+        }
         if expanded == paths:
             return
         self.inputs.blockSignals(True)
@@ -534,6 +572,27 @@ class HandHistoryBatchDialog(QDialog):
         if self.inputs.count():
             self.inputs.setCurrentRow(0)
         self.inputs.blockSignals(False)
+
+    def _preview_paths(self) -> list[Path]:
+        """Keep folder boundaries when refreshing or pruning expanded selections."""
+        paths = {Path(self._input_path(self.inputs.item(i))).absolute() for i in range(self.inputs.count())}
+        result = set(paths)
+        for root, (real_root, children) in self._folder_selections.items():
+            selected = children & paths
+            if not selected:
+                continue
+            result.difference_update(selected)
+            if root.resolve() != real_root:
+                raise ValueError("Folder changed")
+            if selected == children:
+                result.add(root)
+            else:
+                for child in selected:
+                    resolved = child.resolve()
+                    if not resolved.is_relative_to(real_root):
+                        raise ValueError("Folder link changed")
+                    result.add(child)
+        return sorted(result)
 
     def _remove(self) -> None:
         row = self.inputs.currentRow()
@@ -582,6 +641,8 @@ class HandHistoryBatchDialog(QDialog):
 
     def _destination_changed(self) -> None:
         self.approve.setChecked(False)
+        self.destination_hint.setVisible(bool(self.destination.text().strip())
+                                         and not self._valid_destination(self.destination.text()))
         self._update_controls()
 
     def _invalidate(self) -> None:
@@ -598,6 +659,7 @@ class HandHistoryBatchDialog(QDialog):
         self.original.clear()
         self.report.clear()
         self.retained_summary.clear()
+        self.retained_scroll.hide()
         self._input_statuses()
         self.pages.setCurrentIndex(0)
         self.files.blockSignals(True)
@@ -706,7 +768,11 @@ class HandHistoryBatchDialog(QDialog):
             return
         reuse = self._reuse
         self._invalidate()
-        paths = [Path(self._input_path(self.inputs.item(i))) for i in range(self.inputs.count())]
+        try:
+            paths = self._preview_paths()
+        except (OSError, RuntimeError, ValueError):
+            self.status.setText(_("A source changed. Build a new preview."))
+            return
         profile = Profile(self.profile.currentData())
         options = BatchOptions(
             profile=profile, room=self.room.currentText() if profile is Profile.DEVELOPER_FIXTURE else None,
@@ -905,6 +971,7 @@ class HandHistoryBatchDialog(QDialog):
             rows.append(_("Retained information") + " — " + ", ".join(retained.get(k, k) for k in report.retained))
             rows.append(_("Distinctive play and retained details can still identify a hand."))
             self.retained_summary.setText(rows[-2])
+            self.retained_scroll.show()
         self.report.setPlainText("\n".join(rows))
         self._file_index = {file.ordinal: file for file in report.files}
         self._item_index = {item.ordinal: item for item in preview.items}
@@ -1234,12 +1301,15 @@ class HandHistoryBatchDialog(QDialog):
         self._watch(job, "save")
         self.approve.setChecked(False)
 
-    @staticmethod
-    def _valid_destination(text: str) -> bool:
+    def _valid_destination(self, text: str) -> bool:
         if not text.strip():
             return False
-        path = Path(text.strip()).expanduser()
-        return path.is_absolute() and path.parent.is_dir() and not path.exists() and not path.is_symlink()
+        try:
+            path = Path(text.strip()).expanduser()
+            return (path.is_absolute() and path.parent.is_dir() and not path.exists() and not path.is_symlink()
+                    and not any(path.resolve().is_relative_to(root) for root, _ in self._folder_selections.values()))
+        except (OSError, RuntimeError, ValueError):
+            return False
 
     def _package(self) -> None:
         if self._active is not None or self.pages.currentIndex() != 1:
@@ -1283,6 +1353,7 @@ class HandHistoryBatchDialog(QDialog):
     def _confirm_package(self, destination: Path, preview: PreviewResult) -> bool:
         if not self._valid_destination(str(destination)):
             self.approve.setChecked(False)
+            QMessageBox.warning(self, _("Confirm private ZIP"), self.destination_hint.text())
             return False
         if QMessageBox.question(
             self, _("Confirm private ZIP"), _("Create the private ZIP at the selected destination?")

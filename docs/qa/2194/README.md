@@ -19,13 +19,14 @@ Reproduction depuis la racine :
 QT_QPA_PLATFORM=cocoa python tools/capture_hh_review_2194.py --out docs/qa/2194 --fr
 ```
 
-Pour l’état initial, exécuter le même script avec `--baseline` depuis un checkout de la base. Les tests de disposition sont dans `tests/qt/test_hh_compact_layout_2194.py` et `tests/qt/test_hh_review_gaps_2194.py`.
+Pour l’état initial, extraire le script depuis le commit du correctif avec `git show <commit>:tools/capture_hh_review_2194.py > /tmp/capture_hh_review_2194.py`. Depuis le checkout de la base, lancer `QT_QPA_PLATFORM=cocoa PYTHONPATH=. python /tmp/capture_hh_review_2194.py --baseline --out /tmp/hh-baseline`. Les tests de disposition sont dans `tests/qt/test_hh_compact_layout_2194.py` et `tests/qt/test_hh_review_gaps_2194.py`.
 
 ## Correspondance des critères
 
 | Critère | Vérification |
 | --- | --- |
 | Tailles, langues, thèmes, clavier et redimensionnements | `test_layout_matrix`, `test_primary_action_inside_window_after_resize`, `test_compact_layout_preserves_review_and_hides_original` ; captures ci-dessus |
+| Accessibilité des actions avec un nom long | `test_long_filename_keeps_footer_reachable` ; vérification native Windows/Linux et des paquets installés encore requise |
 | Dossiers, retrait et sources intactes | `test_folder_can_be_pruned_individually`, `test_opening_sample_preserves_real_selection` |
 | Comparaison, alignement, Unicode | `test_deactivation_clears_original_and_presentation_does_not_reparse`, `test_original_review_aligns_removed_chat_and_uses_validated_snapshot`, `test_preview_pages_do_not_drop_unicode`, `test_deleted_lines_are_aligned_across_pages` |
 | Jobs remplacés, annulation et fermeture | `test_late_result_cannot_replace_current_preview`, `test_cancelled_completion_cannot_authorize_review`, `test_close_during_processing_cancels_without_publishing` |

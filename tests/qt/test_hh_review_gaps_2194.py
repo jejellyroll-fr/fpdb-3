@@ -32,6 +32,18 @@ def test_rejected_preview_can_be_rebuilt(qtbot):
     assert not dialog.review_export.isEnabled()
 
 
+def test_long_filename_keeps_footer_reachable(qtbot, tmp_path):
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    path = tmp_path / ("long-history-name-" * 10 + ".txt")
+    dialog._add_input(str(path))
+    dialog.resize(640, 580)
+    dialog.show()
+    qtbot.wait(30)
+    assert dialog.inputs.item(0).toolTip() == str(path)
+    assert dialog.rect().contains(dialog.review.mapTo(dialog, dialog.review.rect().bottomRight()))
+
+
 def test_cancelled_completion_cannot_authorize_review(qtbot):
     class Job(QObject):
         progressed = Signal()
