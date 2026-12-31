@@ -193,7 +193,7 @@ def _definition_reference(layout: StudyLayout, registry: StudyRegistry, *, versi
         for selected, panel_data in zip(layout.panels, panels, strict=True):
             spec = next(p for p in study.panels if p.id == selected.id)
             panel_data["holdem_only"] = spec.holdem_only
-            panel_data["unavailable_reason"] = study.panel(selected.id).unavailable_reason
+            panel_data["available"] = study.panel(selected.id).available
     return {"pack": study.pack or None, "sha256": content_hash(definition)}
 
 

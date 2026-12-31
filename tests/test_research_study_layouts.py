@@ -141,6 +141,26 @@ def test_layout_pins_installed_study_semantics_and_reads_legacy():
         decode_layout(json.dumps({**raw, "version": 1}), registry)
 
 
+def test_unavailable_panel_title_does_not_change_layout_dependency():
+    registry = builtin_studies()
+    layout = layout_from_model(model_for("plo_srp_pfr_ip_flop"), "Portable")
+    study = registry.get(layout.study_id)
+    selected_id = layout.panels[0].id
+    restricted = replace(study, panels=tuple(
+        replace(panel, holdem_only=True) if panel.id == selected_id else panel for panel in study.panels
+    ))
+    translated = replace(restricted, panels=tuple(
+        replace(panel, title="Translated") if panel.id == selected_id else panel for panel in restricted.panels
+    ))
+
+    def installed(spec):
+        return StudyRegistry(tuple(spec if s.id == study.id else s for s in registry.studies))
+
+    assert not restricted.panel(selected_id).available
+    data = encode_layout(layout, installed(restricted))
+    assert decode_layout(data, installed(translated)) == layout
+
+
 def test_nlhe_and_plo4_linked_sizing_matches_underlying_queries(corpus):
     db, game = corpus
     study_id = "srp_pfr_ip_flop" if game == "holdem" else "plo_srp_pfr_ip_flop"
