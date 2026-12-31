@@ -669,9 +669,11 @@ class KingsClub(HandHistoryConverter):
     def _mark_stud_completion_streets(self, hand) -> None:  # noqa: PLR0915
         """Keep the initial deal and direct completion on third street."""
         labels = ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH")
-        chunks = {"THIRD": []}
+        chunks: dict[str, list[str]] = {"THIRD": []}
         index = 0
-        live, dealt, expected = set(), set(), set()
+        live: set[str] = set()
+        dealt: set[str] = set()
+        expected: set[str] = set()
         betting = False
         last_marker = None
         pending_marker = False
@@ -1128,7 +1130,9 @@ class KingsClub(HandHistoryConverter):
                     )
 
     def _read_stud_completion_cards(self, hand) -> None:
-        seen, holdings, heroes = set(), {}, []
+        seen: set[str] = set()
+        holdings: dict[str, list[str]] = {}
+        heroes: list[str] = []
         for street in ("THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH"):
             for deal in self.re_HeroCards.finditer(hand.streets.get(street) or ""):
                 name = deal.group("PNAME")
