@@ -827,7 +827,7 @@ class Database(
             # Only validated parameter placeholders are interpolated. IDs are bound separately.
             # nosemgrep
             identity_query = (
-                "SELECT h.id,h.siteHandNo,g.siteId,h.heroSeat,h.startTime,g.type,g.base,g.category,g.limitType,"
+                "SELECT h.id,h.siteHandNo,g.siteId,h.heroSeat,h.startTime,g.type,g.base,g.category,g.limitType,"  # nosec B608 - validated SQL fragments, bound IDs
                 "hp.seatNo,p.name,g.currency,g.smallBlind,g.bigBlind,g.smallBet,g.bigBet,g.ante,g.mix,"
                 "h.boardcard1,h.boardcard2,h.boardcard3,h.boardcard4,h.boardcard5,hp.startCash,{source_column} "
                 "FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
