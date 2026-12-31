@@ -386,6 +386,7 @@ class _PrefixHand:  # pylint: disable=too-many-instance-attributes  # a frame is
         table_size: int | None,
     ) -> None:
         self.handid = getattr(hand, "handid", 0)
+        self.handid_selected = getattr(hand, "handid_selected", 0)
         self.sitename = getattr(hand, "sitename", "")
         self.gametype = getattr(hand, "gametype", {}) or {}
         self.actionStreets = list(getattr(hand, "actionStreets", []) or [])  # pylint: disable=invalid-name
