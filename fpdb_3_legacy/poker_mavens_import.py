@@ -22,7 +22,7 @@ from fpdb_3_legacy.hand_provenance import (
 from fpdb_3_legacy.parse_logging import private_parse_logging
 from fpdb_3_legacy.poker_mavens_hand import populate_mavens_holdem
 from fpdb_3_legacy.poker_mavens_identity import MavensIdentityPlanner
-from fpdb_3_legacy.poker_mavens_text import read_mavens_file, read_mavens_header
+from fpdb_3_legacy.poker_mavens_text import UnsupportedMavensGame, read_mavens_file, read_mavens_header
 
 
 @dataclass(frozen=True)
@@ -31,6 +31,8 @@ class MavensImportResult:
     duplicates: int
     conflicts: int
     invalid: int
+    # Complete hands of another game or format version, rejected by name.
+    unsupported: int = 0
 
 
 @contextlib.contextmanager
@@ -55,6 +57,8 @@ def _identity_store(db):
 
 def _parse_record(config, record, *, server_timezone, buyin_currency, max_seats, server_scope, native_declared):
     header = read_mavens_header(record.text, tournament=record.tournament)
+    if header.unsupported_reason:
+        raise UnsupportedMavensGame(header.unsupported_reason)
     if not header.supported or header.tournament is None:
         raise ValueError("Unsupported or unscoped Poker Mavens hand")
     if not 2 <= max_seats <= 10 or any(seat > max_seats for seat, _, _ in header.seats):
@@ -102,17 +106,19 @@ def _import_file(importer, path, server_scope, server_timezone, buyin_currency, 
     db = importer.database
     records = read_mavens_file(path.read_text(encoding="utf-8-sig"))
     candidates = []
-    invalid = 0
+    invalid = unsupported = 0
     for record in records:
         try:
             candidates.append(_parse_record(
                 importer.config, record, server_timezone=server_timezone, buyin_currency=buyin_currency,
                 max_seats=max_seats, server_scope=server_scope, native_declared=native_declared,
             ))
+        except UnsupportedMavensGame:
+            unsupported += 1
         except ValueError:
             invalid += 1
     if not candidates:
-        return MavensImportResult(0, 0, 0, invalid)
+        return MavensImportResult(0, 0, 0, invalid, unsupported)
     site_id = importer.config.get_site_id("PokerMavens")
     conflicts = 0
     plans = {}
@@ -133,9 +139,9 @@ def _import_file(importer, path, server_scope, server_timezone, buyin_currency, 
         hands, duplicates, other_conflicts = classify_hands(hands, existing)
         conflicts += other_conflicts
         if not hands:
-            return MavensImportResult(0, duplicates, conflicts, invalid)
+            return MavensImportResult(0, duplicates, conflicts, invalid, unsupported)
         _store_hands(db, path, hands, plans, planner, next_id)
-    return MavensImportResult(len(hands), duplicates, conflicts, invalid)
+    return MavensImportResult(len(hands), duplicates, conflicts, invalid, unsupported)
 
 
 def _file_id(db, path):
