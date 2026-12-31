@@ -37,8 +37,15 @@ for an iterable of native amounts. It displays the target, coverage, UTC dates,
 sources and unconverted units. Rates and unit rules can be loaded from local
 CSV files. The dialog makes no network requests.
 
-Connecting this preview to report views and certifying the reports on all three
-database engines remain separate work.
+The All rooms native totals dialog opens the preview using the same selected
+players and filters. Cash values retain each hand's UTC timestamp and
+tournaments use the entry group's start time. Missing timestamps and unknown
+native values are counted separately from priced values. The native BB
+calculation remains independent of conversion.
+
+Integration into the other report consumers and full backend certification
+remain separate work. The native SQL parity test also compares the dated
+ledger with the stored values on disposable databases.
 
 To measure the projection cost on synthetic daily amounts, run
 `python -m tools.benchmark_historical_fx --rows 100000`. The benchmark excludes

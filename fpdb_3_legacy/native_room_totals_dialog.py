@@ -2,18 +2,18 @@
 
 from decimal import Decimal
 
-from PySide6.QtWidgets import QDialog, QLabel, QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout
+from PySide6.QtWidgets import QDialog, QLabel, QMessageBox, QPushButton, QTableWidget, QTableWidgetItem, QVBoxLayout
 
 from fpdb_3_legacy.filter_options import UNKNOWN_BUYIN_KEY
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.native_room_totals import native_cash_totals, native_tourney_totals
+from fpdb_3_legacy.native_room_totals import DatedNativeLedger, native_cash_totals, native_tourney_totals
 from fpdb_3_legacy.stake_keys import parse_tourney_buyin_key
 
 log = get_logger("native_room_totals")
 
 
-def _selected_totals(filters):
+def _selected_totals(filters, ledger=None):
     ids = [pid for _site, pid in filters.get_selected_players()]
     dates = filters.getDates()
     if filters.display.get("UseType") == "ring":
@@ -21,7 +21,7 @@ def _selected_totals(filters):
         details, cards = provider() if provider else ((), ())
         return native_cash_totals(
             filters.db, ids, dates, filters.getLimits(), filters.getGames(), filters.getCurrencies(), filters.getSeats(),
-            details, cards,
+            details, cards, ledger,
         )
     categories = filters.getTourneyCat() if filters.cbTourneyCat else None
     limits = filters.getTourneyLim() if filters.cbTourneyLim else None
@@ -44,6 +44,7 @@ def _selected_totals(filters):
         filters.getSeats(),
         names,
         currencies,
+        ledger,
     )
 
 
@@ -84,4 +85,25 @@ def show_native_totals(filters):
             table.setItem(row, column, QTableWidgetItem(value))
     table.resizeColumnsToContents()
     layout.addWidget(table)
+
+    def show_projection():
+        from fpdb_3_legacy.historical_fx_dialog import HistoricalFxDialog
+
+        ledger = DatedNativeLedger()
+        try:
+            try:
+                selected = _selected_totals(filters, ledger)
+            finally:
+                filters.end_read_transaction()
+        except Exception:
+            log.exception("Could not read dated room totals")
+            QMessageBox.warning(dialog, _("Native totals"), _("Could not read native totals."))
+            return
+        unknown = sum(total.unknown for total in selected.values())
+        preview = HistoricalFxDialog(ledger.amounts, dialog, excluded=unknown + ledger.undated)
+        preview.exec()
+
+    projection = QPushButton(_("Historical currency projection"), dialog)
+    projection.clicked.connect(show_projection)
+    layout.addWidget(projection)
     dialog.exec()
