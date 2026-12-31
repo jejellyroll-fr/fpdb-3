@@ -2451,7 +2451,21 @@ class Hand:
         """
         if self.sb is None and self.bb is None:
             return ""
-        return f" ({self.getStakesAsString()})"
+        return f" ({self._export_stakes_as_string()})"
+
+    def _export_stakes_as_string(self) -> str:
+        # Fixed-limit flop cash games announce the betting limits on Stars.
+        # The stored big blind is the small bet, and the big bet is twice it.
+        gametype = getattr(self, "gametype", {})
+        if (
+            gametype.get("type") == "ring"
+            and gametype.get("base") == "hold"
+            and gametype.get("limitType") == "fl"
+            and self.bb is not None
+        ):
+            small_bet = Decimal(str(self.bb))
+            return f"{self.sym}{small_bet:.2f}/{self.sym}{small_bet * 2:.2f}"
+        return self.getStakesAsString()
 
     def _stakes_game_line_comma_segment(self) -> str:
         """The stakes token inside a mixed game's parenthetical, comma included.
@@ -2462,7 +2476,7 @@ class Hand:
         """
         if self.sb is None and self.bb is None:
             return ""
-        return f", {self.getStakesAsString()}"
+        return f", {self._export_stakes_as_string()}"
 
     def _level_stakes_game_line_segment(self) -> str:
         """The `` - level (stakes)`` tail of a tournament game line (#1288, #1294).
