@@ -39,6 +39,7 @@ def test_filters_precede_limit_and_provisional_hands_are_excluded():
         INSERT INTO Players VALUES(12,'A'),(13,'B');
         INSERT INTO Hands VALUES(1,'2026-01-01',1,NULL,200,0,0,NULL),(2,'2026-01-02',1,NULL,200,0,0,0),
                                 (3,'2026-01-03',2,NULL,200,0,0,1);
+        ALTER TABLE Hands ADD COLUMN sourceProvenance TEXT;
         INSERT INTO HandsPlayers VALUES(1,12,1,'B',100,0,0,0,0),(1,13,2,'S',100,0,195,5,0),
                                        (2,12,1,'B',100,0,0,0,0),(2,13,2,'S',100,0,195,5,0),
                                        (3,12,1,'S',100,0,0,0,0),(3,13,2,'B',100,0,195,5,0);
