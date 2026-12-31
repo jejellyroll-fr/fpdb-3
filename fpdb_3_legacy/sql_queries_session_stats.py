@@ -16,6 +16,7 @@ def session_stats_queries(db_server: str) -> dict[str, str]:
              INNER JOIN Sites s       on  (s.Id = gt.siteId)
              INNER JOIN Players p     on  (p.Id = hp.playerId)
             WHERE hp.playerId in <player_test>
+            AND (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
              AND  date_format(h.startTime, '%Y-%m-%d') <datestest>
              AND  gt.type LIKE 'ring'
              <limit_test>
@@ -33,6 +34,7 @@ def session_stats_queries(db_server: str) -> dict[str, str]:
              INNER JOIN Sites s       on  (s.Id = gt.siteId)
              INNER JOIN Players p     on  (p.Id = hp.playerId)
             WHERE hp.playerId in <player_test>
+            AND (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
              AND  h.startTime <datestest>
              AND  gt.type LIKE 'ring'
              <limit_test>
@@ -50,6 +52,7 @@ def session_stats_queries(db_server: str) -> dict[str, str]:
              INNER JOIN Sites s       on  (s.Id = gt.siteId)
              INNER JOIN Players p     on  (p.Id = hp.playerId)
             WHERE hp.playerId in <player_test>
+            AND (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
              AND  h.startTime <datestest>
              AND  gt.type is 'ring'
              <limit_test>
@@ -70,6 +73,7 @@ def session_stats_queries(db_server: str) -> dict[str, str]:
              INNER JOIN Hands h       on  (h.id = hp.handId)
              INNER JOIN Gametypes gt  on  (gt.Id = h.gametypeId)
             WHERE hp.playerId = %s
+            AND (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
              AND  h.startTime >= %s
              AND  gt.type LIKE 'ring'
             ORDER by time, h.id"""
@@ -81,6 +85,7 @@ def session_stats_queries(db_server: str) -> dict[str, str]:
              INNER JOIN Hands h       on  (h.id = hp.handId)
              INNER JOIN Gametypes gt  on  (gt.Id = h.gametypeId)
             WHERE hp.playerId = %s
+            AND (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
              AND  h.startTime >= %s
              AND  gt.type LIKE 'ring'
             ORDER by time, h.id"""
@@ -94,6 +99,7 @@ def session_stats_queries(db_server: str) -> dict[str, str]:
              INNER JOIN Hands h       on  (h.id = hp.handId)
              INNER JOIN Gametypes gt  on  (gt.Id = h.gametypeId)
             WHERE hp.playerId = %s
+            AND (h.sourceResolved IS NULL OR h.sourceResolved = TRUE)
              AND  h.startTime >= %s
              AND  gt.type is 'ring'
             ORDER by time, h.id"""
