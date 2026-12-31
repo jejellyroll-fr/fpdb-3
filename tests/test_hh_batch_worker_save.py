@@ -761,10 +761,26 @@ def test_withdrawal_preserves_a_concurrent_edit(tmp_path, monkeypatch):
 def test_restore_resumes_after_legacy_link_interruption(tmp_path):
     backup, mapping = tmp_path / "backup", tmp_path / "mapping"
     backup.write_text("old")
+    previous = staging._stamp(backup)
     os.link(backup, mapping)
-    assert staging._restore_displaced_mapping({"mapping_backup": str(backup), "mapping": str(mapping)})
+    assert staging._restore_displaced_mapping(
+        {"mapping_backup": str(backup), "mapping": str(mapping), "mapping_old": previous}
+    )
     assert mapping.read_text() == "old"
     assert not backup.exists()
+
+
+def test_restore_preserves_changed_linked_mapping(tmp_path):
+    backup, mapping = tmp_path / "backup", tmp_path / "mapping"
+    backup.write_text("old")
+    previous = staging._stamp(backup)
+    os.link(backup, mapping)
+    mapping.write_text("changed by another writer")
+    with pytest.raises(ValueError, match="restored mapping changed"):
+        staging._restore_displaced_mapping(
+            {"mapping_backup": str(backup), "mapping": str(mapping), "mapping_old": previous}
+        )
+    assert backup.read_text() == mapping.read_text() == "changed by another writer"
 
 
 def test_recovery_keeps_edits_to_an_already_withdrawn_output(tmp_path):
