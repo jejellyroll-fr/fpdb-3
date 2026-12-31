@@ -44,6 +44,21 @@ CASES = (
 )
 
 
+# These independent source summaries establish the high and qualifying low ranks.
+SOURCE_RANKS = {
+    "14556795556": {7: "with HI: a straight, Five to Nine", 8: "mucked ["},
+    "14556814648": {
+        7: "with HI: a pair of Fours; LO: 7,4,3,2,A",
+        8: "with HI: a pair of Aces; LO: 8,5,3,2,A",
+    },
+    "35874576282": {
+        1: "with HI: two pair, Queens and Sixes",
+        3: "with HI: a pair of Sevens; LO: 8,7,5,4,2",
+        8: "with HI: a pair of Aces",
+    },
+}
+
+
 def source_hand(filename, hand_id):
     parts = re.split(r"(?=PokerStars (?:Game|Hand) #)", (ROOT / filename).read_text(encoding="utf-8-sig"))
     return next(part for part in parts if part.startswith("PokerStars") and f"#{hand_id}:" in part)
@@ -97,6 +112,10 @@ def source_evidence(case):
     assert (int(Decimal(declared[1]) * 100), int(Decimal(declared[2]) * 100)) == (gross, rake)
     assert sum(awards.values()) + rake == gross
     assert all(f"Seat {seat}:" in source for seat in eligible)
+    summary = source.split("*** SUMMARY ***", 1)[1]
+    for seat, rank in SOURCE_RANKS[hand_id].items():
+        line = next(line for line in summary.splitlines() if line.startswith(f"Seat {seat}:"))
+        assert rank in line
     for seat in high:
         assert re.search(rf"^Seat {seat}: .+ with HI:", source, re.MULTILINE)
     for seat in low:
