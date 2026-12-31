@@ -90,6 +90,20 @@ def test_stud_partial_and_conflicting_evidence(legacy_config):
         p.determineGameType(STUD.replace("7 Card Stud Hi/Lo", "Super 2-7 Razz"))
 
 
+def test_stud_mixed_case_street_markers_match_uppercase(legacy_config):
+    mixed = STUD
+    for ordinal in ("3rd", "4th", "5th", "6th", "7th"):
+        mixed = mixed.replace(f"*** {ordinal.upper()} STREET ***", f"*** {ordinal} STREET ***")
+    expected = parser(legacy_config).processHand(STUD)
+    actual = parser(legacy_config).processHand(mixed)
+    assert actual.actions == expected.actions
+    assert actual.holecards == expected.holecards
+    assert actual.collectees == expected.collectees
+    assert actual.totalpot == expected.totalpot
+    with pytest.raises(FpdbHandPartial, match="streets out of order"):
+        parser(legacy_config).processHand(mixed.replace("*** 4th STREET ***", "*** 5th STREET ***", 1))
+
+
 @pytest.mark.parametrize("category", ["27_razz", "razz"])
 def test_razz_does_not_use_high_hand_ranking(category):
     assert best_hand(["Ah", "Ad", "2c", "4c", "5c", "6c", "7c"], [], "stud", category) == (None, frozenset())
