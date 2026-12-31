@@ -434,6 +434,25 @@ class PokerStars(HandHistoryConverter):
             raise TypeError("PokerStars hand text must be a string")
         head, separator, tail = text.partition("\n")
         currency = r"(?:\$|€|£|¥|₹|Rs\.\s)?"
+        if head.startswith("ClubGG Hand #"):
+            # ClubGG puts the ante after the blinds. Convert the header to
+            # the shared parser's ante-before-blinds representation.
+            def club_cash_stakes(match):
+                if {"¥": "CNY", "$": "USD", "€": "EUR", "£": "GBP"}[match["c"]] != match["iso"]:
+                    return match[0]
+                return f"({match['c']}ante {match['a']}, {match['sb']}/{match['c']}{match['bb']} {match['iso']})"
+
+            head = re.sub(
+                r"\((?P<c>[¥$€£])(?P<sb>[\d.]+)/(?P=c)(?P<bb>[\d.]+)"
+                r" - Ante (?P=c)(?P<a>[\d.]+) (?P<iso>CNY|USD|EUR|GBP)\)",
+                club_cash_stakes,
+                head,
+            )
+            head = re.sub(
+                r" - Level \((?P<sb>[\d.]+)/(?P<bb>[\d.]+) - Ante (?P<a>[\d.]+)\)",
+                r" (ante \g<a>, \g<sb>/\g<bb>)",
+                head,
+            )
         head = re.sub(rf"(?<=\d)\s*/\s*(?={currency}\d)", "/", head)
         # Some exports label Chinese yuan as RMB instead of the ISO code CNY.
         head = re.sub(r"\bRMB(?=\))", "CNY", head)
@@ -461,7 +480,7 @@ class PokerStars(HandHistoryConverter):
           ((Level|LEVEL)\\s(?P<LEVEL>[IVXLC\\d]+)\\s)?
           \\(?                            # open paren of the stakes
           (?P<CURRENCY>{LS}|)?
-          (ante\\s\\d+,\\s)?
+          (ante\\s[.0-9]+,\\s)?
           ((?P<SB>[.0-9]+)/({LS})?(?P<BB>[.0-9]+)|Button\\sBlind\\s(?P<CURRENCY1>{LS}|)(?P<BUB>[.0-9]+)\\s\\-\\sAnte\\s({LS})?[.0-9]+\\s)
           (?P<CAP>\\s-\\s[{LS}]?(?P<CAPAMT>[.0-9]+)\\sCap\\s-\\s)?        # Optional Cap part
           \\s?(?P<ISO>{LEGAL_ISO})?
