@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QPainter, QPalette, QPen
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QComboBox, QLabel, QVBoxLayout, QWidget
 
+from fpdb_3_legacy.color_contrast import GRAPHIC_MIN, readable_on
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_datetime, format_number
 from fpdb_3_legacy.longitudinal_drawdown import DrawdownPoint, DrawdownTrace
+from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 
 def point_description(point: DrawdownPoint | None) -> str:
@@ -18,7 +20,8 @@ def point_description(point: DrawdownPoint | None) -> str:
         return _("Start · 0 bb")
     date = format_datetime(point.at) + " UTC" if point.at else _("Unknown date")
     value = format_number(point.cumulative_bb, 2, show_plus=True) if point.cumulative_bb is not None else _("Unavailable")
-    return f"{_('Hand')} {point.ordinal} · {date} · {value} bb"
+    hand = _("Hand")
+    return f"{hand} {point.ordinal} · {date} · {value} bb"
 
 
 class DrawdownPlot(QWidget):
@@ -40,8 +43,11 @@ class DrawdownPlot(QWidget):
         trace = self.trace
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        ink = self.palette().color(QPalette.ColorRole.WindowText)
-        accent = self.palette().color(QPalette.ColorRole.Highlight)
+        palette = get_theme_palette()
+        ground = palette["base"]
+        painter.fillRect(self.rect(), QColor(ground))
+        ink = QColor(readable_on(palette["text"], ground))
+        accent = QColor(readable_on(palette["accent"], ground, GRAPHIC_MIN))
         rect = QRectF(70, 18, max(1, self.width() - 88), max(1, self.height() - 45))
         depth = max(trace.magnitude_bb, 1e-9) if trace.magnitude_bb else 1.0
         last = max(point.ordinal for point in trace.points)
@@ -117,12 +123,14 @@ class DrawdownWidget(QWidget):
             recovery = _("No decline recorded")
         duration = ""
         if trace.peak is not None and trace.trough is not None:
-            duration = f" · {trace.trough.ordinal - trace.peak.ordinal} {_('hands from peak to trough')}"
+            duration_label = _("hands from peak to trough")
+            duration = f" · {trace.trough.ordinal - trace.peak.ordinal} {duration_label}"
+        maximum, peak, trough, recovery_label = _("Maximum drawdown"), _("Peak"), _("Trough"), _("Recovery")
+        bucket, hands, excluded = _("Deepest excursion per bucket"), _("hands"), _("hands without a usable big blind are excluded")
         self.details.setText(
-            f"{_('Maximum drawdown')} · {magnitude} bb{duration}\n"
-            f"{_('Peak')} · {point_description(trace.peak)}\n"
-            f"{_('Trough')} · {point_description(trace.trough)}\n"
-            f"{_('Recovery')} · {recovery}\n"
-            f"{_('Deepest excursion per bucket')} · {trace.bucket_size} {_('hands')} · "
-            f"{trace.missing_hands} {_('hands without a usable big blind are excluded')}."
+            f"{maximum} · {magnitude} bb{duration}\n"
+            f"{peak} · {point_description(trace.peak)}\n"
+            f"{trough} · {point_description(trace.trough)}\n"
+            f"{recovery_label} · {recovery}\n"
+            f"{bucket} · {trace.bucket_size} {hands} · {trace.missing_hands} {excluded}."
         )

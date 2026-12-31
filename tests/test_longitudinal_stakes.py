@@ -75,3 +75,27 @@ def test_shared_stake_recomputes_all_outputs_on_sqlite(tmp_path):
         _check_scope(sqlite)
     finally:
         sqlite.disconnect()
+
+
+@pytest.mark.parametrize("currency", ["play", "mBTC"])
+def test_shared_stake_filters_preserve_stored_currency_spelling(tmp_path, currency):
+    db = _sqlite_database(tmp_path)
+    try:
+        cursor = db.get_cursor()
+        cursor.execute("UPDATE Gametypes SET currency = ?", (currency,))
+        db.commit()
+        windows = (Window(datetime(2026, 3, 1), datetime(2026, 3, 2)),
+                   Window(datetime(2026, 3, 2), datetime(2026, 3, 6)))
+        filters = {"player": ["Hero"]}
+        consent = PairedConsent(True, "Synthetic")
+        comparison, curves = compare_paired_with_series(db, filters, *windows, consent=consent)
+        shared_mix, = [item for item in curves.stakes if item.comparable]
+        shared = shared_mix.key
+        assert shared is not None and shared_mix.before is not None and shared_mix.after is not None
+        assert shared.currency == currency
+        scoped, _ = compare_paired_with_series(db, {**filters, **shared.filters()}, *windows, consent=consent)
+        assert (scoped.before.hands, scoped.after.hands) == (shared_mix.before.hands, shared_mix.after.hands)
+        assert scoped.after.hands < comparison.after.hands
+        assert scoped.before.hands and scoped.after.hands
+    finally:
+        db.disconnect()

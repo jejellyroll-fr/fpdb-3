@@ -60,7 +60,7 @@ msgstr ""
 #: fpdb_3_legacy/Aux_Hud.py fpdb_3_legacy/database_health_dialog.py
 #: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/help_reader.py
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/hh_sample_dialog.py
+#: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
 #: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
@@ -1174,7 +1174,7 @@ msgid "Folder"
 msgstr "Aplankas"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiLongitudinalStudy.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "Nuo"
@@ -1512,8 +1512,8 @@ msgid "Board {id}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Cash"
 msgstr "Cash"
@@ -1591,8 +1591,9 @@ msgstr "Ranka"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiGraphViewer.py
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
-#: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/mixed_game_studies.py fpdb_3_legacy/nav_sidebar.py
+#: fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
@@ -1733,7 +1734,8 @@ msgid "Today"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
@@ -1746,8 +1748,12 @@ msgstr "Turnyrai"
 msgid "Tournaments"
 msgstr "Turnyrai"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/replayer_panel.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiLongitudinalStudy.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/replayer_panel.py
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
@@ -2294,7 +2300,8 @@ msgstr "Be showdown"
 msgid "PNG images (*.png)"
 msgstr ""
 
-#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/GuiGraphViewer.py fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/results_calendar.py
 #, fuzzy
 msgid "Profit"
 msgstr "Pelnas"
@@ -2955,11 +2962,111 @@ msgid "Check the selection and try again."
 msgstr "Nė viena ranka neatitinka pasirinktų filtrų."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose a player"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose two bounded calendar periods."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Compare two periods"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Comparison changed. Record consent and compare again to show results."
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Edit periods and consent"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Enter an exact player name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export comparison"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export comparison…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Export single period…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Game or stake composition differs between periods."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Include the entire end date"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Latest observed complete month and preceding month"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "No hands match this window. Change the selection and compute again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No hands selected. Choose one identity and room."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates are available for this player."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates for this player."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected or no matching name."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Observed dates (UTC)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player identity and room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player lookup failed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Review both calendar periods and record consent before comparing."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Several rooms match. Choose the intended identity."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Single period"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Strictly before"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "The two periods must be ordered and must not overlap."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Through date"
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
@@ -3727,7 +3834,7 @@ msgstr ""
 msgid "Matching hands"
 msgstr "Atitinkančios rankos"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/longitudinal_summary.py
 msgid "Measure"
 msgstr ""
 
@@ -4082,6 +4189,7 @@ msgid "Try one of these:"
 msgstr "Išbandykite vieną iš šių:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
 #: fpdb_3_legacy/replay_range_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -4312,7 +4420,7 @@ msgid "Profit: {profit} · Currency/hour: {hour}"
 msgstr "Pelnas: {profit} · Valiuta/val.: {hour}"
 
 #: fpdb_3_legacy/GuiSessionViewer.py fpdb_3_legacy/hud_options_panel.py
-#: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Session"
 msgstr "Sesijos"
@@ -5083,7 +5191,7 @@ msgstr "Perkelti žemyn"
 msgid "Move up"
 msgstr "Perkelti aukštyn"
 
-#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/longitudinal_curve_widget.py
 msgid "Open"
 msgstr "Atidaryti"
 
@@ -5535,6 +5643,7 @@ msgid "Tourneys"
 msgstr "Turnyras"
 
 #: fpdb_3_legacy/GuiTourneyPlayerStats.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
 #, fuzzy
 msgid "Unknown date"
 msgstr "Nežinoma svetainė"
@@ -5704,7 +5813,8 @@ msgstr ""
 msgid "Reading the folder…"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/quick_filter_bar.py
+#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/quick_filter_bar.py
 msgid "Room"
 msgstr ""
 
@@ -6694,10 +6804,12 @@ msgid "{name} (missing, {fallback} is shown)"
 msgstr ""
 
 #: fpdb_3_legacy/chip_flow_comparison.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py
 msgid "Absent"
 msgstr ""
 
 #: fpdb_3_legacy/chip_flow_comparison.py
+#: fpdb_3_legacy/longitudinal_stake_widget.py
 msgid "All stakes"
 msgstr ""
 
@@ -6739,9 +6851,10 @@ msgid ""
 "{cap}"
 msgstr ""
 
-#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
-#: fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Hand"
 msgstr "Ranka"
@@ -9808,6 +9921,259 @@ msgid ""
 "until you turn it on."
 msgstr ""
 
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "No session quotes in this window"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "Session candles in big blinds"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_candles.py
+msgid "Use the left and right arrow keys to inspect sessions."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Big blind"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Cumulative big blinds by session"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid ""
+"Cumulative result within each period in bb. Both start at zero. Horizontal "
+"axis shows session number. A is solid and B is dashed."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "High"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Inspect a period and session"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Low"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Mixed"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Session result"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+msgid "Stakes vary within a period."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Hands"
+msgid "hands"
+msgstr "Rankos"
+
+#: fpdb_3_legacy/longitudinal_curves.py
+msgid "A big blind is missing in this or an earlier session."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Deepest excursion per bucket"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown by hand in big blinds"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown period"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Drawdown unavailable. No hands have a usable big blind."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Maximum drawdown"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "No decline recorded"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Not recovered in this period"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Peak"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Recovery"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Start · 0 bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "Trough"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands from peak to trough"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_drawdown_widget.py
+msgid "hands without a usable big blind are excluded"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "A"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "B"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "B − A"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid ""
+"Each interval resamples sessions within its period. The change interval "
+"resamples both periods and calculates their difference in each replicate. "
+"Dependence across periods is not modeled. Overlap of the individual "
+"intervals does not determine the interval of the change. These figures "
+"describe the observed sample and do not establish a change in skill."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "How to read these intervals"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Interval unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Intervals on a shared bb/100 scale"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "Shared scale"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "excludes zero"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "includes zero"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_intervals.py
+msgid "resamples"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "A hands / share"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "B hands / share"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid ""
+"Composition across all stakes. Only identities present in both periods can "
+"be compared. Room, game, limit, currency, format and table size must match."
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Not comparable"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Stake and room"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Stake scope for both periods"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+msgid "Unknown identity"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_stake_widget.py
+#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#, fuzzy
+msgid "seats"
+msgstr "vietos"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Hands with a big blind"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (bb)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Maximum drop (money)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Period comparison"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Realized bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
+#, fuzzy
+msgid "Sessions"
+msgstr "Sesijos"
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Total bb"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Withheld"
+msgstr ""
+
 #: fpdb_3_legacy/menu_layout.py
 #, fuzzy
 msgid "About"
@@ -12257,11 +12623,6 @@ msgstr "Cash žaidėjų statistika"
 
 #: fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
-msgid "Sessions"
-msgstr "Sesijos"
-
-#: fpdb_3_legacy/nav_sidebar.py
-#, fuzzy
 msgid "Settings and more"
 msgstr "Pradinių rankų intervalas"
 
@@ -13638,7 +13999,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:44+0100\n"
+"POT-Creation-Date: 2026-12-31 15:37+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"
@@ -13931,12 +14292,6 @@ msgstr "Sistema:"
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "felt"
 msgstr ""
-
-#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-#, fuzzy
-msgid "seats"
-msgstr "vietos"
 
 #: fpdb_3_legacy/replay_skin_picker.py
 #, fuzzy
@@ -16788,13 +17143,6 @@ msgid "bb/100"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-#| msgid "Hands"
-msgid "hands"
-msgstr "Rankos"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "known"
 msgstr ""
 
@@ -19048,10 +19396,6 @@ msgstr ""
 #~ msgstr "NUMESTA NERODŽIUS"
 
 #, fuzzy
-#~ msgid "Maximum recent hands"
-#~ msgstr "Šaltinio rankos"
-
-#, fuzzy
 #~ msgid "Measure of uncertainty"
 #~ msgstr "Neapibrėžtumo matas"
 
@@ -19107,10 +19451,6 @@ msgstr ""
 
 #~ msgid "No tourney types returned from database"
 #~ msgstr "Turnyro tipai neįkelti iš duombazės"
-
-#, fuzzy
-#~ msgid "Not read yet for this seat."
-#~ msgstr "Šios vietos rankos"
 
 #~ msgid "OFF"
 #~ msgstr "Išjungti"
@@ -19271,9 +19611,6 @@ msgstr ""
 
 #~ msgid "STREETS"
 #~ msgstr "GATVĖS"
-
-#~ msgid "Session candlestick graph"
-#~ msgstr "Sesijos žvakinis grafikas"
 
 #, fuzzy
 #~ msgid "Show or hide the review pane of this hand"

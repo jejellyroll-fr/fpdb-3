@@ -24,8 +24,9 @@ def stake_label(key: StakeIdentity | None) -> str:
         return _("Unknown identity")
     form = _("Tournament") if key.tournament else _("Cash")
     blind = format_currency(key.big_blind / 100, key.currency)
-    return (f"{key.game} · {key.limit_type} · BB {blind} {key.currency} · {form} · {key.max_seats} {_('seats')} · "
-            f"{_('Room')} #{key.site_id}")
+    seats, room = _("seats"), _("Room")
+    return (f"{key.game} · {key.limit_type} · BB {blind} {key.currency} · {form} · {key.max_seats} {seats} · "
+            f"{room} #{key.site_id}")
 
 
 def volume_cells(volume: StakeVolume | None) -> tuple[str, str, str]:

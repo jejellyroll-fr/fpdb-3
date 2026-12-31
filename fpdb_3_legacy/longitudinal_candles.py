@@ -9,12 +9,14 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QPainter, QPalette, QPen
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QWidget
 
+from fpdb_3_legacy.color_contrast import GRAPHIC_MIN, readable_on
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.research_longitudinal_series import SessionQuote
+from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 
 @dataclass(frozen=True)
@@ -120,9 +122,11 @@ class QuotesChartWidget(QWidget):
 
     def paintEvent(self, _event):  # noqa: N802  # Qt override
         painter = QPainter(self)
-        painter.fillRect(self.rect(), self.palette().brush(QPalette.ColorRole.Base))
-        ink = self.palette().color(QPalette.ColorRole.Text)
-        accent = self.palette().color(QPalette.ColorRole.Highlight)
+        palette = get_theme_palette()
+        ground = palette["base"]
+        painter.fillRect(self.rect(), QColor(ground))
+        ink = QColor(readable_on(palette["text"], ground))
+        accent = QColor(readable_on(palette["accent"], ground, GRAPHIC_MIN))
         painter.setPen(ink)
         if not self._quotes:
             painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, _("No session quotes in this window"))
