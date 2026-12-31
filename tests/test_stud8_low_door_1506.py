@@ -159,3 +159,39 @@ def test_native_parser_synthetic_brick_response(legacy_config, tmp_path):
     hands[0].holecards["FIFTH"]["Hero"] = (["2h"], ["Ac", "Ad"])
     changed = stud8_public_decisions(hands[0], rules_by_street=rules)
     assert [r for r in changed if r.street == 1] == [r for r in rows if r.street == 1]
+
+
+@pytest.mark.parametrize("catch,classification,metric", [
+    ("9d", "HIGH_BRICK", "stud8_fold_low_brick"),
+    ("4d", "PAIRED_LOW", "stud8_fold_low_pair"),
+    ("5d", "NEW_LOW", "stud8_low_continue"),
+])
+def test_fifth_street_public_catches_ignore_private_cards(legacy_config, tmp_path, catch, classification, metric):
+    from decimal import Decimal as D
+    from pathlib import Path
+
+    from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+    from fpdb_3_legacy.research_stud8_public import stud8_public_decisions
+
+    fixture = Path(__file__).resolve().parents[1] / (
+        "regression-test-files/cash/Stars/Stud/7-StudHL-USD-400-800-201701.3bet.fix.txt"
+    )
+    source = fixture.read_text(encoding="utf-8").replace("[Ts]", "[6s]").replace(
+        "[Ts 4s] [9d]", f"[6s 4s] [{catch}]"
+    )
+    rules = {
+        street: FixedLimitRules(D(size), 4, stud_bring_in=D("120"), rule_provenance="synthetic")
+        for street, size in enumerate(("400", "400", "800"))
+    }
+    snapshots = []
+    for private in ("7s 7c", "8s 8c"):
+        path = tmp_path / "synthetic.txt"
+        path.write_text(source.replace("7s 7c", private), encoding="utf-8")
+        (hand,) = PokerStars(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()
+        snapshots.append(stud8_public_decisions(hand, rules_by_street=rules))
+    assert snapshots[0] == snapshots[1]
+    (row,) = [r for r in snapshots[0] if r.street == 2 and r.player == "Player0" and r.metric == metric]
+    assert (row.catch, row.previous_low_count, row.eligible, row.low_still_possible) == (
+        classification, 2, True, True
+    )
