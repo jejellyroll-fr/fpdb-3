@@ -348,6 +348,7 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
         controls = QHBoxLayout()
         controls.addWidget(QLabel(_("Site")))
         self.site_combo = QComboBox(panel)
+        self._captured_site: str | None = None
         self.site_combo.addItem(_("Auto-detect"), None)
         for site in parser_debug.available_sites(self.config):
             label = site if parser_debug._site_enabled(self.config, site) else _("{site} (disabled)").format(site=site)
@@ -617,9 +618,19 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
         self.loaded_path = None
         self.loaded_text = ""
         self._captured_name = Path(source).name
+        if self._captured_site is not None and self._captured_site != site:
+            previous = self.site_combo.findData(self._captured_site)
+            if previous >= 0:
+                self.site_combo.removeItem(previous)
+            self._captured_site = None
         site_index = self.site_combo.findData(site)
-        if site_index >= 0:
-            self.site_combo.setCurrentIndex(site_index)
+        if site_index < 0:
+            # A detected network skin need not be a configured converter.
+            # Never leave the previous selection active for a captured hand.
+            self.site_combo.addItem(site, site)
+            self._captured_site = site
+            site_index = self.site_combo.count() - 1
+        self.site_combo.setCurrentIndex(site_index)
         self.status_label.setText(_("Captured from {source} · {site}").format(source=source, site=site))
 
     def show_failed_hands(self) -> None:
@@ -696,7 +707,9 @@ class ParserDebuggerDialog(QDialog):  # pylint: disable=too-many-instance-attrib
                     except UnicodeDecodeError:
                         continue
                 if text is None:
-                    QMessageBox.warning(self, _("Review errors"), _("The source file is missing, changed, or too large."))
+                    QMessageBox.warning(
+                        self, _("Review errors"), _("The source file is missing, changed, or too large.")
+                    )
                     return
         self.load_import_failure(text, item.site, str(item.source))
         self.run()
