@@ -32,3 +32,9 @@ QT_QPA_PLATFORM=offscreen python -m tools.benchmark_research_contexts --iteratio
 
 The benchmark uses synthetic fixtures and no database queries. Longer
 histories and end-to-end Research profiling remain outstanding.
+
+A separate same-interpreter check alternated baseline and candidate order
+over ten blocks of 100 calls. Baseline/candidate median CPU milliseconds
+were 0.882/0.861 for Hold’em, 0.343/0.302 for five-card draw,
+1.125/1.105 for triple draw and 1.489/1.419 for stud. The difference
+between these runs reinforces the need for a dedicated performance run.
