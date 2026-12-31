@@ -33,10 +33,12 @@ from fpdb_3_legacy.research_preflop_opportunities import (
     CoverageCounts,
     OpportunityExportConfig,
     OpportunityScope,
+    OpportunitySelectionCancelled,
     build_opportunities_export,
     classify_decision,
     load_opportunities,
     select_opportunities,
+    select_opportunity_page,
     validate_opportunities_document,
     verify_opportunities_manifest,
 )
@@ -659,6 +661,27 @@ def test_the_export_refuses_an_unknown_spot_before_writing(tmp_path: Path) -> No
 # ---------------------------------------------------------------------------
 
 
+def _assert_bounded_pages(db, selection, last_id):
+    pages = []
+    after = 0
+    while True:
+        page = select_opportunity_page(db, {"game": ["omahahi", "holdem"]}, after=after, limit=2)
+        pages.append(page)
+        if page.next_after is None:
+            break
+        assert page.next_after > after
+        after = page.next_after
+    assert [p.selection.coverage.candidate_hands for p in pages] == [2, 2, 1]
+    assert tuple(d for p in pages for d in p.selection.decisions) == selection.decisions
+    assert sum(p.selection.coverage.exported_decisions for p in pages) == 3
+    assert not select_opportunity_page(db, {"game": ["omahahi"]}, after=last_id).selection.decisions
+    with pytest.raises(OpportunitySelectionCancelled):
+        select_opportunity_page(db, {}, cancelled=lambda: True)
+    checks = iter((False, False, True))
+    with pytest.raises(OpportunitySelectionCancelled):
+        select_opportunity_page(db, {}, limit=2, cancelled=lambda: next(checks))
+
+
 def test_the_pipeline_runs_end_to_end_on_sqlite(importer: Any, fresh_db: Any, tmp_path: Path) -> None:
     import shutil
 
@@ -699,6 +722,8 @@ def test_the_pipeline_runs_end_to_end_on_sqlite(importer: Any, fresh_db: Any, tm
     assert exclusions["spot_not_matched"] >= 1  # the PLO hand whose hero is the small blind
     assert selection.coverage.exported_decisions == 3
     assert selection.coverage.unavailable == 0
+
+    _assert_bounded_pages(fresh_db, selection, max(hand_ids.values()))
 
     # The default loader path (hand_factory read-back) produced the reviews.
     export = build_opportunities_export(fresh_db, {"game": ["omahahi", "holdem"]})
