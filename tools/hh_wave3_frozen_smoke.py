@@ -283,6 +283,61 @@ def _publication_guards(folder):
     return "conflict_change_and_retry_passed"
 
 
+def _save_outcome(job):
+    from fpdb_3_legacy.hh_batch.contracts import BatchError, BatchReport
+
+    _wait(job)
+    try:
+        report = job.result()
+    except BatchError as error:
+        return error.code
+    if not isinstance(report, BatchReport):
+        raise AssertionError("unexpected save result")
+    return "saved"
+
+
+def _concurrent_publication(folder):
+    """Race real save workers in the bundle against one destination."""
+    from fpdb_3_legacy.hh_batch.contracts import BatchOptions
+    from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+
+    root = folder / "concurrent-publication"
+    root.mkdir()
+    source = root / "synthetic.txt"
+    original = _HAND.encode("utf-8")
+    source.write_bytes(original)
+    mapping = root / "private-map.json"
+    destination = root / "published"
+    preview_job = QtBatchJob.start_preview([source], BatchOptions(mapping_path=mapping))
+    saves = []
+    try:
+        _wait(preview_job)
+        preview = preview_job.result()
+        if not preview.report.ready:
+            raise AssertionError("concurrent preview did not validate")
+        for _ in range(2):
+            saves.append(QtBatchJob.start_save(preview, destination))
+        outcomes = [_save_outcome(job) for job in saves]
+        if sorted(outcomes) != ["save.destination_exists", "saved"]:
+            raise AssertionError("concurrent publication did not select one winner")
+        copies = list(destination.iterdir())
+        if len(copies) != 1 or not mapping.is_file():
+            raise AssertionError("concurrent publication was incomplete")
+        saved_names = json.loads(mapping.read_text(encoding="utf-8")).get("names")
+        if not saved_names or saved_names != preview.mapping.get("names"):
+            raise AssertionError("concurrent publication changed the private mapping")
+        text = copies[0].read_text(encoding="utf-8")
+        if any(value in text for value in ("SmokeAlice", "SmokeBob", "900000000901", "9900000009")):
+            raise AssertionError("concurrent publication was not masked")
+    finally:
+        for job in saves:
+            job.close()
+        preview_job.close()
+    if source.read_bytes() != original:
+        raise AssertionError("concurrent publication changed the source")
+    return "one_winner_and_private_mapping_preserved"
+
+
 def _crash_owner(folder):
     """Start a real worker and announce its first progress before being killed."""
     from fpdb_3_legacy.hh_batch.client import BatchJob
@@ -374,12 +429,14 @@ def exercise(folder: Path) -> dict:
     _cancel(source)
     multi = _multi_preview(folder)
     guards = _publication_guards(folder)
+    concurrent = _concurrent_publication(folder)
     _private_mapping(folder, source)
     crash = _crash_recovery(folder)
     if source.read_bytes() != original:
         raise AssertionError("source protection failed")
     app.processEvents()
-    return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "publication_guards": guards, "cancel": "passed",
+    return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "publication_guards": guards,
+            "concurrent_publication": concurrent, "cancel": "passed",
             "private_mapping": "created_and_reused", "crash_recovery": crash, "cleanup": "passed"}
 
 
