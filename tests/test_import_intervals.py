@@ -216,6 +216,7 @@ def test_service_status_survives_cycle_and_hud_changes(config):
         gui._update_hud_status()
         assert "HUD running" in gui.hudStatus.text()
         assert "2 seconds" in gui.importStatus.text()
+        assert "2 seconds" in gui.interval_status.text()
         gui.import_db_offline()
         assert "Database unreachable" in gui.importStatus.text()
         gui.import_finished()
@@ -224,6 +225,7 @@ def test_service_status_survives_cycle_and_hud_changes(config):
         gui.pipe_to_hud = None
         gui._update_hud_status()
         assert "8 seconds" in gui.importStatus.text()
+        assert "8 seconds" in gui.interval_status.text()
         gui.doAutoImportBool = False
         gui._update_hud_status()
         assert "New hands will not arrive" in gui.importStatus.text()

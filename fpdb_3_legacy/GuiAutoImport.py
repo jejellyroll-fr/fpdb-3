@@ -1691,7 +1691,7 @@ class GuiAutoImport(QWidget):
             self.hudStatus.setText(_("HUD running · Auto Import stopped. New hands will not arrive."))
         else:
             self.hudStatus.setText(_("HUD running"))
-        self._update_import_status()
+        self._update_interval_status()
 
     def _update_import_status(self) -> None:
         """Keep service state visible even when the cycle status returns to Ready."""
