@@ -1227,7 +1227,7 @@ def test_ipoker_listing_states_do_not_claim_imports(config, tmp_path, caplog, sk
         assert not records
 
 
-def test_protected_then_granted_then_revoked_keeps_each_pass_independent(config, tmp_path, caplog):
+def test_protected_then_granted_then_revoked_keeps_each_pass_independent(config, tmp_path):
     container = bwin_fr_container(tmp_path)
     tables = tree(container, "private-alias", "History", "Data", "Tables")
     config.supported_sites = {"Bwin.fr Poker": SimpleNamespace(hero_aliases=["private-alias"])}

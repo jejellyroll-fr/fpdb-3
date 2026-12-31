@@ -1,8 +1,6 @@
 #!/usr/bin/env python
 from __future__ import annotations
 
-from fpdb_3_legacy.i18n import gettext as _
-
 """ModernSitePreferences.py.
 
 Modern and responsive interface for site settings in fpdb.
@@ -40,6 +38,7 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import DetectInstalledSites
+from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("modern_site_preferences")
