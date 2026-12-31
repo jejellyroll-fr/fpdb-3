@@ -2701,7 +2701,7 @@ msgid "Raised"
 msgstr "Рейз"
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/longitudinal_summary.py
 #, fuzzy
 msgid "Rake"
 msgstr "Рейк"
@@ -10127,6 +10127,10 @@ msgid "seats"
 msgstr "места"
 
 #: fpdb_3_legacy/longitudinal_summary.py
+msgid "All-in adjusted EV"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Hands with a big blind"
 msgstr ""
 
@@ -10139,11 +10143,23 @@ msgid "Maximum drop (money)"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
+msgid "Not recorded"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Period comparison"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
+msgid "Priced hands with a usable blind"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
 msgid "Realized bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Rewards / rakeback"
 msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
@@ -10157,6 +10173,15 @@ msgstr ""
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Withheld"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+msgid "Withheld (multiple currencies)"
+msgstr ""
+
+#: fpdb_3_legacy/longitudinal_summary.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "—"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
@@ -12223,10 +12248,6 @@ msgstr ""
 "умолчанию"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "—"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
 msgid "● Unsaved changes"
 msgstr "Несохранённые изменения"
@@ -13985,7 +14006,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 15:37+0100\n"
+"POT-Creation-Date: 2026-12-31 15:42+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"
