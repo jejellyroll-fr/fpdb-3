@@ -643,6 +643,7 @@ class ConfigSitesMixin(ConfigBase):
                 "ChipZen": 141,
                 "Phenom": 154,
                 "PokerMavens": 155,
+                "PokerNow": 168,
             }
             fallbacks.update(EVENBET_ROOMS)
             fallbacks.update({name: site_id for name, (site_id, _code) in OFFLINE_STARS_SITES.items()})

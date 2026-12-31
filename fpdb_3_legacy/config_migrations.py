@@ -444,6 +444,11 @@ def _add_sites_109_to_110(doc, template) -> None:
     ))
 
 
+def _add_sites_110_to_111(doc, template) -> None:
+    """Add the offline PokerNow CSV importer."""
+    _add_sites(doc, template, ("PokerNow",))
+
+
 def _repair_renamed_references(doc) -> None:
     aux_names = {cx.attr(n, "name") for n in cx.find_all(doc, "aw")}
     if "Classic_HUD" not in aux_names and "ClassicHud" in aux_names:
@@ -486,6 +491,7 @@ MIGRATIONS = (
     (107, 108, _preserve_107_to_108),
     (108, 109, _add_sites_108_to_109),
     (109, 110, _add_sites_109_to_110),
+    (110, 111, _add_sites_110_to_111),
 )
 
 
