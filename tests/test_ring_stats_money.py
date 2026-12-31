@@ -91,17 +91,19 @@ def test_dashboard_kpis_of_one_currency_keep_their_total() -> None:
     assert stats["net_by_currency"] == {"USD": 100.0}
 
 
-POSITION_COLUMNS = ["plposition", "n", "vpip", "pfr", "net", "currency"]
+POSITION_COLUMNS = ["plposition", "n", "vpip", "pfr", "net", "currency",
+                    "vpip_hits", "vpip_chances", "vpip_covered", "pfr_hits", "pfr_chances", "pfr_covered"]
 
 
 def test_positions_add_up_every_row_of_a_position() -> None:
     """The query splits a position by game and stake; the small blind came back twice."""
     result = [
-        ("0", 2, 100.0, 100.0, -97.0, "USD"),
-        ("S", 1, 100.0, 100.0, 37.0, "USD"),
-        ("S", 3, 0.0, 0.0, 8.8, "USD"),
-        ("B", 1, 0.0, 0.0, 2.0, "EUR"),
-        ("9", 1, 100.0, 0.0, 1.0, "EUR"),  # another code for the big blind
+        # This fixture has one known opportunity per hand for each metric.
+        ("0", 2, 100.0, 100.0, -97.0, "USD", 2, 2, 2, 2, 2, 2),
+        ("S", 1, 100.0, 100.0, 37.0, "USD", 1, 1, 1, 1, 1, 1),
+        ("S", 3, 0.0, 0.0, 8.8, "USD", 0, 3, 3, 0, 3, 3),
+        ("B", 1, 0.0, 0.0, 2.0, "EUR", 0, 1, 1, 0, 1, 1),
+        ("BB", 1, 100.0, 0.0, 1.0, "EUR", 1, 1, 1, 0, 1, 1),
     ]
 
     positions = RingStatsController._aggregate_positions(result, POSITION_COLUMNS)
@@ -111,7 +113,7 @@ def test_positions_add_up_every_row_of_a_position() -> None:
     assert small_blind["n"] == 4
     assert small_blind["net"] == pytest.approx(45.8)  # it showed +8.8: the last row only
     assert small_blind["currency"] == "USD"
-    assert small_blind["vpip"] == pytest.approx(25.0)  # weighted by hands: 1 of 4 at 100%
+    assert small_blind["vpip"] == pytest.approx(25.0)  # 1 of 4 known opportunities
     assert positions["BB"]["net"] == 3.0
     assert positions["BB"]["vpip"] == 50.0
 
