@@ -108,6 +108,15 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         r"(?P<DATETIME>\d{4}/\d{2}/\d{2} \d{1,2}:\d{2}:\d{2})(?:[ \t]+(?P<TZ>[A-Z]+|[+-]\d{2}(?::?\d{2})?))?",
         re.MULTILINE,
     )
+    re_TourGameInfo = re.compile(
+        rf"^CoinPoker Hand #(?P<HID>\d+):\s+Tournament #(?P<TOURNO>\d+),\s+"
+        rf"(?P<DESCRIPTION>[^\n]*?)\s*(?P<GAME>5 Card Omaha Pot Limit|Hold'em No Limit|Omaha Pot Limit|PLO(?: [456])?)"
+        rf"\s*(?:- Level\s*)?\(\s*(?P<SB>{_AMT})/(?P<BB>{_AMT})"
+        rf"(?:\s+ante\s+(?P<ANTE>{_AMT})\s+play|\s+- Ante\s+(?P<LEVELANTE>{_AMT}))?\s*\)"
+        r"\s+(?:-\s+)?(?P<DATETIME>\d{4}/\d{2}/\d{2} \d{1,2}:\d{2}:\d{2})"
+        r"(?:[ \t]+(?P<TZ>[A-Z]+|[+-]\d{2}(?::?\d{2})?))?",
+        re.MULTILINE,
+    )
     re_HandInfo = re.compile(
         r"^Table '(?P<TABLE>[^']+)' (?P<MAX>\d+)-max Seat #(?P<BUTTON>\d+) is the button",
         re.MULTILINE,
@@ -139,8 +148,19 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         payouts. That is the room's rake except when an all-in was insured:
         the cash-out fee the room kept would then be booked as rake.
         """
+        tour = self.re_TourGameInfo.search(handText)
+        if tour and not self.re_TotalPot.search(handText):
+            raise FpdbHandPartial("CoinPoker tournament lacks a supported pot and rake summary")
         hand = super().processHand(handText)
         rake = self._summary_rake(hand.handText)
+        if tour:
+            summary = self.re_TotalPot.search(hand.handText)
+            if (
+                summary is None
+                or hand.totalpot != _money(summary["POT"])
+                or sum(hand.collectees.values(), Decimal(0)) + rake != hand.totalpot
+            ):
+                raise FpdbHandPartial("CoinPoker tournament pot and payouts do not reconcile")
         if hand.rake != rake:
             log.debug("CoinPoker hand %s: rake %s, not %s (cash-out fee)", hand.handid, rake, hand.rake)
             hand.rake = rake
@@ -160,12 +180,12 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
             "post_bb": rf"^{plyr}: posts big blind {_CUR}(?P<AMOUNT>{_AMT})",
             "auto_bb": rf"^{plyr}: (?:AUTOBB|posts auto big blind) {_CUR}(?P<AMOUNT>{_AMT})",
             "straddle": rf"^{plyr}: STRADDLE {_CUR}(?P<AMOUNT>{_AMT})",
-            "ante": rf"^{plyr}: posts ante {_CUR}(?P<AMOUNT>{_AMT})",
+            "ante": rf"^{plyr}: posts (?:the )?ante {_CUR}(?P<AMOUNT>{_AMT})",
             "hero_cards": rf"^Dealt to {plyr} \[(?P<CARDS>[^\]]+)\]",
             "action": rf"^{plyr}: (?P<ATYPE>folds|checks|calls|bets|raises|ALLIN|RETURN)"
             rf"(?: {_CUR}(?P<BET>{_AMT}))?(?: to {_CUR}(?P<TO>{_AMT}))?\s*$",
             "shows": rf"^{plyr}: shows \[(?P<CARDS>[^\]]+)\]",
-            "collect": rf"^{plyr} collected {_CUR}(?P<POT>{_AMT}) from pot",
+            "collect": rf"^{plyr} collected {_CUR}(?P<POT>{_AMT}) from (?:main |side )?pot",
             "shown_cards": rf"^Seat \d+: {plyr} (?P<SHOWED>showed|mucked) \[(?P<CARDS>[^\]]+)\](?P<RESULT>.*)$",
         }
         self._player_re = {name: re.compile(pattern, re.MULTILINE) for name, pattern in lines.items()}
@@ -174,9 +194,18 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
     # Game type and hand header
     # ------------------------------------------------------------------
     def readSupportedGames(self) -> list[list[str]]:
-        return [["ring", "hold", "nl"], ["ring", "hold", "pl"]]
+        return [["ring", "hold", "nl"], ["ring", "hold", "pl"], ["tour", "hold", "nl"], ["tour", "hold", "pl"]]
 
     def determineGameType(self, handText: str) -> dict[str, Any]:
+        if tour := self.re_TourGameInfo.search(handText):
+            game = self.games.get(tour["GAME"])
+            if game is None:
+                raise FpdbParseError("Unsupported CoinPoker tournament game")
+            base, category, limit = game
+            return {
+                "type": "tour", "base": base, "category": category, "limitType": limit, "currency": "T$",
+                "sb": str(_money(tour["SB"])), "bb": str(_money(tour["BB"])),
+            }
         m = self.re_GameInfo.search(handText)
         if m is None:
             log.error("CoinPokerToFpdb.determineGameType: '%s'", handText[:200])
@@ -197,7 +226,8 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         }
 
     def readHandInfo(self, hand: Hand) -> None:
-        game = self.re_GameInfo.search(hand.handText)
+        tour = self.re_TourGameInfo.search(hand.handText)
+        game = tour or self.re_GameInfo.search(hand.handText)
         table = self.re_HandInfo.search(hand.handText)
         if game is None or table is None:
             log.error("CoinPokerToFpdb.readHandInfo: '%s'", hand.handText[:200])
@@ -211,6 +241,13 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         hand.maxseats = int(table.group("MAX"))
         hand.gametype["maxSeats"] = hand.maxseats
         hand.buttonpos = int(table.group("BUTTON"))
+        if tour:
+            hand.tourNo = tour["TOURNO"]
+            buyin = re.match(rf"(?P<symbol>[₮$€])(?P<amount>{_AMT})(?:\+(?:[₮$€])?(?P<fee>{_AMT}))?(?=\s|$)", tour["DESCRIPTION"])
+            if buyin:
+                hand.buyinCurrency = {"₮": "USD", "$": "USD", "€": "EUR"}[buyin["symbol"]]
+                hand.buyin = int(_money(buyin["amount"]) * 100)
+                hand.fee = int(_money(buyin["fee"]) * 100) if buyin["fee"] else 0
 
     @staticmethod
     def _to_utc(start: datetime.datetime, zone: str | None) -> datetime.datetime:
@@ -421,7 +458,8 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
 
         played = hand.handText.split("*** SUMMARY ***", 1)[0]
         payouts = [(m.group("PNAME"), _money(m.group("POT"))) for m in self._player_re["collect"].finditer(played)]
-        insured, fee = self._ev_cash_out(hand, payouts, rake)
+        # Tournament chips cannot be cashed out for an insured payout.
+        insured, fee = (None, Decimal(0)) if hand.gametype["type"] == "tour" else self._ev_cash_out(hand, payouts, rake)
         for player, amount in payouts:
             if player == insured:
                 hand.addCashOutPot(player, str(amount))
@@ -510,7 +548,7 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         return True
 
     def readTourneyResults(self, hand: Hand) -> None:
-        """Cash games only: CoinPoker's export carries no tournament hands."""
+        """A single hand history does not establish tournament finishing results."""
 
     # ------------------------------------------------------------------
     # Table detection (kept for the window-title lookups; no HUD is offered)
