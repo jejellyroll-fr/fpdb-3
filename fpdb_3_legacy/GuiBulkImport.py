@@ -692,7 +692,7 @@ class GuiBulkImport(QWidget):
         if filename:
             self.importDir.setText(filename)
 
-    def _reset_native_declaration(self, _text: str) -> None:
+    def _reset_native_declaration(self, _text: str = "") -> None:
         """A changed path needs a fresh confirmation for that file."""
         self.declare_native.setChecked(False)
         self.declared_room.setCurrentIndex(0)

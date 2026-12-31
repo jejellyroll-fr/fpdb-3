@@ -66,7 +66,7 @@ def _scrolling_body(layout):
     return body_layout
 
 
-class OriginPreviewThread(QThread):
+class OriginPreviewThread(QThread):  # pylint: disable=too-many-instance-attributes
     def __init__(self, path, config, declaration, parent=None):
         super().__init__(parent)
         self.path = path
