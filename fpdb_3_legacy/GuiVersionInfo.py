@@ -138,8 +138,8 @@ class GuiVersionInfo(QWidget):
             config_file=self._config_file or version_info.UNKNOWN, database=self._database,
         )
         self._loading = True
-        self._cancelled = None
-        self._results = None
+        self._cancelled: threading.Event | None = None
+        self._results: queue.SimpleQueue[version_info.VersionReport | None] | None = None
         self._deadline = 0.0
         self._poll = QTimer(self)
         self._poll.setInterval(50)
@@ -181,7 +181,7 @@ class GuiVersionInfo(QWidget):
         self.copy_button.setEnabled(False)
         self.status_label.setText(_("Loading…"))
 
-    def paintEvent(self, event):  # noqa: N802 - Qt API
+    def paintEvent(self, event):  # noqa: N802 - Qt API  # pylint: disable=invalid-name
         super().paintEvent(event)
         if self._loading and self._cancelled is None and not self._start_timer.isActive():
             self._start_timer.start(0)
@@ -198,7 +198,7 @@ class GuiVersionInfo(QWidget):
             ).start()
             self._poll.start()
 
-    def closeEvent(self, event):  # noqa: N802 - Qt API
+    def closeEvent(self, event):  # noqa: N802 - Qt API  # pylint: disable=invalid-name
         self._cancel_probe()
         super().closeEvent(event)
 

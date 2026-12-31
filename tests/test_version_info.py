@@ -342,7 +342,7 @@ def test_git_status_distinguishes_empty_modified_and_failure(monkeypatch, tmp_pa
 
 def test_git_successful_empty_output_is_distinct_from_timeout(monkeypatch, tmp_path):
     monkeypatch.setattr(version_info.shutil, "which", lambda _: "git")
-    monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess([], 0, stdout=""))
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(["git", "status"], 0, stdout=""))
     assert version_info._run_git(["status"], tmp_path) == ""
 
     def timeout(*args, **kwargs):
