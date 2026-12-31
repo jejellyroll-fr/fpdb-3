@@ -1092,7 +1092,6 @@ msgid "Use the HUD interval when the HUD is stopped"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
 msgid ""
 "macOS does not let fpdb read this folder:\n"
@@ -3849,8 +3848,8 @@ msgstr ""
 msgid "Try one of these:"
 msgstr "试试这些:"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
-#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/replayer_panel.py fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid "Unavailable"
@@ -3966,7 +3965,8 @@ msgstr ""
 msgid "to"
 msgstr "到"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 #, fuzzy
 msgid "unknown"
 msgstr "未知站点"
@@ -5628,6 +5628,12 @@ msgstr "GitHub 仓库"
 msgid "Links"
 msgstr "链接"
 
+#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/results_calendar.py
+#, fuzzy
+msgid "Loading…"
+msgstr "正在加载手牌…"
+
 #: fpdb_3_legacy/GuiVersionInfo.py
 #, fuzzy
 msgid "Packaging"
@@ -5820,6 +5826,16 @@ msgstr "添加关联"
 #, fuzzy
 msgid "Browse"
 msgstr "浏览"
+
+#: fpdb_3_legacy/ModernSitePreferences.py
+msgid "Check the privacy settings for the app that launches FPDB."
+msgstr ""
+
+#: fpdb_3_legacy/ModernSitePreferences.py
+msgid ""
+"Choose a readable history folder, retry detection, or leave this room "
+"disabled."
+msgstr ""
 
 #: fpdb_3_legacy/ModernSitePreferences.py
 #, fuzzy
@@ -12839,7 +12855,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 00:40+0100\n"
+"POT-Creation-Date: 2026-12-31 07:41+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -15106,11 +15122,6 @@ msgstr ""
 #, fuzzy
 msgid "Load seats"
 msgstr "加载笔记"
-
-#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/results_calendar.py
-#, fuzzy
-msgid "Loading…"
-msgstr "正在加载手牌…"
 
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid ""

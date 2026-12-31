@@ -1,0 +1,201 @@
+{
+  "sha": "a5a262b0347f477d65d57d748234c85d63bbd013",
+  "python": "3.12.14",
+  "qt": "6.11.1",
+  "platform": "Darwin",
+  "architecture": "arm64",
+  "qt_platform": "cocoa",
+  "geometry": [
+    900,
+    600
+  ],
+  "scale": 2.0,
+  "corpus": "empty synthetic SQLite",
+  "database_backend": "sqlite",
+  "build": "source",
+  "useful_definition": "first paint and completed Version report when applicable",
+  "p95_method": "nearest rank",
+  "inventory": {
+    "tab_auto_import": [
+      2339
+    ],
+    "tab_bulk_import": [
+      2357
+    ],
+    "tab_auto_notes_workbench": [
+      2378
+    ],
+    "tab_ring_player_stats": [
+      2395
+    ],
+    "tab_research_browser": [
+      2404
+    ],
+    "tab_study_explorer": [
+      2422
+    ],
+    "_open_study_dashboard": [
+      2430
+    ],
+    "_open_longitudinal_study": [
+      2444
+    ],
+    "_open_study_differences": [
+      2458
+    ],
+    "_open_difference_study": [
+      2482
+    ],
+    "tab_opponents_report": [
+      2489
+    ],
+    "tab_tourney_player_stats": [
+      2492
+    ],
+    "tab_tourney_viewer_stats": [
+      2498
+    ],
+    "tab_session_stats": [
+      2514
+    ],
+    "tab_results_viewer": [
+      2523
+    ],
+    "tab_hand_viewer": [
+      2526
+    ],
+    "tab_version_info": [
+      2545
+    ],
+    "tab_main_help": [
+      2736
+    ],
+    "tab_chip_flows": [
+      2760
+    ],
+    "tabGraphViewer": [
+      2773
+    ],
+    "tabTourneyGraphViewer": [
+      2782
+    ],
+    "tabStatsInfo": [
+      2787
+    ]
+  },
+  "samples": [
+    {
+      "handler": "tab_version_info",
+      "errors": [],
+      "first_paint_ms": 44.37083299853839,
+      "useful_ms": 1587.9766250145622,
+      "heartbeat_ticks": 42,
+      "max_heartbeat_lateness_ms": 38.262083008885384,
+      "max_raw_gap_ms": 88.26208300888538,
+      "interaction_ticks_after_click": 88,
+      "max_interaction_lateness_ms": 50.80962500185706,
+      "phases": {
+        "import": 5.44570799684152,
+        "construct": 30.4478750040289,
+        "add_tab": 5.226916982792318
+      },
+      "profiler_total_ms": 44.3528339965269,
+      "repetition": 0,
+      "temperature": "first_in_process"
+    },
+    {
+      "handler": "tab_version_info",
+      "errors": [],
+      "first_paint_ms": 3.96887501119636,
+      "useful_ms": 160.59008400770836,
+      "heartbeat_ticks": 13,
+      "max_heartbeat_lateness_ms": 4.9441250041127205,
+      "max_raw_gap_ms": 54.94412500411272,
+      "interaction_ticks_after_click": 23,
+      "max_interaction_lateness_ms": 4.777334008831531,
+      "phases": {
+        "import": 0.004750007065013051,
+        "construct": 0.5517500103451312,
+        "add_tab": 0.5356670008040965
+      },
+      "profiler_total_ms": 3.952500002924353,
+      "repetition": 1,
+      "temperature": "reopen"
+    },
+    {
+      "handler": "tab_version_info",
+      "errors": [],
+      "first_paint_ms": 3.680791996885091,
+      "useful_ms": 162.3170420061797,
+      "heartbeat_ticks": 13,
+      "max_heartbeat_lateness_ms": 10.848332999739796,
+      "max_raw_gap_ms": 60.848332999739796,
+      "interaction_ticks_after_click": 24,
+      "max_interaction_lateness_ms": 11.453290983336046,
+      "phases": {
+        "import": 0.004583998816087842,
+        "construct": 0.5284160142764449,
+        "add_tab": 0.5187919887248427
+      },
+      "profiler_total_ms": 3.6657500022556633,
+      "repetition": 2,
+      "temperature": "reopen"
+    }
+  ],
+  "summary": {
+    "tab_version_info:first_in_process": {
+      "first_paint_ms": {
+        "n": 1,
+        "median": 44.37083299853839,
+        "p95": 44.37083299853839
+      },
+      "useful_ms": {
+        "n": 1,
+        "median": 1587.9766250145622,
+        "p95": 1587.9766250145622
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 1,
+        "median": 38.262083008885384,
+        "p95": 38.262083008885384
+      },
+      "max_raw_gap_ms": {
+        "n": 1,
+        "median": 88.26208300888538,
+        "p95": 88.26208300888538
+      },
+      "max_interaction_lateness_ms": {
+        "n": 1,
+        "median": 50.80962500185706,
+        "p95": 50.80962500185706
+      }
+    },
+    "tab_version_info:reopen": {
+      "first_paint_ms": {
+        "n": 2,
+        "median": 3.8248335040407255,
+        "p95": 3.96887501119636
+      },
+      "useful_ms": {
+        "n": 2,
+        "median": 161.45356300694402,
+        "p95": 162.3170420061797
+      },
+      "max_heartbeat_lateness_ms": {
+        "n": 2,
+        "median": 7.896229001926258,
+        "p95": 10.848332999739796
+      },
+      "max_raw_gap_ms": {
+        "n": 2,
+        "median": 57.89622900192626,
+        "p95": 60.848332999739796
+      },
+      "max_interaction_lateness_ms": {
+        "n": 2,
+        "median": 8.115312496083789,
+        "p95": 11.453290983336046
+      }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+inline_probe: killed
+stale_probe: killed
+git_failure_clean: killed
+premature_copy: killed
+font_alias: killed
+lost_link: killed
+denied_empty: killed
+file_is_hand: killed
+private_path: killed
+wrong_skin: killed
+lost_access_state: killed
+skip_validation: killed

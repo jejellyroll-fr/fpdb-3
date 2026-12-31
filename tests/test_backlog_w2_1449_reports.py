@@ -4,7 +4,9 @@ import re
 from pathlib import Path
 
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, resolve_provenance
 from fpdb_3_legacy.Importer import Importer
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.SQL import Sql
 from tests.helpers import analytics_golden as golden
 from tests.test_wave2_preflop import _history
@@ -29,7 +31,18 @@ def _report_query(template, player_id):
     return template
 
 
-def test_synthetic_squeeze_reports_before_and_after_rebuild(tmp_path):
+def test_synthetic_squeeze_reports_before_and_after_rebuild(tmp_path, monkeypatch):
+    original = PokerStars.processHand
+
+    def declared_synthetic_hand(self, text):
+        hand = original(self, text)
+        hand.source_provenance = resolve_provenance(
+            text_format="PokerStars", header_room="PokerStars",
+            declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE),
+        )
+        return hand
+
+    monkeypatch.setattr(PokerStars, "processHand", declared_synthetic_hand)
     config = golden.build_config(tmp_path, config_file=Path(__file__).resolve().parents[1] / "HUD_config.xml.example")
     settings = config.get_import_parameters()
     settings["cacheSessions"] = True
@@ -86,6 +99,7 @@ def test_synthetic_squeeze_reports_before_and_after_rebuild(tmp_path):
                         assert values["plposition"] == {"B": "BB", "S": "SB"}[position]
 
         verify()
+        assert cursor.execute("SELECT sourceResolved, COUNT(*) FROM Hands GROUP BY sourceResolved").fetchall() == [(1, 5)]
         for table in ("HudCache", "PositionsCache"):
             db.rebuild_cache(None, None, table)
         verify()
