@@ -7799,15 +7799,15 @@ msgid "ZIP archives (*.zip)"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Could not start the private package. Choose a new destination."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Confirm private ZIP"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Create the private ZIP at the selected destination?"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Could not start the private package. Choose a new destination."
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
@@ -11607,7 +11607,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 10:09+0100\n"
+"POT-Creation-Date: 2026-12-31 10:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

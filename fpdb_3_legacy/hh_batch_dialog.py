@@ -1260,16 +1260,7 @@ class HandHistoryBatchDialog(QDialog):
         destination = Path(path)
         if destination.suffix.lower() != ".zip":
             destination = destination.with_name(destination.name + ".zip")
-        if not self._valid_destination(str(destination)):
-            self.approve.setChecked(False)
-            return
-        if QMessageBox.question(
-            self, _("Confirm private ZIP"), _("Create the private ZIP at the selected destination?")
-        ) != QMessageBox.StandardButton.Yes:
-            self.approve.setChecked(False)
-            return
-        if (self._active is not None or self._preview is not preview or not preview.report.ready
-                or not self.approve.isChecked() or self.pages.currentIndex() != 1):
+        if not self._confirm_package(destination, preview):
             return
         try:
             job = QtBatchJob.start_package(
@@ -1282,6 +1273,19 @@ class HandHistoryBatchDialog(QDialog):
         self.offer_text.hide()
         self._watch(job, "package")
         self.approve.setChecked(False)
+
+    def _confirm_package(self, destination: Path, preview: PreviewResult) -> bool:
+        if not self._valid_destination(str(destination)):
+            self.approve.setChecked(False)
+            return False
+        if QMessageBox.question(
+            self, _("Confirm private ZIP"), _("Create the private ZIP at the selected destination?")
+        ) != QMessageBox.StandardButton.Yes:
+            self.approve.setChecked(False)
+            return False
+        if self._active is not None or self._preview is not preview:
+            return False
+        return preview.report.ready and self.approve.isChecked() and self.pages.currentIndex() == 1
 
     def reject(self) -> None:
         self.close()
