@@ -28,7 +28,7 @@ def test_summary_only_contains_known_positive_integer_counts():
 def test_import_reports_each_run_separately(importer, tmp_path):
     for index in range(2):
         path = tmp_path / f"private-{index}.txt"
-        path.write_text("\n".join([history("PokerStars", 1001 + index), history("MPLPoker", 2001 + index)]))
+        path.write_text("\n".join([history("PokerStars", 1001 + index), history("888Poker", 2001 + index)]))
         assert importer.addImportFile(str(path))
         assert importer.runImport()[0] == 1
         assert importer.provenance_report() == {
