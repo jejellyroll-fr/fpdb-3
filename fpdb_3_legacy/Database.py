@@ -841,6 +841,8 @@ class Database(
                     players.append((row[9], row[10], row[23] or 0))
             # Saved actions can disprove equivalence even when board and
             # starting stacks match. Absence of saved actions stays unknown.
+            # Only validated parameter placeholders are interpolated.
+            # nosemgrep
             cursor.execute(  # nosec B608 - bound IDs
                 "SELECT a.handId,a.street,p.name,a.actionId,a.amount,a.raiseTo,a.amountCalled,a.numDiscarded "
                 "FROM HandsActions a JOIN Players p ON p.id=a.playerId "
