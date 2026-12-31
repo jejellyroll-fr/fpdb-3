@@ -1280,6 +1280,16 @@ msgstr "Alegeți un dosar de destinație"
 
 #: fpdb_3_legacy/GuiBulkImport.py
 #, fuzzy
+msgid "Choose a hand-history file"
+msgstr "Calea către istoricele de mâini"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, fuzzy
+msgid "Choose file..."
+msgstr "Calea către istoricele de mâini"
+
+#: fpdb_3_legacy/GuiBulkImport.py
+#, fuzzy
 msgid "Configured Import Directories:"
 msgstr "Dosare de import configurate:"
 
@@ -1298,6 +1308,10 @@ msgid ""
 "PokerCraft. Closing the client does not grant permission. CoinPoker supports "
 "personal study subject to its rules. Neither room supports the fpdb HUD or "
 "Auto Import."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "I confirm this file is native to"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -1388,11 +1402,18 @@ msgid "Review errors ({count} entries)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
+#, fuzzy
+msgid "Select a room"
+msgstr "Selectează tot"
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "All dates"
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid ""
+"Select one history file and a native PokerStars room. Unselect configured "
+"directories first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1435,18 +1456,16 @@ msgstr ""
 msgid "Currency or tournament"
 msgstr "Turnee"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_presentation.py
-#, fuzzy
-msgid "Custom dates"
-msgstr "  Personalizat"
-
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
 msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Filters changed. Analyze the selection to update the report."
+#, python-brace-format
+msgid ""
+"Examined {total} hands · {resolved} reconciled · {heads} heads-up net "
+"transfers · Charges {charge} · Excluded {excluded}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1480,15 +1499,6 @@ msgid "Heads-up net transfers"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Last 30 days"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_builtin_presets.py
-#: fpdb_3_legacy/filter_presentation.py
-msgid "Last 7 days"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
 #, fuzzy
 msgid "Load flows"
 msgstr "Miini"
@@ -1497,14 +1507,6 @@ msgstr "Miini"
 #, fuzzy
 msgid "Loading flows…"
 msgstr "Miini"
-
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "No hands match the selected sample."
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "No heads-up net transfers"
-msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "No resolved flows"
@@ -1535,10 +1537,6 @@ msgstr "neconectat dar nici o abatere"
 msgid "Replay unavailable: {message}"
 msgstr "Actualizează previzualizarea"
 
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Sample period"
-msgstr ""
-
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Table"
@@ -1546,11 +1544,6 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Through"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_builtin_presets.py
-#: fpdb_3_legacy/filter_presentation.py
-msgid "Today"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -1571,31 +1564,10 @@ msgstr "Turnee"
 msgid "Use the table to inspect these flows."
 msgstr "Dublu clic pe rând pentru a-i încărca mâinile."
 
-#: fpdb_3_legacy/GuiChipFlows.py
-msgid "Yesterday"
-msgstr ""
-
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "chips"
 msgstr "jetoane"
-
-#: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid "{date} calendar"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid "{tournament} {id} · {chips}"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid ""
-"{unit} · {resolved} reconciled hands · {heads} heads-up net transfers · "
-"Charges {charge}"
-msgstr ""
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 #, fuzzy
@@ -6594,6 +6566,10 @@ msgstr ""
 msgid "Knockouts this month"
 msgstr "Turnee"
 
+#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr ""
+
 #: fpdb_3_legacy/filter_builtin_presets.py
 #, fuzzy
 msgid "No Limit Hold'em"
@@ -6630,6 +6606,10 @@ msgstr ""
 #, fuzzy
 msgid "This month"
 msgstr "Acțiunea anterioară"
+
+#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
+msgid "Today"
+msgstr ""
 
 #: fpdb_3_legacy/filter_chips.py
 #, fuzzy
@@ -6779,6 +6759,11 @@ msgstr ""
 #, fuzzy
 msgid "All history"
 msgstr "Toate mâinile"
+
+#: fpdb_3_legacy/filter_presentation.py
+#, fuzzy
+msgid "Custom dates"
+msgstr "  Personalizat"
 
 #: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
 msgid "This year"
@@ -13034,7 +13019,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:34+0100\n"
+"POT-Creation-Date: 2026-12-31 08:03+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
