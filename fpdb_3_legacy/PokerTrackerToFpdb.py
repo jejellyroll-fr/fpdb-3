@@ -263,7 +263,11 @@ class PokerTracker(HandHistoryConverter):
     re_identify = re.compile(
         r"(EverestPoker\sGame\s\#|GAME\s\#|MERGE_GAME\s\#|Merge\sGame\s\#|\*{2}\s(Game\sID|Hand\s\#)\s)\d+",
     )
-    re_SplitHands = re.compile("\n\n\n+?")
+    # PokerTracker can export consecutive GAME blocks with only one newline.
+    # Keep the header in the next block and retain the legacy blank-line split.
+    re_SplitHands = re.compile(
+        r"\n\n\n+|\n(?=(?:GAME #|MERGE_GAME #|Merge Game #|EverestPoker Game #)\d+)"
+    )
     re_TailSplitHands = re.compile("(\n\n\n+)")
     # A Merge table name announces a freeroll with the whole word: matching on
     # "Free" alone also catches names like "Freezeout" or "$5 Free PLO".

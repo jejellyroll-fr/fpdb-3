@@ -1177,7 +1177,7 @@ msgid "Folder"
 msgstr "Map"
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiChipFlows.py
-#: fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiLongitudinalStudy.py fpdb_3_legacy/GuiStudyExplorer.py
 #, fuzzy
 msgid "From"
 msgstr "Van"
@@ -2960,11 +2960,91 @@ msgid "Check the selection and try again."
 msgstr "Geen hand past bij de gekozen filters."
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose a player"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Choose two bounded calendar periods."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Compare two periods"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "Comparison changed. Record consent and compare again to show results."
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Enter an exact player name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Include the entire end date"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Latest observed complete month and preceding month"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
 msgid "No hands match this window. Change the selection and compute again."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No hands selected. Choose one identity and room."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates are available for this player."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No observed dates for this player."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected or no matching name."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "No player selected."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Observed dates (UTC)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player identity and room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Player lookup failed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Review both calendar periods and record consent before comparing."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Several rooms match. Choose the intended identity."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Single period"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Strictly before"
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "The two periods must be ordered and must not overlap."
+msgstr ""
+
+#: fpdb_3_legacy/GuiLongitudinalStudy.py
+msgid "Through date"
 msgstr ""
 
 #: fpdb_3_legacy/GuiLongitudinalStudy.py
@@ -13628,7 +13708,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:44+0100\n"
+"POT-Creation-Date: 2026-12-31 15:00+0100\n"
 "PO-Revision-Date: 2011-12-03 21:57+0000\n"
 "Last-Translator: LimburgCwboy <hdps.een@gmail.com>\n"
 "Language-Team: Dutch (Netherlands) (http://www.transifex.net/projects/p/fpdb/"
@@ -18781,10 +18861,6 @@ msgstr ""
 
 #~ msgid "No bringin found"
 #~ msgstr "Geen inzet gevonden"
-
-#, fuzzy
-#~ msgid "Not read yet for this seat."
-#~ msgstr "Handen voor deze stoel"
 
 #~ msgid "Not using numpy to define variance in sqlite."
 #~ msgstr "Numpy ongebruikt om de variantie te definiëren"
