@@ -47,3 +47,10 @@ def test_replay_rejects_foreign_decision():
     assert provider.replay(selected)
     assert not provider.replay(replace(selected, action_index=999))
     assert seen == [selected]
+
+
+@pytest.mark.parametrize("name", ["hero", "player", "players", "player_id", "identity",
+                                  "favorite", "review_status", "hand_tag_any", "hand_tag_all"])
+def test_private_filters_cannot_restrict_public_comparisons(name):
+    with pytest.raises(ValueError, match="public population"):
+        prepared({name: "Hero"})

@@ -29,7 +29,9 @@ class PreparedMatchedProvider:
     ) -> None:
         if not all((study_id, panel_id, profile, version)) or not callable(replay):
             raise ValueError("a study, panel, profile, version and verified replay are required")
-        if set(result.scope.filters) & {"hero", "player", "favorite", "review_status", "hand_tag_any", "hand_tag_all"}:
+        private_filters = {"hero", "player", "players", "player_id", "identity", "favorite",
+                           "review_status", "hand_tag_any", "hand_tag_all"}
+        if private_filters.intersection(result.scope.filters):
             raise ValueError("matched comparisons require public population filters")
         self.result = result
         self.study_id = study_id
@@ -43,10 +45,16 @@ class PreparedMatchedProvider:
                           self.profile, generation, self.result.scope.token, self.version)
 
     def __call__(self, route: StudyRoute) -> Iterable[RouteTarget]:
-        if (route.destination is not Destination.MATCHED or route.study_id != self.study_id
-                or route.panel_id != self.panel_id or route.profile != self.profile
-                or route.target_id != self.result.scope.token or route.target_version != self.version
-                or dict(route.context) != dict(self.result.scope.filters)):
+        matches = (
+            route.destination is Destination.MATCHED,
+            route.study_id == self.study_id,
+            route.panel_id == self.panel_id,
+            route.profile == self.profile,
+            route.target_id == self.result.scope.token,
+            route.target_version == self.version,
+            dict(route.context) == dict(self.result.scope.filters),
+        )
+        if not all(matches):
             return ()
         return (RouteTarget(self.result.scope.token, self.version, self.profile,
                             frozenset(self.result.scope.filters), frozenset({Side.BOTH})),)

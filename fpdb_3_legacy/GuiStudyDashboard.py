@@ -69,7 +69,7 @@ from fpdb_3_legacy.responsive_layout import (
     wrap_in_scroll,
 )
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
-from fpdb_3_legacy.study_navigation import Destination, Side, StudyRoute, resolve_route
+from fpdb_3_legacy.study_navigation import Destination, NavigationUnavailable, Side, StudyRoute, resolve_route
 from fpdb_3_legacy.study_review_provider import ManualTagProvider, database_scope, review_dashboard
 from fpdb_3_legacy.table_export import install_table_export
 
@@ -615,7 +615,6 @@ class GuiStudyDashboard(QWidget):
 
     def _matched_route(self):
         """Resolve only the current panel's complete public selection."""
-        from fpdb_3_legacy.study_navigation import Destination, NavigationUnavailable, resolve_route
 
         provider = self._matched_provider
         if provider is None or self.model.state.focus_filters:

@@ -9,7 +9,9 @@ from fpdb_3_legacy.research_studies import builtin_studies
 from fpdb_3_legacy.research_study_dashboard import StudyDashboardModel
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 from fpdb_3_legacy.study_review_provider import database_scope
-from tests.qt.test_gui_study_dashboard import dashboard_db  # noqa: F401 - shared fixture
+from tests.qt import test_gui_study_dashboard
+
+dashboard_db = test_gui_study_dashboard.dashboard_db
 from tests.test_study_matched_provider_1693 import prepared
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
