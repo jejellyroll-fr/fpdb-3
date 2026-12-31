@@ -1895,7 +1895,14 @@ class PokerStars(HandHistoryConverter):
         elif key == "HID":
             hand.handid = info[key]
         elif key == "TOURNO" and info[key] is not None:
-            hand.tourNo = info[key][-18:]
+            token = info[key]
+            # The legacy tournament root is a signed BIGINT. Truncating a
+            # source token can merge unrelated tournaments with the same suffix.
+            if (not isinstance(token, str) or not token.isascii() or not token.isdecimal()
+                    or (len(token) > 1 and token.startswith("0"))
+                    or len(token) > 19 or int(token) > 2**63 - 1):
+                raise FpdbParseError("Tournament identifier cannot be stored losslessly")
+            hand.tourNo = token
 
     def _processTournamentFields(self, key: str, info: dict, hand: Hand) -> None:
         """Processes tournament-specific fields and updates the hand object.
