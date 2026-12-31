@@ -125,6 +125,31 @@ def _cancel(source):
         raise AssertionError("cancellation cleanup failed")
 
 
+def _private_mapping(folder, source):
+    """Exercise creation and reuse of a private mapping in the frozen worker."""
+    from fpdb_3_legacy.hh_batch.contracts import BatchOptions
+    from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+
+    mapping = folder / "private-map.json"
+    names = []
+    for index in range(2):
+        job = QtBatchJob.start_preview([source], BatchOptions(mapping_path=mapping))
+        private = job._session.job.path
+        try:
+            _wait(job)
+            preview = job.result()
+            if not preview.report.ready:
+                raise AssertionError("private mapping preview did not validate")
+            names.append(dict(preview.mapping["names"]))
+            job.save(folder / f"mapping-output-{index}")
+        finally:
+            job.close()
+        if not mapping.is_file() or private.exists():
+            raise AssertionError("private mapping or worker cleanup failed")
+    if not names[0] or names[0] != names[1]:
+        raise AssertionError("private mapping was not reused")
+
+
 def _publish_checked(job, count, target, hero, expected_names):
     from fpdb_3_legacy.hh_batch.contracts import InputStatus
 
@@ -201,10 +226,12 @@ def exercise(folder: Path) -> dict:
     outcome = _preview(folder, source)
     _cancel(source)
     multi = _multi_preview(folder)
+    _private_mapping(folder, source)
     if source.read_bytes() != original:
         raise AssertionError("source protection failed")
     app.processEvents()
-    return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "cancel": "passed", "cleanup": "passed"}
+    return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "cancel": "passed",
+            "private_mapping": "created_and_reused", "cleanup": "passed"}
 
 
 def bundle_paths(bundle: Path) -> tuple[Path, Path]:
