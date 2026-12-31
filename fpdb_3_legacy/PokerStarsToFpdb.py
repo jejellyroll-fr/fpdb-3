@@ -1479,8 +1479,7 @@ class PokerStars(HandHistoryConverter):
             self.site_id = POKERSTARS_SKIN_IDS[declaration.room]
         self.hand_provenance = decision
         self._count_provenance(decision.reason)
-        # Legacy imports retain their existing statistics behavior until provenance
-        # persistence and eligibility are available.
+        # Keep provisional hands available for review without treating them as native.
         if not decision.resolved and decision.reason not in (SourceReason.COMPATIBILITY, SourceReason.EXPLICIT):
             raise FpdbParseError("Missing hand source evidence")
 
