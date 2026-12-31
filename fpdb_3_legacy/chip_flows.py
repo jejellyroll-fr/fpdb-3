@@ -311,6 +311,8 @@ def _date_boundary(day: str, *, next_day: bool = False, local: bool = False, zon
 def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]]:
     """Read a bounded sample using stored integer columns and portable SQL."""
     placeholder = db.sql.query["placeholder"]
+    if placeholder not in {"?", "%s"}:
+        raise ValueError("Unsupported SQL parameter placeholder")
     from .chip_flow_units import sample_predicates
     from .hand_provenance import statistics_eligibility_sql
 
@@ -333,7 +335,8 @@ def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]
     order = f" ORDER BY h.startTime DESC, h.id DESC LIMIT {placeholder}"
     if filters.hand_ids is None:
         where = " WHERE " + " AND ".join(conditions) if conditions else ""
-        cursor.execute(base + where + order, (*params, filters.limit))
+        query = " ".join((base, where, order))  # Fixed SQL fragments and validated placeholders only.
+        cursor.execute(query, (*params, filters.limit))
         ids = [row[0] for row in cursor.fetchall()]
     else:
         # Keep each query below SQLite's variable limit, then apply the global
@@ -344,7 +347,8 @@ def load_flows(db: Any, filters: FlowFilter) -> tuple[FlowReport, dict[int, str]
             batch = requested[offset:offset + 200]
             clause = f"h.id IN ({','.join([placeholder] * len(batch))})"
             where = " WHERE " + " AND ".join([*conditions, clause])
-            cursor.execute(base + where + order, (*params, *batch, filters.limit))
+            query = " ".join((base, where, order))  # Fixed SQL fragments and validated placeholders only.
+            cursor.execute(query, (*params, *batch, filters.limit))
             matches.extend(cursor.fetchall())
         matches.sort(key=lambda row: (row[1] or "", row[0]), reverse=True)
         ids = [row[0] for row in matches[:filters.limit]]
