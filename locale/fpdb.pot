@@ -957,7 +957,6 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/GuiBulkImport.py
-#: fpdb_3_legacy/ModernSitePreferences.py
 #, python-format
 msgid ""
 "macOS does not let fpdb read this folder:\n"
@@ -2723,8 +2722,8 @@ msgstr ""
 msgid "Research browser"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/replayer_panel.py
-#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/replayer_panel.py fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Unavailable"
 msgstr ""
@@ -3232,7 +3231,8 @@ msgstr ""
 msgid "Pair outcome"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/tourney_payouts_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiVersionInfo.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
 msgid "unknown"
 msgstr ""
 
@@ -4921,6 +4921,11 @@ msgstr ""
 msgid "Copy these details to the clipboard for a bug report"
 msgstr ""
 
+#: fpdb_3_legacy/GuiVersionInfo.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/results_calendar.py
+msgid "Loading…"
+msgstr ""
+
 #: fpdb_3_legacy/GuiVersionInfo.py
 msgid "GitHub repository"
 msgstr ""
@@ -5114,6 +5119,16 @@ msgstr ""
 
 #: fpdb_3_legacy/ModernSitePreferences.py
 msgid "🔍 Auto-Detect Paths"
+msgstr ""
+
+#: fpdb_3_legacy/ModernSitePreferences.py
+msgid ""
+"Choose a readable history folder, retry detection, or leave this room "
+"disabled."
+msgstr ""
+
+#: fpdb_3_legacy/ModernSitePreferences.py
+msgid "Check the privacy settings for the app that launches FPDB."
 msgstr ""
 
 #: fpdb_3_legacy/ModernSitePreferences.py
@@ -11405,7 +11420,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 00:40+0100\n"
+"POT-Creation-Date: 2026-12-31 07:41+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -13264,10 +13279,6 @@ msgstr ""
 
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Open selected action"
-msgstr ""
-
-#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/results_calendar.py
-msgid "Loading…"
 msgstr ""
 
 #: fpdb_3_legacy/research_shared_dialog.py

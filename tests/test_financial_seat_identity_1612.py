@@ -50,7 +50,10 @@ def test_betonline_unknown_player_is_a_valid_distinct_seat(legacy_config):
 
     from fpdb_3_legacy.BetOnlineToFpdb import BetOnline
 
-    fixture = Path(__file__).resolve().parents[1] / "regression-test-files/cash/BetOnline/Flop/NLHE-10max-0.25-0.50-201203.unknown.player.wins.txt"
+    fixture = (
+        Path(__file__).resolve().parents[1]
+        / "regression-test-files/cash/BetOnline/Flop/NLHE-10max-0.25-0.50-201203.unknown.player.wins.txt"
+    )
     parsed = BetOnline(config=legacy_config, in_path="synthetic.txt", autostart=False).processHand(fixture.read_text())
     assert (-1, "Unknown player") in [(int(seat), name) for seat, name, *_ in parsed.players]
     assert classify_hands([parsed], []) == ([parsed], 0, 0)
