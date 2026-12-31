@@ -69,6 +69,11 @@ def test_readonly_aggregate_and_independent_evidence(tmp_path):
         "explicit_room_conflicts": 1,
         "room_candidates": 1,
         "possible_id_mismatches": 1,
+        "id_mismatch_candidates": 0,
+        "by_confidence": {
+            "explicit": {"matched": 1, "unverifiable": 1, "room_conflicts": 1, "id_mismatches": 1},
+            "candidate": {"matched": 1, "unverifiable": 0, "room_conflicts": 1, "id_mismatches": 0},
+        },
     }
     output = json.dumps(report) + summarize(report)
     assert all(value not in output for value in (str(path), "Room A", "Room B", str(evidence)))
@@ -107,3 +112,78 @@ def test_duplicate_evidence_is_refused(tmp_path):
     evidence.write_text('{"hand_id":1}\n{"hand_id":1}\n')
     with pytest.raises(AuditError):
         audit_snapshot(path, evidence)
+
+
+def test_id_evidence_is_independent_of_room_and_confidence(tmp_path):
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    evidence = tmp_path / "evidence.jsonl"
+    evidence.write_text(
+        '{"hand_id":4,"expected_legacy_id":201,"confidence":"explicit"}\n'
+        '{"hand_id":1,"expected_legacy_id":101,"confidence":"candidate"}\n'
+    )
+    counts = audit_snapshot(path, evidence)["independent_evidence"]
+    assert counts["possible_id_mismatches"] == 1
+    assert counts["id_mismatch_candidates"] == 1
+    assert counts["by_confidence"]["explicit"]["id_mismatches"] == 1
+    assert counts["by_confidence"]["candidate"]["id_mismatches"] == 1
+
+
+def test_partial_schema_still_compares_room(tmp_path):
+    path = tmp_path / "snapshot.sqlite"
+    with sqlite3.connect(path) as db:
+        db.executescript(
+            "CREATE TABLE Hands(id INTEGER, gametypeId INTEGER); INSERT INTO Hands VALUES(1,1);"
+            "CREATE TABLE Gametypes(id INTEGER, siteId INTEGER); INSERT INTO Gametypes VALUES(1,1);"
+            "CREATE TABLE Sites(id INTEGER, name TEXT); INSERT INTO Sites VALUES(1,'Room A');"
+        )
+    evidence = tmp_path / "evidence.jsonl"
+    evidence.write_text('{"hand_id":1,"room":"Room B","confidence":"explicit"}')
+    assert audit_snapshot(path, evidence)["independent_evidence"]["explicit_room_conflicts"] == 1
+
+
+@pytest.mark.parametrize("record", [
+    '{"hand_id":1,"room":"  ","confidence":"explicit"}',
+    '[' * 2000 + '0' + ']' * 2000,
+])
+def test_invalid_evidence_has_safe_actionable_error(tmp_path, record):
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    evidence = tmp_path / "secret.jsonl"
+    evidence.write_text(record)
+    script = Path(__file__).resolve().parents[1] / "tools" / "audit_hand_provenance.py"
+    result = subprocess.run(
+        [sys.executable, str(script), "--database", str(path), "--evidence", str(evidence)],
+        capture_output=True, text=True,
+    )
+    assert result.returncode == 1
+    assert "Invalid or repeated evidence" in result.stderr
+    assert str(path) not in result.stderr and str(evidence) not in result.stderr
+
+
+def test_symlink_loop_and_journal_are_safe(tmp_path):
+    loop = tmp_path / "loop"
+    loop.symlink_to(loop)
+    with pytest.raises(AuditError, match="symlink loop"):
+        audit_snapshot(loop)
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    Path(str(path) + "-wal").write_bytes(b"pending")
+    with pytest.raises(AuditError, match="nonempty journal or WAL"):
+        audit_snapshot(path)
+
+
+def test_audit_has_no_network_or_publisher_imports(tmp_path, monkeypatch):
+    import socket
+    import sys
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Network access is forbidden")
+
+    monkeypatch.setattr(socket, "socket", forbidden)
+    monkeypatch.setattr(socket, "create_connection", forbidden)
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    before = set(sys.modules)
+    audit_snapshot(path)
+    assert not any("publisher" in name.lower() or "hud" in name.lower() for name in set(sys.modules) - before)
