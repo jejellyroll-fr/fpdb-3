@@ -195,7 +195,6 @@ def test_expanding_folder_never_promotes_external_links(qtbot, tmp_path):
     from PySide6.QtWidgets import QListWidget
 
     from fpdb_3_legacy.hh_batch.contracts import SourceItem
-    from fpdb_3_legacy.hh_batch_dialog import HandHistoryBatchDialog
 
     folder = tmp_path / "selected"
     folder.mkdir()
