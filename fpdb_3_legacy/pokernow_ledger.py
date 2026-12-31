@@ -43,6 +43,7 @@ class LedgerAction:
     street: str
     kind: str
     amount: Decimal
+    target: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -130,7 +131,8 @@ class _Accounting:
             kind, amount = self.wager(match, player)
         if match[9] and player not in self.all_in:
             raise LedgerError("invalid_all_in")
-        self.actions.append(LedgerAction(player, self.street, kind, amount))
+        target = self.live[player] if kind in ("call", "bet", "raise") else None
+        self.actions.append(LedgerAction(player, self.street, kind, amount, target))
 
     def post(self, match, player):
         kind = match[6] or "ante"
