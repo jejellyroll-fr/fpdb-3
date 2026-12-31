@@ -126,8 +126,8 @@ def test_fulltilt_provisional_is_persisted_without_statistics(tmp_path, importer
             assert decision.room == "Full Tilt Poker"
             assert decision.resolved == bool(resolved)
             assert hand_factory(hand_id, legacy_config, fresh_db).source_provenance == decision
-        for table in ("HudCache", "CardsCache"):
-            cursor.execute(f"SELECT SUM(n) FROM {table}")
+        for query in ("SELECT SUM(n) FROM HudCache", "SELECT SUM(n) FROM CardsCache"):
+            cursor.execute(query)
             assert cursor.fetchone()[0] == 2
         fresh_db.rebuild_hand_caches()
         cursor.execute("SELECT SUM(n) FROM HudCache")
