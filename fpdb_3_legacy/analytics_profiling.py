@@ -25,7 +25,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
-from .analytics_query import Query, compile_query
+from .analytics_query import Query, compile_query, for_database
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -163,7 +163,7 @@ def profile_analytics_query(db: Any, query: Query, name: str = "") -> QueryProfi
     anything behind, and ``EXPLAIN ANALYZE`` does execute the statement.
     """
     backend = backend_name(db)
-    compiled = compile_query(query, placeholder(db), backend)
+    compiled = for_database(db, compile_query(query, placeholder(db), backend))
     try:
         plan = explain_statement(db, compiled.sql, compiled.params)
     except Exception:  # noqa: BLE001 - a backend that cannot EXPLAIN is not a failure

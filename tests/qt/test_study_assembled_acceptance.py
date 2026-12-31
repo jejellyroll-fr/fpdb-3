@@ -59,8 +59,7 @@ def study_config(tmp_path_factory):
         *plo.five_card_files(directory / "five-card"),
         *river.river_files(),
     ]
-    for path in paths:
-        importer.addImportFile(str(path), "PokerStars")
+    golden.queue_files(importer, paths)
     importer.runImport()
     yield config
     db.close_worker_pool()

@@ -18,6 +18,7 @@ from fpdb_3_legacy.stack_depth_buckets import (
     mixes_stack_depths,
     stack_bucket_of,
 )
+from tests.helpers import analytics_golden as golden
 from tests.helpers import mtt_golden as mtt
 
 _IMPORTERS: list[Importer] = []
@@ -35,8 +36,7 @@ def mtt_db(tmp_path_factory) -> Database:
     database.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
-    for path in mtt.mtt_files():
-        importer.addImportFile(str(path), "PokerStars")
+    golden.queue_files(importer, mtt.mtt_files())
     importer.runImport()
     _IMPORTERS.append(importer)
     return database

@@ -10,7 +10,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Any, NamedTuple
 
-from .analytics_query import Query, _backend_name, _placeholder, compile_decision_ids
+from .analytics_query import Query, _backend_name, _placeholder, compile_decision_ids, for_database
 from .player_situations import BOARD_STREET_INDEX
 from .stack_depth_buckets import StackDepthBuckets
 
@@ -98,7 +98,7 @@ def _events(
         filters["date_from"] = date_from
     if date_to is not None:
         filters["date_to"] = date_to
-    compiled = compile_decision_ids(Query("opportunities", filters), _placeholder(db), _backend_name(db))
+    compiled = for_database(db, compile_decision_ids(Query("opportunities", filters), _placeholder(db), _backend_name(db)))
     # The subquery and parameters come from the trusted query compiler.
     cursor = db.get_cursor()
     cursor.execute(compiled.sql, compiled.params)  # nosec B608  # nosemgrep
