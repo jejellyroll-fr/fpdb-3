@@ -18,8 +18,11 @@ from decimal import Decimal
 from fpdb_3_legacy import phenom_stud
 from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
+from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
 from fpdb_3_legacy.phenom_hand_id import phenom_hand_id_to_legacy
+
+log = get_logger("phenom")
 
 _HEADER = re.compile(r"^Phenom Poker Hand #(?P<id>[0-9a-f]{12}):", re.MULTILINE)
 _CASH = re.compile(
@@ -115,6 +118,8 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
                 f"summary={total}, committed={committed}, "
                 f"returned={returned}, collected={hand.totalcollected}, rake={rake}"
             )
+        if total == committed and returned:
+            log.warning("Phenom summary excludes an uncalled return of %s", returned)
         return hand
 
     def determineGameType(self, handText):
@@ -321,18 +326,27 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
         if len(current) != self._hand_size(hand) or len(set(current)) != len(current):
             raise FpdbHandPartial("Invalid Phenom draw deal")
         existing = hand.holecards.get(street, {}).get(player)
-        if existing and set(existing[0] + existing[1]) != set(current):
-            raise FpdbHandPartial("Conflicting Phenom draw deal")
-        if existing:
-            return
         previous = self._previous_cards(hand, street, player)
-        counts = [int(a[2]) for a in hand.actions[street] if a[0] == player and a[1] == "discards"]
-        if len(counts) != 1:
+        discards = [a for a in hand.actions[street] if a[0] == player and a[1] == "discards"]
+        if len(discards) != 1:
             raise FpdbHandPartial("Unpaired Phenom draw deal")
-        count = counts[0]
-        if previous is not None and len(set(current) - set(previous)) > count:
-            raise FpdbHandPartial("Phenom draw deal differs from count")
-        if previous is not None and len(set(current) - set(previous)) == count:
+        count = int(discards[0][2])
+        explicit = set(discards[0][3].split()) if len(discards[0]) > 3 and discards[0][3] else set()
+        current_set = set(current)
+        if previous is not None:
+            previous_set = set(previous)
+            if len(current_set - previous_set) > count or (explicit and not (previous_set - explicit) <= current_set):
+                raise FpdbHandPartial("Phenom draw deal differs from count or discard")
+        if existing:
+            known = {card for group in existing for card in group if card != "0x"}
+            if not known <= current_set:
+                raise FpdbHandPartial("Conflicting Phenom draw deal")
+            if all(card != "0x" for group in existing for card in group):
+                return
+            replacements = [card for card in existing[0] if card != "0x"]
+            hand.addHoleCards(street, player, open=replacements, closed=[c for c in current if c not in replacements])
+            return
+        if previous is not None and len(current_set - set(previous)) == count:
             hand.addHoleCards(street, player, closed=[c for c in current if c in previous],
                               open=[c for c in current if c not in previous])
         else:

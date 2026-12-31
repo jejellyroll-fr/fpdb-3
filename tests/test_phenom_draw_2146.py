@@ -134,3 +134,32 @@ def test_tournament_headers_remain_unsupported(legacy_config, label):
     parser = Phenom(config=legacy_config, in_path="synthetic.txt", autostart=False)
     with pytest.raises(FpdbParseError, match="Unsupported"):
         parser.determineGameType(history)
+
+
+def test_full_deal_fills_unknown_kept_cards(legacy_config):
+    history = _history("Badugi Limit", "2c 4d 7h 5s", 1)
+    history = history.replace("discards 1 card [7h]", "discards 1 card").replace(
+        "draws [8h]", "draws [8h]\nDealt to Aster [2c 4d 8h 5s]"
+    )
+    hand = Phenom(config=legacy_config, in_path="synthetic.txt", autostart=False).processHand(history)
+    assert sum(a[1] == "discards" for a in hand.actions["DRAWONE"] if a[0] == "Aster") == 1
+    assert set(hand.join_holecards("Aster", True, "DRAWONE")) == {"2c", "4d", "8h", "5s"}
+
+
+def test_full_deal_cannot_keep_an_explicitly_discarded_card_instead_of_a_kept_card(legacy_config):
+    from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial
+
+    history = _history("Badugi Limit", "2c 4d 7h 5s", 1)
+    history = history.replace("draws [8h]", "draws 1 card\nDealt to Aster [2c 4d 7h 8h]")
+    parser = Phenom(config=legacy_config, in_path="synthetic.txt", autostart=False)
+    with pytest.raises(FpdbHandPartial, match="draw deal differs"):
+        parser.processHand(history)
+
+
+def test_summary_matching_neither_pot_total_is_rejected(legacy_config):
+    from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial
+
+    history = _history("Badugi Limit", "2c 4d 7h 5s", 1).replace("Total pot $6", "Total pot $99")
+    parser = Phenom(config=legacy_config, in_path="synthetic.txt", autostart=False)
+    with pytest.raises(FpdbHandPartial, match="do not reconcile"):
+        parser.processHand(history)
