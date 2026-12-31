@@ -200,7 +200,7 @@ class _Accounting:
             if len(contributors) < 2:
                 raise LedgerError("unreturned_excess")
             pot = (level - lower) * len(contributors)
-            eligible = sorted((p for p in contributors if p not in self.folded), key=self.paid.get)
+            eligible = sorted((p for p in contributors if p not in self.folded), key=lambda player: self.paid[player])
             for player in eligible:
                 share = min(pot, remaining[player])
                 remaining[player] -= share
