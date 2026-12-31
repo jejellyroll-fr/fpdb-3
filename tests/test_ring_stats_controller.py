@@ -82,6 +82,33 @@ def test_position_roles_preserve_nine_handed_identity_and_sparse_selections() ->
     assert aliases["SB"]["n"] == 2 and aliases["SB"]["net"] is None
 
 
+def test_position_view_links_selection_and_clears_stale_rows(qapp) -> None:
+    from fpdb_3_legacy.ring_stats.views.positional_view import PositionalTab
+
+    app = qapp
+    rows = controller.RingStatsController._aggregate_positions(
+        [("0", 2, 6, "hold", "EUR", 3), ("1", 3, 6, "hold", "EUR", -2)],
+        ["plposition", "n", "position_seats", "position_base", "currency", "net"],
+    )
+    tab = PositionalTab()
+    tab.resize(960, 450)
+    tab.update_position_data(rows)
+    tab.show()
+    app.processEvents()
+    tab._buttons["CO"].click()
+    assert tab.selected_role == "CO"
+    assert tab.comparison.item(tab.comparison.currentRow(), 0).text() == "CO"
+    tab.resize(640, 350)
+    app.processEvents()
+    assert tab.table_widget.isHidden()
+    assert tab.selected_role == "CO"
+    tab.clear_positions()
+    assert tab.comparison.rowCount() == 0 and not tab.detail.text()
+    tab.update_position_data(rows)
+    assert tab.selected_role == "CO"
+    tab.close()
+
+
 def test_debug_log_uses_configured_logger(monkeypatch) -> None:
     messages: list[str] = []
     monkeypatch.setattr(controller.log, "debug", messages.append)

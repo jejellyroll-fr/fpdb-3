@@ -1,289 +1,278 @@
-"""positional_view.py
-
-Affiche l'onglet 'Heatmap de Position' avec une table de poker 2D interactive et
-des graphiques en barres par position pour comparer les statistiques (VPIP/PFR).
-"""
+"""Accessible, responsive position report. Rendering uses the last applied result only."""
 
 from __future__ import annotations
 
-import math
+from typing import Any
 
-import pyqtgraph as pg
-from PySide6.QtCore import QRectF, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPen
-from PySide6.QtWidgets import QSplitter, QVBoxLayout, QWidget
+from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtGui import QColor
+from PySide6.QtWidgets import (
+    QBoxLayout,
+    QComboBox,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QTableWidget,
+    QTableWidgetItem,
+    QVBoxLayout,
+    QWidget,
+)
 
-from fpdb_3_legacy.localized_formats import format_number
-from fpdb_3_legacy.ring_stats.money import format_by_currency, net_totals, tone
+from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.ring_stats.dashboard_metrics import bb_per_100
+from fpdb_3_legacy.ring_stats.money import add_by_currency
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 
-class PokerTableWidget(QWidget):
-    """Dessine une table de poker 2D avec des sièges interactifs."""
-
-    def __init__(self, parent=None) -> None:
-        super().__init__(parent)
-        self.setMinimumSize(400, 250)
-        self.position_data: dict[str, dict] = {}
-        self.table_size = 6
-
-        # Angles en radians pour chaque configuration (Btn à droite 0.5 rad pour l'esthétique)
-        self.angles_by_layout = {
-            2: {
-                "Btn/SB": math.pi / 2,     # Bas
-                "BB": 3 * math.pi / 2, # Haut
-            },
-            6: {
-                "SB": 2.5,             # Gauche bas
-                "BB": 3.3,             # Gauche haut
-                "UTG": 4.1,            # Top gauche
-                "MP": 4.9,             # Top milieu/droite
-                "CO": 5.7,             # Droite haut
-                "Btn": 0.5,            # Droite bas
-            },
-            9: {
-                "SB": 2.2,
-                "BB": 2.7,
-                "UTG": 3.2,
-                "UTG+1": 3.7,
-                "MP": 4.2,
-                "MP+1": 4.7,
-                "HJ": 5.2,
-                "CO": 5.7,
-                "Btn": 0.5,
-            }
-        }
-
-    def set_mapped_position_data(self, data: dict[str, dict], table_size: int) -> None:
-        """Met à jour les données statistiques par position et redessine la table."""
-        self.position_data = data
-        self.table_size = table_size
-        self.update()
-
-    def paintEvent(self, event) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-
-        c = get_theme_palette()
-        text_color = QColor(c.get("text", "#edf2f7"))
-        muted_color = QColor(c.get("muted_text", "#a0aec0"))
-        border_color = QColor(c.get("border", "#4a5568"))
-        bg_color = QColor(c.get("window", "#2d3748"))
-        felt_color = QColor(c.get("sidebar_panel", "#1e293b"))
-        accent_color = QColor(c.get("accent", "#319795"))
-        color_up = QColor(c.get("graph_up", "#48bb78"))
-        color_down = QColor(c.get("graph_down", "#f56565"))
-
-        # Dimensions et centre
-        w = self.width()
-        h = self.height()
-        cx, cy = w / 2.0, h / 2.0
-
-        # 1. Dessiner le tapis (feutre de la table) - Ellipse centrale
-        table_w, table_h = w * 0.7, h * 0.65
-        painter.setPen(QPen(border_color, 4))
-        painter.setBrush(QBrush(felt_color))
-        rect_table = QRectF(cx - table_w / 2.0, cy - table_h / 2.0, table_w, table_h)
-        painter.drawEllipse(rect_table)
-
-        # Ligne décorative interne sur la table
-        painter.setPen(QPen(border_color.lighter(120), 1, Qt.PenStyle.DashLine))
-        rect_inner = QRectF(cx - table_w * 0.9 / 2.0, cy - table_h * 0.9 / 2.0, table_w * 0.9, table_h * 0.9)
-        painter.drawEllipse(rect_inner)
-
-        # Titre au milieu de la table (avec le format détecté)
-        painter.setPen(muted_color)
-        font = QFont(painter.font())
-        font.setPointSize(9)
-        font.setBold(True)
-        painter.setFont(font)
-        size_lbl = f"{self.table_size}-MAX HEATMAP" if self.table_size > 2 else "HEADS-UP HEATMAP"
-        painter.drawText(QRectF(cx - 120, cy - 15, 240, 30), Qt.AlignmentFlag.AlignCenter, size_lbl)
-
-        # 2. Dessiner les sièges autour de la table
-        radius_x = table_w / 2.0 + 35
-        radius_y = table_h / 2.0 + 25
-
-        # Choisir les sièges à afficher selon la taille de table
-        if self.table_size == 2:
-            seats_to_show = ["Btn/SB", "BB"]
-            layout_angles = self.angles_by_layout[2]
-        elif self.table_size == 6:
-            seats_to_show = ["SB", "BB", "UTG", "MP", "CO", "Btn"]
-            layout_angles = self.angles_by_layout[6]
-        else:
-            seats_to_show = ["SB", "BB", "UTG", "UTG+1", "MP", "MP+1", "HJ", "CO", "Btn"]
-            layout_angles = self.angles_by_layout[9]
-
-        for seat in seats_to_show:
-            angle = layout_angles.get(seat, 0.0)
-            sx = cx + radius_x * math.cos(angle)
-            sy = cy + radius_y * math.sin(angle)
-
-            # Récupérer les stats de ce siège
-            stats = self.position_data.get(seat)
-
-            # Dessiner la boîte du siège, élargie si le gain s'écrit en plusieurs devises
-            totals = net_totals(stats) if stats else {}
-            profit_text = format_by_currency(totals) if stats else ""
-            font.setPointSize(7)
-            font.setBold(True)
-            seat_w = max(75, QFontMetrics(font).horizontalAdvance(profit_text) + 10)
-            seat_h = 45
-            rect_seat = QRectF(sx - seat_w / 2.0, sy - seat_h / 2.0, seat_w, seat_h)
-
-            if stats:
-                painter.setPen(QPen(accent_color, 1.5))
-                painter.setBrush(QBrush(bg_color.lighter(110)))
-            else:
-                painter.setPen(QPen(border_color, 1))
-                painter.setBrush(QBrush(bg_color.darker(110)))
-
-            painter.drawRoundedRect(rect_seat, 5, 5)
-
-            # Dessiner le texte du siège
-            painter.setPen(text_color)
-            font.setPointSize(8)
-            font.setBold(True)
-            painter.setFont(font)
-            painter.drawText(QRectF(sx - seat_w / 2.0, sy - seat_h / 2.0 + 2, seat_w, 14), Qt.AlignmentFlag.AlignCenter, seat)
-
-            if stats:
-                # VPIP / PFR
-                vpip = stats.get("vpip", 0.0)
-                pfr = stats.get("pfr", 0.0)
-                font.setPointSize(7)
-                font.setBold(False)
-                painter.setFont(font)
-                painter.setPen(muted_color)
-                vpip_text = format_number(vpip, 0) if vpip is not None else "—"
-                pfr_text = format_number(pfr, 0) if pfr is not None else "—"
-                stat_text = f"{vpip_text}/{pfr_text}"
-                painter.drawText(QRectF(sx - seat_w / 2.0, sy - seat_h / 2.0 + 16, seat_w, 12), Qt.AlignmentFlag.AlignCenter, stat_text)
-
-                # Profit, par devise
-                profit_tone = tone(totals)
-                painter.setPen(color_up if profit_tone == "green" else color_down if profit_tone == "red" else text_color)
-                font.setBold(True)
-                painter.setFont(font)
-                painter.drawText(QRectF(sx - seat_w / 2.0, sy - seat_h / 2.0 + 28, seat_w, 12), Qt.AlignmentFlag.AlignCenter, profit_text)
-            else:
-                # Siège vide
-                font.setPointSize(7)
-                font.setBold(False)
-                painter.setFont(font)
-                painter.setPen(muted_color.darker(115))
-                painter.drawText(QRectF(sx - seat_w / 2.0, sy - seat_h / 2.0 + 20, seat_w, 12), Qt.AlignmentFlag.AlignCenter, "Pas de main")
+def position_total(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    """Combine sufficient statistics without pooling currencies."""
+    total: dict[str, Any] = {"n": 0, "net_by_currency": {}, "dashboard_bb_sum": 0.0,
+                             "dashboard_bb_hands": 0}
+    for metric in ("vpip", "pfr"):
+        for part in ("hits", "chances", "covered"):
+            total[f"{metric}_{part}"] = 0
+    for row in rows:
+        total["n"] += row["n"]
+        for metric in ("vpip", "pfr"):
+            for part in ("hits", "chances", "covered"):
+                total[f"{metric}_{part}"] += row[f"{metric}_{part}"]
+        for currency, amount in row["net_by_currency"].items():
+            add_by_currency(total["net_by_currency"], currency, amount)
+        total["dashboard_bb_sum"] += row.get("dashboard_bb_sum") or 0
+        total["dashboard_bb_hands"] += row.get("dashboard_bb_hands") or 0
+    for metric in ("vpip", "pfr"):
+        chances = total[f"{metric}_chances"]
+        total[metric] = 100 * total[f"{metric}_hits"] / chances if chances else None
+    total["bb_per_100"] = bb_per_100([(total["dashboard_bb_sum"], total["dashboard_bb_hands"])],
+                                      ["dashboard_bb_sum", "dashboard_bb_hands"])
+    return total
 
 
-class PositionalChartWidget(pg.PlotWidget):
-    """Graphique en barres pyqtgraph comparant VPIP et PFR par position."""
+class PositionBarDelegate(QStyledItemDelegate):
+    """Draw a bar in its own column, keeping values and labels outside it."""
 
-    def __init__(self, parent=None) -> None:
-        super().__init__(parent)
-        self.showGrid(y=True, alpha=0.3)
-        self.update_style()
-
-    def update_style(self) -> None:
-        c = get_theme_palette()
-        bg_color = c.get("sidebar", "#1a202c")
-        text_color = c.get("text", "#edf2f7")
-        grid_color = c.get("grid", "#4a5568")
-
-        self.setBackground(bg_color)
-        self.setTitle(f"<span style='color:{text_color}; font-size:10pt; font-weight:bold;'>VPIP & PFR par Position</span>")
-        self.setLabel("left", "%", **{"color": text_color, "font-size": "8pt"})
-        axis_pen = pg.mkPen(color=grid_color, width=1)
-        self.getAxis("left").setPen(axis_pen)
-        self.getAxis("bottom").setPen(axis_pen)
-        self.getAxis("left").setTextPen(pg.mkPen(color=text_color))
-        self.getAxis("bottom").setTextPen(pg.mkPen(color=text_color))
-
-    def plot_data(self, positions: list[str], vpips: list[float], pfrs: list[float]) -> None:
-        self.clear()
-        self.update_style()
-
-        if not positions:
+    def paint(self, painter, option, index) -> None:
+        opt = QStyleOptionViewItem(option)
+        opt.text = ""
+        super().paint(painter, opt, index)
+        value, maximum, signed = (index.data(Qt.ItemDataRole.UserRole + i) for i in range(3))
+        if value is None or not maximum:
             return
-
-        c = get_theme_palette()
-        vpip_color = c.get("accent", "#319795")
-        pfr_color = c.get("graph_ev", "#f59e3d")
-        border_color = c.get("border", "#4a5568")
-
-        legend = self.addLegend(offset=(10, 10))
-        legend.setBrush(pg.mkBrush(color=c.get("sidebar", "#1a202c")))
-        legend.setPen(pg.mkPen(color=border_color))
-
-        x = list(range(len(positions)))
-        width = 0.35
-
-        for values, offset, color, name in ((vpips, -width / 2, vpip_color, "VPIP"),
-                                             (pfrs, width / 2, pfr_color, "PFR")):
-            known = [(i + offset, value) for i, value in zip(x, values, strict=True) if value is not None]
-            if known:
-                self.addItem(pg.BarGraphItem(
-                    x=[p for p, _ in known], height=[v for _, v in known], width=width,
-                    brush=pg.mkBrush(color=color), pen=pg.mkPen(color=color), name=name,
-                ))
-
-        ticks = [(i, pos) for i, pos in enumerate(positions)]
-        self.getAxis("bottom").setTicks([ticks])
+        colors = get_theme_palette()
+        rect = QRectF(option.rect).adjusted(6, 8, -6, -8)
+        origin = rect.center().x() if signed else rect.left()
+        span = rect.width() / 2 if signed else rect.width()
+        end = origin + span * max(-1, min(1, value / maximum))
+        bar = QRectF(min(origin, end), rect.top(), abs(end - origin), rect.height())
+        color = colors.get("graph_down", "#d65b60") if value < 0 else colors.get("accent", "#319795")
+        painter.save()
+        painter.fillRect(bar, QColor(color))
+        if signed:
+            painter.setPen(QColor(colors.get("muted_text", "#888888")))
+            painter.drawLine(int(origin), int(rect.top()), int(origin), int(rect.bottom()))
+        painter.restore()
 
 
 class PositionalTab(QWidget):
-    """Onglet d'analyse positionnelle."""
+    """Share one role selection between the table, comparison and details."""
+
+    selection_changed = Signal(str)
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 12, 12, 12)
+        self.position_stats: dict[str, dict] = {}
+        self.selected_role = ""
+        self._restore_role = ""
+        self._buttons: dict[str, QPushButton] = {}
+        self._updating = False
+        root = QVBoxLayout(self)
+        controls = QHBoxLayout()
+        controls.addWidget(QLabel(_("Metric")))
+        self.metric_combo = QComboBox()
+        self.metric_combo.currentIndexChanged.connect(self._render)
+        controls.addWidget(self.metric_combo)
+        controls.addStretch()
+        root.addLayout(controls)
+        self.body = QBoxLayout(QBoxLayout.Direction.LeftToRight)
+        root.addLayout(self.body, 1)
+        self.table_widget = QWidget()
+        self.seats = QGridLayout(self.table_widget)
+        self.body.addWidget(self.table_widget, 1)
+        self.comparison = QTableWidget(0, 6)
+        self.comparison.setHorizontalHeaderLabels([_("Position"), _("Value"), _("Scale"), "VPIP", "PFR", _("Hands")])
+        self.comparison.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.comparison.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
+        self.comparison.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.comparison.setItemDelegateForColumn(2, PositionBarDelegate(self.comparison))
+        self.comparison.horizontalHeader().setStretchLastSection(False)
+        self.comparison.horizontalHeader().setSectionResizeMode(2, self.comparison.horizontalHeader().ResizeMode.Stretch)
+        self.comparison.itemSelectionChanged.connect(self._row_selected)
+        self.body.addWidget(self.comparison, 1)
+        self.detail = QLabel()
+        self.detail.setWordWrap(True)
+        self.detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        root.addWidget(self.detail)
+        self._set_metrics()
 
-        # Splitter vertical pour diviser la table de poker et le graphe
-        splitter = QSplitter(Qt.Orientation.Vertical)
-        layout.addWidget(splitter)
-
-        # 1. Widget Table de Poker
-        self.poker_table = PokerTableWidget(self)
-        splitter.addWidget(self.poker_table)
-
-        # 2. Canvas Graphique de Position
-        self.canvas = PositionalChartWidget(self)
-        splitter.addWidget(self.canvas)
-
-        splitter.setStretchFactor(0, 3)
-        splitter.setStretchFactor(1, 2)
+    def _set_metrics(self) -> None:
+        translated_net = _('Net')
+        translated_unknown_currency = _('Unknown currency')
+        current = self.metric_combo.currentData()
+        self.metric_combo.blockSignals(True)
+        self.metric_combo.clear()
+        for label, key in [(_("bb/100"), ("bb_per_100", "")), (_("VPIP"), ("vpip", "")), (_("PFR"), ("pfr", ""))]:
+            self.metric_combo.addItem(label, key)
+        currencies = sorted({c for row in self.position_stats.values() for c in row["net_by_currency"]})
+        for currency in currencies:
+            self.metric_combo.addItem(f'{translated_net} · {currency or translated_unknown_currency}', ("net", currency))
+        idx = self.metric_combo.findData(current)
+        self.metric_combo.setCurrentIndex(max(0, idx))
+        self.metric_combo.blockSignals(False)
 
     def detect_table_size(self, position_stats: dict[str, dict]) -> int:
-        """Use the hand context, never the number of visible filtered positions."""
         sizes = {v.get("position_seats") for v in position_stats.values()}
         return next(iter(sizes)) if len(sizes) == 1 and next(iter(sizes)) in range(2, 11) else 0
 
     def map_positions_to_layout(self, position_stats: dict[str, dict], table_size: int) -> dict[str, dict]:
-        """Roles have already been resolved before aggregation. Keep every identity."""
         return dict(position_stats)
 
     def update_position_data(self, position_stats: dict[str, dict]) -> None:
-        """Met à jour les composants avec de nouvelles statistiques de position."""
-        # 1. Détecter la taille et mapper les positions
-        table_size = self.detect_table_size(position_stats)
-        mapped_stats = self.map_positions_to_layout(position_stats, table_size)
+        self.position_stats = position_stats
+        if self._restore_role in position_stats:
+            self.selected_role = self._restore_role
+        if position_stats:
+            self._restore_role = ""
+        if self.selected_role not in position_stats:
+            self.selected_role = next(iter(position_stats), "")
+        self._set_metrics()
+        self._render()
 
-        # A physical table can represent one context and one value per role.
-        # Keep every context in the comparison when that is impossible.
-        by_role = {row.get("role", key): row for key, row in mapped_stats.items()}
-        supported = ({"Btn/SB", "BB"} if table_size == 2 else
-                     set(self.poker_table.angles_by_layout[6 if table_size == 6 else 9]))
-        single_context = all(key == row.get("role", key) for key, row in mapped_stats.items())
-        show_table = bool(table_size and single_context and len(by_role) == len(mapped_stats) and set(by_role) <= supported)
-        self.poker_table.setVisible(show_table)
-        self.poker_table.set_mapped_position_data(by_role if show_table else {}, table_size)
-        positions = list(mapped_stats)
-        vpips = [mapped_stats[pos].get("vpip") for pos in positions]
-        pfrs = [mapped_stats[pos].get("pfr") for pos in positions]
-        active_positions = positions
-        self.canvas.plot_data(active_positions, vpips, pfrs)
+    def clear_positions(self) -> None:
+        self._restore_role = self.selected_role
+        self.update_position_data({})
+
+    def _value(self, row: dict) -> float | None:
+        metric, currency = self.metric_combo.currentData() or ("bb_per_100", "")
+        return row["net_by_currency"].get(currency) if metric == "net" else row.get(metric)
+
+    @staticmethod
+    def _number(value: float | None, suffix: str = "") -> str:
+        return "—" if value is None else f"{value:.2f}{suffix}" if suffix.startswith(" ") and suffix != " bb/100" else f"{value:.1f}{suffix}"
+
+    def _render(self, *args) -> None:
+        self._updating = True
+        try:
+            rows = self.position_stats
+            metric, currency = self.metric_combo.currentData() or ("bb_per_100", "")
+            suffix = "%" if metric in ("vpip", "pfr") else (f" {currency}" if metric == "net" else " bb/100")
+            values = [self._value(row) for row in rows.values()]
+            maximum = 100 if metric in ("vpip", "pfr") else max((abs(v) for v in values if v is not None), default=0)
+            self.comparison.setRowCount(len(rows))
+            for i, (role, row) in enumerate(rows.items()):
+                value = self._value(row)
+                cells = [role, self._number(value, suffix), "", self._number(row.get("vpip"), "%"),
+                         self._number(row.get("pfr"), "%"), str(row["n"])]
+                for col, label in enumerate(cells):
+                    item = QTableWidgetItem(label)
+                    if col == 0:
+                        item.setData(Qt.ItemDataRole.UserRole, role)
+                    if col == 2:
+                        for offset, data in enumerate((value, maximum, metric not in ("vpip", "pfr"))):
+                            item.setData(Qt.ItemDataRole.UserRole + offset, data)
+                    self.comparison.setItem(i, col, item)
+            self._build_seats()
+            self._select(self.selected_role, emit=False)
+            self._adapt()
+        finally:
+            self._updating = False
+
+    def _build_seats(self) -> None:
+        translated_all_positions = _('All positions')
+        translated_hands = _('hands')
+        while self.seats.count():
+            item = self.seats.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        self._buttons = {}
+        size = self.detect_table_size(self.position_stats)
+        if not size:
+            return
+        roles = {
+            2: ["Btn/SB", "BB"], 3: ["SB", "BB", "Btn"], 4: ["SB", "BB", "CO", "Btn"],
+            5: ["SB", "BB", "UTG", "CO", "Btn"], 6: ["SB", "BB", "UTG", "MP", "CO", "Btn"],
+            7: ["SB", "BB", "UTG", "MP", "HJ", "CO", "Btn"],
+            8: ["SB", "BB", "UTG", "UTG+1", "MP", "HJ", "CO", "Btn"],
+            9: ["SB", "BB", "UTG", "UTG+1", "MP", "MP+1", "HJ", "CO", "Btn"],
+            10: ["SB", "BB", "UTG", "UTG+1", "UTG+2", "MP", "MP+1", "HJ", "CO", "Btn"],
+        }[size]
+        visible = {r.get("role", k): k for k, r in self.position_stats.items()}
+        coords = [(3, 0), (2, 0), (0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3), (3, 2)]
+        if size < 4:
+            coords = [(3, 0), (0, 0), (3, 3)] if size == 3 else [(3, 0), (0, 0)]
+        for role, (y, x) in zip(roles, coords):
+            if role not in visible:
+                placeholder = QLabel(f"{role} · —")
+                placeholder.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                self.seats.addWidget(placeholder, y, x)
+                continue
+            key = visible[role]
+            button = QPushButton(f"{role}\n{self._number(self._value(self.position_stats[key]))}")
+            button.setCheckable(True)
+            button.setAccessibleName(key)
+            button.clicked.connect(lambda checked=False, k=key: self._select(k))
+            self._buttons[key] = button
+            self.seats.addWidget(button, y, x)
+        total = position_total(list(self.position_stats.values()))
+        center = QLabel(f'{translated_all_positions}\n{self._number(self._value(total))}\n{total["n"]} {translated_hands}')
+        center.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        center.setWordWrap(True)
+        self.seats.addWidget(center, 1, 1, 2, 2)
+
+    def _select(self, role: str, *, emit: bool = True) -> None:
+        translated_hands = _('hands')
+        translated_known = _('known')
+        if role and role not in self.position_stats:
+            return
+        changed = role != self.selected_role
+        self.selected_role = role
+        was_updating = self._updating
+        self._updating = True
+        for key, button in self._buttons.items():
+            button.setChecked(key == role)
+        for i in range(self.comparison.rowCount()):
+            if self.comparison.item(i, 0).data(Qt.ItemDataRole.UserRole) == role:
+                self.comparison.selectRow(i)
+                break
+        row = self.position_stats.get(role)
+        if row:
+            self.detail.setText(f'{role} · {row["n"]} {translated_hands} · ' + " · ".join(
+                f'{m.upper()}: {self._number(row.get(m), "%")} ({row[m + "_hits"]}/{row[m + "_chances"]}, '
+                f'{row[m + "_covered"]}/{row["n"]} {translated_known})' for m in ("vpip", "pfr")))
+        else:
+            self.detail.clear()
+        self._updating = was_updating
+        if changed and emit:
+            self.selection_changed.emit(role)
+
+    def _row_selected(self) -> None:
+        if not self._updating and self.comparison.currentRow() >= 0:
+            item = self.comparison.item(self.comparison.currentRow(), 0)
+            if item:
+                self._select(item.data(Qt.ItemDataRole.UserRole))
+
+    def _adapt(self) -> None:
+        width = self.width()
+        has_table = bool(self._buttons) and len(self._buttons) == len(self.position_stats)
+        self.table_widget.setVisible(has_table and width >= 720)
+        self.body.setDirection(QBoxLayout.Direction.LeftToRight if width >= 1050 else QBoxLayout.Direction.TopToBottom)
+
+    # pylint: disable-next=invalid-name
+    def resizeEvent(self, event) -> None:  # noqa: N802
+        super().resizeEvent(event)
+        self._adapt()
 
     def refresh_theme(self, colors=None, theme_colors=None) -> None:
-        self.poker_table.update()
-        self.canvas.update_style()
+        self.comparison.viewport().update()
