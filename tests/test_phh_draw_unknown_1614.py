@@ -31,6 +31,18 @@ def test_explicit_replacements_are_preserved_and_missing_slots_padded():
     assert result == ["p1 sd ????", "d dh p1 Ac??"]
 
 
+@pytest.mark.parametrize("previous", [["0x"] * 5, ["2c", "3d", "4h", "5s", "7c"]])
+def test_full_discard_preserves_known_final_holding(previous):
+    final = ["2c", "3d", "4h", "5s", "7c"]
+    hand = SimpleNamespace(
+        actions={"DRAWONE": [("A", "discards", 5)]},
+        holecards={"DRAWONE": {"A": ([], final)}},
+    )
+    result = []
+    _draw_actions(hand, "DRAWONE", ["A"], {"A": "p1"}, {"A": previous}, result)
+    assert result == ["p1 sd ??????????", "d dh p1 2c3d4h5s7c"]
+
+
 @pytest.mark.parametrize("count", [None, True, 0, 6, 1.5, "2"])
 def test_unrepresentable_discard_counts_are_refused(count):
     hand = SimpleNamespace(actions={"DRAWONE": [("A", "discards", count)]}, holecards={})

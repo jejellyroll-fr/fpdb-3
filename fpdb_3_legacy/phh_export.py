@@ -522,7 +522,7 @@ def _draw_actions(
         if not draw_count:
             continue
         entry = hand.holecards.get(street, {}).get(name)
-        drawn = _replacement_cards(entry, previous_drawn.get(name, [])) if entry else []
+        drawn = _replacement_cards(entry, previous_drawn.get(name, []), draw_count) if entry else []
         if len(drawn) > draw_count:
             raise PHHImportError(UNSUPPORTED, "replacement count exceeds the recorded discard")
         drawn += ["0x"] * (draw_count - len(drawn))
@@ -535,8 +535,12 @@ def _draw_actions(
                 previous_drawn[name] = ["0x"] * len(previous_drawn.get(name, []))
 
 
-def _replacement_cards(entry: Any, previous: list[str]) -> list[str]:
+def _replacement_cards(entry: Any, previous: list[str], count: int) -> list[str]:
     drawn = list(entry[0])
+    # When every card was discarded, the final holding consists entirely
+    # of replacements, including any card that was drawn again.
+    if not drawn and count in (4, 5) and len(entry[1]) == count:
+        return list(entry[1])
     # A newly visible card may have been held in an unknown previous slot.
     # Only infer a replacement from a fully known previous holding.
     if not drawn and previous and not _UNKNOWN_CARDS.intersection(previous):
