@@ -2,13 +2,12 @@
 
 import os
 import tempfile
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.GGPokerToFpdb import GGPoker
 
 
@@ -40,8 +39,8 @@ Board [8c 9h Ts Jh Qd]
 """
 
 
-def parse(text):
-    reader = GGPoker(config=Config(), in_path="synthetic.txt", autostart=False, sitename="GGPoker")
+def parse(text, config):
+    reader = GGPoker(config=config, in_path="synthetic.txt", autostart=False, sitename="GGPoker")
     reader.setFileType("", "utf8")
     reader.whole_file = text
     return reader.processHand(text)
@@ -52,8 +51,8 @@ def parse(text):
     ("0.10", "0.10", ("0.20", "0.61"), "0.71"),
     ("0.02", "0.02", ("0.04",), "10.00"),
 ])
-def test_button_straddle_is_one_live_contribution(spelling, ante, blind, steps, stack):
-    hand = parse(history(ante=ante, blind=blind, steps=steps, spelling=spelling, stack=stack))
+def test_button_straddle_is_one_live_contribution(spelling, ante, blind, steps, stack, legacy_config):
+    hand = parse(history(ante=ante, blind=blind, steps=steps, spelling=spelling, stack=stack), legacy_config)
     hand.totalPot()
     final = Decimal(steps[-1])
     paid = Decimal(ante) + final
@@ -69,6 +68,7 @@ def test_button_straddle_is_one_live_contribution(spelling, ante, blind, steps, 
     assert sorted(a[1] for a in hand.actions["BLINDSANTES"] if a[0] == "Button") == ["ante", "straddle"]
     assert [a[1] for a in hand.actions["PREFLOP"] if a[0] == "Opponent"] == ["calls"]
     hand.assembleHand()
+    assert hand.handsplayers["Button"]["position"] == 0
     assert not hand.handsplayers["Button"]["street0VPI"]
     assert not hand.handsplayers["Button"]["raisedFirstIn"]
 
@@ -82,8 +82,8 @@ def three_seat_history():
             .replace("$1.42", "$1.62"))
 
 
-def assert_three_seat_money():
-    hand = parse(three_seat_history())
+def assert_three_seat_money(config):
+    hand = parse(three_seat_history(), config)
     hand.totalPot()
     assert dict(hand.pot.committed) == {"Button": Decimal("0.61"), "Other": Decimal("0.10"), "Opponent": Decimal("0.61")}
     assert hand.pot.common["Other"] == Decimal("0.10")
@@ -93,12 +93,12 @@ def assert_three_seat_money():
     assert [a[1] for a in hand.actions["PREFLOP"]] == ["folds", "calls"]
 
 
-def test_other_blind_is_preserved():
-    assert_three_seat_money()
+def test_other_blind_is_preserved(legacy_config):
+    assert_three_seat_money(legacy_config)
 
 
 @pytest.mark.parametrize("mutation", ["double_button", "drop_other"])
-def test_money_oracle_kills_blind_mutations(monkeypatch, mutation):
+def test_money_oracle_kills_blind_mutations(monkeypatch, mutation, legacy_config):
     from fpdb_3_legacy.Hand import Hand
 
     original = Hand.addBlind
@@ -106,14 +106,13 @@ def test_money_oracle_kills_blind_mutations(monkeypatch, mutation):
     def mutated(self, player, blindtype, amount, **kwargs):
         if mutation == "drop_other" and player == "Other" and blindtype == "big blind":
             return None
-        result = original(self, player, blindtype, amount, **kwargs)
+        original(self, player, blindtype, amount, **kwargs)
         if mutation == "double_button" and player == "Button" and blindtype == "straddle":
             original(self, player, "button blind", "0.10")
-        return result
 
     monkeypatch.setattr(Hand, "addBlind", mutated)
     with pytest.raises(AssertionError):
-        assert_three_seat_money()
+        assert_three_seat_money(legacy_config)
 
 
 @contextmanager
@@ -131,8 +130,10 @@ def disposable_database(config, backend):
     from tools.wave9_database_parity import _server
 
     # Keep socket paths short and use only servers created for this test.
-    with tempfile.TemporaryDirectory(prefix="fpdb-gg-", dir="/tmp" if os.name == "posix" else None) as temporary, \
-            _server(backend, Path(temporary), os.environ.get("FPDB_GG_2205_MYSQL_BINARY")) as params:
+    with ExitStack() as stack:
+        temporary = stack.enter_context(tempfile.TemporaryDirectory(
+            prefix="fpdb-gg-", dir="/tmp" if os.name == "posix" else None))
+        params = stack.enter_context(_server(backend, Path(temporary), os.environ.get("FPDB_GG_2205_MYSQL_BINARY")))
         config.get_db_parameters().update(params)
         db = Database(config)
         try:

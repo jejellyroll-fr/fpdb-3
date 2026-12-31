@@ -267,7 +267,8 @@ class DerivedStatsPlayersMixin(DerivedStatsBase):
                 return
             bi = [opening_actions[0][0]]
         else:
-            ub = [x[0] for x in hand.actions[hand.actionStreets[0]] if x[1] == "button blind"]
+            ub = ([x[0] for x in hand.actions[hand.actionStreets[0]] if x[1] == "button blind"]
+                  or list(getattr(hand, "_straddled_button_blinds", ())))
             bb = [x[0] for x in hand.actions[hand.actionStreets[0]] if x[1] == "big blind"]
             sb = [x[0] for x in hand.actions[hand.actionStreets[0]] if x[1] == "small blind"]
         # Set positions in order: Button=0, SB=S, BB=B, then others backwards (CO=1, HJ=2...)

@@ -1026,7 +1026,9 @@ class GGPoker(HandHistoryConverter):
 
         # The final straddle includes the button blind, even when another
         # blind was processed first.
-        button_posts = (a for a in self.re_post_bub.finditer(hand.handText) if a.group("PNAME") not in straddles)
+        posts = list(self.re_post_bub.finditer(hand.handText))
+        hand._straddled_button_blinds = [post.group("PNAME") for post in posts if post.group("PNAME") in straddles]
+        button_posts = (post for post in posts if post.group("PNAME") not in straddles)
         for a in button_posts:
             if live_blind:
                 hand.addBlind(a.group("PNAME"), "button blind", self.clearMoneyString(a.group("BUB")))
