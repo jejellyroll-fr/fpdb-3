@@ -57,21 +57,37 @@ def test_study_excludes_provisional_but_keeps_historical_unknown(study_db, legac
     cursor.execute("SELECT id FROM Hands ORDER BY siteHandNo")
     first, provisional, historical = [row[0] for row in cursor.fetchall()]
     mark = _placeholder(fresh_db)
-    cursor.execute(f"UPDATE Hands SET sourceResolved = FALSE WHERE id = {mark}", (provisional,))
-    cursor.execute(f"UPDATE Hands SET sourceResolved = NULL, sourceProvenance = NULL WHERE id = {mark}", (historical,))
+    provisional_sql = (
+        "UPDATE Hands SET sourceResolved = FALSE WHERE id = ?"
+        if mark == "?" else "UPDATE Hands SET sourceResolved = FALSE WHERE id = %s"
+    )
+    historical_sql = (
+        "UPDATE Hands SET sourceResolved = NULL, sourceProvenance = NULL WHERE id = ?"
+        if mark == "?" else "UPDATE Hands SET sourceResolved = NULL, sourceProvenance = NULL WHERE id = %s"
+    )
+    cursor.execute(provisional_sql, (provisional,))
+    cursor.execute(historical_sql, (historical,))
     fresh_db.commit()
     query = Query(metric="opportunities")
     assert run_hand_ids(fresh_db, query) == [first, historical]
     assert {row[0] for row in run_decision_ids(fresh_db, query)} == {first, historical}
     result = run_query(fresh_db, query)
     assert cached_query(fresh_db, query).total_opportunities == result.total_opportunities
-    cursor.execute(f"SELECT COUNT(*) FROM HandsActions WHERE handId IN ({mark}, {mark})", (first, historical))
+    count_sql = (
+        "SELECT COUNT(*) FROM HandsActions WHERE handId IN (?, ?)"
+        if mark == "?" else "SELECT COUNT(*) FROM HandsActions WHERE handId IN (%s, %s)"
+    )
+    cursor.execute(count_sql, (first, historical))
     assert result.total_opportunities == cursor.fetchone()[0]
     money = run_query(fresh_db, Query(metric="total_profit", group_by=("player",)))
-    cursor.execute(
+    money_sql = (
         "SELECT P.name, SUM(HP.totalProfit) FROM HandsPlayers HP JOIN Players P ON P.id = HP.playerId "
-        f"WHERE HP.handId IN ({mark}, {mark}) GROUP BY P.name", (first, historical),
+        "WHERE HP.handId IN (?, ?) GROUP BY P.name"
+        if mark == "?" else
+        "SELECT P.name, SUM(HP.totalProfit) FROM HandsPlayers HP JOIN Players P ON P.id = HP.playerId "
+        "WHERE HP.handId IN (%s, %s) GROUP BY P.name"
     )
+    cursor.execute(money_sql, (first, historical))
     assert {row.group["player"]: row.value for row in money.rows} == dict(cursor.fetchall())
     cursor.close()
     importer.database = None
