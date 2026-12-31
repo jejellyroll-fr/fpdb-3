@@ -6,13 +6,15 @@ from dataclasses import dataclass
 from math import isfinite
 
 from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QPainter, QPalette, QPen
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import QLabel, QToolButton, QVBoxLayout, QWidget
 
+from fpdb_3_legacy.color_contrast import GRAPHIC_MIN, readable_on
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.research_longitudinal import Uncertainty
 from fpdb_3_legacy.research_longitudinal_paired import PairedComparison
+from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 
 @dataclass(frozen=True)
@@ -90,10 +92,11 @@ class IntervalPlot(QWidget):
             return
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        ink = self.palette().color(QPalette.ColorRole.WindowText)
-        highlight = self.palette().color(QPalette.ColorRole.Highlight)
-        if highlight == self.palette().color(QPalette.ColorRole.Window):
-            highlight = ink
+        palette = get_theme_palette()
+        ground = palette["base"]
+        painter.fillRect(self.rect(), QColor(ground))
+        ink = QColor(readable_on(palette["text"], ground))
+        highlight = QColor(readable_on(palette["accent"], ground, GRAPHIC_MIN))
         rect = QRectF(52, 18, max(1, self.width() - 68), max(1, self.height() - 24))
         low, high = interval_scale(self.rows)
 
