@@ -48,7 +48,7 @@ def test_position_projection_counts_only_known_paired_facts() -> None:
         db.execute("create table hp(street0VPI, street0VPIChance, street0Aggr, street0AggrChance)")
         db.executemany("insert into hp values(?,?,?,?)", [(1, 1, 0, 0), (0, 1, 1, 1),
                                                          (None, 1, -999, 1), (0, 0, 0, 1)])
-        hits, chances, covered, p_hits, p_chances, p_covered = db.execute(
+        hits, chances, covered, p_hits, p_chances, p_covered = db.execute(  # nosec B608  # nosemgrep - projection comes from the fixed report builder
             "select " + projection.lstrip().removeprefix(",") + " from hp"
         ).fetchone()
         assert (hits, chances, covered, p_hits, p_chances, p_covered) == (1, 2, 3, 1, 2, 3)
