@@ -10,7 +10,6 @@ from fpdb_3_legacy.research_study_dashboard import StudyDashboardModel
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
 from fpdb_3_legacy.study_review_provider import database_scope
 from tests.qt import test_gui_study_dashboard
-
 from tests.test_study_matched_provider_1693 import prepared
 
 dashboard_db = test_gui_study_dashboard.dashboard_db
