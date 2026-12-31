@@ -1983,7 +1983,6 @@ class Importer:
                         hand.updateCardsCache(self.database, None, doinsert)
                         hand.updatePositionsCache(self.database, None, doinsert)
                         hand.updateHudCache(self.database, doinsert)
-                        hand.updateTourneyResults(self.database)
 
                     for i in range(len(ihands)):
                         doinsert = len(ihands) == i + 1
@@ -1993,7 +1992,9 @@ class Importer:
                             doinsert,
                             self.settings["testData"],
                         )
-                        hand.insertPlayerAutoNotes(self.database, doinsert)
+                        if eligible_for_statistics(hand):
+                            hand.insertPlayerAutoNotes(self.database, i == last_statistical_index)
+                        hand.updateTourneyResults(self.database)
                         hand.insertHandsActions(
                             self.database,
                             doinsert,
