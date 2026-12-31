@@ -521,10 +521,10 @@ def test_a_mapping_that_cannot_be_kept_withdraws_the_batch(
             staging, "write_private", lambda path, data: fail() if "map-" in path.name else write(path, data)
         )
     else:
-        link = staging.os.link
+        publish = staging._publish_directory
         monkeypatch.setattr(
-            staging.os, "link", lambda source, target, **kwargs: fail() if source.name == "map-private.json"
-            else link(source, target, **kwargs),
+            staging, "_publish_directory", lambda source, target: fail() if source.name == "map-private.json"
+            else publish(source, target),
         )
 
     _refused(preview, tmp_path / "saved", "save.mapping_failed")
