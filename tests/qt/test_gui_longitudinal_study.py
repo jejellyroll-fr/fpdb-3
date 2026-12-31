@@ -459,6 +459,35 @@ def test_interval_plot_has_keyboard_help_and_text_in_high_contrast(qtbot, study_
     assert intervals.isHidden() and not intervals.plot.rows
 
 
+def test_drawdown_period_switch_updates_plot_and_details_without_reads(qtbot, study_db, monkeypatch):
+    import fpdb_3_legacy.research_longitudinal_paired as paired
+
+    reads = []
+    read = paired.read_series
+
+    def counted(*args):
+        reads.append(1)
+        return read(*args)
+
+    monkeypatch.setattr(paired, "read_series", counted)
+    panel = _panel(study_db, qtbot)
+    panel.study_mode.setCurrentIndex(1)
+    panel.player_edit.setText("Hero")
+    panel.before_editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 1))
+    panel.after_editor.set_calendar_dates(date(2026, 3, 2), date(2026, 3, 3))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    widget = panel.paired_curves.drawdown
+    assert widget.plot.trace is widget.traces["A"]
+    widget.period.setCurrentText("B")
+    assert widget.plot.trace is widget.traces["B"]
+    assert "Maximum drawdown" in widget.details.text() and "Peak" in widget.details.text()
+    assert not widget.plot.grab().isNull()
+    assert len(reads) == 2
+    panel.consent_checkbox.setChecked(False)
+    assert not widget.traces and widget.plot.trace is None
+
+
 # ---------------------------------------------------------------------------
 # The panel against the hand-checked corpus.
 # ---------------------------------------------------------------------------

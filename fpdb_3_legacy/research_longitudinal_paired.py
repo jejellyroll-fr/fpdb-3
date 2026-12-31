@@ -44,6 +44,7 @@ from fpdb_3_legacy import __version__ as FPDB_VERSION
 
 from .analytics_query import bound_value
 from .longitudinal_curves import PairedCurves, session_samples
+from .longitudinal_drawdown import drawdown_trace
 from .research_export import MANIFEST_FILE, ExportConfig, _redact_criteria
 from .research_export_manifest import EXPORT_SCHEMA_ID, EXPORT_SCHEMA_VERSION, content_hash
 from .research_longitudinal import (
@@ -337,7 +338,10 @@ def compare_paired_with_series(
 ) -> tuple[PairedComparison, PairedCurves]:
     """Return the comparison and session samples from the same authorized reads."""
     comparison, before_rows, after_rows = _paired_study(db, filters, before, after, consent=consent)
-    curves = PairedCurves(session_samples("A", before_rows), session_samples("B", after_rows))
+    curves = PairedCurves(
+        session_samples("A", before_rows), session_samples("B", after_rows),
+        drawdown_trace(before_rows), drawdown_trace(after_rows),
+    )
     return comparison, curves
 
 

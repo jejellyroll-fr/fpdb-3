@@ -10,6 +10,7 @@ from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_date, format_number
 from fpdb_3_legacy.longitudinal_candles import QuotesChartWidget
 from fpdb_3_legacy.longitudinal_curves import PairedCurves, SessionSample
+from fpdb_3_legacy.longitudinal_drawdown_widget import DrawdownWidget
 
 
 def curve_bounds(curves: PairedCurves) -> tuple[float, float, int]:
@@ -120,6 +121,8 @@ class PairedCurveWidget(QWidget):
         self.detail.setWordWrap(True)
         self.detail.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
         layout.addWidget(self.detail)
+        self.drawdown = DrawdownWidget()
+        layout.addWidget(self.drawdown)
         self.selector.currentIndexChanged.connect(self._selection_changed)
         self.candles.sessionSelected.connect(self._chart_selected)
         self.clear_comparison()
@@ -129,6 +132,7 @@ class PairedCurveWidget(QWidget):
         self.plot.set_curves(self.curves)
         self._shown_period = None
         self.candles.clear()
+        self.drawdown.clear_comparison()
         self.selector.clear()
         self.detail.clear()
         self.caption.clear()
@@ -137,6 +141,7 @@ class PairedCurveWidget(QWidget):
     def show_comparison(self, curves: PairedCurves, *, mixed_stakes: bool) -> None:
         self.curves = curves
         self.plot.set_curves(curves)
+        self.drawdown.set_traces(curves.drawdown_before, curves.drawdown_after)
         self.caption.setText(
             _("Cumulative result within each period in bb. Both start at zero. "
               "Horizontal axis shows session number. A is solid and B is dashed.")
