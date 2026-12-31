@@ -359,7 +359,8 @@ class HandHistoryBatchDialog(QDialog):
             footer.addWidget(button)
         layout.addLayout(footer)
 
-    def resizeEvent(self, event) -> None:
+    # pylint: disable-next=invalid-name
+    def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         if hasattr(self, "workspace_split"):
             self._set_compact(event.size().width())
