@@ -17,6 +17,7 @@ _TABLE = re.compile(r"^Table: (?P<table>[^\r\n]+)\s*$", re.M)
 _SEAT = re.compile(r"^Seat (?P<seat>\d+): (?P<name>.+?) \((?P<stack>\d+(?:\.\d+)?)\)(?: - (?P<status>sitting out|waiting for big blind))?[ \t]*$", re.M)
 _VERSION = re.compile(r"^Version: (?P<version>PM\d+\.\d+)\s*$", re.M)
 _TYPE = re.compile(r"^Type: Tournament \(#(?P<id>\d+)\)\s*$", re.M)
+_STARTING_TOURNAMENT = re.compile(r'(?:Starting tournament (?P<legacy>\d+)|System: "Starting tournament (?P<modern>\d+)")')
 
 
 @dataclass(frozen=True)
@@ -59,6 +60,43 @@ def split_mavens_hands(text: str) -> list[str]:
             for i, m in enumerate(starts)]
 
 
+@dataclass(frozen=True)
+class MavensTextRecord:
+    """A hand block and its optional file-level tournament run number."""
+
+    text: str = field(repr=False)
+    tournament: str | None = field(repr=False)
+
+
+def read_mavens_file(text: str) -> list[MavensTextRecord]:
+    """Carry the server's tournament run number into each independent hand.
+
+    PM7 prints the run number between hands. A truncated hand remains a
+    separate record for the caller to reject without losing its neighbours.
+    """
+    records = []
+    current: list[str] = []
+    tournament = None
+    for line in text.removeprefix("\ufeff").replace("\r\n", "\n").splitlines(keepends=True):
+        value = line.rstrip("\n")
+        starting = _STARTING_TOURNAMENT.fullmatch(value)
+        if starting or _START.fullmatch(value):
+            if current:
+                records.append(MavensTextRecord("".join(current), tournament))
+                current = []
+            if starting:
+                tournament = starting["legacy"] or starting["modern"]
+            else:
+                current.append(line)
+        elif value.startswith("Starting tournament "):
+            raise ValueError("Invalid Poker Mavens tournament run number")
+        elif current:
+            current.append(line)
+    if current:
+        records.append(MavensTextRecord("".join(current), tournament))
+    return records
+
+
 def split_mavens_summary(text: str) -> tuple[str, str]:
     """Split at the standalone summary line, allowing the marker in names."""
     markers = list(re.finditer(r"^\*\* Summary \*\*[ \t]*$", text, re.M))
@@ -93,7 +131,7 @@ def read_mavens_header(text: str, *, tournament: str | None = None) -> MavensHea
         raise ValueError("Conflicting Poker Mavens tournament")
     return MavensHeader(
         f'{start["serial"]}-{start["count"]}', site["host"], table["table"], start["date"],
-        version["version"] if version else None, declared or tournament,
+        version["version"] if version else None, declared if version else declared or tournament,
         game["game"], game["limit"], Decimal(game["sb"]), Decimal(game["bb"]),
         Decimal(game["ante"] or "0"), Decimal(game["buyin"]), Decimal(game["fee"]), seats,
         frozenset(int(m["seat"]) for m in seat_matches if m["status"]),
