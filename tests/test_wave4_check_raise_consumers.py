@@ -6,6 +6,7 @@ import pytest
 
 from fpdb_3_legacy.analytics_query import Query, run_query
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.stats_postflop import check_raise_street
 from tests.helpers import analytics_golden as golden
@@ -33,7 +34,9 @@ def test_check_raise_source_cache_hud_and_research(tmp_path, game, branch, nlhe,
     importer.database = database
     expected = nlhe if game == "Hold'em No Limit" or branch == "intervening-raise" else (None, None)
     try:
-        importer.addImportFile(str(path), "PokerStars")
+        assert importer.addImportFile(str(path), "PokerStars", source_declaration=SourceDeclaration(
+            "PokerStars.COM", SourceKind.NATIVE
+        ))
         assert importer.runImport()[0] == 1
         cursor = database.get_cursor()
         cursor.execute("SELECT id FROM Hands")

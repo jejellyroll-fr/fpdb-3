@@ -43,7 +43,8 @@ def decision_fixture():
     db.executescript("""
     CREATE TABLE Sites(id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE Gametypes(id INTEGER PRIMARY KEY, category TEXT, siteId INTEGER, maxSeats INTEGER);
-    CREATE TABLE Hands(id INTEGER PRIMARY KEY, gametypeId INTEGER, siteHandNo TEXT, tourneyId INTEGER);
+    CREATE TABLE Hands(id INTEGER PRIMARY KEY, gametypeId INTEGER, siteHandNo TEXT, tourneyId INTEGER,
+      sourceResolved INTEGER DEFAULT 1, sourceProvenance TEXT);
     CREATE TABLE Players(id INTEGER PRIMARY KEY, name TEXT);
     CREATE TABLE HandsActions(handId INTEGER, playerId INTEGER, actionNo INTEGER, inPosition INTEGER);
     CREATE TABLE HandsSituations(handId INTEGER, actionNo INTEGER, streetName TEXT,
@@ -80,10 +81,10 @@ def decision_fixture():
             "flop",
             action,
         )
-    db.executemany("INSERT INTO Hands VALUES (?,?,?,?)", hands.values())
+    db.executemany("INSERT INTO Hands (id, gametypeId, siteHandNo, tourneyId) VALUES (?,?,?,?)", hands.values())
     db.execute("ALTER TABLE HandsActions ADD COLUMN effectiveStackBB INTEGER")
     for hand, hero, response, stack in ((201, 1, "raise", 1200), (202, 0, "fold", 3200)):
-        db.execute("INSERT INTO Hands VALUES (?,?,?,?)", (hand, 1, str(hand), 1))
+        db.execute("INSERT INTO Hands (id, gametypeId, siteHandNo, tourneyId) VALUES (?,?,?,?)", (hand, 1, str(hand), 1))
         db.execute("INSERT INTO HandsActions VALUES (?,?,?,?,?)", (hand, 2, 0, 0, stack))
         db.execute("INSERT INTO HandsSituations VALUES (?,?,?,?,?,?,?,?)",
                    (hand, 0, "preflop", hero, 0, response, "unopened", "[]"))

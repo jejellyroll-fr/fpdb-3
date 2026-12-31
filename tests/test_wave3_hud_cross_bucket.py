@@ -100,11 +100,11 @@ def test_hud_v2_aggregate_requires_complete_buckets(aggregated, second):
     query = query.replace("<chipev_columns>", "").replace("%s", "?")
     with sqlite3.connect(":memory:") as db:
         db.execute(HUD_SCHEMA)
-        db.execute("CREATE TABLE Hands (id INTEGER, gametypeId INTEGER)")
+        db.execute("CREATE TABLE Hands (id INTEGER, gametypeId INTEGER, sourceResolved INTEGER DEFAULT 1, sourceProvenance TEXT)")
         db.execute("CREATE TABLE HandsPlayers (handId INTEGER, playerId INTEGER, seatNo INTEGER)")
         db.execute("CREATE TABLE Players (id INTEGER, name TEXT)")
         db.execute(GAME_SCHEMA)
-        db.execute("INSERT INTO Hands VALUES (1, 1)")
+        db.execute("INSERT INTO Hands (id, gametypeId) VALUES (1, 1)")
         db.execute("INSERT INTO HandsPlayers VALUES (1, 1, 1)")
         db.execute("INSERT INTO Players VALUES (1, 'Hero')")
         db.execute(
