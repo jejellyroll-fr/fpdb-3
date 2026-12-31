@@ -379,7 +379,12 @@ def _restore_displaced_mapping(record):
             backup.unlink()
             return True
         raise ValueError("mapping name occupied")
+    previous = record.get("mapping_old")
+    if previous is None or not _matches_stamp(backup, previous):
+        raise ValueError("displaced mapping changed")
     _publish_directory(backup, mapping)
+    if not _matches_stamp(mapping, previous):
+        raise ValueError("restored mapping changed")
     return True
 
 
@@ -980,7 +985,17 @@ def _install_mapping(mapping_temp, mapping_path, previous, partial, destination,
         if previous is not None:
             backup = mapping_temp.parent / "previous-private.json"
             _publish_directory(mapping_path, backup)
-            _check_mapping_stamp(backup, previous)
+            try:
+                _check_mapping_stamp(backup, previous)
+            except BatchError:
+                # The name changed between the check and the move. Return the
+                # file just moved to its vacant name without overwriting a
+                # concurrent writer. An interrupted recovery still requires
+                # the original recorded stamp.
+                moved = _stamp(backup)
+                if moved is not None:
+                    _publish_directory(backup, mapping_path)
+                raise
         # An exclusive rename also works on filesystems without hard links.
         _publish_directory(mapping_temp, mapping_path)
     except (OSError, BatchError) as error:

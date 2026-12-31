@@ -783,6 +783,19 @@ def test_restore_preserves_changed_linked_mapping(tmp_path):
     assert backup.read_text() == mapping.read_text() == "changed by another writer"
 
 
+def test_restore_rejects_modified_displaced_mapping(tmp_path):
+    backup, mapping = tmp_path / "backup", tmp_path / "mapping"
+    backup.write_text("original")
+    previous = staging._stamp(backup)
+    backup.write_text("modified by another writer")
+    with pytest.raises(ValueError, match="displaced mapping changed"):
+        staging._restore_displaced_mapping(
+            {"mapping_backup": str(backup), "mapping": str(mapping), "mapping_old": previous}
+        )
+    assert backup.read_text() == "modified by another writer"
+    assert not mapping.exists()
+
+
 def test_recovery_keeps_edits_to_an_already_withdrawn_output(tmp_path):
     stage = tmp_path / "stage"
     stage.mkdir()
