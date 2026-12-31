@@ -783,6 +783,57 @@ class Database(
         c.execute(q, fdata)
 
 
+    @contextlib.contextmanager
+    def hand_admission_guard(self):
+        """Hold MySQL's connection-scoped allocator lock through commit or rollback."""
+        if self.backend != self.MYSQL_INNODB:
+            yield
+            return
+        cursor = self.get_cursor()
+        lock_name = "CONCAT('fpdb_hands_', LEFT(SHA2(DATABASE(), 256), 32))"
+        cursor.execute(f"SELECT GET_LOCK({lock_name}, 30)")
+        if cursor.fetchone()[0] != 1:
+            raise RuntimeError("Could not acquire hand admission lock")
+        try:
+            yield
+        finally:
+            try:
+                cursor.execute(f"SELECT RELEASE_LOCK({lock_name})")
+            except Exception:
+                log.exception("Could not release hand admission lock")
+
+    def lock_hand_admission(self):
+        """Serialize SQLite admission before reading identities or creating rows."""
+        if self.backend == self.SQLITE and not self.connection.in_transaction:
+            self.get_cursor().execute("BEGIN IMMEDIATE")
+        # PostgreSQL's allocator takes a transaction-scoped advisory lock.
+        return self.nextHandId()
+
+    def stored_hand_identities(self, hands):
+        """Read existing legacy identities in bounded batches without changing caches."""
+        from fpdb_3_legacy.hand_admission import legacy_hand_number
+
+        numbers = sorted({n for hand in hands if (n := legacy_hand_number(hand.handid)) is not None})
+        rows = {}
+        cursor = self.get_cursor()
+        placeholder = self.sql.query["placeholder"]
+        for offset in range(0, len(numbers), 250):
+            batch = numbers[offset : offset + 250]
+            slots = ",".join([placeholder] * len(batch))
+            cursor.execute(
+                "SELECT h.id,h.siteHandNo,g.siteId,h.heroSeat,h.startTime,g.type,g.base,g.category,g.limitType,"
+                "hp.seatNo,p.name,g.currency,g.smallBlind,g.bigBlind,g.smallBet,g.bigBet,g.ante,g.mix "
+                "FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
+                "LEFT JOIN HandsPlayers hp ON hp.handId=h.id LEFT JOIN Players p ON p.id=hp.playerId "
+                f"WHERE h.siteHandNo IN ({slots})",
+                tuple(batch),
+            )
+            for row in cursor.fetchall():
+                facts, players = rows.setdefault(row[0], ((*row[1:9], *row[11:18]), []))
+                if row[9] is not None and row[10] is not None:
+                    players.append((row[9], row[10]))
+        return [(*facts, tuple(sorted(players))) for facts, players in rows.values()]
+
     def nextHandId(self):
         c = self.get_cursor(True)
         if self.backend == self.PGSQL:
