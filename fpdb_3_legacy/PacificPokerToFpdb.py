@@ -234,6 +234,10 @@ class PacificPoker(HandHistoryConverter):
         r"^{PLYR} collected \[ ({CUR})?\s?(?P<POT>[{NUM}]+)\s?({CUR})? \]$".format(**substitutions),
         re.MULTILINE,
     )
+    re_UncalledAnte = re.compile(
+        r"^Uncalled (?:ante|bet) \[\s*[$€]?\s*(?P<AMOUNT>[\d,.]+)\s*\] returned to (?P<PNAME>.+?)\.?\s*$",
+        re.MULTILINE | re.IGNORECASE,
+    )
 
     def compilePlayerRegexs(self, hand) -> None:
         pass
@@ -710,17 +714,70 @@ class PacificPoker(HandHistoryConverter):
             cards = shows.group("CARDS").split(", ")
             hand.addShownCards(cards, shows.group("PNAME"))
 
+    def _settle_allin_antes(self, hand, awards):
+        """Separate a proven unmatched ante from heads-up all-in awards."""
+        antes = hand.pot.antes
+        if hand.gametype["type"] != "tour" or hand.sb is None or hand.bb is None:
+            return awards
+        if Decimal(str(hand.sb)) != 0 or Decimal(str(hand.bb)) != 0:
+            return awards
+        if len(antes) != 2 or any(value <= 0 for value in antes.values()):
+            return awards
+        if any(hand.stacks[player] != 0 for player in antes):
+            return awards
+        if any(hand.actions.get(street) for street in hand.actionStreets if street != "BLINDSANTES"):
+            return awards
+        ordered = sorted(antes, key=antes.get)
+        low, high = ordered
+        refund = antes[high] - antes[low]
+        contested = 2 * antes[low]
+        gross = sum(antes.values(), Decimal(0))
+        returns = list(self.re_UncalledAnte.finditer(hand.handText))
+        return_lines = re.findall(r"^Uncalled (?:ante|bet)\b.*$", hand.handText, re.MULTILINE | re.IGNORECASE)
+        if len(return_lines) != len(returns) or len(returns) > 1:
+            raise FpdbHandPartial("Ambiguous Pacific all-in ante return")
+        if returns and (returns[0].group("PNAME") != high or
+                        Decimal(self.clearMoneyString(returns[0].group("AMOUNT"))) != refund):
+            raise FpdbHandPartial("Contradictory Pacific all-in ante return")
+        if any(player not in antes or amount < 0 for player, amount in awards):
+            raise FpdbHandPartial("Invalid Pacific all-in ante award")
+        collected = sum((amount for _, amount in awards), Decimal(0))
+        if collected == gross and refund:
+            # Some exports include the refund in the high contributor's collection.
+            if sum((amount for player, amount in awards if player == high), Decimal(0)) < refund:
+                raise FpdbHandPartial("Pacific ante refund has no matching recipient")
+            remaining = refund
+            adjusted = []
+            for player, amount in awards:
+                returned = min(amount, remaining) if player == high else Decimal(0)
+                remaining -= returned
+                if amount != returned:
+                    adjusted.append((player, amount - returned))
+            awards = adjusted
+        elif collected != contested:
+            raise FpdbHandPartial("Pacific all-in ante awards do not match the contested pot")
+        by_player = {player: sum((amount for name, amount in awards if name == player), Decimal(0))
+                     for player in antes}
+        high_low = hand.gametype.get("category") in {"omahahilo", "5_omaha8", "6_omaha8", "studhilo", "sstudhilo"}
+        if not high_low and all(by_player.values()) and abs(by_player[high] - by_player[low]) > 1:
+            raise FpdbHandPartial("Ambiguous Pacific split of the contested pot")
+        if refund:
+            hand.addUncalledAnte(high, refund)
+            hand.pot.returned[high] = hand.pot.returned.get(high, Decimal(0)) + refund
+            hand.pacific_ante_return = (high, refund)
+        return awards
+
     def readCollectPot(self, hand) -> None:
+        awards = []
         for m in self.re_CollectPot.finditer(hand.handText):
             player = m.group("PNAME")
             for prefix in ("First runout ", "Second runout "):
                 if player.startswith(prefix):
                     player = player[len(prefix):]
-            # print "DEBUG: hand.addCollectPot(player=", player, ", pot=", m.group('POT'), ")"
-            hand.addCollectPot(
-                player=player,
-                pot=self.clearMoneyString(m.group("POT")),
-            )
+            awards.append((player, Decimal(self.clearMoneyString(m.group("POT")))))
+        hand.pacific_raw_ante_awards = tuple(awards)
+        for player, amount in self._settle_allin_antes(hand, awards):
+            hand.addCollectPot(player, str(amount))
 
     def readShownCards(self, hand) -> None:
         for m in self.re_ShownCards.finditer(hand.handText):

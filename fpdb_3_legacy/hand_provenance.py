@@ -22,6 +22,23 @@ class SourceReason(StrEnum):
     UNVERIFIED = "unverified_declaration"
 
 
+def summarize_provenance_counts(counts):
+    """Return a path-free, versioned summary of recorded source decisions."""
+    by_reason = {
+        reason.value: counts[reason.value]
+        for reason in SourceReason
+        if isinstance(counts.get(reason.value), int)
+        and not isinstance(counts[reason.value], bool)
+        and counts[reason.value] > 0
+    }
+    return {
+        "version": 1,
+        "by_reason": by_reason,
+        "decisions": sum(by_reason.values()),
+        "unresolved": sum(count for reason, count in by_reason.items() if reason != SourceReason.DECLARED.value),
+    }
+
+
 class SourceCertainty(StrEnum):
     DECLARED = "declared"
     MARKED = "explicit_marker"
@@ -209,12 +226,15 @@ def eligible_for_statistics(hand):
     return decision is None or decision.resolved
 
 
+STATISTICS_ELIGIBILITY_H = "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
+
+
 def statistics_eligibility_sql(db, alias="h"):
     """SQL predicate for caches and reports, including pre-migration databases."""
     if not _storage_available(db):
         return "1=1"
     if alias == "h":
-        return "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
+        return STATISTICS_ELIGIBILITY_H
     if alias == "h2":
         return "(h2.sourceResolved = TRUE OR (h2.sourceResolved IS NULL AND h2.sourceProvenance IS NULL))"
     raise ValueError("Unsupported hand alias")
@@ -251,8 +271,19 @@ def adapt_queries_for_provenance(db):
         r"\(h\.sourceResolved = TRUE OR \(h\.sourceResolved IS NULL AND h\.sourceProvenance IS NULL\)\)",
         re.IGNORECASE,
     )
+    db._provenance_original_sql = db.sql
     db.sql = copy(db.sql)
     db.sql.query = {
         key: pattern.sub("1=1", value) if isinstance(value, str) else value
         for key, value in db.sql.query.items()
     }
+
+
+def refresh_provenance_storage(db):
+    """Recheck the schema after recreating tables on an existing connection."""
+    db._hand_provenance_columns = None
+    original = getattr(db, "_provenance_original_sql", None)
+    if original is not None:
+        db.sql = original
+        del db._provenance_original_sql
+    adapt_queries_for_provenance(db)

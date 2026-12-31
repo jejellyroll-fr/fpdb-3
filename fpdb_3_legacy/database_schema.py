@@ -74,6 +74,9 @@ class DatabaseSchemaMixin(DatabaseMigrationsMixin, DatabaseIndexesMixin):
         self.create_tables()
         self.createAllIndexes()
         self.commit()
+        from fpdb_3_legacy.hand_provenance import refresh_provenance_storage
+
+        refresh_provenance_storage(self)
         # A recreated database is born current: everything in it will be
         # written by the running code, so the extractor versions can be
         # stamped now and the rebuild tool can trust the record (#305).

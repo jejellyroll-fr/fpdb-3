@@ -1,0 +1,20 @@
+{
+  "before": {
+    "window": [
+      1000,
+      650
+    ],
+    "action": [
+      751,
+      598,
+      142,
+      32
+    ],
+    "available": [
+      1512,
+      859
+    ],
+    "device_pixel_ratio": 2.0,
+    "platform": "cocoa"
+  }
+}

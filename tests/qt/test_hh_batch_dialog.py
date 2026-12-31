@@ -169,7 +169,7 @@ def test_unsupported_input_cannot_be_approved(qtbot, tmp_path):
 
 
 def test_private_package_from_desktop(qtbot, tmp_path, monkeypatch):
-    from PySide6.QtWidgets import QDialog, QFileDialog
+    from PySide6.QtWidgets import QDialog, QFileDialog, QMessageBox
 
     from fpdb_3_legacy.hh_package_dialog import PackageSelectionDialog
 
@@ -195,6 +195,7 @@ def test_private_package_from_desktop(qtbot, tmp_path, monkeypatch):
 
     monkeypatch.setattr(PackageSelectionDialog, "exec", choose)
     monkeypatch.setattr(QFileDialog, "getSaveFileName", lambda *args, **kwargs: (str(target), ""))
+    monkeypatch.setattr(QMessageBox, "question", lambda *args: QMessageBox.StandardButton.Yes)
     dialog.package.click()
     qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
     assert target.exists(), dialog.status.text()

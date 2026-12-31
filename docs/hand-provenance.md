@@ -44,3 +44,26 @@ single-file import dialog or pass `--declare-native-room` to the import CLI.
 This records the user's declaration. Undeclared imports remain available for
 hand review and do not contribute to statistical caches or live HUD updates.
 No historical records are relabelled automatically.
+
+For Auto Import, stop the importer and use **Declare a native PokerStars
+history folder** to confirm a configured room and its folder for the current
+session. The declaration applies to matching hand histories as they arrive.
+Keep converted histories in a separate folder. Changing the configured path or
+introducing overlapping watched folders revokes the declaration. Restarting
+the application requires a new declaration. Tournament summaries and other
+text formats are not covered.
+
+Study Explorer analytics, hand and decision drill-downs, and aggregate caches
+exclude unresolved provenance. Historical rows with no provenance remain
+eligible. Databases without the provenance columns retain the historical
+behavior until migration. The analytics cache version changes when this
+eligibility rule changes so older aggregates are rebuilt.
+
+The headless import accepts `--provenance-json` to print an additional JSON
+line containing a versioned `hand_provenance` summary. Its `by_reason` counts
+cover recorded source decisions for that run, including refused hands.
+`unresolved` counts decisions without a supported declaration. The summary
+contains no filenames, player names or hand text. Other adapters do not yet
+record these decisions, so the count can be lower than the number of hands
+encountered. The importer also exposes the same data through
+`provenance_report()`.

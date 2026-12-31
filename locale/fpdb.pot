@@ -588,6 +588,7 @@ msgid "Buy-in"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/ring_stats/__init__.py
 msgid "Positions"
 msgstr ""
 
@@ -780,6 +781,14 @@ msgstr ""
 msgid "Do not start HUD with Auto Import"
 msgstr ""
 
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Declare a native PokerStars history folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "No folders declared for this session"
+msgstr ""
+
 #: fpdb_3_legacy/GuiAutoImport.py fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Log"
 msgstr ""
@@ -799,6 +808,32 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Auto Import Ready.\n"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native history folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Stop Auto Import before changing declarations."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Clear all declarations"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Select a configured folder"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"Confirm that this folder contains native histories from the selected room. "
+"Converted histories must be imported separately."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native folders declared for this session"
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -1038,7 +1073,7 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiAutoNotesWorkbench.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-#: fpdb_3_legacy/hud_options_panel.py
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/hud_options_panel.py
 #: fpdb_3_legacy/modern_hud_preferences/stat_catalog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/quick_filter_bar.py
@@ -1074,6 +1109,7 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Site"
 msgstr ""
 
@@ -1114,6 +1150,10 @@ msgid "Bulk Import"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
+msgid "Preview the selected file again before importing."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
 msgid ""
 "Select one history file and a native PokerStars room. Unselect configured "
 "directories first."
@@ -1121,6 +1161,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
 msgid "Select at least one configured directory, or choose a folder to import."
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "Select one history file and unselect configured directories first."
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -1211,8 +1255,12 @@ msgstr ""
 msgid "I confirm this file is native to"
 msgstr ""
 
-#: fpdb_3_legacy/GuiBulkImport.py
+#: fpdb_3_legacy/GuiBulkImport.py fpdb_3_legacy/gui_import_origin.py
 msgid "Select a room"
+msgstr ""
+
+#: fpdb_3_legacy/GuiBulkImport.py
+msgid "Preview import origin…"
 msgstr ""
 
 #: fpdb_3_legacy/GuiBulkImport.py
@@ -1250,6 +1298,14 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Privacy mode"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Amounts may still identify a session."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1343,6 +1399,14 @@ msgstr ""
 msgid "Big blinds"
 msgstr ""
 
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_comparison.py
+msgid "Compare periods"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Return to Study Explorer"
+msgstr ""
+
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Flow"
 msgstr ""
@@ -1361,6 +1425,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/mixed_game_studies.py
 #: fpdb_3_legacy/nav_sidebar.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py fpdb_3_legacy/results_calendar.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/session_guard_dialog.py
 msgid "Hands"
 msgstr ""
@@ -1380,6 +1445,22 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Source"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/menu_layout.py
+#: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/tourney_payouts_dialog.py
+msgid "Tournament"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
+msgid "chips"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{tournament} {id} · {chips}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1408,6 +1489,7 @@ msgstr ""
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Position"
 msgstr ""
 
@@ -1425,17 +1507,24 @@ msgid "Table"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "Invalid sample filter."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Study periods require the same unit and player identity."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Study · {player} · {hands} hands · cap {cap} · {unit} · {filters}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Loading flows…"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/tourney_payouts_dialog.py
-msgid "Tournament"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
-msgid "chips"
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Second period unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1445,6 +1534,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "No hands match the selected sample."
+msgstr ""
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Chip flows could not be loaded."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1464,11 +1557,6 @@ msgstr ""
 msgid ""
 "{unit} · {resolved} reconciled hands · {heads} heads-up net transfers · "
 "Charges {charge}"
-msgstr ""
-
-#: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid "{tournament} {id} · {chips}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1848,6 +1936,7 @@ msgid "Field actions"
 msgstr ""
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/player_scatter_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 #: fpdb_3_legacy/study_catalog_messages.py
 msgid "Source hands"
 msgstr ""
@@ -1872,6 +1961,7 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Loading hands…"
 msgstr ""
 
@@ -1996,6 +2086,7 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Net"
 msgstr ""
 
@@ -2054,6 +2145,7 @@ msgid "Filter: "
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/review_filter_bar.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "All hands"
 msgstr ""
 
@@ -2122,6 +2214,7 @@ msgid "Exact known cards"
 msgstr ""
 
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "VPIP"
 msgstr ""
 
@@ -2602,6 +2695,7 @@ msgid "Space"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_preview.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Next"
 msgstr ""
 
@@ -2868,10 +2962,12 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Hand ID"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Player ID"
 msgstr ""
 
@@ -3077,7 +3173,9 @@ msgstr ""
 msgid "Add this filter"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Metric"
 msgstr ""
 
@@ -3268,8 +3366,8 @@ msgstr ""
 msgid "Unknown"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/hh_batch_dialog.py
-#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
 msgstr ""
 
@@ -3970,8 +4068,8 @@ msgstr ""
 #: fpdb_3_legacy/ModernSeatPreferences.py
 #: fpdb_3_legacy/ModernSitePreferences.py fpdb_3_legacy/ThemeCreatorDialog.py
 #: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/database_health_dialog.py
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/hand_bookmark_batch_ui.py
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/hand_bookmark_batch_ui.py fpdb_3_legacy/hand_share_dialog.py
 #: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #: fpdb_3_legacy/replay_skin_picker.py
@@ -4928,7 +5026,7 @@ msgstr ""
 msgid "What came over"
 msgstr ""
 
-#: fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/GuiTrackerMigration.py fpdb_3_legacy/gui_import_origin.py
 msgid "Duplicates"
 msgstr ""
 
@@ -5563,6 +5661,12 @@ msgstr ""
 msgid "Artwork by {artist}"
 msgstr ""
 
+#: fpdb_3_legacy/cards_table_dialog.py
+msgid ""
+"The HUD uses the new cards the next time it starts. Until then, its open "
+"tables keep their cards; nothing is restarted for you."
+msgstr ""
+
 #: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/deck_picker.py
 msgid "Face-down placeholder (no usable back)"
 msgstr ""
@@ -5655,12 +5759,6 @@ msgid "Mucked cards follow the HUD's deck."
 msgstr ""
 
 #: fpdb_3_legacy/cards_table_dialog.py
-msgid ""
-"Open HUD tables keep the cards they started with. The HUD uses this choice "
-"the next time it starts; nothing is restarted for you."
-msgstr ""
-
-#: fpdb_3_legacy/cards_table_dialog.py
 msgid "The cards the HUD shows at the tables."
 msgstr ""
 
@@ -5732,12 +5830,6 @@ msgid "No changes"
 msgstr ""
 
 #: fpdb_3_legacy/cards_table_dialog.py
-msgid ""
-"Open HUD tables keep their cards until the HUD restarts; new HUD tables use "
-"the new cards."
-msgstr ""
-
-#: fpdb_3_legacy/cards_table_dialog.py
 #, python-brace-format
 msgid "{face} · {back} ({source})"
 msgstr ""
@@ -5754,6 +5846,58 @@ msgid ""
 "{error}\n"
 "\n"
 "They are still here; you can try again."
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period A"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Period B"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Absent"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid ""
+"{period} · {dates} · {amount} · {hands} hands · {excluded} excluded · cap "
+"{cap}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Truncated"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "All stakes"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Stake scope {scope}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "B − A · {delta}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+#, python-brace-format
+msgid "Overlapping hands {count}"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_comparison.py
+msgid "Unequal coverage"
+msgstr ""
+
+#: fpdb_3_legacy/chip_flow_privacy.py fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/research_labels.py fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Hand"
 msgstr ""
 
 #: fpdb_3_legacy/chip_flow_sankey.py
@@ -5986,7 +6130,8 @@ msgid ""
 "back, and an overlapping six-card hand."
 msgstr ""
 
-#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/modern_hud_preferences/dialogs.py
+#: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/gui_import_origin.py
+#: fpdb_3_legacy/modern_hud_preferences/dialogs.py
 #: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/replay_skin_picker.py
 msgid "OK"
 msgstr ""
@@ -6786,6 +6931,123 @@ msgstr ""
 msgid "No data to display"
 msgstr ""
 
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Preview issues"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Preview import origin"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Automatic detection"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Declared native room"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Converted history"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Origin mode"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Native room"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Original room"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Converter (optional)"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py fpdb_3_legacy/replay_skin_picker.py
+#: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/tracker_notes_dialog.py
+msgid "Preview"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Choose an origin mode, then preview this file."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid ""
+"Stored duplicates are checked during import. Converted histories require "
+"lossless storage."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Reading the preview…"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The selection changed. Preview it again before continuing."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid ""
+"This file exceeds the preview size limit. Split it into smaller files first."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The preview could not be completed. Check the file and try again."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Confirmed"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Declared"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Ambiguous"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Conflicting"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The declared room conflicts with an explicit header."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The hand identity conflicts with another hand."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Converted identity storage is unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+#, python-brace-format
+msgid "Hand {number} · {reason}"
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The history or declaration is unsupported."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Additional issues are not shown."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "The file changed. Preview it again before continuing."
+msgstr ""
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Cancelling preview…"
+msgstr ""
+
 #: fpdb_3_legacy/hand_annotation_actions.py fpdb_3_legacy/hand_review_pane.py
 msgid "Private note for this hand"
 msgstr ""
@@ -7063,6 +7325,7 @@ msgid "Table preview unavailable"
 msgstr ""
 
 #: fpdb_3_legacy/hand_preview.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Previous"
 msgstr ""
 
@@ -7704,7 +7967,16 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Proposed output names"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Choose a new destination. Existing files and folders are never overwritten."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7768,6 +8040,10 @@ msgid "Refresh preview"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "A source changed. Build a new preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Could not start the preview."
 msgstr ""
 
@@ -7801,6 +8077,10 @@ msgid "File %d · provisional"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing cancelled. Retry the preview."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing cancelled."
 msgstr ""
 
@@ -7816,10 +8096,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Processing cancelled or incomplete."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "A source changed. Build a new preview."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7844,10 +8120,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Skipped"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Check this file's format and completeness, then rebuild the preview."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -7888,6 +8160,24 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Distinctive play and retained details can still identify a hand."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Remove the duplicate file and retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check the file permissions or choose a readable copy, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose a file containing complete hands, then retry."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Remove this file or choose a complete history in a supported format, then "
+"retry."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8002,6 +8292,14 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Could not start the private package. Choose a new destination."
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Confirm private ZIP"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Create the private ZIP at the selected destination?"
 msgstr ""
 
 #: fpdb_3_legacy/hh_package_dialog.py
@@ -10695,11 +10993,6 @@ msgstr ""
 msgid "Mode"
 msgstr ""
 
-#: fpdb_3_legacy/parser_debugger_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py fpdb_3_legacy/stat_editor_dialog.py
-msgid "Hand"
-msgstr ""
-
 #: fpdb_3_legacy/parser_debugger_dialog.py
 msgid "Failure"
 msgstr ""
@@ -10758,6 +11051,7 @@ msgid "Step / check"
 msgstr ""
 
 #: fpdb_3_legacy/parser_debugger_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Value"
 msgstr ""
 
@@ -11805,7 +12099,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 11:34+0100\n"
+"POT-Creation-Date: 2026-12-31 11:44+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -11914,11 +12208,6 @@ msgstr ""
 msgid "Built-in table"
 msgstr ""
 
-#: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/stat_editor_dialog.py
-#: fpdb_3_legacy/tracker_notes_dialog.py
-msgid "Preview"
-msgstr ""
-
 #: fpdb_3_legacy/replay_skin_picker.py
 msgid "Choose a folder…"
 msgstr ""
@@ -11957,6 +12246,7 @@ msgid "table edge"
 msgstr ""
 
 #: fpdb_3_legacy/replay_skin_picker.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "seats"
 msgstr ""
 
@@ -13655,6 +13945,7 @@ msgid "First action"
 msgstr ""
 
 #: fpdb_3_legacy/research_shared_dialog.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "PFR"
 msgstr ""
 
@@ -14056,11 +14347,12 @@ msgid "Stats Tables"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-msgid "Position Heatmap"
+msgid "Starting Hands"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
-msgid "Starting Hands"
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "The applied selection has changed. Select the position again."
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/__init__.py
@@ -14357,6 +14649,81 @@ msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/dashboard_view.py
 msgid "Profit graph unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "players"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Unclassified"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Scale"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "View hands"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Unknown currency"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "bb/100"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "All positions"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "hands"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "known"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "VPIP opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "PFR opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "VPIP without a raise"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Newest first"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Oldest first"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Open in Replayer"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid ""
+"No study panel can preserve this exact position and applied report scope. "
+"Use the source hands list."
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Page"
+msgstr ""
+
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "observations"
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/starting_hands_view.py
@@ -14667,10 +15034,6 @@ msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "decisions"
-msgstr ""
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-msgid "hands"
 msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py

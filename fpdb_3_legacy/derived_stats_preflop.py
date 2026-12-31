@@ -228,9 +228,10 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         # A walk: nobody put money in, so the big blind was never asked to act.
         if vpip_count == 0:
             big_blinds = [x[0] for x in blinds_antes_actions if x[1] in ("big blind", "button blind")]
-            if big_blinds and big_blinds[0] in self.handsplayers:
-                walker = self.handsplayers[big_blinds[0]]
-                if not any(act[0] == big_blinds[0] for act in preflop_actions):
+            big_blinds.extend(getattr(hand, "_straddled_button_blinds", ()))
+            for blind in big_blinds:
+                if blind in self.handsplayers and not any(act[0] == blind for act in preflop_actions):
+                    walker = self.handsplayers[blind]
                     walker["street0VPIChance"] = False
                     walker["street0AggrChance"] = False
 
@@ -693,7 +694,8 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
         stealer = None
         if hand.gametype["base"] == "stud":
             steal_positions: tuple[int | str, ...] = (2, 1, 0)
-        elif len([x for x in hand.actions[hand.actionStreets[0]] if x[1] == "button blind"]) > 0:
+        elif (any(x[1] == "button blind" for x in hand.actions[hand.actionStreets[0]])
+              or bool(getattr(hand, "_straddled_button_blinds", ()))):
             steal_positions = (3, 2, 1)
         else:
             steal_positions = (1, 0, "S")

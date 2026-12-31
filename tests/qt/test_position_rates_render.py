@@ -1,53 +1,35 @@
-"""Unavailable position rates remain distinct from zero in both renderers."""
+"""Unavailable and contextual position rates remain visible in the report."""
 
-from PySide6.QtWidgets import QApplication
+from fpdb_3_legacy.ring_stats.views.positional_view import PositionalTab, position_total
 
-from fpdb_3_legacy.ring_stats.views.positional_view import PositionalTab
+
+def _row(role, size, vpip, pfr):
+    return {"role": role, "position_seats": size, "n": 2, "vpip": vpip, "pfr": pfr,
+            "vpip_hits": 0, "vpip_chances": 0, "vpip_covered": 0,
+            "pfr_hits": 0, "pfr_chances": 0, "pfr_covered": 0,
+            "net_by_currency": {}, "dashboard_bb_sum": 0, "dashboard_bb_hands": 0}
 
 
 def test_missing_position_rates_render_without_errors(qtbot):
     tab = PositionalTab()
     qtbot.addWidget(tab)
     tab.show()
-    tab.update_position_data({"SB": {"n": 2, "vpip": None, "pfr": 0.0},
-                              "BB": {"n": 1, "vpip": 0.0, "pfr": None}})
-    QApplication.processEvents()
-    assert not tab.poker_table.grab().isNull()
-    bars = [item for item in tab.canvas.items() if hasattr(item, "opts") and "height" in item.opts]
-    assert len(bars) == 2
-    assert all(list(item.opts["height"]) == [0.0] for item in bars)
+    rows = {"Btn/SB": _row("Btn/SB", 2, None, 0), "BB": _row("BB", 2, 0, None)}
+    tab.update_position_data(rows)
+    assert tab.comparison.item(0, 3).text() == "—"
+    assert tab.comparison.item(0, 4).text() == "0.0%"
+    assert tab.comparison.item(1, 3).text() == "0.0%"
+    assert position_total(list(rows.values()))["vpip"] is None
+    tab.update_position_data({"6-max · SB": _row("SB", 6, 1, 0),
+                              "9-max · SB": _row("SB", 9, 2, None)})
+    assert [tab.comparison.item(i, 0).text() for i in range(2)] == ["6-max · SB", "9-max · SB"]
 
 
-def test_position_contexts_and_heads_up_remain_visible(qtbot):
+def test_net_keeps_cents_in_comparison(qtbot):
     tab = PositionalTab()
     qtbot.addWidget(tab)
-    tab.show()
-    tab.update_position_data({"Btn/SB": {"role": "Btn/SB", "position_seats": 2, "vpip": 0, "pfr": None},
-                              "BB": {"role": "BB", "position_seats": 2, "vpip": 25, "pfr": 10}})
-    assert tab.poker_table.isVisible()
-    assert "Btn/SB" in tab.poker_table.position_data
-    tab.update_position_data({"6-max · SB": {"role": "SB", "position_seats": 6, "vpip": 1},
-                              "9-max · SB": {"role": "SB", "position_seats": 9, "vpip": 2}})
-    assert not tab.poker_table.isVisible()
-    assert [tick[1] for tick in tab.canvas.getAxis("bottom")._tickLevels[0]] == ["6-max · SB", "9-max · SB"]
-
-
-def test_position_views_keep_source_identity_on_refresh(qtbot):
-    from fpdb_3_legacy.ring_stats.controller import RingStatsController
-
-    tab = PositionalTab()
-    qtbot.addWidget(tab)
-    tab.show()
-    columns = ["plposition", "n", "position_seats", "position_base", "currency", "net"]
-    rows = [(code, 1, 9, "hold", "EUR", i + 1)
-            for i, code in enumerate(["S", "B", "0", "1", "2", "3", "4", "5", "6"])]
-    aggregate = RingStatsController._aggregate_positions
-    tab.update_position_data(aggregate(rows, columns))
-    co = tab.poker_table.position_data["CO"]
-    assert co["source_positions"] == ["1"] and co["net"] == 4
-    ticks = dict(tab.canvas.getAxis("bottom")._tickLevels[0])
-    assert ticks[list(tab.poker_table.position_data).index("CO")] == "CO"
-    tab.update_position_data(aggregate([("1", 1, 6, "hold", "EUR", 15),
-                                        ("?", 1, 6, "hold", "EUR", 2)], columns))
-    assert tab.poker_table.position_data == {}
-    assert [label for _, label in tab.canvas.getAxis("bottom")._tickLevels[0]] == ["CO", "Unclassified (?)"]
+    row = _row("CO", 6, 0, 0)
+    row["net_by_currency"] = {"EUR": 1.23}
+    tab.update_position_data({"CO": row})
+    tab.metric_combo.setCurrentIndex(tab.metric_combo.count() - 1)
+    assert tab.comparison.item(0, 1).text() == "1.23 EUR"

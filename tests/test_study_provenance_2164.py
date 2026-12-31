@@ -1,0 +1,108 @@
+"""Study queries and drill-downs must use the same source eligibility."""
+
+import os
+import sqlite3
+import tempfile
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from fpdb_3_legacy.analytics_query import (
+    Query,
+    compile_query,
+    for_database,
+    run_decision_ids,
+    run_hand_ids,
+    run_query,
+)
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+from tests.test_stars_room_boundaries_2163 import history
+
+
+@pytest.fixture(params=["sqlite", *filter(None, os.environ.get("FPDB_STUDY_2164_ENGINES", "").split(","))])
+def study_db(request, legacy_config):
+    from contextlib import ExitStack
+
+    from fpdb_3_legacy.Database import Database
+    from tools.wave9_database_parity import _server
+
+    with ExitStack() as stack:
+        if request.param != "sqlite":
+            directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-study-", dir="/tmp"))
+            params = stack.enter_context(_server(request.param, Path(directory), None))
+            legacy_config.get_db_parameters().update(params)
+        db = Database(legacy_config)
+        stack.callback(db.disconnect)
+        db.recreate_tables()
+        yield db
+
+
+def test_study_excludes_provisional_but_keeps_historical_unknown(study_db, legacy_config, tmp_path):
+    from fpdb_3_legacy.analytics_cache import cached_query
+    from fpdb_3_legacy.analytics_query import _placeholder
+    from fpdb_3_legacy.Importer import Importer
+
+    fresh_db = study_db
+    importer = Importer(None, {"testData": False, "threads": 1}, legacy_config)
+    importer.database.disconnect()
+    importer.database = fresh_db
+    source = tmp_path / "synthetic.txt"
+    source.write_text("\n".join(history("PokerStars", n) for n in (1001, 1002, 1003)))
+    assert importer.addImportFile(
+        str(source), source_declaration=SourceDeclaration("PokerStars.FR", SourceKind.NATIVE)
+    )
+    assert importer.runImport()[0] == 3
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT id FROM Hands ORDER BY siteHandNo")
+    first, provisional, historical = [row[0] for row in cursor.fetchall()]
+    mark = _placeholder(fresh_db)
+    provisional_sql = (
+        "UPDATE Hands SET sourceResolved = FALSE WHERE id = ?"
+        if mark == "?" else "UPDATE Hands SET sourceResolved = FALSE WHERE id = %s"
+    )
+    historical_sql = (
+        "UPDATE Hands SET sourceResolved = NULL, sourceProvenance = NULL WHERE id = ?"
+        if mark == "?" else "UPDATE Hands SET sourceResolved = NULL, sourceProvenance = NULL WHERE id = %s"
+    )
+    cursor.execute(provisional_sql, (provisional,))
+    cursor.execute(historical_sql, (historical,))
+    fresh_db.commit()
+    query = Query(metric="opportunities")
+    assert run_hand_ids(fresh_db, query) == [first, historical]
+    assert {row[0] for row in run_decision_ids(fresh_db, query)} == {first, historical}
+    result = run_query(fresh_db, query)
+    assert cached_query(fresh_db, query).total_opportunities == result.total_opportunities
+    count_sql = (
+        "SELECT COUNT(*) FROM HandsActions WHERE handId IN (?, ?)"
+        if mark == "?" else "SELECT COUNT(*) FROM HandsActions WHERE handId IN (%s, %s)"
+    )
+    cursor.execute(count_sql, (first, historical))
+    assert result.total_opportunities == cursor.fetchone()[0]
+    money = run_query(fresh_db, Query(metric="total_profit", group_by=("player",)))
+    money_sql = (
+        "SELECT P.name, SUM(HP.totalProfit) FROM HandsPlayers HP JOIN Players P ON P.id = HP.playerId "
+        "WHERE HP.handId IN (?, ?) GROUP BY P.name"
+        if mark == "?" else
+        "SELECT P.name, SUM(HP.totalProfit) FROM HandsPlayers HP JOIN Players P ON P.id = HP.playerId "
+        "WHERE HP.handId IN (%s, %s) GROUP BY P.name"
+    )
+    cursor.execute(money_sql, (first, historical))
+    assert {row.group["player"]: row.value for row in money.rows} == dict(cursor.fetchall())
+    cursor.close()
+    importer.database = None
+    importer.close()
+
+
+def test_compiled_query_runs_on_unmigrated_database():
+    db = SimpleNamespace()
+    compiled = for_database(db, compile_query(Query(metric="opportunities"), "?", "sqlite"))
+    connection = sqlite3.connect(":memory:")
+    try:
+        connection.executescript(
+            "CREATE TABLE Hands (id INTEGER); CREATE TABLE HandsActions (handId INTEGER);"
+            "INSERT INTO Hands VALUES (1); INSERT INTO HandsActions VALUES (1);"
+        )
+        assert connection.execute(compiled.sql, compiled.params).fetchone()[0] == 1
+    finally:
+        connection.close()

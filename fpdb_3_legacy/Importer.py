@@ -26,7 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from time import process_time, time
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import zmq as _zmq
 from PySide6.QtCore import QCoreApplication, QTimer
@@ -50,6 +50,9 @@ from fpdb_3_legacy.phh_import import PHH_SITE_NAME, PHHImportResult, is_phh_path
 from fpdb_3_legacy.phh_import import import_file as import_phh_file
 from fpdb_3_legacy.storage_faults import FpdbStorageFaultError, is_storage_fault, preserve_database_files
 from fpdb_3_legacy.work_priority import BackgroundWorkCancelled, background_checkpoint, background_work
+
+if TYPE_CHECKING:
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration
 
 zmq: Any = _zmq
 
@@ -424,6 +427,7 @@ class Importer:
 
         self.import_issues: list[Any] = []
         self.provenance_counts: dict[str, int] = {}
+        self._last_provenance_counts: dict[str, int] = {}
         self.idsite = IdentifySite.IdentifySite(config)
 
         self.filelist: dict[str, IdentifySite.FPDBFile] = {}
@@ -432,6 +436,7 @@ class Importer:
         self.review_batch: ImportReviewBatch | None = None
         self.failed_files = FailureCache()
         self.dirlist: dict[Any, list[Any]] = {}
+        self.dir_source_declarations: dict[tuple[str, str], SourceDeclaration] = {}
         self.refused_dirs: set[str] = set()  # watched folders the system refused to list
         self.removeFromFileList: dict[str, bool] = {}  # to remove deleted files
         self.monitor = False
@@ -807,7 +812,7 @@ class Importer:
                 )
 
     # Add an individual file to filelist
-    def addImportFile(self, filename, site="auto", *, live=False, source_declaration=None) -> bool:
+    def addImportFile(self, filename, site="auto", *, live=False, source_declaration=None, folder_source_declaration=None) -> bool:
         """Add a single file to the import list and associate it with a site.
 
         Processes the file, determines its site, adds it to the file list, and updates site IDs as needed.
@@ -821,10 +826,11 @@ class Importer:
         Returns:
             bool: True if the file was successfully added, False otherwise.
         """
-        if source_declaration is not None:
+        if source_declaration is not None or folder_source_declaration is not None:
             from fpdb_3_legacy.hand_provenance import SourceDeclaration
 
-            if not isinstance(source_declaration, SourceDeclaration):
+            if any(value is not None and not isinstance(value, SourceDeclaration)
+                   for value in (source_declaration, folder_source_declaration)):
                 raise TypeError("source_declaration must be a SourceDeclaration")
         # DEBUG->print("addimportfile: filename is a", filename.__class__, filename)
         # filename not guaranteed to be unicode
@@ -868,6 +874,11 @@ class Importer:
         if live and fpdbfile.site is not None and not allows_live_use(fpdbfile.site.name):
             log.info("Not importing %s from a live folder: %s has no live features", filename, fpdbfile.site.name)
             return False
+        # A watched folder can also contain summaries or files in another format.
+        # Its declaration applies only to matching hand histories.
+        if (source_declaration is None and folder_source_declaration is not None and fpdbfile.site is not None
+                and fpdbfile.site.filter_name == "PokerStars" and fpdbfile.ftype == "hh"):
+            source_declaration = folder_source_declaration
         if source_declaration is not None and (fpdbfile.site is None or fpdbfile.site.filter_name != "PokerStars"):
             raise ValueError("Source declarations require the PokerStars-format converter")
         if source_declaration is not None and fpdbfile.ftype != "hh":
@@ -927,6 +938,7 @@ class Importer:
         filter="passthrough",
         *,
         live=False,
+        source_declaration=None,
     ) -> None:
         """Add all files from a directory to the import list, optionally enabling monitoring.
 
@@ -948,8 +960,18 @@ class Importer:
             return
         if os.path.isdir(dir):
             if monitor is True:
+                # A changed declaration must also apply to already tracked files.
+                # Re-register the watch so incremental reads cannot retain old evidence.
+                previous = self.dirlist.get(site)
+                if previous is not None and (previous[0] != dir or
+                        self.dir_source_declarations.get(site) != source_declaration):
+                    self.removeImportDirectory(site=site)
                 self.monitor = True
                 self.dirlist[site] = [dir, filter]
+                if source_declaration is None:
+                    self.dir_source_declarations.pop(site, None)
+                else:
+                    self.dir_source_declarations[site] = source_declaration
 
             # os.walk drops a refused listing unless told otherwise, and a
             # folder macOS keeps fpdb out of then reads as one with no new
@@ -976,7 +998,7 @@ class Importer:
                     if (time() - modified_at) <= 43200:  # look all files modded in the last 12 hours
                         # need long time because FTP in Win does not
                         # update the timestamp on the HH during session
-                        self.addImportFile(filename, "auto", live=monitor or live)
+                        self.addImportFile(filename, "auto", live=monitor or live, folder_source_declaration=source_declaration)
             self._report_refused_listing(dir, refusals)
         else:
             log.warning(
@@ -1020,6 +1042,7 @@ class Importer:
             if (site is not None and key == site) or (dir is not None and watched_dir == dir):
                 removed_dirs.append(watched_dir)
                 del self.dirlist[key]
+                self.dir_source_declarations.pop(key, None)
 
         if dir is not None and not removed_dirs:
             removed_dirs.append(dir)
@@ -1047,6 +1070,17 @@ class Importer:
                     continue
                 if common == watched_prefix:
                     self.failed_files.discard(failed_path)
+
+    def provenance_report(self):
+        """Return aggregate source decisions recorded during the current import."""
+        from fpdb_3_legacy.hand_provenance import summarize_provenance_counts
+
+        return summarize_provenance_counts(self._last_provenance_counts)
+
+    def _record_provenance(self, counts) -> None:
+        for reason, count in counts.items():
+            self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
+            self._last_provenance_counts[reason] = self._last_provenance_counts.get(reason, 0) + count
 
     def runImport(self):
         """Run the import process for all files in the file list.
@@ -1232,6 +1266,7 @@ class Importer:
         Returns:
             tuple: A tuple containing the total number of stored, duplicate, partial, skipped, and error hands.
         """
+        self._last_provenance_counts = {}
         totstored = 0
         totdups = 0
         totpartial = 0
@@ -1620,6 +1655,7 @@ class Importer:
 
     def _run_updated_cycle(self) -> None:
         """One pass over the tracked directories and files."""
+        self._last_provenance_counts = {}
         for site, type in self.dirlist:
             self.addImportDirectory(
                 self.dirlist[(site, type)][0],
@@ -1627,6 +1663,7 @@ class Importer:
                 (site, type),
                 self.dirlist[(site, type)][1],
                 live=True,
+                source_declaration=self.dir_source_declarations.get((site, type)),
             )
 
         for f in list(self.filelist):
@@ -2077,8 +2114,7 @@ class Importer:
                         except OSError as e:
                             log.exception(f"Failed to send hand ID to HUD via socket: {e}")
         elif self.mode == "auto":
-            for reason, count in getattr(hhc, "provenance_counts", {}).items():
-                self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
+            self._record_provenance(getattr(hhc, "provenance_counts", {}))
             return (0, 0, partial, skipped, errors, time() - ttime, detected_sitename)
 
         stored -= duplicates
@@ -2125,8 +2161,7 @@ class Importer:
         if self.hand_data_reporter:
             self.hand_data_reporter.finish_file(fpdbfile.path)
 
-        for reason, count in getattr(hhc, "provenance_counts", {}).items():
-            self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + count
+        self._record_provenance(getattr(hhc, "provenance_counts", {}))
         return (stored, duplicates, partial, skipped, errors, ttime, detected_sitename)
 
     def autoSummaryGrab(self, force=False) -> None:
