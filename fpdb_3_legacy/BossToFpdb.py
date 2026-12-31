@@ -524,7 +524,45 @@ class Boss(HandHistoryConverter):
                 ante = (pot - contributed) / len(hand.players)
                 for player in hand.players:
                     if ante > 0:
+                        self._reserve_inferred_ante(hand, street, player[1], ante)
                         hand.addAnte(player[1], str(ante))
+
+    @staticmethod
+    def _reserve_inferred_ante(hand, street, player, ante):
+        """Remove an uncalled excess from an all-in before posting a late ante.
+
+        Boss may omit ante actions and report an all-in using the stack before
+        the inferred ante is reserved. Only adjust an uncalled aggressive action
+        that has no subsequent betting and can absorb the entire shortfall.
+        """
+        shortfall = ante - hand.stacks[player]
+        if shortfall <= 0 or hand.stacks[player] < 0:
+            return
+        actions = hand.actions[street]
+        for index in range(len(actions) - 1, -1, -1):
+            action = actions[index]
+            if action[1] in ("folds", "checks"):
+                continue
+            if action[0] != player or action[1] not in ("raises", "bets") or action[-1] is not True:
+                return
+            if action[2] <= shortfall:
+                return
+            other_max = max((v for p, v in hand.pot.committed.items() if p != player), default=Decimal(0))
+            if hand.pot.committed[player] - other_max < shortfall:
+                return
+            bets = hand.bets[street][player]
+            if not bets or bets[-1] < shortfall:
+                return
+            updated = list(action)
+            updated[2] -= shortfall
+            if action[1] == "raises":
+                updated[3] -= shortfall
+            actions[index] = tuple(updated)
+            bets[-1] -= shortfall
+            hand.pot.committed[player] -= shortfall
+            hand.stacks[player] += shortfall
+            hand.lastBet[street] -= shortfall
+            return
 
     def readShowdownActions(self, hand):
         for shows in self.re_ShowdownAction.finditer(hand.handText):

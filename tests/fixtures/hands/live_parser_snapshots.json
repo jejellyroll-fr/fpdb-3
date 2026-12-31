@@ -261,7 +261,7 @@
   },
   "regression-tour/Boss/Flop/NLHE-CAD-MTT-201101.txt": {
     "hand_count": 89,
-    "sha256": "a890db2d4c08e0019c0352a2dfc2f49e43d61cb6f1372e078f0c5e2d7c62a3ae"
+    "sha256": "89a5ac8ad07884cdc637fe4535cddd1ea2c561aaa2e2986b6c927cade483a687"
   },
   "regression-tour/Boss/Flop/NLHE-CAD-MTT-201708.CAD.buyin.txt": {
     "hand_count": 1,
