@@ -60,12 +60,14 @@ def interval_description(row: IntervalRow) -> str:
     """Text equivalent for the chart, including the unrounded zero test."""
     interval = row.interval
     if row.contains_zero is None:
-        limits = f"{_('Interval unavailable')} · {interval.reason or interval.status}"
+        unavailable = _("Interval unavailable")
+        limits = f"{unavailable} · {interval.reason or interval.status}"
     else:
         zero = _("includes zero") if row.contains_zero else _("excludes zero")
+        resamples = _("resamples")
         limits = (f"[{_value(interval.low)}, {_value(interval.high)}] bb/100 · "
                   f"{format_number(interval.level * 100, 0)}% · {interval.replicates} "
-                  f"{_('resamples')} · {interval.unit} · {zero}")
+                  f"{resamples} · {interval.unit} · {zero}")
     return f"{row.label} · {_value(row.estimate)} bb/100 · {limits}"
 
 
@@ -155,6 +157,7 @@ class LongitudinalIntervals(QWidget):
         rows = interval_rows(comparison)
         self.plot.set_rows(rows)
         low, high = interval_scale(rows)
-        scale = f"{_('Shared scale')} · {_value(low)} to {_value(high)} bb/100"
+        label = _("Shared scale")
+        scale = f"{label} · {_value(low)} to {_value(high)} bb/100"
         self.values.setText("\n".join([scale, *(interval_description(row) for row in rows)]))
         self.setVisible(True)
