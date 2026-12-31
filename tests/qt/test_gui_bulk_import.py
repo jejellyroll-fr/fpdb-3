@@ -171,6 +171,20 @@ def test_native_declaration_requires_one_file_and_explicit_room(bulk_import_widg
 
 
 @pytest.mark.qt
+@pytest.mark.parametrize("room", ["GGPoker", "BetPlay"])
+def test_native_declaration_offers_preview_supported_rooms(bulk_import_widget, tmp_path, room):
+    widget, _lock = bulk_import_widget
+    path = tmp_path / "synthetic.txt"
+    path.write_text("synthetic", encoding="utf-8")
+    widget.importDir.setText(str(path))
+    widget.declare_native.setChecked(True)
+    index = widget.declared_room.findData(room)
+    assert index > 0
+    widget.declared_room.setCurrentIndex(index)
+    assert widget._valid_declared_file()
+
+
+@pytest.mark.qt
 def test_native_declaration_preserves_exact_file_path(bulk_import_widget, tmp_path):
     import os
 

@@ -73,6 +73,8 @@ def test_bulk_worker_launch_failure_releases_acquired_lock(tmp_path, monkeypatch
     monkeypatch.setattr(bulk, "_BulkResultRelay", Mock())
     monkeypatch.setattr(bulk.Importer, "ImportProgressDialog", Mock())
     tab = Mock()
+    tab._origin_preview_required = False
+    tab.declare_native.isChecked.return_value = False
     tab.settings = {"global_lock": lock}
     tab.import_tree.invisibleRootItem.return_value.childCount.return_value = 0
     tab.importDir.text.return_value = "/synthetic"

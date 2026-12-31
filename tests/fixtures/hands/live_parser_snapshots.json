@@ -404,8 +404,8 @@
     "sha256": "d541db7cd3ec3dbb1ec6102f4e82ce2915f70cbc46c716bf37bf8135919050bd"
   },
   "regression-tour/Cake/Flop/NLHE-10max-FREE-MTT-201912.txt": {
-    "hand_count": 0,
-    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    "hand_count": 1,
+    "sha256": "278e3b5065939874575ddd4f99ca74f0990837ef7cdec96edfff0ec5aea2d251"
   },
   "regression-tour/Cake/Flop/NLHE-10max-USD-MTT-0.05-201206.minus.sign.b4.rake.txt": {
     "hand_count": 1,
@@ -1071,7 +1071,7 @@
     "hand_count": 32,
     "sha256": "c0e93a385c32cff19943a280a4299fa07a66b9858f5affc7ce10bb40b0a2e42f"
   },
-  "regression-tour/Stars/Flop/NLHE-GBP-MTT-201107-\u00a35 + \u00a30.50.txt": {
+  "regression-tour/Stars/Flop/NLHE-GBP-MTT-201107-£5 + £0.50.txt": {
     "hand_count": 1,
     "sha256": "4e5fe5161c1c26c8f85ecb3b6d3eb675a333b2e892b5fb44d9f7ca03491f0bed"
   },
@@ -2621,11 +2621,11 @@
   },
   "regression/PartyPoker/Flop/NLHE-6max-USD-0.02-0.04-201209.club.wpt.format.txt": {
     "hand_count": 1,
-    "sha256": "1835c62ccd343d75d77f4163fec3b5371599e89c930b33d51ccd3854c0a70c40"
+    "sha256": "d74070f0f4e38aa409f77713ae4451f86a09e0536daf3677764493be9c900275"
   },
   "regression/PartyPoker/Flop/NLHE-6max-USD-0.02-0.04-201303.extra.spaces.txt": {
     "hand_count": 1,
-    "sha256": "90163e0b2becd93c1a19bc03ee9489349329ceabd6b27454357e2e18a4bf314e"
+    "sha256": "a6cd8e0fe8aa32dc2a38422169c4ecaea4bee0e4686757fd17d70c9faa41e46b"
   },
   "regression/PartyPoker/Flop/NLHE-6max-USD-0.05-0.10-201209.silent.post.both.txt": {
     "hand_count": 1,
@@ -2729,7 +2729,7 @@
   },
   "regression/PartyPoker/Flop/PLO-2max-USD-25-50-201710.deep.txt": {
     "hand_count": 1,
-    "sha256": "1753de5f0c5c049cbc9d932a80a09c4c1b18a77bbc332fa584d66d93f4526185"
+    "sha256": "f141d67d9f5712b7a6fa0c196d3fcc8ecb2e3725cf0ada4c46ec250078b8eba4"
   },
   "regression/PartyPoker/Flop/PLO-6max-USD-0.10-0.25-202602.cash.out.txt": {
     "hand_count": 1,
@@ -2741,7 +2741,7 @@
   },
   "regression/PartyPoker/Flop/PLO-6max-USD-5-10-201202.diff.format.txt": {
     "hand_count": 1,
-    "sha256": "aba4432719f95556544ded27ff377a41d912db3a428ff33509865c86360a2866"
+    "sha256": "8257326ba6983ba160a2b37a1fdb32d5f7e1b129ba819cf106a0d36e13a17af4"
   },
   "regression/PartyPoker/Flop/PLO8-6max-USD-1.00-2.00-201601.preamble.fatal.txt": {
     "hand_count": 0,
@@ -3015,7 +3015,7 @@
     "hand_count": 1,
     "sha256": "11ceae2a8be3ebfa09e2ec63e1a9fa2b32ce0d667f66fe502a2d0701a4c77f9a"
   },
-  "regression/Stars/Flop/HH20100819 Vibilia II - $0,02-$0,04 - USD \u041b\u0438\u043c\u0438\u0442 \u0425\u043e\u043b\u0434\u0435\u043c.txt": {
+  "regression/Stars/Flop/HH20100819 Vibilia II - $0,02-$0,04 - USD Лимит Холдем.txt": {
     "hand_count": 1,
     "sha256": "315ecfabb64056cc8f4567a8571ac6d8021bf8a5ae87233d0faab38b0cb438fd"
   },

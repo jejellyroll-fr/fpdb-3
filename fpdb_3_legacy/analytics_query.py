@@ -486,6 +486,7 @@ def _flag_bits(names: Any, bits: Mapping[str, int] | None = None, vocabulary: st
 FILTERS: Final[dict[str, _Filter]] = {
     # -- hand / game identity ----------------------------------------------
     "site": _Filter("S.name", ("S",), "set"),
+    "site_id": _Filter("G.siteId", ("G",), "set"),
     "game": _Filter("G.category", ("G",), "set"),
     "game_base": _Filter("G.base", ("G",), "set"),
     # First-in completion window on third street. The denominator consists of

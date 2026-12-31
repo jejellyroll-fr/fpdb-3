@@ -8,6 +8,7 @@ the configuration.
 
     python tools/parser_debugger.py path/to/history.txt
     python tools/parser_debugger.py history.txt --site PokerStars --hand 3 --lines
+    python tools/parser_debugger.py history.txt --declare-native-room GGPoker
     python tools/parser_debugger.py history.txt --json > report.json
     python tools/parser_debugger.py history.txt --compare report.json
     python tools/parser_debugger.py history.txt --bug-report
@@ -28,6 +29,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from fpdb_3_legacy import Configuration  # pylint: disable=wrong-import-position
+from fpdb_3_legacy.hand_provenance import (  # pylint: disable=wrong-import-position
+    SourceDeclaration,
+    SourceKind,
+    native_room_names,
+)
 from fpdb_3_legacy.parser_debug import (  # pylint: disable=wrong-import-position
     bug_report,
     debug_parse_file,
@@ -40,6 +46,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Show everything a converter did with a hand-history file.")
     parser.add_argument("path", type=Path, help="the hand-history file")
     parser.add_argument("--site", help="force this site's converter instead of the detection")
+    parser.add_argument(
+        "--declare-native-room", choices=sorted(native_room_names()),
+        help="explicitly declare the history's native room, as in bulk import",
+    )
     parser.add_argument("--config", type=Path, help="HUD_config.xml to read (default: the user's, read only)")
     parser.add_argument("--hand", type=int, help="show only this hand (0-based index)")
     parser.add_argument("--lines", action="store_true", help="show the line coverage of each hand")
@@ -82,7 +92,15 @@ def main(argv: list[str] | None = None) -> int:
         print(argument_error, file=sys.stderr)
         return 2
     config = Configuration.Config(file=str(args.config)) if args.config else Configuration.Config()
-    report = debug_parse_file(args.path, config, args.site, trace_lines=not args.no_trace, derived=args.derived)
+    declaration = SourceDeclaration(args.declare_native_room, SourceKind.NATIVE) if args.declare_native_room else None
+    try:
+        report = debug_parse_file(
+            args.path, config, args.site, trace_lines=not args.no_trace, derived=args.derived,
+            source_declaration=declaration,
+        )
+    except (TypeError, ValueError) as exc:
+        print(f"Could not debug file: {exc}", file=sys.stderr)
+        return 2
 
     if args.update_snapshot_manifest:
         try:

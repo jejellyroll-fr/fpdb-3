@@ -1,15 +1,16 @@
 """Compare native report totals with a synthetic ledger on disposable SQL engines."""
 
-import os
 from decimal import Decimal
 from unittest.mock import MagicMock
 
 import pytest
 
 from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.native_room_totals import NativeUnit, native_cash_totals, native_tourney_totals
+from fpdb_3_legacy.historical_fx import RateBook, project_totals
+from fpdb_3_legacy.native_room_totals import DatedNativeLedger, NativeUnit, native_cash_totals, native_tourney_totals
 from tests.helpers import stake_hands
-from tests.helpers.native_wave2_sql import _config, _import, _server_settings
+from tests.helpers.fx2059_disposable_db import fx_config
+from tests.helpers.native_wave2_sql import _config, _import
 
 
 @pytest.mark.parametrize("totals", [native_cash_totals, native_tourney_totals])
@@ -49,28 +50,7 @@ def test_native_query_rejects_untrusted_filter_expressions(details, cards):
 @pytest.mark.integration
 @pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mysql"])
 def test_native_sql_report_parity(tmp_path, backend):
-    if backend != "sqlite":
-        if os.environ.get("FPDB_2059_SQL_CERT") != "1":
-            pytest.skip("requires a fresh disposable SQL certification database")
-        host, name, user, password, port = _server_settings(backend)
-        if backend == "postgresql":
-            import psycopg
-
-            connection = psycopg.connect(host=host, dbname=name, user=user, password=password, port=port)
-            catalogue = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public'"
-        else:
-            import pymysql
-
-            connection = pymysql.connect(host=host, database=name, user=user, password=password, port=port)
-            catalogue = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"
-        try:
-            with connection.cursor() as cursor:
-                cursor.execute(catalogue)
-                assert cursor.fetchone()[0] == 0, "refusing to replace an existing database"
-        finally:
-            connection.close()
-
-    config = _config(tmp_path, backend, False)
+    config = _config(tmp_path, backend, False) if backend == "sqlite" else fx_config(tmp_path, backend)
     db = Database(config)
     try:
         db.recreate_tables()
@@ -106,5 +86,26 @@ def test_native_sql_report_parity(tmp_path, backend):
         assert (cash_usd.count, cash_usd.amount, cash_usd.bb_per_100) == (2, -9400, Decimal(-141000))
         tour_total = native_tourney_totals(db, [tour_player], dates)[NativeUnit("tournament", "USD")]
         assert (tour_total.count, tour_total.amount, tour_total.unknown) == (1, -300, 0)
+        assert_dated_parity(db, cash_player, tour_player, dates, cash_usd, tour_total)
     finally:
         db.disconnect()
+
+
+def assert_dated_parity(db, cash_player, tour_player, dates, cash_usd, tour_total):
+    cash_ledger, tour_ledger = DatedNativeLedger(), DatedNativeLedger()
+    assert native_cash_totals(
+        db, [cash_player], dates, ["2nl", "10nl"], ["holdem"], ["USD"], ledger=cash_ledger
+    )[NativeUnit("cash", "USD")] == cash_usd
+    assert native_tourney_totals(db, [tour_player], dates, ledger=tour_ledger)[NativeUnit("tournament", "USD")] == tour_total
+    cursor = db.get_cursor()
+    cursor.execute(
+        "SELECT hp.totalProfit, h.startTime FROM HandsPlayers hp JOIN Hands h ON h.id = hp.handId "
+        f"WHERE hp.playerId = {db.sql.query['placeholder']}",
+        (cash_player,),
+    )
+    expected_cash = cursor.fetchall()
+    assert len(cash_ledger.amounts) == len(expected_cash) == 2
+    assert sorted(a.amount for a in cash_ledger.amounts) == sorted(Decimal(row[0]) / 100 for row in expected_cash)
+    assert project_totals(RateBook(), cash_ledger.amounts, "USD").rounded() == Decimal(cash_usd.amount) / 100
+    assert project_totals(RateBook(), tour_ledger.amounts, "USD").rounded() == Decimal("-3.00")
+    assert len(tour_ledger.amounts) == 1

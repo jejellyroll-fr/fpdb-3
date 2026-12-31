@@ -16,12 +16,10 @@ hidden.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Final
 
-from PySide6.QtCore import QDate, QDateTime, QRectF, Qt, QTime
-from PySide6.QtGui import QColor, QPainter, QPen
+from PySide6.QtCore import QDate, QDateTime, Qt, QTime
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -46,20 +44,24 @@ from PySide6.QtWidgets import (
 
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number
-from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary
+from fpdb_3_legacy.longitudinal_candles import CandleGeometry, QuotesChartWidget
+from fpdb_3_legacy.longitudinal_curve_widget import PairedCurveWidget, sample_details
+from fpdb_3_legacy.longitudinal_curves import SessionSample, session_samples
+from fpdb_3_legacy.longitudinal_intervals import LongitudinalIntervals
+from fpdb_3_legacy.longitudinal_stake_widget import StakeComparisonWidget, stake_label
+from fpdb_3_legacy.longitudinal_stakes import StakeIdentity
+from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary, ev_text, rake_text, rewards_text  # pylint: disable=wrong-import-position
 from fpdb_3_legacy.research_longitudinal import Window, WindowReport, _report_from_rows, read_series
 from fpdb_3_legacy.research_longitudinal_export import export_longitudinal_study
-from fpdb_3_legacy.research_longitudinal_paired import PairedComparison, PairedConsent, compare_paired, export_paired
+from fpdb_3_legacy.research_longitudinal_paired import (
+    PairedComparison,
+    PairedConsent,
+    compare_paired_with_series,
+    export_paired,
+)
 from fpdb_3_legacy.research_longitudinal_selection import PlayerChoice, player_choices
-from fpdb_3_legacy.research_longitudinal_series import SessionQuote, session_quotes, stake_transitions
+from fpdb_3_legacy.research_longitudinal_series import stake_transitions
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
-
-#: Candle colours, conventional and readable on both dark and light bases.
-UP_COLOR: Final = "#2e9e5b"
-DOWN_COLOR: Final = "#c0504d"
-
-#: Chart margins: left, right, top, bottom, in pixels.
-CHART_MARGINS: Final = (52, 14, 18, 30)
 
 #: Unchecked date controls start at the current day.
 DEFAULT_START: Final = QDateTime(QDate.currentDate(), QTime(0, 0))
@@ -96,129 +98,6 @@ def _money(minor: float | None, currency: str | None, *, show_plus: bool = False
     if currency is None:
         return f"{_fmt(minor, 0)} (minor units)"
     return format_currency(minor / 100, currency, show_plus=show_plus)
-
-
-@dataclass(frozen=True)
-class CandleGeometry:
-    """One candle's paint geometry, computed without rendering.
-
-    Kept pure so the offscreen tests can assert the chart's layout without
-    depending on paint timing: body rectangle, wick extremes, and whether the
-    session closed above its open.
-    """
-
-    body: QRectF
-    wick_top: float
-    wick_bottom: float
-    rising: bool
-
-
-class QuotesChartWidget(QWidget):
-    """Read-only native Qt candlestick chart of a window's session quotes.
-
-    Pure QPainter rather than a plot library: the geometry is computed in
-    :meth:`candle_geometry` without rendering, so the offscreen tests assert
-    the layout exactly, and ``grab()`` proves the paint path runs offscreen.
-    Sessions without bb figures carry null candles and are skipped, as in the
-    export.
-    """
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self._quotes: tuple[SessionQuote, ...] = ()
-        self.setMinimumHeight(220)
-
-    def set_quotes(self, quotes: Sequence[SessionQuote]) -> None:
-        self._quotes = tuple(quotes)
-        self.update()
-
-    def clear(self) -> None:
-        self.set_quotes(())
-
-    def _plot_rect(self) -> QRectF:
-        left, right, top, bottom = CHART_MARGINS
-        return QRectF(left, top, max(1.0, self.width() - left - right), max(1.0, self.height() - top - bottom))
-
-    def _value_range(self) -> tuple[float, float]:
-        values = [0.0]
-        for quote in self._quotes:
-            for figure in (quote.open_bb, quote.high_bb, quote.low_bb, quote.close_bb):
-                if figure is not None:
-                    values.append(figure)
-        low, high = min(values), max(values)
-        if high - low < 1e-9:
-            high = low + 1.0
-        return low, high
-
-    def _y(self, value: float, low: float, high: float, rect: QRectF) -> float:
-        return rect.top() + (high - value) / (high - low) * rect.height()
-
-    def candle_geometry(self) -> list[CandleGeometry]:
-        """The candles' geometry in widget coordinates, in session order."""
-        rect = self._plot_rect()
-        low, high = self._value_range()
-        drawable = [quote for quote in self._quotes if quote.open_bb is not None and quote.close_bb is not None]
-        if not drawable:
-            return []
-        slot = rect.width() / len(drawable)
-        geometry: list[CandleGeometry] = []
-        for index, quote in enumerate(drawable):
-            geometry.append(self._candle(index, quote, slot, rect, low, high))
-        return geometry
-
-    def _candle(
-        self, index: int, quote: SessionQuote, slot: float, rect: QRectF, low: float, high: float
-    ) -> CandleGeometry:
-        open_bb = quote.open_bb if quote.open_bb is not None else 0.0
-        close_bb = quote.close_bb if quote.close_bb is not None else open_bb
-        high_bb = quote.high_bb if quote.high_bb is not None else max(open_bb, close_bb)
-        low_bb = quote.low_bb if quote.low_bb is not None else min(open_bb, close_bb)
-        body_top = self._y(max(open_bb, close_bb), low, high, rect)
-        body_bottom = self._y(min(open_bb, close_bb), low, high, rect)
-        body = QRectF(rect.left() + index * slot + slot * 0.2, body_top, slot * 0.6, max(1.0, body_bottom - body_top))
-        return CandleGeometry(
-            body=body,
-            wick_top=self._y(high_bb, low, high, rect),
-            wick_bottom=self._y(low_bb, low, high, rect),
-            rising=close_bb >= open_bb,
-        )
-
-    def paintEvent(self, event) -> None:  # noqa: N802  # pylint: disable=unused-argument  # Qt override
-        painter = QPainter(self)
-        palette = get_theme_palette()
-        rect = self._plot_rect()
-        low, high = self._value_range()
-        painter.fillRect(self.rect(), QColor(palette.get("base", "#1b2026")))
-        self._paint_grid(painter, palette, rect, low, high)
-        self._paint_candles(painter)
-        if not self.candle_geometry():
-            painter.setPen(QColor(palette.get("muted_text", "#a0aec0")))
-            painter.drawText(self.rect(), Qt.AlignmentFlag.AlignCenter, "No session quotes in this window")
-        painter.end()
-
-    def _paint_grid(self, painter: QPainter, palette: dict[str, str], rect: QRectF, low: float, high: float) -> None:
-        pen = QPen(QColor(palette.get("grid", "#4a5568")))
-        pen.setStyle(Qt.PenStyle.DotLine)
-        painter.setPen(pen)
-        for fraction in (0.0, 0.5, 1.0):
-            y = rect.top() + fraction * rect.height()
-            painter.drawLine(rect.left(), y, rect.right(), y)
-        painter.setPen(QColor(palette.get("muted_text", "#a0aec0")))
-        painter.drawText(4, rect.top() + 12, f"{high:.1f}")
-        painter.drawText(4, rect.bottom() - 4, f"{low:.1f}")
-        if low < 0.0 < high:
-            painter.setPen(QPen(QColor(palette.get("border", "#4a5568")), 1.0))
-            zero = self._y(0.0, low, high, rect)
-            painter.drawLine(rect.left(), zero, rect.right(), zero)
-
-    def _paint_candles(self, painter: QPainter) -> None:
-        for candle in self.candle_geometry():
-            color = QColor(UP_COLOR if candle.rising else DOWN_COLOR)
-            painter.setPen(QPen(color, 1.5))
-            center_x = candle.body.center().x()
-            painter.drawLine(center_x, candle.wick_top, center_x, candle.wick_bottom)
-            painter.setBrush(color)
-            painter.drawRect(candle.body)
 
 
 WindowDraft = tuple[bool, QDateTime, QDateTime, bool, int, bool]
@@ -360,6 +239,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self._window_revision = 0
         self._paired_revision = 0
         self._paired_applied = False
+        self._stake_scope: StakeIdentity | None = None
         self._closed = False
         self._build_ui()
         self.player_edit.textChanged.connect(self._player_changed)
@@ -370,6 +250,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self.after_editor.watch(self._paired_window_changed)
         self.consent_checkbox.toggled.connect(self._paired_changed)
         self.consent_statement.textChanged.connect(self._paired_changed)
+        self.stake_comparison.scopeChanged.connect(self._stake_changed)
         self._mode_changed()
 
     # -- construction -----------------------------------------------------
@@ -479,7 +360,12 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         layout.addWidget(self.transitions_list)
         layout.addWidget(QLabel("Session quotes (candles, bb)"))
         self.quotes_chart = QuotesChartWidget()
+        self._single_samples: tuple[SessionSample, ...] = ()
+        self.single_quote_detail = QLabel("")
+        self.single_quote_detail.setWordWrap(True)
+        self.quotes_chart.sessionSelected.connect(self._single_session_selected)
         layout.addWidget(self.quotes_chart)
+        layout.addWidget(self.single_quote_detail)
         self.quotes_summary = QLabel("")
         self.quotes_summary.setWordWrap(True)
         layout.addWidget(self.quotes_summary)
@@ -506,6 +392,8 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         layout.addWidget(self.paired_periods)
         self.paired_summary = LongitudinalSummary()
         layout.addWidget(self.paired_summary)
+        self.paired_intervals = LongitudinalIntervals()
+        layout.addWidget(self.paired_intervals)
         self.paired_result_label = QLabel("—")
         self.paired_result_label.setWordWrap(True)
         self.paired_result_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
@@ -513,6 +401,10 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self.paired_status_label = QLabel("")
         self.paired_status_label.setWordWrap(True)
         layout.addWidget(self.paired_status_label)
+        self.stake_comparison = StakeComparisonWidget()
+        layout.addWidget(self.stake_comparison)
+        self.paired_curves = PairedCurveWidget()
+        layout.addWidget(self.paired_curves)
 
     def _build_paired_zone(self) -> QGroupBox:
         group = QGroupBox("Paired comparison (consent required)")
@@ -646,6 +538,18 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
     def _filters(self) -> dict[str, Any]:
         return {"player_id": [self._current_player().player_id]}
 
+    def _paired_filters(self) -> dict[str, Any]:
+        filters = self._filters()
+        if self._stake_scope is not None:
+            filters.update(self._stake_scope.filters())
+        return filters
+
+    def _stake_changed(self, scope: StakeIdentity | None) -> None:
+        if scope is not None and not isinstance(scope, StakeIdentity):
+            return
+        self._stake_scope = scope
+        self._compare_paired()
+
     def _identity(self) -> tuple[tuple[str, int | None], Window]:
         return self._player_selection(), self.window_editor.window()
 
@@ -658,12 +562,16 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         self.notes_list.clear()
         self.transitions_list.clear()
         self.quotes_chart.clear()
+        self._single_samples = ()
+        self.single_quote_detail.clear()
         self.quotes_summary.clear()
         self.export_status.clear()
 
     def _clear_paired(self) -> None:
         self._paired_applied = False
         self.paired_summary.clear_comparison()
+        self.paired_intervals.clear_comparison()
+        self.paired_curves.clear_comparison()
         self.paired_periods.clear()
         self.paired_export_button.setEnabled(False)
         self.paired_export_status.clear()
@@ -679,6 +587,8 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
 
     def _paired_changed(self, *_args) -> None:
         self._paired_revision += 1
+        self._stake_scope = None
+        self.stake_comparison.clear_mix()
         self._clear_paired()
         self.paired_status_label.setText(_("Comparison changed. Record consent and compare again to show results."))
         selection = (self._player_selection(), self.before_editor.selection(), self.after_editor.selection())
@@ -786,9 +696,9 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
                 raise ValueError(_("Choose two bounded calendar periods."))
             if before.end > after.start:
                 raise ValueError(_("The two periods must be ordered and must not overlap."))
-            comparison = compare_paired(
+            comparison, curves = compare_paired_with_series(
                 self.db,
-                self._filters(),
+                self._paired_filters(),
                 before,
                 after,
                 consent=self._consent(),
@@ -800,6 +710,13 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         if revision != self._paired_revision or self._closed:
             return
         self._render_paired(comparison)
+        if self._stake_scope is None:
+            self.stake_comparison.set_mix(curves.stakes)
+        else:
+            self.paired_periods.setText(self.paired_periods.text() + "\n" + stake_label(self._stake_scope))
+        self.paired_curves.show_comparison(
+            curves, mixed_stakes=comparison.before.mixed_stakes or comparison.after.mixed_stakes,
+        )
         self._paired_applied = True
         self.paired_export_button.setEnabled(True)
         self.selection_toggle.setChecked(False)
@@ -814,7 +731,7 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
             return
         revision = self._paired_revision
         try:
-            filters = self._filters()
+            filters = self._paired_filters()
             before, after = self.before_editor.window(), self.after_editor.window()
             consent = self._consent()
             directory = QFileDialog.getExistingDirectory(self, _("Export comparison"))
@@ -850,16 +767,11 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
         values["drawdown"].setText(
             f"{_money(report.max_drawdown_minor, report.currency)} · {_fmt(report.max_drawdown_bb, 2, ' bb')}"
         )
-        if len(report.currencies) > 1:
-            values["rake"].setText("withheld (multiple currencies)")
-        else:
-            values["rake"].setText(_money(report.rake_minor, report.currency))
-        values["rewards"].setText(report.rewards_status)
+        values["rake"].setText(rake_text(report))
+        values["rewards"].setText(rewards_text(report))
 
     def _ev_text(self, report: WindowReport) -> str:
-        ev = report.ev
-        coverage = f"{ev.coverage:.0%}" if ev.coverage is not None else "—"
-        return f"{ev.status} · coverage {coverage} · {_fmt(ev.ev_bb_per_100, 2, ' bb/100')}"
+        return ev_text(report.ev)
 
     def _uncertainty_text(self, report: WindowReport) -> str:
         uncertainty = report.uncertainty
@@ -910,16 +822,24 @@ class GuiLongitudinalStudy(QWidget):  # pylint: disable=too-many-instance-attrib
             self.transitions_list.addItem("No stake, currency or game change in this window.")
 
     def _render_quotes(self, rows: Sequence[Any]) -> None:
-        quotes = session_quotes(rows)
-        self.quotes_chart.set_quotes(quotes)
-        priced = sum(1 for quote in quotes if quote.close_bb is not None)
-        self.quotes_summary.setText(f"{len(quotes)} sessions · {priced} with bb figures drawn · read-only chart")
+        self._single_samples = session_samples("", rows)
+        self.quotes_chart.set_quotes([sample.display_quote for sample in self._single_samples])
+        priced = sum(1 for sample in self._single_samples if sample.close_bb is not None)
+        self.quotes_summary.setText(f"{len(self._single_samples)} sessions · {priced} with bb figures drawn")
+        if self._single_samples:
+            self.single_quote_detail.setText(sample_details(self._single_samples[0]))
+
+    def _single_session_selected(self, number: int) -> None:
+        sample = next((s for s in self._single_samples if s.quote.number == number), None)
+        if sample:
+            self.single_quote_detail.setText(sample_details(sample))
 
     def _render_paired(self, comparison: PairedComparison) -> None:
         self.paired_periods.setText(
             f"A · {comparison.before.window}\nB · {comparison.after.window} · UTC"
         )
         self.paired_summary.show_comparison(comparison)
+        self.paired_intervals.show_comparison(comparison)
         delta = comparison.delta_bb_per_100
         delta_text = _("Unavailable") if delta is None else f"{format_number(delta, 4, show_plus=True)} bb/100"
         interval = comparison.interval

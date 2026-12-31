@@ -25,6 +25,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from functools import partial
 from math import cos, hypot, pi, sin
 from typing import Any
+from uuid import uuid4
 
 import defusedxml.ElementTree
 from PySide6.QtCore import QEvent, QMargins, QPointF, QRectF, QSize, QSizeF, Qt, QTimer, Signal
@@ -119,6 +120,7 @@ from fpdb_3_legacy.replay_labels import (
     with_all_in,
 )
 from fpdb_3_legacy.replay_range_dialog import ReplayRangeDialog
+from fpdb_3_legacy.replay_research_handoff import HandoffRefused, ReplayOrigin, ResearchHandoff, handoff_for_frame
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
 from fpdb_3_legacy.replay_tourney_header import TourneyHeader, load_tourney_header
 from fpdb_3_legacy.replay_weighted_equity import ReplayRangeRequest, replay_range_request
@@ -1511,6 +1513,18 @@ class GuiReplayer(QWidget):
         self.reviewButton.clicked.connect(self.review_clicked)
         self.buttonBox2.addWidget(self.reviewButton)
 
+        # The decision on screen, asked of Research with the hands before this one (#987).
+        self._window_token = uuid4().hex
+        self._research_windows: list[QWidget] = []
+        self.researchButton = QPushButton(_("Research this decision..."))
+        self.researchButton.setObjectName("replayResearchDecision")
+        self.researchButton.setToolTip(
+            _("Open Research on the player to act, counting only the hands that started before this one")
+        )
+        self.researchButton.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.researchButton.clicked.connect(self.research_clicked)
+        self.buttonBox2.addWidget(self.researchButton)
+
         self.scenarioButton = QPushButton(_("PLO4 scenario..."))
         self.scenarioButton.setToolTip(_("Review a local conditional-EV scenario for this hand"))
         self.scenarioButton.setEnabled(False)
@@ -1596,6 +1610,8 @@ class GuiReplayer(QWidget):
         # When the HUD's numbers are from, or why there are none (#986).
         self.hud_status_label = QLabel("")
         self.hud_status_label.setObjectName("replayHudStatus")
+        # A refusal can quote a player name from the hand history: plain text only.
+        self.hud_status_label.setTextFormat(Qt.TextFormat.PlainText)
         self.hud_status_label.setWordWrap(True)
         self.hud_status_label.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.hud_status_label.setVisible(False)
@@ -2500,6 +2516,7 @@ class GuiReplayer(QWidget):
             self.all_decisions,
             self.detailed_analysis,
             self.reviewButton,
+            self.researchButton,
             self.scenarioButton,
             self.payoutsButton,
         ]
@@ -3853,6 +3870,10 @@ class GuiReplayer(QWidget):
             return
         self._close_weighted_range()
         self._hud_release()
+        # Its Research windows are its own: closed first, so their workers stop
+        # before Qt deletes them with this window.
+        for window in list(self._research_windows):
+            window.close()
         super().closeEvent(event)
 
     _FOLD_DURATION = 0.45  # seconds
@@ -4206,6 +4227,90 @@ class GuiReplayer(QWidget):
             self._seek_slider(index - 1)
             return True
         return False
+
+    # ------------------------------------------------------------------ #
+    # The decision on screen, in Research (#987)                          #
+    # ------------------------------------------------------------------ #
+
+    def research_handoff(self) -> ResearchHandoff:
+        """The frame on screen as a Research question, or :class:`HandoffRefused`.
+
+        Post-session only, like the HUD: the Session Guard is asked first, and a
+        hand with no start time has no "before" to bound the question with.
+        """
+        reason = self._hud_guard_reason()
+        if reason:
+            raise HandoffRefused(reason)
+        question = self._hud_ask() if self.shared_hand is not None else None
+        if question is None:
+            raise HandoffRefused(_("this hand has no start time, so the hands played before it are unknown"))
+        context = self.replay_context()
+        actor = context.actor if context is not None else None
+        seated = self.db.get_seat_players(self.shared_hand_id) or {}
+        player_id = next((row["player_id"] for row in seated.values() if row["screen_name"] == actor), None)
+        return handoff_for_frame(
+            hand=self.shared_hand,
+            question=question,
+            context=context,
+            window=self._window_token,
+            hero=self.Heroes,
+            player_id=player_id,
+            day_start=float(getattr(self.db, "day_start", 0.0) or 0.0),
+        )
+
+    def research_clicked(self, _checked: bool = False) -> QWidget | None:
+        """Open a Research window of this replayer's own on the decision on screen."""
+        try:
+            handoff = self.research_handoff()
+        except HandoffRefused as exc:
+            self._hud_status(_("Research is not available here: {reason}").format(reason=exc))
+            return None
+        self._pause_playback()
+        from fpdb_3_legacy.GuiResearchBrowser import GuiResearchBrowser
+
+        browser = GuiResearchBrowser(self.conf, self.sql, self.main_window, db=self.db, parent=self)
+        browser.setWindowFlag(Qt.WindowType.Window, True)
+        browser.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        browser.setWindowTitle(
+            _("Research · {player} before hand {hand}").format(player=handoff.player, hand=handoff.origin.site_hand_no)
+        )
+        browser.replay_return_requested.connect(self.return_to_decision)
+        self._research_windows.append(browser)
+        browser.destroyed.connect(partial(self._forget_research_window, browser))
+        browser.bind_to_replay(handoff)
+        browser.resize(1280, 800)
+        browser.show()
+        return browser
+
+    def _forget_research_window(self, browser: QWidget, *_args: Any) -> None:
+        if browser in self._research_windows:
+            self._research_windows.remove(browser)
+
+    def return_to_decision(self, origin: ReplayOrigin) -> bool:
+        """Show again the frame a Research window was opened from.
+
+        Only this replayer's own origins are answered. A replayer that has moved
+        to another hand of its list loads the hand again first; the frame is then
+        found by the action it waits for, never by its index alone.
+        """
+        if not isinstance(origin, ReplayOrigin) or origin.window != self._window_token:
+            return False
+        if self.current_hand_id() != origin.hand_id:
+            index = next(
+                (i for i, entry in enumerate(self.handlist) if str(entry) == str(origin.hand_id)),
+                None,
+            )
+            if index is None:
+                self._hud_status(_("The replayed hand is no longer in this replayer's list"))
+                return False
+            self.play_hand(index)
+        found = self.current_hand_id() == origin.hand_id and self.seek_before_action(origin.action_no, origin.actor)
+        if not found:
+            self._hud_status(_("The decision could not be found again in this hand"))
+        self.show()
+        self.raise_()
+        self.activateWindow()
+        return found
 
     def history_seek(self, index: int) -> None:
         """Show the state an entry of the history points at."""

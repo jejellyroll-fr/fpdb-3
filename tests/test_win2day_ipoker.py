@@ -216,7 +216,11 @@ def test_v103_adds_the_room() -> None:
     updated = upgrade_document(old, template, CONFIG_VERSION)
 
     sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
-    assert set(sites) == {"Boss", SITE, "ChampionPoker", "PokerStars.RO", "ChipZen", "Phenom", "PokerMavens"}  # v104–109
+    assert set(sites) == {
+        "Boss", SITE, "ChampionPoker", "PokerStars.RO", "ChipZen", "Phenom", "PokerMavens",
+        "Entraction", "Microgaming", "Absolute", "Enet", "Everest", "Everleaf",
+        "Full Tilt Poker", "OnGame", "PKR",
+    }
     new = sites[SITE]
     assert new.getAttribute("enabled") == "False"
     assert new.getAttribute("network") == "iPoker"
@@ -230,6 +234,15 @@ def test_v103_adds_the_room() -> None:
         "ChampionPoker": "iPokerToFpdb",
         "ChipZen": "ChipZenToFpdb",
         "Phenom": "PhenomToFpdb",
+        "Entraction": "EntractionToFpdb",
+        "Microgaming": "MicrogamingToFpdb",
+        "Absolute": "AbsoluteToFpdb",
+        "Enet": "EnetToFpdb",
+        "Everest": "EverestToFpdb",
+        "Everleaf": "EverleafToFpdb",
+        "Full Tilt Poker": "FulltiltToFpdb",
+        "OnGame": "OnGameToFpdb",
+        "PKR": "PkrToFpdb",
     }
     assert "ipoker_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)

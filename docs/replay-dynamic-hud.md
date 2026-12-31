@@ -89,6 +89,31 @@ read of a hand, the Session Guard's own rule is asked whether a session is in
 progress. If one is, or if the question cannot be answered, the HUD stays shut and
 says why.
 
+## Asking Research
+
+**Research this decision...**, in the options, asks Research about the player
+to act at the frame on screen
+([#987](https://github.com/jejellyroll-fr/fpdb-3/issues/987)). The question is
+the HUD's own population (`replay_research_handoff.py`):
+
+* **who and which game**: `hud_point_in_time.context_filters` over the seat's
+  population -- the player on that room, the game, the limit, the currency, the
+  stakes band of the profile, cash or tournament -- with the table sizes and
+  the window of the replay HUD's question;
+* **before when**: the hand's start time, strictly. It travels on the query as
+  `Query.cutoff`, and as the `hand_before` filter for the views and the
+  drill-downs that only take filters; both compile to the same predicate;
+* **which spot**: the street and the seat of the action the frame waits for.
+  Nothing of the action itself, which is the future.
+
+It opens on what the player did there, action by action, and the Research
+window is the replay's own: it closes with it, and **Back to the replay**
+returns to the hand and the frame it came from, found again by the action it
+waits for. The frame must wait for a betting decision -- not a posted blind,
+a draw or the end of the hand -- and the Session Guard is asked first, as for
+the HUD. How the window keeps the bound is in
+[research-browser.md](research-browser.md#a-question-from-the-replayer-987).
+
 ## What it costs
 
 One read per hand and profile, on the reader's thread, and none for a step: every
@@ -110,4 +135,6 @@ Apple silicon laptop.
 | `tests/test_replay_hud_layout.py` | every window placed, clear of the table from two to nine players, and steady |
 | `tests/test_replay_hud_panels.py` | which seat gets which panel |
 | `tests/test_replay_hud_reader.py` | one read per hand, stale answers, failures, the Session Guard, and the thread's end |
+| `tests/test_replay_research_handoff.py` | the same past with another future gives the same Research rows, totals and hands, none at or after the cutoff; numerator against denominator; the bound kept by presets and every rebuilt query; three SQL backends |
+| `tests/qt/test_replayer_research_handoff.py` | the window, the locked population, refusals, and two replays each returning to its own hand and frame |
 | `tests/qt/test_replayer_hud.py` | the same text and size in every cell as the HUD of a table, dragging, resizing, popups, panels, and that nothing is written |

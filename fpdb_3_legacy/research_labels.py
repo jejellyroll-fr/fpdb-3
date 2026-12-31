@@ -468,6 +468,16 @@ def _position_choices() -> tuple[Choice, ...]:
     )
 
 
+def position_token(code: int) -> str | int:
+    """The selector's token for a stored seat code (``3`` -> ``"lj"``), or the code itself.
+
+    A preset built from a replayed seat (#987) must fill the position control
+    with the token a user would pick, not a bare code the control cannot show.
+    """
+    tokens = {POSITION_CODES[choice.value]: choice.value for choice in _position_choices()}
+    return tokens.get(code, code)
+
+
 def _stack_bucket_choices() -> tuple[Choice, ...]:
     """The effective-stack bands ``player_situations._stack_bucket`` writes."""
     return _choices(
@@ -1035,8 +1045,21 @@ def _choice_labels(name: str) -> dict[str, str]:
     return labels
 
 
+def _render_number(value: Any) -> str:
+    """A bound as a reader writes it: ``300``, ``33.33``, never ``33.333333333333336``."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return str(value)
+    if float(value).is_integer():
+        return str(int(value))
+    return f"{value:.2f}".rstrip("0").rstrip(".")
+
+
 def _render_value(name: str, value: Any) -> str:
     """One token, in the label the matching control would show."""
+    if name == "identity" and isinstance(value, (list, tuple)) and len(value) == 2:
+        # One (site, alias) pair of a linked identity, said the way the HUD names a player.
+        site, alias = value
+        return f"{alias} on {site}"
     label = _choice_labels(name).get(str(value))
     return label if label is not None else str(value)
 
@@ -1072,6 +1095,8 @@ def _render_range(name: str, value: Any) -> str:
     else:
         return _render_values(name, value)
     suffix = f" {unit}" if unit else ""
+    low = None if low is None else _render_number(low)
+    high = None if high is None else _render_number(high)
     if low is None and high is None:
         return "any size"
     if low is None:
@@ -1258,4 +1283,5 @@ __all__ = [
     "filter_unit",
     "is_expert_only",
     "metric_label",
+    "position_token",
 ]

@@ -14,11 +14,14 @@ from datetime import date, datetime
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QDate, QDateTime, QTime
+from PySide6.QtCore import QDate, QDateTime, Qt, QTime
+from PySide6.QtGui import QColor, QPalette
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiLongitudinalStudy import GuiLongitudinalStudy, QuotesChartWidget, WindowEditor, _month_bounds
 from fpdb_3_legacy.localized_formats import format_currency, get_format_locale, set_format_locale
+from fpdb_3_legacy.longitudinal_curve_widget import sample_details
+from fpdb_3_legacy.longitudinal_curves import SessionSample
 from fpdb_3_legacy.longitudinal_summary import LongitudinalSummary
 from fpdb_3_legacy.research_export import verify_manifest
 from fpdb_3_legacy.research_longitudinal import Window
@@ -132,7 +135,58 @@ def test_the_chart_skips_sessions_without_bb_figures(qtbot) -> None:
     )
     chart.set_quotes([null_quote, _quote(2, 0.0, 1.0, 1.0, 0.0)])
 
-    assert len(chart.candle_geometry()) == 1
+    first, second = chart.candle_geometry()
+    assert first.body is None
+    assert second.number == 2 and second.body is not None
+
+
+def test_candles_keep_missing_ordinals_and_support_pointer_and_keyboard(qtbot):
+    chart = QuotesChartWidget()
+    qtbot.addWidget(chart)
+    chart.resize(800, 240)
+    chart.show()
+    base = _quote(8, 125, 205, 225, 74)
+    quotes = [replace(base, number=1, open_bb=None, close_bb=None),
+              replace(base, number=2, high_bb=None, low_bb=None),
+              replace(base, number=3, open_bb=None, close_bb=None),
+              replace(base, number=4, close_bb=125),
+              replace(base, number=5, open_bb=None, close_bb=None)]
+    chart.set_quotes(quotes)
+    geometry = chart.candle_geometry()
+    assert [c.number for c in geometry] == [1, 2, 3, 4, 5]
+    assert geometry[0].body is None and geometry[2].body is None and geometry[4].body is None
+    assert geometry[1].wick_top is None and geometry[1].wick_bottom is None
+    assert geometry[3].flat
+    selected = []
+    chart.sessionSelected.connect(selected.append)
+    qtbot.mouseClick(chart, Qt.MouseButton.LeftButton, pos=geometry[2].slot.center().toPoint())
+    assert selected[-1] == 3
+    qtbot.keyClick(chart, Qt.Key.Key_Right)
+    assert selected[-1] == 4
+    qtbot.keyClick(chart, Qt.Key.Key_Right)
+    qtbot.keyClick(chart, Qt.Key.Key_Right)
+    assert selected[-1] == 5
+    qtbot.mouseMove(chart, pos=geometry[1].slot.center().toPoint())
+    assert selected[-1] == 2
+    chart.resize(500, 220)
+    assert chart.session_at(chart.candle_geometry()[1].slot.center()) == 2
+    assert not chart.grab().isNull()
+    chart.set_quotes([replace(base, number=n) for n in range(1, 501)])
+    assert len(chart.candle_geometry()) == 500
+    assert chart.session_at(chart.candle_geometry()[-1].slot.center()) == 500
+
+
+def test_session_details_preserve_observed_values_and_unknown_stakes():
+    quote = _quote(8, 125, 205, 225, 74)
+    quote = replace(quote, hands=500, profit_bb=80)
+    sample = SessionSample("B", quote, (1,), 205, profit_bb=80, stake_status="mixed")
+    detail = sample_details(sample)
+    for value in ("B", "8", "500", "125.00", "225.00", "74.00", "205.00", "+80.00", "Mixed"):
+        assert value in detail
+    missing = replace(sample, quote=replace(quote, high_bb=None, low_bb=None), stake_status="unknown")
+    assert "High Unavailable" in sample_details(missing)
+    assert "Low Unavailable" in sample_details(missing)
+    assert "Unknown" in sample_details(missing)
 
 
 # ---------------------------------------------------------------------------
@@ -310,13 +364,13 @@ def test_comparison_summary_stays_above_controls_without_requeries(qtbot, study_
     import fpdb_3_legacy.GuiLongitudinalStudy as gui
 
     calls = []
-    compare = gui.compare_paired
+    compare = gui.compare_paired_with_series
 
     def counted(*args, **kwargs):
         calls.append(1)
         return compare(*args, **kwargs)
 
-    monkeypatch.setattr(gui, "compare_paired", counted)
+    monkeypatch.setattr(gui, "compare_paired_with_series", counted)
     panel = _panel(study_db, qtbot)
     panel.resize(*size)
     panel.show()
@@ -333,11 +387,17 @@ def test_comparison_summary_stays_above_controls_without_requeries(qtbot, study_
     assert panel.paired_summary.mapTo(panel, panel.paired_summary.rect().bottomLeft()).y() < size[1]
     panel.selection_toggle.setChecked(True)
     panel.selection_toggle.setChecked(False)
+    selector = panel.paired_curves.selector
+    assert selector.count() == len(panel.paired_curves.curves.before) + len(panel.paired_curves.curves.after)
+    selector.setCurrentIndex(selector.count() - 1)
+    assert selector.currentData()[0] == "B"
+    assert not panel.paired_curves.plot.grab().isNull()
     panel.setStyleSheet("QLabel { color: #333333; }")
     qtbot.wait(10)
     assert calls == [1]
     panel.after_editor.hands_checkbox.setChecked(True)
     assert panel.paired_summary.isHidden()
+    assert not panel.paired_curves.curves.before
     assert not panel.paired_export_button.isEnabled()
 
 
@@ -371,6 +431,96 @@ def test_paired_export_requires_current_comparison_after_directory_dialog(qtbot,
     assert not writes
 
 
+def test_interval_plot_has_keyboard_help_and_text_in_high_contrast(qtbot, study_db):
+    panel = _panel(study_db, qtbot)
+    panel.resize(1366, 768)
+    panel.show()
+    panel.study_mode.setCurrentIndex(1)
+    panel.player_edit.setText("Hero")
+    panel.before_editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 1))
+    panel.after_editor.set_calendar_dates(date(2026, 3, 2), date(2026, 3, 3))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    intervals = panel.paired_intervals
+    assert len(intervals.plot.rows) == 3
+    assert "B − A" in intervals.values.text()
+    assert intervals.plot.accessibleDescription() and intervals.plot.accessibleName()
+    palette = intervals.plot.palette()
+    palette.setColor(QPalette.ColorRole.Window, QColor("black"))
+    palette.setColor(QPalette.ColorRole.WindowText, QColor("white"))
+    palette.setColor(QPalette.ColorRole.Highlight, QColor("yellow"))
+    intervals.plot.setPalette(palette)
+    assert not intervals.plot.grab().isNull()
+    intervals.help_button.setFocus()
+    qtbot.keyClick(intervals.help_button, Qt.Key.Key_Space)
+    assert intervals.help_text.isVisible()
+    assert "Dependence across periods" in intervals.help_text.text()
+    panel.consent_checkbox.setChecked(False)
+    assert intervals.isHidden() and not intervals.plot.rows
+
+
+def test_drawdown_period_switch_updates_plot_and_details_without_reads(qtbot, study_db, monkeypatch):
+    import fpdb_3_legacy.research_longitudinal_paired as paired
+
+    reads = []
+    read = paired.read_series
+
+    def counted(*args):
+        reads.append(1)
+        return read(*args)
+
+    monkeypatch.setattr(paired, "read_series", counted)
+    panel = _panel(study_db, qtbot)
+    panel.study_mode.setCurrentIndex(1)
+    panel.player_edit.setText("Hero")
+    panel.before_editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 1))
+    panel.after_editor.set_calendar_dates(date(2026, 3, 2), date(2026, 3, 3))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    widget = panel.paired_curves.drawdown
+    assert widget.plot.trace is widget.traces["A"]
+    widget.period.setCurrentText("B")
+    assert widget.plot.trace is widget.traces["B"]
+    assert "Maximum drawdown" in widget.details.text() and "Peak" in widget.details.text()
+    assert not widget.plot.grab().isNull()
+    assert len(reads) == 2
+    panel.consent_checkbox.setChecked(False)
+    assert not widget.traces and widget.plot.trace is None
+
+
+def test_shared_stake_recomputes_and_restores_all_scope(qtbot, study_db, tmp_path, monkeypatch):
+    import fpdb_3_legacy.GuiLongitudinalStudy as gui
+
+    panel = _panel(study_db, qtbot)
+    panel.study_mode.setCurrentIndex(1)
+    panel.player_edit.setText("Hero")
+    panel.before_editor.set_calendar_dates(date(2026, 3, 1), date(2026, 3, 1))
+    panel.after_editor.set_calendar_dates(date(2026, 3, 2), date(2026, 3, 5))
+    panel.consent_checkbox.setChecked(True)
+    panel.compare_button.click()
+    assert panel.paired_summary.item(0, 2).text() == "7"
+    assert "/7 (" in panel.paired_summary.item(8, 2).text()
+    assert panel.paired_summary.item(8, 3).text() == "Unavailable"
+    all_ev = panel.paired_summary.item(8, 2).text()
+    scope = panel.stake_comparison.scope
+    assert scope.count() == 2
+    scope.setCurrentIndex(1)
+    assert panel.consent_checkbox.isChecked()
+    assert panel.paired_summary.item(0, 2).text() == "2"
+    assert panel.paired_summary.item(8, 2).text() != all_ev
+    assert len(panel.paired_curves.curves.after) == 1
+    assert "USD" in panel.paired_periods.text()
+    monkeypatch.setattr(gui.QFileDialog, "getExistingDirectory", lambda *args: str(tmp_path))
+    panel.paired_export_button.click()
+    document = json.loads((tmp_path / "paired.json").read_text())
+    assert document["population"]["criteria"]["site_id"] == "[redacted]"
+    scope.setCurrentIndex(0)
+    assert panel.paired_summary.item(0, 2).text() == "7"
+    assert panel.paired_summary.item(8, 2).text() == all_ev
+    panel.after_editor.hands_checkbox.setChecked(True)
+    assert scope.count() == 0 and not panel.paired_export_button.isEnabled()
+
+
 # ---------------------------------------------------------------------------
 # The panel against the hand-checked corpus.
 # ---------------------------------------------------------------------------
@@ -398,7 +548,7 @@ def test_compute_renders_the_hand_checked_report(qtbot, study_db: Database) -> N
     assert "[-50.0, 100.0]" in uncertainty
     assert "unit session" in uncertainty
     assert "2000 replicates" in uncertainty
-    assert panel.report_values["rewards"].text() == "not_recorded"
+    assert panel.report_values["rewards"].text() == "Not recorded"
     assert panel.exposure_table.rowCount() == 1
     assert panel.exposure_table.item(0, 1).text() == "8"
     # The stake column is converted too, not left in raw minor units.
@@ -652,7 +802,7 @@ def test_late_paired_comparison_cannot_restore_withdrawn_consent(qtbot, study_db
     _set_window(panel.before_editor, _qdatetime(2026, 3, 1), _qdatetime(2026, 3, 2))
     _set_window(panel.after_editor, _qdatetime(2026, 3, 2), _qdatetime(2026, 3, 4))
     panel.consent_checkbox.setChecked(True)
-    compare = gui.compare_paired
+    compare = gui.compare_paired_with_series
     completed = []
 
     def withdraw_during_comparison(*args, **kwargs):
@@ -661,7 +811,7 @@ def test_late_paired_comparison_cannot_restore_withdrawn_consent(qtbot, study_db
         panel.consent_checkbox.setChecked(False)
         return result
 
-    monkeypatch.setattr(gui, "compare_paired", withdraw_during_comparison)
+    monkeypatch.setattr(gui, "compare_paired_with_series", withdraw_during_comparison)
     panel.compare_button.click()
     assert completed == [True]
     assert panel.paired_result_label.text() == "—"

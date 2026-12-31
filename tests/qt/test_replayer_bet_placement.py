@@ -24,8 +24,12 @@ from PySide6.QtCore import QPointF, QRectF, QSizeF
 from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
+from fpdb_3_legacy.replay_skin_renderer import load_skin_renderer
 from fpdb_3_legacy.replayer_chip_painter import inside_ellipse, place_along, place_row
 from fpdb_3_legacy.replayer_money import table_money
+from fpdb_3_legacy.ThemeManager import ThemeManager
+from tests.helpers.qt_application_state import application_state
+from tools.replayer_certification import skins
 
 pytestmark = pytest.mark.qt
 
@@ -148,6 +152,34 @@ def test_every_amount_stays_clear_for_every_seat_count(qtbot, config, importer, 
                 where = f"{players} players, {size}, {'BB' if big_blinds else 'money'}, frame {frame}"
                 most = max(most, _check_frame(replayer, where))
     assert most == players, "the crowded frame did not show every seat's bet"
+
+
+@pytest.mark.parametrize("players", [2, 6, 9])
+def test_half_screen_canvas_with_themes_and_artwork(qtbot, config, importer, fresh_db, tmp_path, players):
+    """Render populated tables at constrained heights in both palettes and table looks."""
+    path = tmp_path / f"compact_{players}.txt"
+    path.write_text(_crowded_hand(players), encoding="utf-8")
+    look = skins.synthetic(tmp_path)
+    with application_state():
+        theme = ThemeManager()
+        replayer = _replayer(qtbot, config, importer, fresh_db, path)
+        try:
+            for palette in ("dark_teal.xml", "light_blue.xml"):
+                theme.set_qt_material_theme(palette, QApplication.instance())
+                for folder in (None, look.folder):
+                    replayer._replay_skin_renderer = load_skin_renderer(folder) if folder else None
+                    replayer._replay_skin_loaded = True
+                    for width, height in ((960, 1040), (900, 620), (768, 540), (683, 500), (640, 480)):
+                        replayer.resize(width, height)
+                        QApplication.processEvents()
+                        assert (replayer.width(), replayer.height()) == (width, height)
+                        assert replayer.canvas.width() >= 560
+                        assert replayer.canvas.height() >= 300
+                        replayer.stateSlider.setValue(min(4, replayer.stateSlider.maximum()))
+                        assert not replayer.canvas.grab().isNull()
+                        assert len(replayer.states[0].players) == players
+        finally:
+            replayer.close()
 
 
 def _frames(replayer: GuiReplayer) -> list[tuple[list[str], list[str]]]:

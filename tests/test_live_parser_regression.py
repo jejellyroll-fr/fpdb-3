@@ -205,12 +205,11 @@ KNOWN_EMPTY = {
     "regression/Stars/Flop/LO8-6max-USD-0.05-0.10-20090315.Hand-cancelled.txt",
     # Tournament files, each refused for the reason its content states:
     # two players seated on one seat, an unrecognised heads-up export header,
-    # a freeroll and a left-the-table hand the Cake converter refuses, a
+    # a left-the-table hand the Cake converter refuses, a
     # tournament summary rather than hands, an empty tournament header field,
     # and an action by a player the anonymised preamble never seated.
     "regression-tour/BetOnline/Flop/NLHE-10max-USD-MTT-201603.two.players.one.seat.txt",
     "regression-tour/Bovada/Flop/NLHE-HU-USD-STT - $20-$1 - 201509.partial.hand.txt",
-    "regression-tour/Cake/Flop/NLHE-10max-FREE-MTT-201912.txt",
     "regression-tour/Cake/Flop/NLHE-2max-USD-STT-0.75-201212.player.left.the.table.txt",
     "regression-tour/FTP/Flop/NLHE-9max-STT-USD-8.30-201211.step.txt",
     "regression-tour/OnGame/NLHE-9max-200906.missing.tourno.txt",
@@ -286,7 +285,13 @@ def test_live_parser_file_matches_golden_snapshot(
     parser_config: Config,
     golden_manifest: dict,
 ) -> None:
-    parser = parser_class(config=parser_config, in_path=str(hand_file), autostart=True)
+    options = {}
+    if key == "regression/GGPoker/Flop/NL-ShortDeck-5max-USD-100-202104.internal.txt":
+        from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+
+        # This internal fixture has a generic Poker Hand header.
+        options["source_declaration"] = SourceDeclaration("GGPoker", SourceKind.NATIVE)
+    parser = parser_class(config=parser_config, in_path=str(hand_file), autostart=True, **options)
     snapshot = file_snapshot(parser.getProcessedHands())
     expected = golden_manifest[key]
 

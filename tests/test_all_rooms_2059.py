@@ -147,6 +147,7 @@ def test_no_profile_uses_configured_room_aliases():
     assert all_rooms_profile(config).links == (("A", "One"), ("B", "Two"))
 
 
+@pytest.mark.qt
 def test_native_dialog_shows_separate_units(qtbot, monkeypatch):
     from PySide6.QtWidgets import QDialog, QTableWidget, QWidget
 

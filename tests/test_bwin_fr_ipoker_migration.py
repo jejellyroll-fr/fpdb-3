@@ -175,6 +175,7 @@ class TestInstalledSiteDetection:
 
         detector = object.__new__(iPokerDetector)
         detector.platform = "Windows"
+        detector._warned_protected = set()
         result = detector._detect_skin("Bwin.fr Poker")
 
         assert result["detected"] is True

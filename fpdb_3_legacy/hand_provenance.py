@@ -56,6 +56,16 @@ class SourceDeclaration:
     id_namespace: str | None = None
 
 
+def native_room_names() -> frozenset[str]:
+    """Rooms accepted by the native history preview and import controls."""
+    # These converters also import this module, so resolve the lists at call time.
+    from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS
+    from fpdb_3_legacy.offline_stars_rooms import EXPLICIT_STARS_SITES
+    from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
+
+    return frozenset((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, *EXPLICIT_STARS_SITES, "GGPoker"))
+
+
 @dataclass(frozen=True)
 class HandProvenance:  # pylint: disable=too-many-instance-attributes
     room: str | None

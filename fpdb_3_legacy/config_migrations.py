@@ -436,6 +436,14 @@ def _add_sites_108_to_109(doc, template) -> None:
     _add_sites(doc, template, ("PokerMavens",))
 
 
+def _add_sites_109_to_110(doc, template) -> None:
+    """Restore offline import for the existing historical room converters."""
+    _add_sites(doc, template, (
+        "Entraction", "Microgaming", "Absolute", "Boss", "Enet", "Everest",
+        "Everleaf", "Full Tilt Poker", "OnGame", "PKR",
+    ))
+
+
 def _repair_renamed_references(doc) -> None:
     aux_names = {cx.attr(n, "name") for n in cx.find_all(doc, "aw")}
     if "Classic_HUD" not in aux_names and "ClassicHud" in aux_names:
@@ -477,6 +485,7 @@ MIGRATIONS = (
     (106, 107, _add_sites_106_to_107),
     (107, 108, _preserve_107_to_108),
     (108, 109, _add_sites_108_to_109),
+    (109, 110, _add_sites_109_to_110),
 )
 
 

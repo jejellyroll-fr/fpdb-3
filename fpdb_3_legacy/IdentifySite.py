@@ -51,6 +51,11 @@ except ImportError:
 # logging has been set up in fpdb.py or HUD_main.py, use their settings:
 log = get_logger("identify_site")
 
+#: The Cake network and its own room: its skins share one parser and file format.
+CAKE_NETWORK = "Cake"
+CAKE_ROOM = "Cake"
+CAKE_CONVERTER = "CakeToFpdb"
+
 IDENTIFY_SITE_IMPORT_ERRORS = (AttributeError, ImportError, TypeError, ValueError)
 IDENTIFY_SITE_DECODE_ERRORS = (UnicodeDecodeError,)
 
@@ -193,12 +198,12 @@ class IdentifySite:
     def _select_pokerstars_skin_site(self, path, whole_file, fallback_site):
         """Return the configured PokerStars skin site for this file."""
         from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
-        from fpdb_3_legacy.offline_club_rooms import canonical_club_room
+        from fpdb_3_legacy.offline_stars_rooms import canonical_stars_room
         from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
         ps = PokerStars(self.config, in_path=path, autostart=False)
         header = PokerStars.re_identify.search(whole_file[:10000])
-        explicit_room = (canonical_evenbet_room(header[1]) or canonical_club_room(header[1])) if header else None
+        explicit_room = (canonical_evenbet_room(header[1]) or canonical_stars_room(header[1])) if header else None
         if explicit_room:
             skin_name = explicit_room
         else:
@@ -295,6 +300,27 @@ class IdentifySite:
         """
         return self._select_network_skin_site(path, fallback_site, "PartyPoker")
 
+    def _select_cake_skin_site(self, path, fallback_site):
+        """Return the configured Cake network skin site for this file.
+
+        Every Cake skin (Everygame, Juicy Stakes, RedStar, Doyles Room, Sun
+        Poker, ...) shares ``CakeToFpdb`` and its ``site_id = 17``, so only the
+        last ``<hhc>`` of the config survives in ``self.sitelist`` -- "Sun
+        Poker" in the shipped configuration, so every Cake hand was filed under
+        Sun Poker (site 114). The hand history names no skin, so resolve it
+        from the configured HH/TS paths, then the enabled skin, and otherwise
+        file the hand under the network's own room rather than that survivor.
+
+        Only rooms whose own ``<hhc>`` is ``CakeToFpdb`` are candidates: the
+        BetOnline rooms are declared on the Cake network too, yet have their
+        own converter, and must never receive a Cake file.
+        """
+        supported = getattr(self.config, "supported_sites", None) or {}
+        hhcs = getattr(self.config, "hhcs", None) or {}
+        if CAKE_ROOM in supported or CAKE_ROOM in hhcs:
+            fallback_site = self._site_named(fallback_site, CAKE_ROOM)
+        return self._select_network_skin_site(path, fallback_site, CAKE_NETWORK, converter=CAKE_CONVERTER)
+
     @staticmethod
     def _configured_path_length(site: Any, norm_path: str) -> int:
         """How long the configured HH/TS path holding this file is, or -1 if none holds it."""
@@ -307,13 +333,19 @@ class IdentifySite:
                 path_len = max(path_len, len(cfg_abs))
         return path_len
 
-    def _best_network_skin(self, path, network):
-        """The skin of a network best fitting this file, with whether a configured path holds it and it is enabled."""
+    def _best_network_skin(self, path, network, converter=None):
+        """The skin of a network best fitting this file, with whether a configured path holds it and it is enabled.
+
+        ``converter``, when given, keeps only the rooms whose own ``<hhc>`` names it.
+        """
         supported = getattr(self.config, "supported_sites", None) or {}
+        hhcs = getattr(self.config, "hhcs", None) or {}
         norm_path = os.path.normcase(os.path.abspath(path))
         best_site, best_score = None, None
         for site in supported.values():
             if getattr(site, "network", "") != network:
+                continue
+            if converter is not None and getattr(hhcs.get(site.site_name), "converter", None) != converter:
                 continue
             path_len = self._configured_path_length(site, norm_path)
             # Rank candidates: a file under a configured path beats non-matches,
@@ -334,12 +366,13 @@ class IdentifySite:
         skin_site.name = name
         return skin_site
 
-    def _select_network_skin_site(self, path, fallback_site, network, preferred=None):
+    def _select_network_skin_site(self, path, fallback_site, network, preferred=None, converter=None):
         """Resolve the skin site of a multi-skin network from the file path.
 
-        ``preferred`` names the skin to use when no configured path holds the file.
+        ``preferred`` names the skin to use when no configured path holds the file;
+        ``converter`` restricts the candidates to rooms whose own ``<hhc>`` names it.
         """
-        best = self._best_network_skin(path, network)
+        best = self._best_network_skin(path, network, converter)
         if best is None:
             return fallback_site
         site, matched_by_path, is_enabled = best
@@ -566,6 +599,8 @@ class IdentifySite:
                     f.undecided_hero = self._undecided_ipoker_hero(path, whole_file)
                 elif filter_name == "PartyPoker":
                     selected_site = self._select_partypoker_skin_site(path, site)
+                elif filter_name == "Cake":
+                    selected_site = self._select_cake_skin_site(path, site)
                 else:
                     selected_site = site
                 f.site = selected_site

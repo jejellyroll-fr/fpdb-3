@@ -44,7 +44,7 @@ from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS, canonical_evenbet_room, n
 from fpdb_3_legacy.hand_provenance import HandProvenance, SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.offline_club_rooms import OFFLINE_CLUB_SITES, canonical_club_room
+from fpdb_3_legacy.offline_stars_rooms import OFFLINE_STARS_SITES, canonical_stars_room
 
 if TYPE_CHECKING:
     from fpdb_3_legacy.Hand import Hand
@@ -285,7 +285,7 @@ class PokerStars(HandHistoryConverter):
     substitutions: ClassVar[dict[str, str]] = {
         "LEGAL_ISO": "USD|EUR|GBP|CAD|FPP|SC|INR|CNY|COP",  # legal ISO currency codes
         "LS": r"\$|\xe2\x82\xac|\u20ac|\£|\u20b9|\¥|Rs\.\s|",  # legal currency symbols - Euro(cp1252, utf-8)
-        "PLYR": r"\s?(?P<PNAME>.+?)",
+        "PLYR": r"[ \t]*(?P<PNAME>.+?)",
         "CUR": r"(\$|\xe2\x82\xac|\u20ac||\£|\u20b9|\¥|Rs\.\s|)",
         "LSC": r"\$\xe2\x82\xac\u20ac\£\u20b9\¥Rs\.",
         "BRKTS": (
@@ -931,7 +931,7 @@ class PokerStars(HandHistoryConverter):
         # Restrict this check to explicit side-pot totals, since legacy
         # single-pot exports can have incomplete action ledgers.
         ordinary = (
-            self.sitename.startswith("PokerStars") or self.sitename in EVENBET_ROOMS or self.sitename in OFFLINE_CLUB_SITES
+            self.sitename.startswith("PokerStars") or self.sitename in EVENBET_ROOMS or self.sitename in OFFLINE_STARS_SITES
         ) and hand.gametype.get("base") == "hold"
         declared = ordinary and getattr(hand, "rake_parsed", False) and hand.totalpot is not None
         single_board = declared and not getattr(hand, "cashedOut", False) and not hand.runItTimes and not hand.pot.stp
@@ -1393,9 +1393,9 @@ class PokerStars(HandHistoryConverter):
         elif room := canonical_evenbet_room(mg["SITE"]):
             self.sitename = room
             self.site_id = EVENBET_ROOMS[room]
-        elif room := canonical_club_room(mg["SITE"]):
+        elif room := canonical_stars_room(mg["SITE"]):
             self.sitename = room
-            self.site_id = OFFLINE_CLUB_SITES[room][0]
+            self.site_id = OFFLINE_STARS_SITES[room][0]
         elif mg["SITE"] == "Full Tilt":
             # Some legacy Full Tilt exports use the PokerStars text format.
             # Keep their explicit room identity when parsing that format.
@@ -1502,7 +1502,7 @@ class PokerStars(HandHistoryConverter):
             return
         generic = header in ("PokerStars", "POKERSTARS")
         declaration = self.source_declaration
-        if declaration and (club_room := canonical_club_room(declaration.room)):
+        if declaration and (club_room := canonical_stars_room(declaration.room)):
             declaration = replace(declaration, room=club_room)
         header_room = "PokerStars" if generic else self.sitename
         decision = resolve_provenance(
@@ -1522,10 +1522,10 @@ class PokerStars(HandHistoryConverter):
             self._count_provenance(reason)
             raise FpdbParseError("Unverified or conflicting hand source declaration")
         if declaration and declaration.kind == SourceKind.NATIVE and generic:
-            club_room = canonical_club_room(declaration.room)
+            club_room = canonical_stars_room(declaration.room)
             if club_room:
                 self.sitename = club_room
-                self.site_id = OFFLINE_CLUB_SITES[club_room][0]
+                self.site_id = OFFLINE_STARS_SITES[club_room][0]
             elif declaration.room not in POKERSTARS_SKIN_IDS:
                 self._count_provenance(SourceReason.UNSUPPORTED)
                 raise FpdbParseError("Unsupported declared PokerStars skin")

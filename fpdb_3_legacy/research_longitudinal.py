@@ -177,6 +177,10 @@ class HandRow:  # pylint: disable=too-many-instance-attributes  # one recorded f
     currency: str
     game: str
     tournament: bool
+    site_id: int | None = None
+    limit_type: str | None = None
+    max_seats: int | None = None
+    stored_currency: str | None = None
 
     def session_row(self) -> tuple[Any, ...]:
         """The ``session_analytics.build_sessions`` row shape for this hand."""
@@ -225,7 +229,7 @@ def _compile_series(query: Query, placeholder: str, backend: str) -> tuple[str, 
         "  HP.totalProfit AS totalprofit, HP.allInEV AS allinev,\n"
         "  HP.allInEVCalculated AS allinevcalculated, HP.rake AS rake,\n"
         "  G.bigBlind AS bigblind, G.currency AS currency, G.category AS category,\n"
-        "  H.tourneyId AS tourneyid\n"
+        "  H.tourneyId AS tourneyid, G.siteId AS siteid, G.limitType AS limittype, G.maxSeats AS maxseats\n"
         f"{from_clause}\n"
         "JOIN HandsPlayers HP ON HP.handId = A.handId AND HP.playerId = A.playerId\n"
         f"WHERE {conditions}\n"
@@ -266,6 +270,10 @@ def read_series(db: Any, filters: Mapping[str, Any], window: Window) -> list[Han
                 currency=str(row["currency"] or "UNKNOWN").upper(),
                 game=str(row["category"] or "unknown"),
                 tournament=row["tourneyid"] is not None,
+                site_id=int(row["siteid"]) if row["siteid"] is not None else None,
+                limit_type=str(row["limittype"]) if row["limittype"] else None,
+                max_seats=int(row["maxseats"]) if row["maxseats"] is not None else None,
+                stored_currency=str(row["currency"]) if row["currency"] else None,
             )
         )
     players = {row.player_id for row in rows}
@@ -329,6 +337,7 @@ class EvCoverage:
     hands: int
     ev_bb_per_100: float | None
     status: str  # STATUS_PRICED when priced hands carry the figure, else STATUS_UNSUPPORTED
+    bb_calculated_hands: int = 0
 
     @property
     def coverage(self) -> float | None:
@@ -340,6 +349,7 @@ class EvCoverage:
             "hands": self.hands,
             "coverage": self.coverage,
             "ev_bb_per_100": self.ev_bb_per_100,
+            "bb_calculated_hands": self.bb_calculated_hands,
             "status": self.status,
         }
 
@@ -389,7 +399,7 @@ class WindowReport:  # pylint: disable=too-many-instance-attributes  # one windo
     bb_per_100: float | None
     bb_hands: int
     ev: EvCoverage
-    rake_minor: float
+    rake_minor: float | None
     rake_per_100_hands: float | None
     rewards_status: str
     max_drawdown_minor: float | None
@@ -563,7 +573,7 @@ def _report_from_rows(rows: Sequence[HandRow], window: Window) -> WindowReport:
             bb_per_100=None,
             bb_hands=0,
             ev=EvCoverage(0, 0, None, STATUS_UNSUPPORTED),
-            rake_minor=0.0,
+            rake_minor=None,
             rake_per_100_hands=None,
             rewards_status=STATUS_NOT_RECORDED,
             max_drawdown_minor=None,
@@ -597,6 +607,7 @@ def _report_from_rows(rows: Sequence[HandRow], window: Window) -> WindowReport:
     # aggregate is the sessions' own all-in-EV columns (summarize_sessions
     # aggregates realized money only), normalized by the priced hands' blinds.
     priced = [row for row in rows if row.all_in_ev_calculated]
+    ev_bb_hands = len({row.hand_id for row in priced if row.big_blind_minor > 0})
     if priced:
         ev_sessions = build_sessions([row.session_row() for row in priced])
         ev_bb = sum(session.all_in_ev_bb or 0.0 for session in ev_sessions)
@@ -611,6 +622,7 @@ def _report_from_rows(rows: Sequence[HandRow], window: Window) -> WindowReport:
         hands=len(hand_ids),
         ev_bb_per_100=ev_bb_per_100,
         status=ev_status,
+        bb_calculated_hands=ev_bb_hands,
     )
 
     drawdown_minor, drawdown_bb = _drawdown(rows)
@@ -636,7 +648,9 @@ def _report_from_rows(rows: Sequence[HandRow], window: Window) -> WindowReport:
             "Multiple currencies: money figures are withheld (bb figures are unitless and stay); "
             "the Session Viewer refuses to pool native currency across currencies too."
         )
-    if ev.status == STATUS_UNSUPPORTED:
+    if ev.status == STATUS_UNSUPPORTED and ev.calculated_hands:
+        notes.append("All-in adjusted EV has priced hands but no usable big blind for a bb/100 rate.")
+    elif ev.status == STATUS_UNSUPPORTED:
         notes.append(
             "All-in adjusted EV is unsupported in this window: no hand was priced by the equity engine, "
             "and missing EV is never filled from observed profit."
@@ -644,7 +658,7 @@ def _report_from_rows(rows: Sequence[HandRow], window: Window) -> WindowReport:
     elif ev.coverage is not None and ev.coverage < 1.0:
         notes.append(
             f"All-in adjusted EV covers {ev.calculated_hands} of {ev.hands} hands "
-            f"({ev.coverage * 100:.0f}%); the unpriced hands are excluded, not estimated."
+            f"({ev.coverage * 100:.4g}%); the unpriced hands are excluded, not estimated."
         )
     notes.append(
         "Rewards/rakeback are not recorded in the schema (status: not_recorded) and are never derived from profit."
@@ -667,7 +681,7 @@ def _report_from_rows(rows: Sequence[HandRow], window: Window) -> WindowReport:
         bb_per_100=summary.get("bb_per_100"),
         bb_hands=int(summary.get("bb_hands") or 0),
         ev=ev,
-        rake_minor=(rake_minor if money_pooled else 0.0),
+        rake_minor=(rake_minor if money_pooled else None),
         rake_per_100_hands=(rake_minor / len(hand_ids) * 100) if money_pooled and hand_ids else None,
         rewards_status=STATUS_NOT_RECORDED,
         max_drawdown_minor=drawdown_minor if money_pooled else None,

@@ -682,6 +682,19 @@ class ReplayStatsProvider:
         return f"{int(row[0])}:{int(row[1])}"
 
 
+def context_filters(specs: Sequence[ReplayPopulationSpec]) -> dict[str, Any]:
+    """The engine filters a point-in-time read asks for these seats (#987).
+
+    The provider's own builder, offered to callers that hand the same population
+    to another screen -- the Research handoff of the Replayer -- so the population
+    they carry is the one the read counted, and not a second spelling of it. The
+    cutoff is not among the filters: it travels on ``Query.cutoff``.
+    """
+    if not specs:
+        raise ValueError("A population needs at least one seat")
+    return ReplayStatsProvider._context_filters(specs, specs[0])  # pylint: disable=protected-access
+
+
 def _empty_coverage() -> Coverage:
     """The coverage of a population that could not be read."""
     return Coverage(hands=0, decisions=0, decision_hands=0, earliest=None, latest=None)
@@ -757,6 +770,7 @@ __all__ = [
     "StatReading",
     "comparable_blind_band",
     "context_entry",
+    "context_filters",
     "context_value",
     "drilldown_query",
     "inventory",
