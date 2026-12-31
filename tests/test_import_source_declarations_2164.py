@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason, load_hand_provenance
@@ -41,3 +43,34 @@ def test_invalid_declaration_is_not_silently_ignored(tmp_path, importer):
     path.write_text(history("PokerStars", 1001))
     with pytest.raises(TypeError, match="SourceDeclaration"):
         importer.addImportFile(str(path), source_declaration="PokerStars.FR")
+
+
+def test_cli_declaration_requires_supported_skin_and_single_file(tmp_path):
+    from fpdb_3_legacy.GuiBulkImport import _validate_cli_args
+
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    args = SimpleNamespace(
+        xtables=True, filename=str(path), declare_native_room="PokerStars.FR",
+        overwrite_regression_sidecars=False, write_regression_sidecars=False,
+        accept_current_output_as_expected=False,
+    )
+    assert _validate_cli_args(args, None) is None
+    args.filename = str(tmp_path)
+    assert _validate_cli_args(args, None) == 2
+    args.filename = str(path)
+    args.declare_native_room = "UnverifiedRoom"
+    assert _validate_cli_args(args, None) == 2
+
+
+def test_cli_queues_explicit_declaration():
+    from unittest.mock import Mock
+
+    from fpdb_3_legacy.GuiBulkImport import _queue_cli_import
+
+    importer = Mock()
+    args = SimpleNamespace(filename="synthetic.txt", site="auto", declare_native_room="PokerStars.FR")
+    assert _queue_cli_import(importer, args)
+    importer.addImportFile.assert_called_once_with(
+        "synthetic.txt", site="auto", source_declaration=SourceDeclaration("PokerStars.FR", SourceKind.NATIVE)
+    )
