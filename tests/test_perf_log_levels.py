@@ -143,6 +143,7 @@ def test_the_wrapper_still_credits_the_caller_with_the_line() -> None:
     assert record.filename != "loggingFpdb.py"
 
 def test_final_heartbeat_logs_a_warning(monkeypatch, qapp, caplog):
+    assert qapp is not None
     from fpdb_3_legacy import ui_instrumentation as ui
 
     clock = [0.0]

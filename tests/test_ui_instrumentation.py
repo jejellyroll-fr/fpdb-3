@@ -39,6 +39,7 @@ def test_profiler_records_each_phase_separately() -> None:
 
 def test_profiler_times_a_phase_that_raises(qapp) -> None:
     """A tab that fails to open must still say where it got to."""
+    assert qapp is not None
     profiler = TabOpenProfiler("Graphs")
     profiler.watch_ui_stalls()
 
@@ -199,6 +200,7 @@ def test_paint_and_overdue_timer_orders_report_a_stall(qtbot, timer_first, caplo
     assert (timing.heartbeat_ticks > 0) is timer_first
 
 def test_a_late_tick_keeps_the_next_repeating_deadline(monkeypatch, qapp):
+    assert qapp is not None
     from fpdb_3_legacy import ui_instrumentation as ui
 
     clock = [0.0]
@@ -213,6 +215,7 @@ def test_a_late_tick_keeps_the_next_repeating_deadline(monkeypatch, qapp):
 
 
 def test_a_final_heartbeat_at_the_warning_boundary(monkeypatch, qapp):
+    assert qapp is not None
     from fpdb_3_legacy import ui_instrumentation as ui
 
     clock = [0.0]

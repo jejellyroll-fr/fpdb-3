@@ -1,0 +1,305 @@
+#!/usr/bin/env python3
+"""Audit an explicitly supplied SQLite snapshot without opening it for writing."""
+
+import argparse
+import json
+import sqlite3
+import sys
+from pathlib import Path
+
+
+class AuditError(Exception):
+    """A safe, path-free diagnostic."""
+
+
+def _snapshot_state(path):
+    for suffix in ("-wal", "-journal"):
+        sidecar = Path(str(path) + suffix)
+        if sidecar.exists() and sidecar.stat().st_size:
+            raise AuditError("Snapshot has a nonempty journal or WAL")
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+
+
+def _columns(db):
+    tables = {}
+    for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'"):
+        tables[name.casefold()] = {
+            row[0].casefold() for row in db.execute("SELECT name FROM pragma_table_info(?)", (name,))
+        }
+    return tables
+
+
+def _available(tables, required):
+    return all(set(columns.split()) <= tables.get(table, set()) for table, columns in required.items())
+
+
+def _checks(db, tables):
+    checks = {}
+
+    def count(name, required, sql, confidence):
+        if not _available(tables, required):
+            checks[name] = {"coverage": "unavailable", "confidence": confidence, "count": None}
+            return
+        # SQL is supplied exclusively by the fixed queries below.
+        # nosemgrep
+        checks[name] = {"coverage": "complete", "confidence": confidence, "count": db.execute(sql).fetchone()[0]}
+
+    count("hands", {"hands": "id"}, "SELECT COUNT(*) FROM Hands", "coverage")
+    count(
+        "missing_hand_game",
+        {"hands": "gametypeid", "gametypes": "id"},
+        "SELECT COUNT(*) FROM Hands h LEFT JOIN Gametypes g ON g.id=h.gametypeId "
+        "WHERE h.gametypeId IS NOT NULL AND g.id IS NULL",
+        "relationship_conflict",
+    )
+    count(
+        "missing_game_site",
+        {"gametypes": "siteid", "sites": "id"},
+        "SELECT COUNT(*) FROM Gametypes g LEFT JOIN Sites s ON s.id=g.siteId "
+        "WHERE g.siteId IS NOT NULL AND s.id IS NULL",
+        "relationship_conflict",
+    )
+    count(
+        "missing_hand_player_handid",
+        {"handsplayers": "handid", "hands": "id"},
+        "SELECT COUNT(*) FROM HandsPlayers hp LEFT JOIN Hands h ON h.id=hp.handId "
+        "WHERE hp.handId IS NOT NULL AND h.id IS NULL",
+        "relationship_conflict",
+    )
+    count(
+        "missing_hand_player_playerid",
+        {"handsplayers": "playerid", "players": "id"},
+        "SELECT COUNT(*) FROM HandsPlayers hp LEFT JOIN Players p ON p.id=hp.playerId "
+        "WHERE hp.playerId IS NOT NULL AND p.id IS NULL",
+        "relationship_conflict",
+    )
+    count(
+        "player_site_mismatch",
+        {"handsplayers": "handid playerid", "hands": "id gametypeid", "gametypes": "id siteid", "players": "id siteid"},
+        "SELECT COUNT(*) FROM HandsPlayers hp JOIN Hands h ON h.id=hp.handId "
+        "JOIN Gametypes g ON g.id=h.gametypeId JOIN Players p ON p.id=hp.playerId "
+        "WHERE p.siteId IS NOT NULL AND g.siteId IS NOT NULL AND p.siteId<>g.siteId",
+        "candidate",
+    )
+    count(
+        "cross_site_id_groups",
+        {"hands": "sitehandno gametypeid", "gametypes": "id siteid"},
+        "SELECT COUNT(*) FROM (SELECT h.siteHandNo FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
+        "WHERE h.siteHandNo IS NOT NULL GROUP BY h.siteHandNo HAVING COUNT(DISTINCT g.siteId)>1)",
+        "candidate",
+    )
+    count(
+        "same_site_id_groups",
+        {"hands": "sitehandno gametypeid", "gametypes": "id siteid"},
+        "SELECT COUNT(*) FROM (SELECT h.siteHandNo,g.siteId FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
+        "WHERE h.siteHandNo IS NOT NULL GROUP BY h.siteHandNo,g.siteId HAVING COUNT(*)>1)",
+        "descriptive",
+    )
+    count(
+        "same_site_id_and_seat_groups",
+        {"hands": "sitehandno gametypeid heroseat", "gametypes": "id siteid"},
+        "SELECT COUNT(*) FROM (SELECT h.siteHandNo,g.siteId,h.heroSeat FROM Hands h "
+        "JOIN Gametypes g ON g.id=h.gametypeId WHERE h.siteHandNo IS NOT NULL "
+        "GROUP BY h.siteHandNo,g.siteId,h.heroSeat HAVING COUNT(*)>1)",
+        "candidate",
+    )
+    count(
+        "missing_player_site",
+        {"players": "siteid", "sites": "id"},
+        "SELECT COUNT(*) FROM Players p LEFT JOIN Sites s ON s.id=p.siteId WHERE p.siteId IS NOT NULL AND s.id IS NULL",
+        "relationship_conflict",
+    )
+    count(
+        "missing_tourney_type",
+        {"tourneys": "tourneytypeid", "tourneytypes": "id"},
+        "SELECT COUNT(*) FROM Tourneys t LEFT JOIN TourneyTypes tt ON tt.id=t.tourneyTypeId "
+        "WHERE t.tourneyTypeId IS NOT NULL AND tt.id IS NULL",
+        "relationship_conflict",
+    )
+    count(
+        "hand_tourney_site_mismatch",
+        {
+            "hands": "tourneyid gametypeid",
+            "gametypes": "id siteid",
+            "tourneys": "id tourneytypeid",
+            "tourneytypes": "id siteid",
+        },
+        "SELECT COUNT(*) FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
+        "JOIN Tourneys t ON t.id=h.tourneyId JOIN TourneyTypes tt ON tt.id=t.tourneyTypeId "
+        "WHERE g.siteId IS NOT NULL AND tt.siteId IS NOT NULL AND g.siteId<>tt.siteId",
+        "candidate",
+    )
+    count(
+        "missing_hand_tourney",
+        {"hands": "tourneyid", "tourneys": "id"},
+        "SELECT COUNT(*) FROM Hands h LEFT JOIN Tourneys t ON t.id=h.tourneyId "
+        "WHERE h.tourneyId IS NOT NULL AND t.id IS NULL",
+        "relationship_conflict",
+    )
+    return checks
+
+
+def _evidence_record(line, seen):
+    try:
+        item = json.loads(line)
+        hand_id = item["hand_id"]
+        if not isinstance(hand_id, int) or isinstance(hand_id, bool) or not -(2**63) <= hand_id < 2**63 or hand_id in seen:
+            raise ValueError
+        room = item.get("room")
+        confidence = item.get("confidence", "candidate")
+        expected = item.get("expected_legacy_id")
+        if confidence not in ("explicit", "candidate") or (room is not None and not isinstance(room, str)):
+            raise ValueError
+        if room is not None and not room.strip():
+            raise ValueError
+        if expected is not None and (not isinstance(expected, (str, int)) or isinstance(expected, bool)):
+            raise ValueError
+        seen.add(hand_id)
+        return hand_id, room, confidence, expected
+    except (ValueError, KeyError, TypeError, RecursionError):
+        raise AuditError("Invalid or repeated evidence record") from None
+
+
+def _lookup_evidence(db, hand_id, can_compare_room, can_compare_id):
+    if db.execute("SELECT id FROM Hands WHERE id=?", (hand_id,)).fetchone() is None:
+        return None
+    room = identifier = None
+    if can_compare_room:
+        row = db.execute(
+            "SELECT s.name FROM Hands h LEFT JOIN Gametypes g ON g.id=h.gametypeId "
+            "LEFT JOIN Sites s ON s.id=g.siteId WHERE h.id=?", (hand_id,)
+        ).fetchone()
+        room = row[0] if row else None
+    if can_compare_id:
+        row = db.execute("SELECT siteHandNo FROM Hands WHERE id=?", (hand_id,)).fetchone()
+        identifier = row[0] if row else None
+    return room, identifier
+
+
+def _evidence(db, tables, evidence_path):
+    def counters():
+        return {"matched": 0, "unverifiable": 0, "room_conflicts": 0, "id_mismatches": 0}
+
+    result = {
+        "coverage": "not_supplied",
+        "matched": 0,
+        "unverifiable": 0,
+        "explicit_room_conflicts": 0,
+        "room_candidates": 0,
+        "possible_id_mismatches": 0,
+        "id_mismatch_candidates": 0,
+        "by_confidence": {"explicit": counters(), "candidate": counters()},
+    }
+    if evidence_path is None:
+        return result
+    result["coverage"] = "supplied"
+    if not _available(tables, {"hands": "id"}):
+        result["coverage"] = "unavailable"
+        return result
+    can_compare_id = _available(tables, {"hands": "sitehandno"})
+    can_compare_room = _available(
+        tables, {"hands": "gametypeid", "gametypes": "id siteid", "sites": "id name"}
+    )
+    seen = set()
+    with Path(evidence_path).open(encoding="utf-8") as evidence:
+        for line in evidence:
+            if not line.strip():
+                continue
+            hand_id, room, confidence, expected = _evidence_record(line, seen)
+            counts = result["by_confidence"][confidence]
+            stored = _lookup_evidence(db, hand_id, can_compare_room, can_compare_id)
+            if stored is None:
+                result["unverifiable"] += 1
+                counts["unverifiable"] += 1
+                continue
+            actual_room, actual_id = stored
+            comparable_room = room is not None and actual_room is not None
+            comparable_id = expected is not None and actual_id is not None
+            if comparable_room or comparable_id:
+                result["matched"] += 1
+                counts["matched"] += 1
+            else:
+                result["unverifiable"] += 1
+                counts["unverifiable"] += 1
+            if comparable_room and room != actual_room:
+                counts["room_conflicts"] += 1
+                key = "explicit_room_conflicts" if confidence == "explicit" else "room_candidates"
+                result[key] += 1
+            if comparable_id and str(expected) != str(actual_id):
+                counts["id_mismatches"] += 1
+                key = "possible_id_mismatches" if confidence == "explicit" else "id_mismatch_candidates"
+                result[key] += 1
+    return result
+
+
+def audit_snapshot(database, evidence=None):
+    try:
+        path = Path(database).resolve(strict=True)
+    except RuntimeError:
+        raise AuditError("Snapshot path contains a symlink loop") from None
+    if not path.is_file():
+        raise AuditError("An explicit SQLite snapshot file is required")
+    before = _snapshot_state(path)
+    uri = path.as_uri() + "?mode=ro&immutable=1"
+    db = sqlite3.connect(uri, uri=True)
+    try:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("PRAGMA trusted_schema=OFF")
+        tables = _columns(db)
+        version = None
+        if _available(tables, {"settings": "version"}):
+            row = db.execute("SELECT version FROM Settings LIMIT 1").fetchone()
+            if row and isinstance(row[0], int):
+                version = row[0]
+        checks = _checks(db, tables)
+        independent = _evidence(db, tables, evidence)
+    finally:
+        db.close()
+    if _snapshot_state(path) != before:
+        raise AuditError("Snapshot changed during the audit")
+    return {
+        "report_version": 1,
+        "engine": "sqlite",
+        "schema_version": version,
+        "checks": checks,
+        "independent_evidence": independent,
+        "limitations": [
+            "Repeated IDs across rooms and multiple hero seats can be legitimate.",
+            "Player and tournament site mismatches are candidates for review.",
+            "ID mismatches may reflect representation or truncation and require independent originals.",
+            "Unstored hands and missing originals cannot be recovered from SQL.",
+            "Explicit room conflicts rely on the supplied evidence being independently verified.",
+        ],
+    }
+
+
+def summarize(report):
+    lines = [f"Engine: {report['engine']}; schema version: {report['schema_version']}"]
+    for name, check in report["checks"].items():
+        lines.append(f"{name}: {check['count']} ({check['confidence']}, {check['coverage']})")
+    lines.append("Independent evidence: " + json.dumps(report["independent_evidence"], sort_keys=True))
+    lines.extend(report["limitations"])
+    return "\n".join(lines)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--database", required=True, help="Explicit closed SQLite snapshot")
+    parser.add_argument("--evidence", help="Optional independently verified JSONL evidence")
+    parser.add_argument("--format", choices=("json", "text"), default="text")
+    args = parser.parse_args(argv)
+    try:
+        report = audit_snapshot(args.database, args.evidence)
+    except AuditError as exc:
+        print(f"Audit failed safely. {exc}.", file=sys.stderr)
+        return 1
+    except (OSError, sqlite3.Error, UnicodeError, ValueError, OverflowError, RuntimeError):
+        print("Audit failed safely. Verify the explicit snapshot and evidence inputs.", file=sys.stderr)
+        return 1
+    print(json.dumps(report, sort_keys=True) if args.format == "json" else summarize(report))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

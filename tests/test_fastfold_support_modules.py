@@ -168,6 +168,7 @@ def test_an_inactive_monitor_ignores_ticks() -> None:
 
 @pytest.mark.qt
 def test_the_first_armed_tick_has_a_deadline(monkeypatch, qapp) -> None:
+    assert qapp is not None
     from fpdb_3_legacy import ui_instrumentation as ui
 
     clock = [0.0]
