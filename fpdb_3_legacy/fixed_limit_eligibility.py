@@ -333,6 +333,8 @@ class FixedLimitRound:
             return False, "actor_cannot_act"
         if not responders:
             return False, "no_responsive_opponent"
+        if reopened is False:
+            return False, "action_not_reopened"
         if reopened is None:
             return None, "reopening_rule_unknown"
         return None
