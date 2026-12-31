@@ -74,7 +74,7 @@ def test_failed_viewer_handoff_restores_previous_tab(monkeypatch):
 
     module = ModuleType("fpdb_3_legacy.GuiHandViewer")
     module.GuiHandViewer = Viewer
-    monkeypatch.setitem(sys.modules, module.__name__, module)
+    monkeypatch.setitem(sys.modules, "fpdb_3_legacy.GuiHandViewer", module)
     selected = object()
     notebook = SimpleNamespace(currentWidget=lambda: selected, setCurrentWidget=lambda widget: calls.append(widget))
     calls = []
