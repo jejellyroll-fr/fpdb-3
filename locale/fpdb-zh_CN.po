@@ -1410,13 +1410,7 @@ msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "All dates"
-msgstr "所有文件"
-
-#: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid "All examined hands were excluded · {reasons}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1523,9 +1517,8 @@ msgid "Loading flows…"
 msgstr "正在加载手牌…"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "No hands match the selected sample."
-msgstr "没有手牌匹配所选筛选。"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "No heads-up net transfers"
@@ -1559,9 +1552,8 @@ msgid "Replay unavailable: {message}"
 msgstr "更新预览"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "Sample period"
-msgstr "最小样本"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
@@ -1605,9 +1597,9 @@ msgid "chips"
 msgstr "筹码"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{date} calendar"
-msgstr "结果"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
@@ -12903,7 +12895,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:13+0100\n"
+"POT-Creation-Date: 2026-12-31 08:34+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"

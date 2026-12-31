@@ -1399,13 +1399,7 @@ msgid "Select at least one configured directory, or choose a folder to import."
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "All dates"
-msgstr "Visą laiką"
-
-#: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid "All examined hands were excluded · {reasons}"
 msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
@@ -1511,9 +1505,8 @@ msgid "Loading flows…"
 msgstr "Rankos"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "No hands match the selected sample."
-msgstr "Nė viena ranka neatitinka pasirinktų filtrų."
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "No heads-up net transfers"
@@ -1547,9 +1540,8 @@ msgid "Replay unavailable: {message}"
 msgstr "Atnaujinti peržiūrą"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy
 msgid "Sample period"
-msgstr "Min. imtis"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
@@ -1593,9 +1585,9 @@ msgid "chips"
 msgstr "žetonai"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, fuzzy, python-brace-format
+#, python-brace-format
 msgid "{date} calendar"
-msgstr "Rezultatai"
+msgstr ""
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
@@ -12995,7 +12987,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:13+0100\n"
+"POT-Creation-Date: 2026-12-31 08:34+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"

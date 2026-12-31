@@ -1317,11 +1317,6 @@ msgid "All dates"
 msgstr "Toutes les dates"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid "All examined hands were excluded · {reasons}"
-msgstr "Toutes les mains examinées ont été exclues · {reasons}"
-
-#: fpdb_3_legacy/GuiChipFlows.py
 msgid "All games"
 msgstr "Toutes les parties"
 
@@ -1367,7 +1362,8 @@ msgstr "Mains examinées {total} · Réconciliées {resolved} · Exclues {exclud
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Filters changed. Analyze the selection to update the report."
-msgstr "Les filtres ont changé. Analysez la sélection pour actualiser le rapport."
+msgstr ""
+"Les filtres ont changé. Analysez la sélection pour actualiser le rapport."
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
@@ -1502,7 +1498,9 @@ msgstr "{tournament} {id} · {chips}"
 msgid ""
 "{unit} · {resolved} reconciled hands · {heads} heads-up net transfers · "
 "Charges {charge}"
-msgstr "{unit} · {resolved} mains réconciliées · {heads} transferts nets en heads-up · Frais {charge}"
+msgstr ""
+"{unit} · {resolved} mains réconciliées · {heads} transferts nets en heads-"
+"up · Frais {charge}"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 msgid "+ New Rule"
@@ -12004,7 +12002,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 08:13+0100\n"
+"POT-Creation-Date: 2026-12-31 08:34+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -16930,6 +16928,10 @@ msgstr ""
 
 #~ msgid "Alias '%s' unknown"
 #~ msgstr "Alias '%s' inconnu"
+
+#, python-brace-format
+#~ msgid "All examined hands were excluded · {reasons}"
+#~ msgstr "Toutes les mains examinées ont été exclues · {reasons}"
 
 #~ msgid "Also start HUD_main (uncheck if HUD/Auto Import is already running)."
 #~ msgstr ""
