@@ -899,16 +899,6 @@ msgid "Auto Import Running..."
 msgstr "Import automatique en cours…"
 
 #: fpdb_3_legacy/GuiAutoImport.py
-msgid "Clear all declarations"
-msgstr "Effacer toutes les déclarations"
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid ""
-"Confirm that this folder contains native histories from the selected room. "
-"Converted histories must be imported separately."
-msgstr "Confirmez que ce dossier contient des historiques natifs de la salle sélectionnée. Les historiques convertis doivent être importés séparément."
-
-#: fpdb_3_legacy/GuiAutoImport.py
 msgid "Could not save import intervals. See the log for details."
 msgstr ""
 "Impossible d’enregistrer les intervalles d’import. Consultez le journal."
@@ -929,10 +919,6 @@ msgstr "Base endommagée - imports arrêtés"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Database unreachable - retrying"
 msgstr "Base de données injoignable - nouvelle tentative"
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Declare a native PokerStars history folder"
-msgstr "Déclarer un dossier d’historiques natifs PokerStars"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Do not start HUD with Auto Import"
@@ -985,18 +971,6 @@ msgid "Log"
 msgstr "Journal"
 
 #: fpdb_3_legacy/GuiAutoImport.py
-msgid "Native folders declared for this session"
-msgstr "Dossiers natifs déclarés pour cette session"
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Native history folder"
-msgstr "Dossier d’historiques natifs"
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "No folders declared for this session"
-msgstr "Aucun dossier déclaré pour cette session"
-
-#: fpdb_3_legacy/GuiAutoImport.py
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Ready"
 msgstr "Prêt"
@@ -1004,10 +978,6 @@ msgstr "Prêt"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Save import intervals"
 msgstr "Enregistrer les intervalles d’import"
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Select a configured folder"
-msgstr "Sélectionner un dossier configuré"
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Settings"
@@ -1024,10 +994,6 @@ msgstr "Démarrer le HUD"
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop Auto Import"
 msgstr "Arrêter l'Auto Import"
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Stop Auto Import before changing declarations."
-msgstr "Arrêtez l’import automatique avant de modifier les déclarations."
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Stop HUD"
@@ -1371,6 +1337,10 @@ msgstr ""
 "Décochez d’abord les répertoires configurés."
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "All dates"
+msgstr "Toutes les dates"
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "All games"
 msgstr "Toutes les parties"
 
@@ -1378,10 +1348,10 @@ msgstr "Toutes les parties"
 msgid "Amount"
 msgstr "Montant"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/research_labels.py
-msgid "Board"
-msgstr "Board"
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "Board {id}"
+msgstr "Tableau {id}"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
@@ -1398,12 +1368,21 @@ msgid "Chord"
 msgstr "Diagramme"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Contributing hands · double-click to replay"
-msgstr "Mains concernées · double-cliquez pour rejouer"
-
-#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Currency or tournament"
 msgstr "Devise ou tournoi"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_presentation.py
+msgid "Custom dates"
+msgstr "Dates personnalisées"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiTourneyPlayerStats.py
+msgid "Date"
+msgstr "Date"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Diagram"
+msgstr "Diagramme"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
@@ -1411,13 +1390,13 @@ msgid "Examined {total} hands · {resolved} reconciled · Excluded {excluded}"
 msgstr "Mains examinées {total} · Réconciliées {resolved} · Exclues {excluded}"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-#, python-brace-format
-msgid ""
-"Examined {total} hands · {resolved} reconciled · {heads} heads-up net "
-"transfers · Charges {charge} · Excluded {excluded}"
+msgid "Filters changed. Analyze the selection to update the report."
 msgstr ""
-"Mains examinées {total} · Réconciliées {resolved} · Transferts heads-up "
-"{heads} · Frais {charge} · Exclues {excluded}"
+"Les filtres ont changé. Analysez la sélection pour actualiser le rapport."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Flow"
+msgstr "Flux"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
@@ -1427,6 +1406,10 @@ msgstr "Flux indisponibles : {message}"
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/native_room_totals_dialog.py
 msgid "Game type"
 msgstr "Type de partie"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/menu_layout.py
+msgid "Hand Viewer"
+msgstr "Visionneuse de mains"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Hand limit"
@@ -1443,8 +1426,17 @@ msgid "Hands"
 msgstr "Mains"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Heads-up net transfers"
-msgstr "Transferts nets en heads-up"
+msgid "Heads-up duels"
+msgstr "Duels en heads-up"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Last 30 days"
+msgstr "30 derniers jours"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_builtin_presets.py
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Last 7 days"
+msgstr "7 derniers jours"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Load flows"
@@ -1455,18 +1447,27 @@ msgid "Loading flows…"
 msgstr "Chargement des flux…"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "No hands match the selected sample."
+msgstr "Aucune main ne correspond à l’échantillon sélectionné."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "No heads-up net transfers"
+msgstr "Aucun transfert net en heads-up"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "No resolved flows"
 msgstr "Aucun flux réconcilié"
 
 #: fpdb_3_legacy/GuiChipFlows.py
-msgid "Player net changes"
-msgstr "Variations nettes par joueur"
+msgid "Player balance"
+msgstr "Solde du joueur"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 msgid "Post-session chip flows"
 msgstr "Flux de jetons après session"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/chip_flow_sankey.py
 msgid "Pot"
 msgstr "Pot"
 
@@ -1476,8 +1477,25 @@ msgstr "Contributions et gains des pots"
 
 #: fpdb_3_legacy/GuiChipFlows.py
 #, python-brace-format
+msgid "Pot {id}"
+msgstr "Pot {id}"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Replay"
+msgstr "Rejouer"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
 msgid "Replay unavailable: {message}"
 msgstr "Replay indisponible : {message}"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Sample period"
+msgstr "Période de l’échantillon"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Source"
+msgstr "Source"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
 #: fpdb_3_legacy/GuiStudyLayouts.py
@@ -1485,8 +1503,18 @@ msgid "Table"
 msgstr "Table"
 
 #: fpdb_3_legacy/GuiChipFlows.py
+msgid "The exact selection could not be opened in Hand Viewer."
+msgstr ""
+"La sélection exacte n’a pas pu être ouverte dans le visualiseur de mains."
+
+#: fpdb_3_legacy/GuiChipFlows.py
 msgid "Through"
 msgstr "Jusqu’au"
+
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/filter_builtin_presets.py
+#: fpdb_3_legacy/filter_presentation.py
+msgid "Today"
+msgstr "Aujourd'hui"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/menu_layout.py fpdb_3_legacy/native_room_totals_dialog.py
@@ -1499,13 +1527,46 @@ msgstr "Tournoi"
 msgid "Tournaments"
 msgstr "Tournois"
 
-#: fpdb_3_legacy/GuiChipFlows.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/chip_flow_sankey.py
 msgid "Use the table to inspect these flows."
 msgstr "Consultez le tableau pour examiner ces flux."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Yesterday"
+msgstr "Hier"
 
 #: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/research_labels.py
 msgid "chips"
 msgstr "jetons"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{date} calendar"
+msgstr "Calendrier {date}"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{player} · Net {net} · Gains {gains} · Losses {losses} · {hands} hands"
+msgstr "{player} · Net {net} · Gains {gains} · Pertes {losses} · {hands} mains"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{source} → {target} · {amount} · {hands} hands"
+msgstr "{source} → {target} · {amount} · {hands} mains"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid "{tournament} {id} · {chips}"
+msgstr "{tournament} {id} · {chips}"
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid ""
+"{unit} · {resolved} reconciled hands · {heads} heads-up net transfers · "
+"Charges {charge}"
+msgstr ""
+"{unit} · {resolved} mains réconciliées · {heads} transferts nets en heads-"
+"up · Frais {charge}"
 
 #: fpdb_3_legacy/GuiCustomAutoNotesEditor.py
 msgid "+ New Rule"
@@ -2026,6 +2087,11 @@ msgstr "Mise"
 msgid "Bet / raise sizing"
 msgstr "Taille de mise / relance"
 
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/research_labels.py
+msgid "Board"
+msgstr "Board"
+
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Broadway"
 msgstr "Broadway"
@@ -2061,10 +2127,6 @@ msgstr "Mise de continuation"
 #: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Copy hand history"
 msgstr "Copier l'historique de la main"
-
-#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourneyPlayerStats.py
-msgid "Date"
-msgstr "Date"
 
 #: fpdb_3_legacy/GuiHandViewer.py
 msgid "Did not VPIP"
@@ -5769,6 +5831,10 @@ msgstr "SwC Poker - Console de capture et rejoueur"
 msgid "TOP :"
 msgstr "TOP :"
 
+#: fpdb_3_legacy/chip_flow_sankey.py
+msgid "Flow diagram"
+msgstr "Diagramme des flux"
+
 # --- Vague 2: fpdb-3 UI (menus & database panel) ---
 #: fpdb_3_legacy/database_health_dialog.py
 msgid "Access to the database was denied."
@@ -6086,10 +6152,6 @@ msgstr ""
 msgid "Knockouts this month"
 msgstr "Knockouts de ce mois-ci"
 
-#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
-msgid "Last 7 days"
-msgstr "7 derniers jours"
-
 #: fpdb_3_legacy/filter_builtin_presets.py
 msgid "No Limit Hold'em"
 msgstr "Hold'em No Limit"
@@ -6128,10 +6190,6 @@ msgstr ""
 #: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
 msgid "This month"
 msgstr "Ce mois-ci"
-
-#: fpdb_3_legacy/filter_builtin_presets.py fpdb_3_legacy/filter_presentation.py
-msgid "Today"
-msgstr "Aujourd'hui"
 
 #: fpdb_3_legacy/filter_chips.py
 msgid "Nothing selected"
@@ -6255,10 +6313,6 @@ msgstr "{total} ({buyin} + {fee} de frais)"
 #: fpdb_3_legacy/filter_presentation.py
 msgid "All history"
 msgstr "Tout l'historique"
-
-#: fpdb_3_legacy/filter_presentation.py
-msgid "Custom dates"
-msgstr "Dates personnalisées"
 
 #: fpdb_3_legacy/filter_presentation.py fpdb_3_legacy/results_calendar.py
 msgid "This year"
@@ -8620,10 +8674,6 @@ msgstr "Préférences du HUD"
 #: fpdb_3_legacy/menu_layout.py
 msgid "HUD and Auto Import"
 msgstr "HUD et auto-importation"
-
-#: fpdb_3_legacy/menu_layout.py
-msgid "Hand Viewer"
-msgstr "Visionneuse de mains"
 
 #: fpdb_3_legacy/menu_layout.py
 msgid "Help Tab"
@@ -12019,7 +12069,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 09:37+0100\n"
+"POT-Creation-Date: 2026-12-31 08:41+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -16669,6 +16719,134 @@ msgstr ""
 "\n"
 "Rechercher les mises à jour automatiquement ?"
 
+#: fpdb_3_legacy/GuiChipFlows.py
+msgid "Heads-up net transfers"
+msgstr "Transferts nets en heads-up"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d hands"
+msgstr " · %d mains"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d rejected"
+msgstr " · %d refusés"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, python-format
+msgid " · %d skipped"
+msgstr " · %d ignorés"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid " · Validated"
+msgstr " · Validé"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Add files or folders"
+msgstr "Ajouter des fichiers ou dossiers"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Back to preview"
+msgstr "Retour à l’aperçu"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Check the output names, destination and retained information before "
+"approving. Distinctive play can still identify a hand."
+msgstr ""
+"Vérifiez les noms de sortie, la destination et les informations conservées "
+"avant d’approuver. Un jeu distinctif peut encore permettre d’identifier une "
+"main."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Check this file's format and completeness, then rebuild the preview."
+msgstr ""
+"Vérifiez le format et l’intégrité de ce fichier, puis recréez l’aperçu."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Choose hand histories"
+msgstr "Choisir des historiques de mains"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Developer fixtures retain IDs and timestamps. Keep them private."
+msgstr ""
+"Les données de test développeur conservent les identifiants et horodatages. "
+"Gardez-les privés."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Files and settings"
+msgstr "Fichiers et réglages"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "History files"
+msgstr "Fichiers d’historiques"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid ""
+"Preview has blocking checks. Open the privacy report to review affected "
+"files."
+msgstr ""
+"Des contrôles bloquent l’aperçu. Ouvrez le rapport de confidentialité pour "
+"examiner les fichiers concernés."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy profile"
+msgstr "Profil de confidentialité"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Refresh preview"
+msgstr "Actualiser l’aperçu"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Review and export"
+msgstr "Vérifier et exporter"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Clear all declarations"
+msgstr "Effacer toutes les déclarations"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid ""
+"Confirm that this folder contains native histories from the selected room. "
+"Converted histories must be imported separately."
+msgstr ""
+"Confirmez que ce dossier contient des historiques natifs de la salle "
+"sélectionnée. Les historiques convertis doivent être importés séparément."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Declare a native PokerStars history folder"
+msgstr "Déclarer un dossier d’historiques natifs PokerStars"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native folders declared for this session"
+msgstr "Dossiers natifs déclarés pour cette session"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Native history folder"
+msgstr "Dossier d’historiques natifs"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "No folders declared for this session"
+msgstr "Aucun dossier déclaré pour cette session"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Select a configured folder"
+msgstr "Sélectionner un dossier configuré"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Stop Auto Import before changing declarations."
+msgstr "Arrêtez l’import automatique avant de modifier les déclarations."
+
+#: fpdb_3_legacy/GuiChipFlows.py
+#, python-brace-format
+msgid ""
+"Examined {total} hands · {resolved} reconciled · {heads} heads-up net "
+"transfers · Charges {charge} · Excluded {excluded}"
+msgstr ""
+"Mains examinées {total} · Réconciliées {resolved} · Transferts heads-up "
+"{heads} · Frais {charge} · Exclues {excluded}"
+
 #~ msgid ""
 #~ "\n"
 #~ "SwC Native Live HUD tailing thread started."
@@ -17193,6 +17371,9 @@ msgstr ""
 
 #~ msgid "Connecting to SQLite: %s"
 #~ msgstr "Se connecte à SQLite: %s"
+
+#~ msgid "Contributing hands · double-click to replay"
+#~ msgstr "Mains concernées · double-cliquez pour rejouer"
 
 #~ msgid "Converting %s"
 #~ msgstr "Conversion %s"
@@ -18190,6 +18371,9 @@ msgstr ""
 
 #~ msgid "Player finishing stats unreadable : %s"
 #~ msgstr "Statistiques finales du joueur illisibles : %s"
+
+#~ msgid "Player net changes"
+#~ msgstr "Variations nettes par joueur"
 
 #~ msgid "Player1:"
 #~ msgstr "Joueur1:"
