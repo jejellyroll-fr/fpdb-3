@@ -30,9 +30,11 @@ from fpdb_3_legacy.ring_stats.styles import get_theme_palette
 
 def display_role(role: str) -> str:
     """Translate presentation labels without changing the selection key."""
+    translated_seats = _('seats')
+    translated_players = _('players')
     return (role.replace("Unclassified", _("Unclassified"))
-            .replace(" players · ", f" {_('players')} · ")
-            .replace("-seat · ", f" {_('seats')} · "))
+            .replace(" players · ", f" {translated_players} · ")
+            .replace("-seat · ", f" {translated_seats} · "))
 
 
 def position_total(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -158,6 +160,8 @@ class PositionalTab(QWidget):
             self.hands_requested.emit(self.selected_role, metric, currency)
 
     def _set_metrics(self) -> None:
+        translated_net = _('Net')
+        translated_unknown_currency = _('Unknown currency')
         current = self.metric_combo.currentData()
         self.metric_combo.blockSignals(True)
         self.metric_combo.clear()
@@ -165,7 +169,7 @@ class PositionalTab(QWidget):
             self.metric_combo.addItem(label, key)
         currencies = sorted({c for row in self.position_stats.values() for c in row["net_by_currency"]})
         for currency in currencies:
-            self.metric_combo.addItem(f'{_("Net")} · {currency or _("Unknown currency")}', ("net", currency))
+            self.metric_combo.addItem(f'{translated_net} · {currency or translated_unknown_currency}', ("net", currency))
         idx = self.metric_combo.findData(current)
         self.metric_combo.setCurrentIndex(max(0, idx))
         self.metric_combo.blockSignals(False)
@@ -231,6 +235,10 @@ class PositionalTab(QWidget):
             self._updating = False
 
     def _build_seats(self) -> None:
+        translated_players = _('players')
+        translated_seats = _('seats')
+        translated_all_positions = _('All positions')
+        translated_hands = _('hands')
         while self.seats.count():
             item = self.seats.takeAt(0)
             if item.widget():
@@ -277,14 +285,16 @@ class PositionalTab(QWidget):
         total = position_total(list(context_rows.values()))
         metric, currency = self.metric_combo.currentData() or ("bb_per_100", "")
         unit = "%" if metric in ("vpip", "pfr") else (f" {currency}" if metric == "net" else " bb/100")
-        center = QLabel(f'{size} {_("players")} · {capacity or "—"} {_("seats")}\n{_("All positions")}\n'
-                        f'{self._number(self._value(total), unit)}\n{total["n"]} {_("hands")}')
+        center = QLabel(f'{size} {translated_players} · {capacity or "—"} {translated_seats}\n{translated_all_positions}\n'
+                        f'{self._number(self._value(total), unit)}\n{total["n"]} {translated_hands}')
         center.setStyleSheet("color: " + get_theme_palette().get("text", "#edf2f7") + ";")
         center.setAlignment(Qt.AlignmentFlag.AlignCenter)
         center.setWordWrap(True)
         self.seats.addWidget(center, 1, 1, 2, 2)
 
     def _select(self, role: str, *, emit: bool = True) -> None:
+        translated_hands = _('hands')
+        translated_known = _('known')
         if role and role not in self.position_stats:
             return
         changed = role != self.selected_role
@@ -303,11 +313,11 @@ class PositionalTab(QWidget):
                 break
         self.view_hands.setEnabled(bool(row and row.get("position_seats") and row.get("position_base")))
         if row:
-            self.detail.setText(f'{display_role(role)} · {row["n"]} {_("hands")} · ' + " · ".join(
+            self.detail.setText(f'{display_role(role)} · {row["n"]} {translated_hands} · ' + " · ".join(
                 f'{m.upper()}: {self._number(row.get(m), "%")} ({row[m + "_hits"]}/{row[m + "_chances"]}, '
-                f'{row[m + "_covered"]}/{row["n"]} {_("known")})' for m in ("vpip", "pfr")))
+                f'{row[m + "_covered"]}/{row["n"]} {translated_known})' for m in ("vpip", "pfr")))
             self.detail.setText(self.detail.text() + f' · bb/100: {self._number(row.get("bb_per_100"))} '
-                                f'({row["dashboard_bb_hands"]}/{row["n"]} {_("hands")})')
+                                f'({row["dashboard_bb_hands"]}/{row["n"]} {translated_hands})')
         else:
             self.detail.clear()
         self._updating = was_updating
@@ -342,9 +352,11 @@ class PositionHandsDialog(QDialog):
     """A local, paged view of the exact applied position population."""
 
     def __init__(self, db, source_factory, is_current, open_replay, role, metric, parent=None) -> None:
+        translated_source_hands = _('Source hands')
+        translated_position = _('Position')
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        self.setWindowTitle(f'{_("Source hands")} · {display_role(role)}')
+        self.setWindowTitle(f'{translated_source_hands} · {display_role(role)}')
         self.resize(620, 420)
         self.db = db
         self.source_factory = source_factory
@@ -355,12 +367,12 @@ class PositionHandsDialog(QDialog):
         self.page_size = 100
         self._closed = False
         layout = QVBoxLayout(self)
-        layout.addWidget(QLabel(f'{_("Position")} · {display_role(role)}'))
+        layout.addWidget(QLabel(f'{translated_position} · {display_role(role)}'))
         self.subset = QComboBox()
-        for label, key in [("All hands", "all"), ("VPIP opportunities", "vpip_chance"),
-                           ("PFR opportunities", "pfr_chance"), ("VPIP", "vpip"),
-                           ("PFR", "pfr"), ("VPIP without a raise", "vpip_no_raise")]:
-            self.subset.addItem(_(label), key)
+        for label, key in [(_("All hands"), "all"), (_("VPIP opportunities"), "vpip_chance"),
+                           (_("PFR opportunities"), "pfr_chance"), (_("VPIP"), "vpip"),
+                           (_("PFR"), "pfr"), (_("VPIP without a raise"), "vpip_no_raise")]:
+            self.subset.addItem(label, key)
         self.subset.setCurrentIndex(max(0, self.subset.findData(metric)))
         self.order = QComboBox()
         self.order.addItem(_("Newest first"), True)
@@ -435,6 +447,8 @@ class PositionHandsDialog(QDialog):
             self.note.setText(error)
 
     def _page_done(self, serial: str, rows: list, columns: list) -> None:
+        translated_page = _('Page')
+        translated_observations = _('observations')
         if self._closed or serial != str(self.serial) or not self.is_current():
             return
         self.table.setRowCount(min(len(rows), self.page_size))
@@ -447,8 +461,8 @@ class PositionHandsDialog(QDialog):
             self.table.resizeColumnToContents(col)
         self.previous.setEnabled(self.offset > 0)
         self.next.setEnabled(len(rows) > self.page_size)
-        self.note.setText(f'{_("Page")} {self.offset // self.page_size + 1} · '
-                          f'{min(len(rows), self.page_size)} {_("observations")}')
+        self.note.setText(f'{translated_page} {self.offset // self.page_size + 1} · '
+                          f'{min(len(rows), self.page_size)} {translated_observations}')
 
     def _activate(self) -> None:
         if not self.is_current() or self._closed:
