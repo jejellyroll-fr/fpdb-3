@@ -69,4 +69,4 @@ def test_scope_is_a_snapshot():
     scope.filters["game"].append("holdem")
     assert scope.token == token
     with pytest.raises(ValueError, match="unsupported"):
-        ComparisonScope("unknown", {}).token
+        _ = ComparisonScope("unknown", {}).token

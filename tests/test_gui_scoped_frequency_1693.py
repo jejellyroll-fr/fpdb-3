@@ -5,7 +5,7 @@ from decimal import Decimal as D
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from fpdb_3_legacy.GuiScopedFrequency import GuiScopedFrequency
+from fpdb_3_legacy.gui_scoped_frequency import GuiScopedFrequency
 from fpdb_3_legacy.research_matched_frequency import ObservedDecision, compare_matched_frequency
 from fpdb_3_legacy.research_preflop_opportunities import BU_UNOPENED
 from fpdb_3_legacy.research_scoped_frequency import ComparisonScope, ScopedFrequency
