@@ -21,6 +21,7 @@ Design notes:
 
 from __future__ import annotations
 
+import atexit
 import os
 import threading
 import time
@@ -92,6 +93,10 @@ RECONCILE_MYSQL = (
 # on the unique index, or, with the indexes dropped, insert every hand twice.
 _shared_workers: dict[str, LocalFirstSync] = {}
 _shared_workers_lock = threading.Lock()
+# Captures can arrive individually without an Importer owning the worker.
+# Keep one reference for the capture session until it is explicitly closed.
+_capture_workers: dict[str, LocalFirstSync] = {}
+_capture_workers_lock = threading.Lock()
 
 
 class LocalFirstSync:
@@ -676,8 +681,26 @@ def capture_sync(db: Any) -> Iterator[LocalFirstSync | None]:
 
     if db.backend != Database.SQLITE or not db.db_path or db.db_path == ":memory:":
         raise ValueError("Local-first capture requires a file-backed SQLite database")
-    sync = LocalFirstSync.shared(db, lambda: Database(ServerConfigView(config)), db.db_path)
-    try:
-        yield sync
-    finally:
-        sync.release()
+    key = os.path.abspath(db.db_path)
+    with _capture_workers_lock:
+        sync = _capture_workers.get(key)
+        if sync is None:
+            sync = LocalFirstSync.shared(db, lambda: Database(ServerConfigView(config)), db.db_path)
+            _capture_workers[key] = sync
+    yield sync
+
+
+def close_capture_sync(local_db_path: str | None = None) -> None:
+    """Release capture-owned workers at session shutdown."""
+    with _capture_workers_lock:
+        if local_db_path is None:
+            workers = list(_capture_workers.values())
+            _capture_workers.clear()
+        else:
+            worker = _capture_workers.pop(os.path.abspath(local_db_path), None)
+            workers = [worker] if worker is not None else []
+    for worker in workers:
+        worker.release()
+
+
+atexit.register(close_capture_sync)

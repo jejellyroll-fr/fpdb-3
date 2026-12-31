@@ -1,14 +1,17 @@
 """Captured native hands enter the local-first outbox after commit."""
 
 from pathlib import Path
+from threading import Event
 
 import pytest
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.http_capture_db_import import import_http_capture_hand
-from fpdb_3_legacy.local_first_sync import LocalFirstSync
+from fpdb_3_legacy.local_first_sync import LocalFirstSync, close_capture_sync
 from tests.helpers import analytics_golden as golden
 from tests.test_swc_native_stud_import import _hand
+
+_REAL_START = LocalFirstSync.start
 
 
 @pytest.fixture
@@ -22,6 +25,7 @@ def local(tmp_path, monkeypatch):
     # Keep the real outbox and floor, with no network worker in the test.
     monkeypatch.setattr(LocalFirstSync, "start", lambda self: None)
     yield db
+    close_capture_sync(db.db_path)
     db.disconnect()
 
 
@@ -69,8 +73,40 @@ def test_capture_reuses_the_running_importer_worker(local):
     try:
         result = import_http_capture_hand(local, _hand())
         assert result.status == "imported"
-        assert sync._users == 1
+        assert sync._users == 2  # The capture session also owns the worker.
         assert queued(local) == [result.row_id]
+    finally:
+        sync.release()
+
+
+def test_standalone_capture_keeps_polling_after_the_hand(local, monkeypatch):
+    from fpdb_3_legacy import http_capture_db_import
+
+    empty_poll = Event()
+    pushed = Event()
+    import_hand = http_capture_db_import.import_fpdb_hand
+
+    def wait_for_initial_poll(*args, **kwargs):
+        assert empty_poll.wait(5)
+        return import_hand(*args, **kwargs)
+
+    def push_pending(sync):
+        with sync._outbox_transaction() as cursor:
+            cursor.execute("SELECT COUNT(*) FROM fpdb_sync_outbox")
+            if cursor.fetchone()[0]:
+                pushed.set()
+            else:
+                empty_poll.set()
+
+    monkeypatch.setattr(LocalFirstSync, "start", _REAL_START)
+    monkeypatch.setattr(LocalFirstSync, "push_once", push_pending)
+    monkeypatch.setattr(http_capture_db_import, "import_fpdb_hand", wait_for_initial_poll)
+    result = import_http_capture_hand(local, _hand())
+    assert result.status == "imported"
+    sync = LocalFirstSync.shared(local, lambda: None, local.db_path)
+    try:
+        sync.poll_s = 0.01
+        assert pushed.wait(5), "the capture worker must poll again after the mark"
     finally:
         sync.release()
 
