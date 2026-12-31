@@ -46,7 +46,7 @@ def _checked_source(text, tournament):
 
 def _board_sequence(body):
     streets = []
-    cards = set()
+    cards: set[str] = set()
     for line in body.splitlines():
         if not re.match(r"^\*\* (?:Flop|Turn|River)\b", line):
             continue

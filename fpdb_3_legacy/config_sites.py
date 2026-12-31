@@ -640,6 +640,7 @@ class ConfigSitesMixin(ConfigBase):
                 "ChampionPoker": 152,
                 "ChipZen": 141,
                 "Phenom": 154,
+                "PokerMavens": 155,
             }
             return fallbacks.get(site, 2)
         return self.site_ids[site]
