@@ -72,3 +72,18 @@ def test_bulk_import_stores_both_hands_with_internal_blank_lines(tmp_path):
         importer.close()
     with sqlite3.connect(tmp_path / "golden.sqlite3") as connection:
         assert connection.execute("SELECT COUNT(*) FROM Hands").fetchone() == (2,)
+
+
+def test_legacy_timestamps_stay_with_their_hands(tmp_path):
+    fixture = ROOT / "regression-test-files/tour/Winning/NLHE-NA-0-0 HH20190118 T9360380-G0-201901.txt"
+    original = fixture.read_text(encoding="utf-8-sig")
+    second = original.replace("Game started at: 2019/1/18 15:20:50", "Game started at: 2019/1/18 15:21:50")
+    second = second.replace("Game ID: 1356882665", "Game ID: 1356882666")
+    source = tmp_path / fixture.name
+    source.write_text(original.rstrip() + "\n\n" + second, encoding="utf-8")
+    config = Config(file=str(ROOT / "HUD_config.xml.example"))
+    hands = Winning(config, in_path=str(source), autostart=False).allHandsAsList()
+    assert len(hands) == 2
+    assert "Game started at: 2019/1/18 15:20:50" in hands[0]
+    assert "Game started at: 2019/1/18 15:21:50" not in hands[0]
+    assert "Game started at: 2019/1/18 15:21:50" in hands[1]

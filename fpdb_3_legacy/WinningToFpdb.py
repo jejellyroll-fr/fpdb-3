@@ -453,6 +453,13 @@ class Winning(HandHistoryConverter):
     def allHandsAsList(self) -> list[str]:  # pylint: disable=invalid-name
         """Keep a file preamble with the first hand rather than parsing it alone."""
         hands = super().allHandsAsList()
+        # Legacy timestamps precede Game ID. The shared splitter starts at the
+        # ID, so move each timestamp back to the hand it introduces.
+        for index in range(len(hands) - 1):
+            timestamp = re.search(r"(?:^|\n)(Game started at:[^\n]*)\s*$", hands[index])
+            if timestamp:
+                hands[index] = hands[index][:timestamp.start()].rstrip()
+                hands[index + 1] = timestamp[1] + "\n" + hands[index + 1].lstrip()
         if len(hands) > 1 and not self.re_identify.search(hands[0]):
             hands[1] = hands[0] + "\n" + hands[1]
             del hands[0]
