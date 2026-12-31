@@ -31,6 +31,31 @@ def test_shipped_room_registrations_are_unique(filename):
         assert not {name: count for name, count in counts.items() if count > 1}
 
 
+@pytest.mark.parametrize(
+    ("folder", "converter"),
+    [
+        ("Absolute", "Absolute"),
+        ("Boss", "Boss"),
+        ("Enet", "Enet"),
+        ("Everest", "Everest"),
+        ("Everleaf", "Everleaf"),
+        ("FTP", "Fulltilt"),
+        ("OnGame", "OnGame"),
+        ("PKR", "Pkr"),
+    ],
+)
+def test_historical_room_is_detected_and_parses(tmp_path, folder, converter):
+    source = next(
+        p for p in sorted((ROOT / "regression-test-files" / "cash" / folder).rglob("*"))
+        if p.is_file() and p.suffix.lower() in (".txt", ".xml", ".dat")
+    )
+    config = make_legacy_config(tmp_path)
+    identifier = IdentifySite(config)
+    identifier.processFile(str(source))
+    assert identifier.get_fobj(str(source)).site.filter_name == converter
+    assert debug_parse_file(source, config, trace_lines=False).counts()["ok"] > 0
+
+
 @pytest.mark.parametrize(("room", "source", "count"), CASES)
 def test_offline_room_detects_and_imports(tmp_path, room, source, count):
     config = make_legacy_config(tmp_path)
