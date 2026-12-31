@@ -553,8 +553,7 @@ def import_golden_corpus(tmp_dir: Path) -> GoldenCorpus:
 
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
-    for path in golden_files():
-        importer.addImportFile(str(path), "PokerStars")
+    queue_files(importer)
     importer.runImport()
 
     cursor = db.get_cursor()

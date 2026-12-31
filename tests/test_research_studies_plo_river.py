@@ -51,6 +51,7 @@ from fpdb_3_legacy.river_breakeven import (
 )
 from fpdb_3_legacy.sizing_buckets import DEFAULT_BUCKETS
 from tests.helpers import plo_river_golden as river
+from tests.helpers.analytics_golden import queue_files
 
 _MODULE_STATE: list[object] = []
 
@@ -71,8 +72,7 @@ def _import(directory, files) -> Database:
     database.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = database
-    for path in files:
-        importer.addImportFile(str(path), "PokerStars")
+    queue_files(importer, files)
     importer.runImport()
     _MODULE_STATE.append(importer)
     return database
