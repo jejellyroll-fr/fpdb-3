@@ -102,7 +102,7 @@ class DrawChoice:
 def _observed_count(observation: DrawObservation, maximum: int) -> int | None:
     if observation.explicit_pat:
         reported = observation.reported_num_discarded
-        if isinstance(reported, bool) or reported not in (None, 0):
+        if reported is not None and (not isinstance(reported, int) or isinstance(reported, bool) or reported != 0):
             return None
         count = observation.cards_drawn
         return 0 if isinstance(count, int) and not isinstance(count, bool) and count == 0 else None
@@ -110,7 +110,7 @@ def _observed_count(observation: DrawObservation, maximum: int) -> int | None:
     if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= maximum:
         return None
     reported = observation.reported_num_discarded
-    if isinstance(reported, bool) or reported != count:
+    if not isinstance(reported, int) or isinstance(reported, bool) or reported != count:
         return None
     return count
 
@@ -149,6 +149,8 @@ def _matching_observation(
     if len(matching) != 1:
         return None, "missing_observation" if not matching else "duplicate_observation"
     observation = matching[0]
+    if not isinstance(observation.draw_number, int) or isinstance(observation.draw_number, bool):
+        return None, "invalid_observation"
     action_no = observation.source_action_no
     if isinstance(action_no, bool) or not isinstance(action_no, int) or action_no <= 0:
         return None, "invalid_observation"
@@ -165,12 +167,19 @@ def _matching_evidence(
     ]
     if not sources:
         return None, "unknown_origin"
-    if len(sources) != 1 or sources[0].source_action_no != action_no:
+    if len(sources) != 1:
         return None, "conflicting_evidence"
-    return sources[0], None
+    source = sources[0]
+    identifiers = (source.hand_id, source.draw_number, source.source_action_no)
+    if any(not isinstance(value, int) or isinstance(value, bool) for value in identifiers) or source.source_action_no != action_no:
+        return None, "conflicting_evidence"
+    return source, None
 
 
 def _scope_error(variant: str, draw_number: int, hand_id: int, observations: DrawObservationScope) -> str | None:
+    if any(not isinstance(value, int) or isinstance(value, bool) or value <= 0
+           for value in (hand_id, observations.hand_id)):
+        return "observation_scope_mismatch"
     if variant not in MAX_EXCHANGE_BY_VARIANT:
         return "unsupported_variant"
     rounds = 1 if variant in _SINGLE_DRAW_VARIANTS else 3

@@ -93,6 +93,19 @@ def test_absent_ambiguous_and_conflicting_rows_do_not_create_choices():
     assert _resolve((_observation(reported_num_discarded=2),), (_evidence(),)).cards_drawn is None
 
 
+@pytest.mark.parametrize("changes", [{"hand_id": 101.0}, {"draw_number": 2.0}, {"source_action_no": 17.0}])
+def test_numeric_lookalike_evidence_cannot_prove_a_manual_choice(changes):
+    result = _resolve(evidence=(_evidence(**changes),))
+    assert (result.origin, result.cards_drawn, result.reason) == (ChoiceOrigin.UNKNOWN, 0, "conflicting_evidence")
+
+
+@pytest.mark.parametrize("count,explicit,reported", [(0, True, 0.0), (0, True, False), (2, False, 2.0)])
+def test_noninteger_reported_counts_cannot_establish_an_observation(count, explicit, reported):
+    observation = _observation(count, explicit, reported_num_discarded=reported)
+    result = _resolve((observation,), (_evidence(),))
+    assert (result.origin, result.cards_drawn, result.reason) == (ChoiceOrigin.UNKNOWN, None, "invalid_observation")
+
+
 @pytest.mark.parametrize("changes", [{"player_id": "Bob"}, {"draw_number": 1}])
 def test_source_action_cannot_belong_to_two_draw_choices(changes):
     duplicate_id = _observation(**changes)
