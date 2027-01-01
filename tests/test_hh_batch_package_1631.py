@@ -283,6 +283,7 @@ def test_worker_rejects_archive_changed_after_verification(reviewed, tmp_path):
         partial.write_bytes(b"changed after verification")
         with pytest.raises(BatchError, match="package.archive_invalid"):
             job.result(30)
+        assert not partial.parent.exists()
     assert not target.exists()
     assert not list(tmp_path.glob(".fpdb-anon-*"))
 
@@ -321,6 +322,8 @@ def test_publication_uses_the_verified_snapshot(reviewed, tmp_path, monkeypatch)
 
         monkeypatch.setattr(staging, "publish_file", replace_worker_path)
         job.result(30)
+        assert not partial.parent.exists()
+        assert not list(tmp_path.glob(".fpdb-partial-*"))
     assert target.read_bytes() == original
 
 

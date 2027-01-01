@@ -253,6 +253,15 @@ class Session:  # pylint: disable=too-many-instance-attributes
         return self._collect_archive(data)
 
     def _collect_archive(self, data: bytes) -> PackageResult:
+        try:
+            return self._publish_archive(data)
+        finally:
+            # The worker has exited. Reclaim both journaled copies immediately,
+            # even if validation or publication failed.
+            if not staging.clear_partials(self.job.stage):
+                raise BatchError("worker.cleanup_failed")
+
+    def _publish_archive(self, data: bytes) -> PackageResult:
         assert self._archive is not None  # nosec B101
         assert self._partial_archive is not None  # nosec B101
         result = worker.package_from_json(json.loads(data))
