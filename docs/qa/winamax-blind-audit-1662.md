@@ -39,13 +39,29 @@ establish historical prevalence.
 The synthetic differences include committed amounts, profit and position.
 Some also change steal and blind-defence opportunities or outcomes.
 The JSON retains per-seat counters and denominators, including undefined
-rates, and profit in cents and big blinds. A difference alone does not
-establish which historical rows need reimporting.
+rates, profit in cents and big blinds, and incremental HUD cache comparisons.
+A difference alone does not establish which historical rows need reimporting.
+
+## Database lifecycle checks
+
+Run the following test with locally installed PostgreSQL and MariaDB binaries.
+SQLite is always included. The servers and databases are disposable and use
+random credentials. No live HUD notifications are sent.
+
+```sh
+FPDB_1662_TEST_ENGINES=postgresql,mariadb python -m pytest -o addopts= -q \
+  tests/test_winamax_audit_lifecycle_1662.py
+```
+
+The test imports one native fixture, reconnects, imports it again, and rebuilds
+the HUD cache on the disposable database. It checks the stored seat metrics,
+duplicate counts and cache values before and after each step, with saved
+actions both enabled and disabled. This checks the current implementation on
+each backend, not the historical differential on every backend.
 
 ## Remaining coverage
 
-This run does not certify PostgreSQL or MySQL, imports with saved actions
-disabled, HUD cache reconciliation, duplicate imports or reconnects.
-The non-Winamax negative control and additional ordinary, short-post and
-missing-blind cohorts remain to be tested. No source database was inspected
-or repaired.
+The differential remains SQLite-only. MySQL 8.4, historical differential
+coverage on servers, the non-Winamax negative control and additional ordinary,
+short-post and missing-blind cohorts remain to be tested. No source database
+was inspected or repaired.
