@@ -37,6 +37,7 @@ from fpdb_3_legacy.raise_eligibility import (
     _decision_source_context,
     classify_raise_eligibility,
     hand_decision_timeline,
+    resolve_pot_limit_policy,
 )
 
 log = get_logger("derived_stats")
@@ -563,6 +564,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         if not getattr(self, "handsplayers", None):
             return
         # actionStreets: [BLINDSANTES, PREFLOP, FLOP, TURN, RIVER] for hold'em.
+        pot_limit_policy = pot_limit_policy or resolve_pot_limit_policy(hand)
         decision_timeline = (hand_decision_timeline(hand, pot_limit_policy=pot_limit_policy)
                              if pot_limit_policy is not None else hand_decision_timeline(hand))
         minimum_raise = _postflop_minimum_raise(hand)
@@ -622,6 +624,7 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         if not getattr(self, "handsplayers", None):
             return
 
+        pot_limit_policy = pot_limit_policy or resolve_pot_limit_policy(hand)
         decision_timeline = (hand_decision_timeline(hand, pot_limit_policy=pot_limit_policy)
                              if pot_limit_policy is not None else hand_decision_timeline(hand))
         minimum_raise = _postflop_minimum_raise(hand)
