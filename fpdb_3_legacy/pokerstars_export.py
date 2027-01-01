@@ -41,7 +41,7 @@ def _boards(hand):
 
 
 def _actions(hand):
-    result = {}
+    result: dict[str, list[tuple]] = {}
     for street, actions in hand.actions.items():
         if not actions:
             continue
