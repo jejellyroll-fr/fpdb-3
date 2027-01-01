@@ -5,6 +5,8 @@ from decimal import Decimal
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import pytest
+
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.PartyPokerSummary import PartyPokerSummary
@@ -148,3 +150,31 @@ def test_no_result_does_not_create_a_tournament_summary() -> None:
         parser.readTourneyResults(hand)
     assert hand.ranks == {}
     from_hand.assert_not_called()
+
+
+@pytest.mark.parametrize(("amount", "cents"), [
+    ("0.00", 0), ("12,50", 1250), ("1234.56", 123456),
+    ("1,234.56", 123456), ("1.234,56", 123456),
+    ("1,234", None), ("1.234", None), ("12,34.56", None),
+])
+def test_explicit_award_separators_preserve_cents_or_remain_unknown(tmp_path, amount, cents):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    db = Database(config)
+    db.recreate_tables()
+    try:
+        hand = _hand()
+        hand.handText = f"Player Alice finished in 1 place and received €{amount} EUR\nPlayer Bob finished in 2.\n"
+        parser = PartyPoker(config, autostart=False)
+        parser.readTourneyResults(hand)
+        assert hand.ranks == {"Alice": 1, "Bob": 2}
+        summary = PartyPokerSummary.from_hand(db, config, hand)
+        assert summary.winnings == {"Alice": [cents], "Bob": [None]}
+        for _ in range(2):
+            summary.insertOrUpdate()
+        rows = db.connection.execute(
+            "SELECT p.name, tp.rank, tp.winnings FROM TourneysPlayers tp "
+            "JOIN Players p ON p.id=tp.playerId ORDER BY p.name"
+        ).fetchall()
+        assert rows == [("Alice", 1, cents), ("Bob", 2, None)]
+    finally:
+        db.close_connection()
