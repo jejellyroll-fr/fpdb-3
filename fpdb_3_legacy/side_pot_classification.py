@@ -29,6 +29,14 @@ class SidePotComparison:  # pylint: disable=too-many-instance-attributes  # one 
     convention: str = "preserve_room_awards"
     source: str = ""
 
+    @property
+    def verdict(self) -> str:
+        """Translate detailed statuses to the reconciliation vocabulary."""
+        return {
+            "unchanged": "balanced", "candidate": "balanced", "unbalanced": "conflicting",
+            "insufficient": "insufficient",
+        }.get(self.status, "unsupported")
+
 
 def _invalid_amounts(committed, awards, side_awards, returned, rake) -> SidePotComparison | None:
     values = [*committed.values(), *awards.values(), *side_awards.values(), *returned.values(), rake]
