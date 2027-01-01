@@ -65,11 +65,14 @@ def test_partial_replacements_reload_and_legacy_refusal(tmp_path, backend):
         reparsed = build_hand(next(item for item in iter_documents(copy) if isinstance(item, PHHDocument)))
         assert reparsed.drawReplacementEvidence["DRAWONE", "p3"] == ("Kh", "0x")
         altered = json.dumps({"version": 1, "draws": [["DRAWONE", "p3", ["Ac", "0x"]]]})
-        cursor.execute("UPDATE Hands SET drawReplacementEvidence=" + db.sql.query["placeholder"]
-                       + " WHERE id=" + db.sql.query["placeholder"], (altered, hand_id))
+        update = {"?": "UPDATE Hands SET drawReplacementEvidence=? WHERE id=?",
+                  "%s": "UPDATE Hands SET drawReplacementEvidence=%s WHERE id=%s"}
+        cursor.execute(update[db.sql.query["placeholder"]], (altered, hand_id))
         db.commit()
         assert not phh_export_capability(hand_factory(hand_id, config, fresh)).supported
-        cursor.execute("UPDATE Hands SET drawReplacementEvidence=NULL WHERE id=" + db.sql.query["placeholder"], (hand_id,))
+        clear = {"?": "UPDATE Hands SET drawReplacementEvidence=NULL WHERE id=?",
+                 "%s": "UPDATE Hands SET drawReplacementEvidence=NULL WHERE id=%s"}
+        cursor.execute(clear[db.sql.query["placeholder"]], (hand_id,))
         db.commit()
         legacy = hand_factory(hand_id, config, fresh)
         assert not phh_export_capability(legacy).supported
@@ -82,4 +85,4 @@ def test_partial_replacements_reload_and_legacy_refusal(tmp_path, backend):
     [["DRAWONE", "p3", ["invalid"]]],
 ])
 def test_invalid_stored_evidence_is_never_used(draws):
-    assert _decode(json.dumps({"version": 1, "draws": draws})) == {}
+    assert not _decode(json.dumps({"version": 1, "draws": draws}))

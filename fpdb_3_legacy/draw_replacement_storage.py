@@ -66,8 +66,9 @@ def store_replacements(db, hands):
         raise RuntimeError("Draw replacement evidence storage is unavailable")
     cursor = db.get_cursor()
     try:
-        placeholder = db.sql.query["placeholder"]
-        cursor.executemany(f"UPDATE Hands SET drawReplacementEvidence={placeholder} WHERE id={placeholder}", rows)
+        statements = {"?": "UPDATE Hands SET drawReplacementEvidence=? WHERE id=?",
+                      "%s": "UPDATE Hands SET drawReplacementEvidence=%s WHERE id=%s"}
+        cursor.executemany(statements[db.sql.query["placeholder"]], rows)
     finally:
         cursor.close()
 
@@ -78,8 +79,9 @@ def load_replacements(db, hand_id):
         return {}
     cursor = db.get_cursor()
     try:
-        placeholder = db.sql.query["placeholder"]
-        cursor.execute(f"SELECT drawReplacementEvidence FROM Hands WHERE id={placeholder}", (hand_id,))
+        statements = {"?": "SELECT drawReplacementEvidence FROM Hands WHERE id=?",
+                      "%s": "SELECT drawReplacementEvidence FROM Hands WHERE id=%s"}
+        cursor.execute(statements[db.sql.query["placeholder"]], (hand_id,))
         row = cursor.fetchone()
     finally:
         cursor.close()
