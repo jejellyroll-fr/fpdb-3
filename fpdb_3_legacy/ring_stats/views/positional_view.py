@@ -299,7 +299,7 @@ class PositionalTab(QWidget):
         center.setWordWrap(True)
         self.seats.addWidget(center, 1, 1, 2, 2)
 
-    def eventFilter(self, watched, event) -> bool:  # noqa: N802
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802  # pylint: disable=invalid-name
         if event.type() == QEvent.Type.KeyPress and event.key() in (
             Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Up, Qt.Key.Key_Down
         ):
