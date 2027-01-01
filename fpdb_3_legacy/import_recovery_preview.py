@@ -51,6 +51,10 @@ Parser = Callable[[bytes, str], ParsedRecovery]
 Lookup = Callable[[str, str, int], tuple[SavedRecovery, ...]]
 
 
+class UnverifiableIdentity(ValueError):
+    """The stored identity cannot be established safely."""
+
+
 def preview_recovery(record: RecoveryRecord, parser: Parser, lookup: Lookup, *,
                      parser_name: str, parser_version: str, candidates=(),
                      expected_revision: str | None = None) -> RecoveryPreview:
@@ -87,7 +91,10 @@ def _valid_state(parsed, record):
 
 def _compare_saved(record, parsed, lookup, source_status, expected_revision):
     state = parsed.state
-    matches = lookup(state.namespace, state.external_id, state.hero_seat)
+    try:
+        matches = lookup(state.namespace, state.external_id, state.hero_seat)
+    except UnverifiableIdentity:
+        return RecoveryPreview("conflicting", source_status, new=state)
     saved = matches[0] if len(matches) == 1 else None
     if len(matches) > 1 or (saved and (saved.state.namespace, saved.state.external_id, saved.state.hero_seat) != (
         state.namespace, state.external_id, state.hero_seat

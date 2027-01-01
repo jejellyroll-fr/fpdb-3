@@ -22,10 +22,10 @@ def _value(value):
     return value
 
 
-def _state(hand, namespace):
+def state_from_hand(hand, namespace, *, stored=False):
     seats = tuple((int(seat), name, _value(stack)) for seat, name, stack, *_ in hand.players)
     hero_seats = [seat for seat, name, _ in seats if name == hand.hero]
-    if len(hero_seats) != 1 or hand.rake is None or not getattr(hand, "rake_parsed", False):
+    if len(hero_seats) != 1 or hand.rake is None or (not stored and not getattr(hand, "rake_parsed", False)):
         return None
     actions = tuple((street, _value(hand.actions.get(street, ()))) for street in hand.allStreets)
     return HandState(namespace, str(hand.handid), hero_seats[0], hand.source_provenance.room,
@@ -81,7 +81,7 @@ def stars_recovery_parser(config, declaration):
             return ParsedRecovery("unsupported")
         if not _settled(hand):
             return ParsedRecovery("rejected")
-        state = _state(hand, declaration.id_namespace)
+        state = state_from_hand(hand, declaration.id_namespace)
         return ParsedRecovery("accepted", state) if state else ParsedRecovery("unsupported")
 
     return parse
