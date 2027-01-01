@@ -228,3 +228,16 @@ l’annulation, la création et la réutilisation du mapping privé, la reprise
 après arrêt du propriétaire et la publication concurrente avec un seul
 gagnant. Les sources synthétiques sont restées intactes. Les résultats
 Windows et Linux exigent encore une exécution sur les paquets correspondants.
+
+## Vérification native empaquetée · #1626
+
+Le workflow `history-packaged-native.yml` construit un paquet PyInstaller jetable
+sur Windows et Linux, puis exécute `tools.hh_wave3_frozen_smoke` depuis un
+répertoire isolé. Il vérifie notamment les deux interruptions de publication,
+la reprise, les publications concurrentes et la conservation des sources et du
+mapping privé. Le résultat de chaque système doit être lu dans la CI du SHA
+concerné avant de conclure à sa prise en charge.
+
+Pour reproduire la construction et le contrôle avec les dépendances de build
+installées, lancer `python -m tools.hh_build_frozen_smoke`. Le paquet temporaire
+est supprimé à la fin de l’exécution.

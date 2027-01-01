@@ -1,0 +1,45 @@
+name: Packaged history privacy acceptance
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/history-packaged-native.yml"
+      - "tools/hh_build_frozen_smoke.py"
+      - "tools/hh_wave3_frozen_smoke.py"
+      - "tools/frozen_probe_runner.py"
+      - "tools/pyinstaller_hooks/hook-fpdb_3_legacy.subprocess_launch.py"
+      - "fpdb_3_legacy/hh_batch/**"
+
+permissions:
+  contents: read
+
+env:
+  UV_VERSION: "0.12.7"
+  UV_CONSTRAINT: .github/ci-constraints.txt
+
+jobs:
+  packaged:
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: false
+      - name: Install Linux Qt libraries
+        if: runner.os == 'Linux'
+        run: bash .github/scripts/apt-install.sh libegl1 libgl1 libglib2.0-0 libdbus-1-3
+      - name: Install build dependencies
+        shell: bash
+        run: python tools/install_ci_dependencies.py --extra build
+      - name: Build and verify isolated history publication
+        run: python -m tools.hh_build_frozen_smoke
