@@ -4,10 +4,19 @@ import itertools
 
 import pytest
 
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason, load_hand_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason, load_hand_provenance
 from tests.test_stars_room_boundaries_2163 import history
+
+
+@pytest.mark.parametrize("room", ["MPLPoker", "SupremaPoker"])
+def test_required_room_dispatch(room, legacy_config):
+    parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
+    for symbol, currency in (("$", "USD"), ("€", "EUR"), ("₹", "INR")):
+        hand = parser.processHand(history(room, 1001).replace("$", symbol).replace("USD", currency))
+        assert hand.sitename == room
+        assert hand.source_provenance.reason == SourceReason.EXPLICIT
 
 
 @pytest.mark.parametrize(

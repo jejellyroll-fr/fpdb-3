@@ -34,10 +34,11 @@ def _revision(connection, hand_id):
     cursor.execute("SELECT * FROM Hands WHERE id=?", (hand_id,))
     include("Hands", cursor.fetchall())
     for table in tables:
-        cursor.execute(f'PRAGMA table_info("{table}")')  # nosec B608 - validated identifier
-        columns = {row[1].casefold() for row in cursor.fetchall()}
+        cursor.execute("SELECT name FROM pragma_table_info(?)", (table,))
+        columns = {row[0].casefold() for row in cursor.fetchall()}
         if "handid" in columns:
-            cursor.execute(f'SELECT * FROM "{table}" WHERE handId=?', (hand_id,))  # nosec B608
+            # Identifiers cannot be bound. Names above are restricted to ASCII identifiers.
+            cursor.execute(f'SELECT * FROM "{table}" WHERE handId=?', (hand_id,))  # nosec B608  # nosemgrep
             include(table, cursor.fetchall())
     cursor.execute("SELECT p.* FROM Players p JOIN HandsPlayers hp ON hp.playerId=p.id WHERE hp.handId=?", (hand_id,))
     include("Players", cursor.fetchall())
@@ -47,6 +48,21 @@ def _revision(connection, hand_id):
     cursor.execute("SELECT t.*,tt.* FROM Tourneys t JOIN TourneyTypes tt ON tt.id=t.tourneyTypeId "
                    "JOIN Hands h ON h.tourneyId=t.id WHERE h.id=?", (hand_id,))
     include("Tournament", cursor.fetchall())
+    # These tables are keyed by players or tournaments instead of handId.
+    # Include all cache rows for the hand's players conservatively.
+    indirect = {
+        "TourneysPlayers": "SELECT p.* FROM TourneysPlayers p JOIN Hands h ON h.tourneyId=p.tourneyId WHERE h.id=?",
+        "HudCache": "SELECT c.* FROM HudCache c JOIN HandsPlayers p ON p.playerId=c.playerId WHERE p.handId=?",
+        "CardsCache": "SELECT c.* FROM CardsCache c JOIN HandsPlayers p ON p.playerId=c.playerId WHERE p.handId=?",
+        "PositionsCache": "SELECT c.* FROM PositionsCache c JOIN HandsPlayers p ON p.playerId=c.playerId WHERE p.handId=?",
+        "SessionsCache": "SELECT c.* FROM SessionsCache c JOIN HandsPlayers p ON p.playerId=c.playerId WHERE p.handId=?",
+        "TourneysCache": "SELECT c.* FROM TourneysCache c JOIN HandsPlayers p ON p.playerId=c.playerId WHERE p.handId=?",
+    }
+    available = {table.casefold() for table in tables}
+    for table, query in indirect.items():
+        if table.casefold() in available:
+            cursor.execute(query, (hand_id,))
+            include(table, cursor.fetchall())
     cursor.close()
     return digest.hexdigest()
 
@@ -107,8 +123,9 @@ class SnapshotLookup:
             matches = []
             for hand_id, seat, resolved, raw in rows:
                 decision = HandProvenance.from_record(json.loads(raw)) if raw else None
-                if (seat != hero_seat or not resolved or not decision or not decision.resolved
-                        or decision.id_namespace != namespace or decision.room != self.room):
+                verified = (decision is not None and decision.resolved and decision.id_namespace == namespace
+                            and decision.room == self.room)
+                if seat != hero_seat or not resolved or not verified:
                     raise UnverifiableIdentity("Stored origin is unresolved")
                 with private_parse_logging():
                     hand = hand_factory(hand_id, self.db.config, self.db)

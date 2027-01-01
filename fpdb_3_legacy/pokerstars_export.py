@@ -241,7 +241,11 @@ def _read_hands(source: Path, config, site: str | None):
 
 
 def export_file(source: Path, destination: Path, config, site: str | None = None) -> dict:
-    """Export a whole file and a provenance sidecar, creating new files only."""
+    """Export a whole file and a provenance sidecar, creating new files only.
+
+    The legacy source_room field is a parser detection hint. Consult each
+    hand's source_provenance for the actual evidence and certainty.
+    """
     source, destination = Path(source), Path(destination)
     manifest_path = destination.with_name(destination.name + ".provenance.json")
     if destination.exists() or manifest_path.exists():
@@ -255,6 +259,13 @@ def export_file(source: Path, destination: Path, config, site: str | None = None
         "kind": "converted",
         "text_format": "PokerStars",
         "source_room": detection.site,
+        "source_room_basis": "parser_detection",
+        "source_room_declared": isinstance(detection.site, str) and all(
+            (decision := getattr(hand, "source_provenance", None)) is not None
+            and decision.resolved and decision.room is not None
+            and decision.room.casefold() == detection.site.casefold()
+            for hand in hands
+        ),
         "source_converter": detection.converter,
         "sha256": hashlib.sha256(payload).hexdigest(),
         "hands": [{"output_hand_id": str(h.handid), "source_fpdb_hand_id": str(h.handid)} for h in hands],
@@ -265,6 +276,8 @@ def export_file(source: Path, destination: Path, config, site: str | None = None
         for item in manifest["hands"]:
             item["source_hand_id"] = phenom_hand_id_from_legacy(item["source_fpdb_hand_id"])
     for item, hand in zip(manifest["hands"], hands):
+        decision = getattr(hand, "source_provenance", None)
+        item["source_provenance"] = decision.to_record() if decision is not None else None
         if hand.tourneyName:
             item["source_tournament_name"] = hand.tourneyName
     _write_export(destination, manifest_path, payload, manifest)

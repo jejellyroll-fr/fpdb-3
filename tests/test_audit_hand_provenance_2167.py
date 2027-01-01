@@ -117,6 +117,36 @@ def test_duplicate_evidence_is_refused(tmp_path):
         audit_snapshot(path, evidence)
 
 
+@pytest.mark.parametrize("record", [
+    b'{"hand_id":1,"room":"Room A","room":"Room B","confidence":"explicit"}',
+    b'{"hand_id":1,"extra":{"a":1,"a":2}}',
+    b'{"hand_id":1,"extra":NaN}',
+    b'{"hand_id":1,"room":"\xff"}',
+    b'{"hand_id":1,"extra":"' + b'x' * 65536 + b'"}',
+    b' ' * 65537,
+])
+def test_ambiguous_or_oversized_evidence_is_refused_without_writes(tmp_path, record):
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    evidence = tmp_path / "evidence.jsonl"
+    evidence.write_bytes(record)
+    before = digest(path)
+    with pytest.raises(AuditError, match="Invalid or repeated evidence record"):
+        audit_snapshot(path, evidence)
+    assert digest(path) == before
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["evidence.jsonl", "snapshot.sqlite"]
+
+
+def test_evidence_preserves_identifier_representation_and_unicode(tmp_path):
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    evidence = tmp_path / "evidence.jsonl"
+    evidence.write_text('{"hand_id":1,"room":"Rööm A","expected_legacy_id":"00100"}', encoding="utf-8")
+    report = audit_snapshot(path, evidence)["independent_evidence"]
+    assert report["room_candidates"] == 1
+    assert report["id_mismatch_candidates"] == 1
+
+
 def test_id_evidence_is_independent_of_room_and_confidence(tmp_path):
     path = tmp_path / "snapshot.sqlite"
     snapshot(path)

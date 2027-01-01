@@ -16,6 +16,7 @@ import subprocess  # nosec B404  # fixed, direct subprocess dispatch
 import sys
 import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 _HAND = """PokerStars Hand #900000000901: Tournament #9900000009, $10+$1 USD Hold'em No Limit - Level I (10/20) - 2024/01/15 12:00:00 ET
@@ -366,6 +367,97 @@ def _crash_owner(folder):
         job.close()
 
 
+def _archive_owner(folder, boundary):
+    """Interrupt the real archive handoff at either side of publication."""
+    from fpdb_3_legacy.hh_batch import client, staging, worker
+    from fpdb_3_legacy.hh_batch.contracts import PackageResult
+
+    target = folder / "handoff.zip"
+    job = staging.create_job()
+    session = client.Session(job)
+    session._archive = target
+    directory = staging.make_partial_dir(job.stage, target)
+    archive = directory / "worker.zip"
+    with zipfile.ZipFile(archive, "w") as stream:
+        stream.writestr("history.txt", "synthetic reviewed history")
+    session._partial_archive = archive
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    (folder / "witness.json").write_text(json.dumps({
+        "job": str(job.path), "partial": str(directory), "digest": digest,
+    }), encoding="utf-8")
+    publish = staging.publish_file
+
+    def interrupted(source, destination):
+        if boundary == "before_publish":
+            os._exit(77)
+        publish(source, destination)
+        if boundary == "after_publish":
+            os._exit(77)
+
+    staging.publish_file = interrupted
+    data = json.dumps(worker.package_to_json(PackageResult(target, archive_sha256=digest))).encode()
+    session._collect_archive(data)
+    session.release()
+    return 0
+
+
+def _archive_recovery(folder):
+    """Check both crash boundaries, orphan cleanup and a fresh retry."""
+    from unittest.mock import patch
+
+    from fpdb_3_legacy.hh_batch import staging
+
+    root = folder / "archive-recovery"
+    root.mkdir()
+    temporary = root / "tmp"
+    temporary.mkdir()
+    env = dict(os.environ)
+    env.update(dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(temporary)))
+    if getattr(sys, "frozen", False):
+        command = [sys.executable, "--run-module", "hh_wave3_frozen_smoke"]
+    else:
+        command = [sys.executable, "-m", "tools.hh_wave3_frozen_smoke"]
+        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1])
+    with patch.dict(os.environ, dict.fromkeys(("TMPDIR", "TEMP", "TMP"), str(temporary))), \
+            patch.object(tempfile, "tempdir", str(temporary)):
+        for boundary in ("before_publish", "after_publish"):
+            _archive_case(command, env, root / boundary, boundary, staging)
+    return "both_boundaries_cleaned_and_retry_passed"
+
+
+def _archive_case(command, env, case, boundary, staging):
+    case.mkdir()
+    child_env = dict(env, FPDB_HH_SMOKE_ARCHIVE=str(case), FPDB_HH_SMOKE_BOUNDARY=boundary)
+
+    def run():
+        return subprocess.run(command, cwd=case, env=child_env, timeout=120, check=False,  # nosec B603  # nosemgrep
+                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL)
+
+    if run().returncode != 77:
+        raise AssertionError("archive interruption was not reached")
+    witness = json.loads((case / "witness.json").read_text(encoding="utf-8"))
+    job, partial = Path(witness["job"]), Path(witness["partial"])
+    destination = case / "handoff.zip"
+    if not job.is_dir() or not partial.is_dir() or destination.exists() != (boundary == "after_publish"):
+        raise AssertionError("archive interruption state differs")
+    staging.sweep_stale()
+    if job.exists() or staging.lock_path(job).exists() or partial.exists():
+        raise AssertionError("archive orphan cleanup failed")
+    if list(case.glob(staging.PARTIAL_PREFIX + "partial-*")):
+        raise AssertionError("archive verified copy was retained")
+    if boundary == "after_publish":
+        if hashlib.sha256(destination.read_bytes()).hexdigest() != witness["digest"]:
+            raise AssertionError("published archive changed during cleanup")
+    else:
+        child_env["FPDB_HH_SMOKE_BOUNDARY"] = "complete"
+        if run().returncode or not destination.is_file():
+            raise AssertionError("archive retry failed")
+    with zipfile.ZipFile(destination) as archive:
+        if archive.read("history.txt") != b"synthetic reviewed history":
+            raise AssertionError("archive content changed")
+
+
 def _crash_recovery(folder):
     """Verify a killed owner leaves no private worker staging behind."""
     from fpdb_3_legacy.hh_batch.staging import lock_path
@@ -431,12 +523,14 @@ def exercise(folder: Path) -> dict:
     concurrent = _concurrent_publication(folder)
     _private_mapping(folder, source)
     crash = _crash_recovery(folder)
+    archive = _archive_recovery(folder)
     if source.read_bytes() != original:
         raise AssertionError("source protection failed")
     app.processEvents()
     return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "publication_guards": guards,
             "concurrent_publication": concurrent, "cancel": "passed",
-            "private_mapping": "created_and_reused", "crash_recovery": crash, "cleanup": "passed"}
+            "private_mapping": "created_and_reused", "crash_recovery": crash,
+            "archive_recovery": archive, "cleanup": "passed"}
 
 
 def bundle_paths(bundle: Path) -> tuple[Path, Path]:
@@ -452,6 +546,8 @@ def run_bundle(bundle: Path, *, probe_source: Path | None = None) -> int:
 
 
 def main() -> int:
+    if archive := os.environ.get("FPDB_HH_SMOKE_ARCHIVE"):
+        return _archive_owner(Path(archive), os.environ["FPDB_HH_SMOKE_BOUNDARY"])
     if owner := os.environ.get("FPDB_HH_SMOKE_OWNER"):
         return _crash_owner(Path(owner))
     if getattr(sys, "frozen", False):

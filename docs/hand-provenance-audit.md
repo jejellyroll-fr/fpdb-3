@@ -18,6 +18,9 @@ when its mapping is independently known. No raw values are included in output.
 Room names are compared without regard to case or surrounding whitespace.
 Different skins and generic format names remain distinct, so use the stored
 canonical room name when supplying verified evidence.
+Evidence must be a regular UTF-8 file with at most 65,536 bytes per line,
+including the line ending. Duplicate JSON keys, repeated hand IDs and
+nonstandard JSON numbers are refused. Identifier strings retain leading zeros.
 
 Counts describe relationships and possible attribution risks. Repeated IDs
 across rooms, public database hero seats, summary-only tournaments, and missing
