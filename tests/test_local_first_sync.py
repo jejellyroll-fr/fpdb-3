@@ -8,6 +8,8 @@ imported hand to the server asynchronously, deduplicated by
 from __future__ import annotations
 
 import os
+import tempfile
+from contextlib import ExitStack
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -455,6 +457,113 @@ def test_tournament_rows_are_not_duplicated_across_batches(tourney_db, server_db
         assert _rows(srv, query) == _rows(tourney_db, query), table
     _assert_tournament_links_hold(srv)
     srv.disconnect()
+
+
+@pytest.fixture(params=["sqlite", *filter(None, os.environ.get("FPDB_684_SYNC_ENGINES", "").split(","))])
+def sync_destination(request, tmp_path):
+    if request.param == "sqlite":
+        db = _sqlite_db(tmp_path, "sync-destination")
+        db.disconnect()
+        yield lambda: _open_sqlite(tmp_path, "sync-destination")
+        return
+    from tools.wave9_database_parity import _server
+
+    with ExitStack() as stack:
+        directory = stack.enter_context(tempfile.TemporaryDirectory(
+            prefix="fpdb-sync-684-", dir="/tmp" if os.name == "posix" else None
+        ))
+        params = stack.enter_context(_server(request.param, Path(directory)))
+        config = golden.build_config(tmp_path, config_file=REPO / "HUD_config.xml.example")
+        config.get_db_parameters().update(params)
+        db = Database(config)
+        try:
+            db.recreate_tables()
+        finally:
+            db.disconnect()
+        yield lambda: Database(config)
+
+
+def test_retyped_tournament_keeps_its_room_scoped_server_identity(tourney_db, sync_destination) -> None:
+    server_db = sync_destination
+    sync = LocalFirstSync(tourney_db, server_db, batch_size=1, local_db_path=tourney_db.db_path)
+    ids = _local_hand_ids(tourney_db)
+    assert len(ids) >= 2
+    sync.mark(ids)
+    assert sync.push_once() == 1
+    server = server_db()
+    try:
+        original = _rows(server, "SELECT id, tourneyTypeId, siteTourneyNo FROM Tourneys")
+        assert len(original) == 1
+        # A different room may use the same source tournament number.
+        other_site = _rows(
+            server, "SELECT id FROM Sites WHERE id <> "
+            "(SELECT tt.siteId FROM Tourneys t JOIN TourneyTypes tt ON tt.id=t.tourneyTypeId) ORDER BY id"
+        )[0][0]
+        mark = server.sql.query["placeholder"]
+        cursor = server.connection.cursor()
+        try:
+            cursor.execute(f"SELECT * FROM TourneyTypes WHERE id={mark}", (original[0][1],))
+            columns = [column[0] for column in cursor.description]
+            record = dict(zip(columns, cursor.fetchone()))
+            record.pop("id")
+            site_column = next(key for key in record if key.lower() == "siteid")
+            record[site_column] = other_site
+            names = ", ".join(record)
+            marks = ", ".join([mark] * len(record))
+            cursor.execute(f"INSERT INTO TourneyTypes ({names}) VALUES ({marks})", tuple(record.values()))
+            cursor.execute("SELECT MAX(id) FROM TourneyTypes")
+            other_type = cursor.fetchone()[0]
+            cursor.execute(
+                f"INSERT INTO Tourneys (tourneyTypeId, siteTourneyNo) VALUES ({mark}, {mark})",
+                (other_type, original[0][2]),
+            )
+            server.connection.commit()
+        finally:
+            cursor.close()
+        expected = sorted(_rows(server, "SELECT id, tourneyTypeId, siteTourneyNo FROM Tourneys"))
+        assert len(expected) == 2
+    finally:
+        server.disconnect()
+    # A later local summary changes the derived type, while the source ID stays fixed.
+    tourney_db.connection.execute("UPDATE TourneyTypes SET buyin=buyin+100")
+    tourney_db.connection.commit()
+    assert sync.push_once() == 1
+    server = server_db()
+    try:
+        assert sorted(_rows(server, "SELECT id, tourneyTypeId, siteTourneyNo FROM Tourneys")) == expected
+        assert _rows(server, "SELECT DISTINCT tourneyId FROM Hands") == [(original[0][0],)]
+        _assert_tournament_links_hold(server)
+    finally:
+        server.disconnect()
+        sync.stop()
+
+
+def test_ambiguous_server_tournament_refuses_batch_without_partial_hands(tourney_db, server_db) -> None:
+    sync = LocalFirstSync(tourney_db, server_db, batch_size=1, local_db_path=tourney_db.db_path)
+    sync.mark(_local_hand_ids(tourney_db))
+    assert sync.push_once() == 1
+    server = server_db()
+    try:
+        cursor = server.connection.execute(
+            "INSERT INTO TourneyTypes (siteId, buyin) SELECT siteId, buyin+100 FROM TourneyTypes"
+        )
+        server.connection.execute(
+            "INSERT INTO Tourneys (tourneyTypeId, siteTourneyNo) SELECT ?, siteTourneyNo FROM Tourneys",
+            (cursor.lastrowid,),
+        )
+        server.connection.commit()
+    finally:
+        server.disconnect()
+    pending = sync.pending()
+    with pytest.raises(ValueError, match="Ambiguous server tournament identity"):
+        sync.push_once()
+    assert sync.pending() == pending
+    server = server_db()
+    try:
+        assert _rows(server, "SELECT COUNT(*) FROM Hands") == [(1,)]
+    finally:
+        server.disconnect()
+        sync.stop()
 
 
 def test_push_carries_only_the_tournaments_of_the_batch(tourney_db, server_db) -> None:

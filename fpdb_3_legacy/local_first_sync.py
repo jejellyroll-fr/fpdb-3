@@ -430,6 +430,8 @@ class LocalFirstSync:
         Unlike the referentials these only ever grow with the number of hands
         played, so they are not re-read in full for every batch. Rows the server
         already has are left alone: it may know a result this machine does not.
+        A later summary can change a tournament's type. Match a known tournament
+        by its room and source number before considering the derived type.
         """
         tourney_ids = self._referenced_ids("Hands", "tourneyId", "id", local_ids)
         tourneys_players_ids = self._referenced_ids("HandsPlayers", "tourneysPlayersId", "handId", local_ids)
@@ -437,12 +439,40 @@ class LocalFirstSync:
         for record in self._local_rows("Tourneys", tourney_ids):
             record["tourneyTypeId"] = self._server_id("TourneyTypes", record["tourneyTypeId"])
             record["sessionId"] = None  # see _remap_hand_fks
-            self._find_or_insert(server, "Tourneys", record, ("siteTourneyNo", "tourneyTypeId"), sph)
-            self._tourney_types[self._server_id("Tourneys", record["id"])] = record["tourneyTypeId"]
+            existing = self._existing_tournament(server, record, sph)
+            if existing is None:
+                self._find_or_insert(server, "Tourneys", record, ("siteTourneyNo", "tourneyTypeId"), sph)
+                server_id = self._server_id("Tourneys", record["id"])
+                server_type = record["tourneyTypeId"]
+            else:
+                server_id, server_type = existing
+                self._id_maps.setdefault("Tourneys", {})[record["id"]] = server_id
+            self._tourney_types[server_id] = server_type
         for record in self._local_rows("TourneysPlayers", tourneys_players_ids):
             record["tourneyId"] = self._server_id("Tourneys", record["tourneyId"])
             record["playerId"] = self._server_id("Players", record["playerId"])
             self._find_or_insert(server, "TourneysPlayers", record, ("tourneyId", "playerId", "entryId"), sph)
+
+    @staticmethod
+    def _existing_tournament(server: Any, record: dict, sph: str) -> tuple | None:
+        """Find an unambiguous room-scoped source ID, preserving server results and type."""
+        if record["siteTourneyNo"] is None or record["tourneyTypeId"] is None:
+            return None
+        cursor = server.connection.cursor()
+        try:
+            cursor.execute(  # nosemgrep
+                "SELECT t.id, t.tourneyTypeId FROM Tourneys t "
+                "JOIN TourneyTypes tt ON tt.id = t.tourneyTypeId "
+                f"WHERE t.siteTourneyNo = {sph} AND tt.siteId = "
+                f"(SELECT siteId FROM TourneyTypes WHERE id = {sph})",  # nosec B608
+                (record["siteTourneyNo"], record["tourneyTypeId"]),
+            )
+            matches = cursor.fetchall()
+        finally:
+            cursor.close()
+        if len(matches) > 1:
+            raise ValueError("Ambiguous server tournament identity")
+        return tuple(matches[0]) if matches else None
 
     def _push_hand(self, server: Any, local_id: int, sph: str) -> int | None:
         """Insert one hand server-side, dedup by (siteHandNo, gametypeId), plus heroSeat on a public database.
