@@ -29,6 +29,8 @@ CHART_TYPES = ("native", "table")
 _PRIVATE_DEFINITION_FILTERS = frozenset({
     "hero", "player", "players", "player_id", "identity", "favorite", "review_status",
     "hand_tag_any", "hand_tag_all", "hand_id", "hand_ids",
+    "hand_id_from", "hand_id_to", "hand_before", "tournament_id", "session",
+    "date_from", "date_to", "site", "site_id",
 })
 # Only closed vocabularies may cross the sharing boundary. In particular,
 # player names, dates, hand IDs, review tags and local cohorts are never saved.
