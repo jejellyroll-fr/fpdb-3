@@ -99,6 +99,8 @@ def publish_directory(source: Path, destination: Path) -> None:
     if result:
         error = ctypes.get_errno()
         raise OSError(error, os.strerror(error), str(destination))
+
+
 _FIELDS: Final = frozenset(
     {
         "id",

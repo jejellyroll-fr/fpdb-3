@@ -102,7 +102,7 @@ def test_submission_does_not_replace_a_concurrently_created_empty_directory(tmp_
             license_name="AGPL-3.0-or-later", registry=registry,
         )
     assert target.stat().st_ino == identity[0]
-    assert list(target.iterdir()) == []
+    assert not list(target.iterdir())
     assert list(tmp_path.iterdir()) == [target]
 
 
