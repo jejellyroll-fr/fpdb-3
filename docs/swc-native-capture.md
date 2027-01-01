@@ -538,3 +538,31 @@ current settlement agree. Missing baselines, ambiguous button positions,
 unknown actions and unexplained money leave the hand in capture-only mode.
 The anonymized fixture in `tests/fixtures/swc_native_draw_anonymized.json`
 exercises these paths without distributing the raw capture or player names.
+
+## Mixed games, 5-Card Draw and board hybrids
+
+Game-change announcements are bound to each hand. An unrecognized announcement
+clears the previous game so that subsequent hands cannot inherit incorrect
+rules. Hold'em and Omaha hands use the physical seat array, and are promoted
+only after checking the hand boundaries, blinds, button order, board coverage
+and per-seat settlement. A spectator can import a public hand without private
+cards. The anonymized mixed fixture exercises rotation, split collections and
+SQLite duplicate detection. Existing double-board regression tests also cover
+text history followed by native board repair.
+
+The 12-Game Mix capture contains 11 identified game labels and 16 hands before
+the first announcement. Those hands cannot be assigned a game from the mix name
+alone. This is a partial rotation validation, not proof of every 12-Game variant.
+
+5-Card Draw uses the single-draw decoding path. Its current test simulates the
+wire format using anonymized single-draw evidence. A complete real 5-Card Draw
+capture is still needed to verify the room's action codes, draw messages and
+stakes. Until then, its protocol compatibility remains unconfirmed.
+
+Drawmaha, Drawmaha 2-7, Sviten Special and Drawmadugi retain seat-labelled action
+evidence and possible board blocks for inspection. Board candidates are not
+trusted community cards and these variants remain capture-only. To enable them,
+collect complete hands with a flop, turn, river, draw decisions and split-pot
+settlements for each variant. Confirm the board layout, draw timing and variant
+rules, including Sviten's draw procedure, before reconciling and importing both
+halves of each pot. The local Drawmaha sample contains no complete board runout.

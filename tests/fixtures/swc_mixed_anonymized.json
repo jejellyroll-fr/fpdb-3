@@ -1,0 +1,2469 @@
+[
+  {
+    "site": "SealsWithClubs",
+    "hand_id": 900000001,
+    "table_id": 90000001,
+    "table_name": "Sample Mix",
+    "tournament_id": 90000002,
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "game": {
+      "label": "2-7 Single Draw",
+      "base": "draw",
+      "category": "27_1draw",
+      "limit_type": "nl",
+      "fpdb_supported": true
+    },
+    "gametype": {
+      "type": "tour",
+      "base": "draw",
+      "category": "27_1draw",
+      "limitType": "nl",
+      "currency": "room_native",
+      "sb": 12,
+      "bb": 25,
+      "ante": 6,
+      "mix": "none",
+      "maxSeats": 6
+    },
+    "metadata": {
+      "adapter": "swc_native",
+      "state_model": "snapshot",
+      "action_reconstruction": {
+        "status": "complete"
+      },
+      "importability": {
+        "importable": true,
+        "complete_action_players": true,
+        "settlement_conservation_complete": true,
+        "has_small_blind": true,
+        "has_big_blind": true,
+        "has_collection": true
+      }
+    },
+    "buttonpos": 5,
+    "players": [
+      {
+        "name": "Player01",
+        "seat_idx": 0,
+        "starting_stack": 2850
+      },
+      {
+        "name": "Player02",
+        "seat_idx": 1,
+        "starting_stack": 3075
+      },
+      {
+        "name": "Player03",
+        "seat_idx": 2,
+        "starting_stack": 3000
+      },
+      {
+        "name": "Player04",
+        "seat_idx": 4,
+        "starting_stack": 3200
+      },
+      {
+        "name": "Player05",
+        "seat_idx": 5,
+        "starting_stack": 2875
+      }
+    ],
+    "actions": [
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 6,
+        "player": "Player01"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 6,
+        "player": "Player02"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 6,
+        "player": "Player03"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 6,
+        "player": "Player04"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 6,
+        "player": "Player05"
+      },
+      {
+        "type": "small blind",
+        "street": "BLINDSANTES",
+        "amount": 12,
+        "player": "Player01"
+      },
+      {
+        "type": "big blind",
+        "street": "DEAL",
+        "amount": 25,
+        "player": "Player02"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player04"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player05"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "uncalled",
+        "street": "DEAL",
+        "amount": 13,
+        "player": "Player02"
+      }
+    ],
+    "collections": [
+      {
+        "player": "Player02",
+        "amount_native": 54
+      }
+    ],
+    "holecards": [],
+    "board": [],
+    "boards": [],
+    "community": {},
+    "run_it_times": 1,
+    "double_board": false,
+    "bomb_pot": 0
+  },
+  {
+    "site": "SealsWithClubs",
+    "hand_id": 900000002,
+    "table_id": 90000001,
+    "table_name": "Sample Mix",
+    "tournament_id": 90000002,
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "game": {
+      "label": "Stud H/L",
+      "base": "stud",
+      "category": "studhilo",
+      "limit_type": "fl",
+      "fpdb_supported": true
+    },
+    "gametype": {
+      "type": "tour",
+      "base": "stud",
+      "category": "studhilo",
+      "limitType": "fl",
+      "currency": "room_native",
+      "sb": 30,
+      "bb": 60,
+      "ante": 12,
+      "mix": "none",
+      "maxSeats": 6
+    },
+    "metadata": {
+      "adapter": "swc_native",
+      "state_model": "snapshot",
+      "action_reconstruction": {
+        "status": "complete"
+      },
+      "importability": {
+        "importable": true,
+        "complete_action_players": true,
+        "settlement_conservation_complete": true,
+        "has_small_blind": false,
+        "has_big_blind": false,
+        "has_collection": true
+      }
+    },
+    "buttonpos": null,
+    "players": [
+      {
+        "name": "Player01",
+        "seat_idx": 0,
+        "starting_stack": 2430
+      },
+      {
+        "name": "Player02",
+        "seat_idx": 1,
+        "starting_stack": 3299
+      },
+      {
+        "name": "Player03",
+        "seat_idx": 2,
+        "starting_stack": 3052
+      },
+      {
+        "name": "Player04",
+        "seat_idx": 4,
+        "starting_stack": 2780
+      },
+      {
+        "name": "Player05",
+        "seat_idx": 5,
+        "starting_stack": 3439
+      }
+    ],
+    "actions": [
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 12,
+        "player": "Player01"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 12,
+        "player": "Player02"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 12,
+        "player": "Player03"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 12,
+        "player": "Player04"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 12,
+        "player": "Player05"
+      },
+      {
+        "type": "bringin",
+        "street": "THIRD",
+        "amount": 30,
+        "player": "Player01"
+      },
+      {
+        "type": "completes",
+        "street": "THIRD",
+        "amount": 60,
+        "to": 60,
+        "player": "Player02"
+      },
+      {
+        "type": "folds",
+        "street": "THIRD",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "folds",
+        "street": "THIRD",
+        "amount": 0,
+        "player": "Player04"
+      },
+      {
+        "type": "folds",
+        "street": "THIRD",
+        "amount": 0,
+        "player": "Player05"
+      },
+      {
+        "type": "calls",
+        "street": "THIRD",
+        "amount": 30,
+        "player": "Player01"
+      },
+      {
+        "type": "bets",
+        "street": "FOURTH",
+        "amount": 60,
+        "player": "Player02"
+      },
+      {
+        "type": "calls",
+        "street": "FOURTH",
+        "amount": 60,
+        "player": "Player01"
+      },
+      {
+        "type": "bets",
+        "street": "FIFTH",
+        "amount": 120,
+        "player": "Player01"
+      },
+      {
+        "type": "calls",
+        "street": "FIFTH",
+        "amount": 120,
+        "player": "Player02"
+      },
+      {
+        "type": "checks",
+        "street": "SIXTH",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "bets",
+        "street": "SIXTH",
+        "amount": 120,
+        "player": "Player02"
+      },
+      {
+        "type": "calls",
+        "street": "SIXTH",
+        "amount": 120,
+        "player": "Player01"
+      },
+      {
+        "type": "bets",
+        "street": "SEVENTH",
+        "amount": 120,
+        "player": "Player01"
+      },
+      {
+        "type": "calls",
+        "street": "SEVENTH",
+        "amount": 120,
+        "player": "Player02"
+      }
+    ],
+    "collections": [
+      {
+        "player": "Player02",
+        "amount_native": 510
+      },
+      {
+        "player": "Player01",
+        "amount_native": 510
+      }
+    ],
+    "holecards": [
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player01",
+        "open": [
+          "3d"
+        ],
+        "closed": [
+          "8c",
+          "6c"
+        ]
+      },
+      {
+        "street": "FOURTH",
+        "player": "Player01",
+        "open": [
+          "4d"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FIFTH",
+        "player": "Player01",
+        "open": [
+          "4s"
+        ],
+        "closed": []
+      },
+      {
+        "street": "SIXTH",
+        "player": "Player01",
+        "open": [
+          "9s"
+        ],
+        "closed": []
+      },
+      {
+        "street": "SEVENTH",
+        "player": "Player01",
+        "open": [],
+        "closed": [
+          "5s"
+        ]
+      },
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player02",
+        "open": [
+          "Kc"
+        ],
+        "closed": [
+          "10h",
+          "Kh"
+        ]
+      },
+      {
+        "street": "FOURTH",
+        "player": "Player02",
+        "open": [
+          "3h"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FIFTH",
+        "player": "Player02",
+        "open": [
+          "Qc"
+        ],
+        "closed": []
+      },
+      {
+        "street": "SIXTH",
+        "player": "Player02",
+        "open": [
+          "7h"
+        ],
+        "closed": []
+      },
+      {
+        "street": "SEVENTH",
+        "player": "Player02",
+        "open": [],
+        "closed": [
+          "Kd"
+        ]
+      },
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player03",
+        "open": [
+          "Qd"
+        ],
+        "closed": []
+      },
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player04",
+        "open": [
+          "10s"
+        ],
+        "closed": []
+      },
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player05",
+        "open": [
+          "9h"
+        ],
+        "closed": []
+      }
+    ],
+    "board": [],
+    "boards": [],
+    "community": {},
+    "run_it_times": 1,
+    "double_board": false,
+    "bomb_pot": 0
+  },
+  {
+    "site": "SealsWithClubs",
+    "hand_id": 900000003,
+    "table_id": 90000001,
+    "table_name": "Sample Mix",
+    "tournament_id": 90000002,
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "game": {
+      "label": "Omaha",
+      "base": "hold",
+      "category": "omahahi",
+      "limit_type": "pl",
+      "fpdb_supported": true
+    },
+    "gametype": {
+      "type": "tour",
+      "base": "hold",
+      "category": "omahahi",
+      "limitType": "pl",
+      "currency": "room_native",
+      "sb": 15,
+      "bb": 30,
+      "ante": 0,
+      "mix": "none",
+      "maxSeats": 6
+    },
+    "metadata": {
+      "adapter": "swc_native",
+      "state_model": "snapshot",
+      "action_reconstruction": {
+        "status": "complete"
+      },
+      "importability": {
+        "importable": true,
+        "complete_action_players": true,
+        "settlement_conservation_complete": true,
+        "has_small_blind": true,
+        "has_big_blind": true,
+        "has_collection": true
+      },
+      "board_private_cards_complete": true,
+      "board_verified": true
+    },
+    "buttonpos": 4,
+    "players": [
+      {
+        "name": "Player01",
+        "seat_idx": 0,
+        "starting_stack": 2448
+      },
+      {
+        "name": "Player02",
+        "seat_idx": 1,
+        "starting_stack": 3317
+      },
+      {
+        "name": "Player03",
+        "seat_idx": 2,
+        "starting_stack": 3040
+      },
+      {
+        "name": "Player04",
+        "seat_idx": 4,
+        "starting_stack": 2768
+      },
+      {
+        "name": "Player05",
+        "seat_idx": 5,
+        "starting_stack": 3427
+      }
+    ],
+    "actions": [
+      {
+        "type": "small blind",
+        "street": "BLINDSANTES",
+        "amount": 15,
+        "player": "Player05"
+      },
+      {
+        "type": "big blind",
+        "street": "PREFLOP",
+        "amount": 30,
+        "player": "Player01"
+      },
+      {
+        "type": "folds",
+        "street": "PREFLOP",
+        "amount": 0,
+        "player": "Player02"
+      },
+      {
+        "type": "folds",
+        "street": "PREFLOP",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "folds",
+        "street": "PREFLOP",
+        "amount": 0,
+        "player": "Player04"
+      },
+      {
+        "type": "calls",
+        "street": "PREFLOP",
+        "amount": 15,
+        "player": "Player05"
+      },
+      {
+        "type": "checks",
+        "street": "PREFLOP",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "bets",
+        "street": "FLOP",
+        "amount": 60,
+        "player": "Player05"
+      },
+      {
+        "type": "calls",
+        "street": "FLOP",
+        "amount": 60,
+        "player": "Player01"
+      },
+      {
+        "type": "bets",
+        "street": "TURN",
+        "amount": 180,
+        "player": "Player05"
+      },
+      {
+        "type": "folds",
+        "street": "TURN",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "uncalled",
+        "street": "TURN",
+        "amount": 180,
+        "player": "Player05"
+      }
+    ],
+    "collections": [
+      {
+        "player": "Player05",
+        "amount_native": 180
+      }
+    ],
+    "holecards": [],
+    "board": [
+      "Qh",
+      "2d",
+      "10c",
+      "5c"
+    ],
+    "boards": [
+      {
+        "FLOP": [
+          "Qh",
+          "2d",
+          "10c"
+        ],
+        "TURN": [
+          "5c"
+        ]
+      }
+    ],
+    "community": {
+      "FLOP": [
+        "Qh",
+        "2d",
+        "10c"
+      ],
+      "TURN": [
+        "5c"
+      ]
+    },
+    "run_it_times": 1,
+    "double_board": false,
+    "bomb_pot": 0
+  },
+  {
+    "site": "SealsWithClubs",
+    "hand_id": 900000004,
+    "table_id": 90000001,
+    "table_name": "Sample Mix",
+    "tournament_id": 90000002,
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "game": {
+      "label": "2-7 Triple Draw",
+      "base": "draw",
+      "category": "27_3draw",
+      "limit_type": "fl",
+      "fpdb_supported": true
+    },
+    "gametype": {
+      "type": "tour",
+      "base": "draw",
+      "category": "27_3draw",
+      "limitType": "fl",
+      "currency": "room_native",
+      "sb": 20.0,
+      "bb": 40,
+      "ante": 0,
+      "mix": "none",
+      "maxSeats": 6
+    },
+    "metadata": {
+      "adapter": "swc_native",
+      "state_model": "snapshot",
+      "action_reconstruction": {
+        "status": "complete"
+      },
+      "importability": {
+        "importable": true,
+        "complete_action_players": true,
+        "settlement_conservation_complete": true,
+        "has_small_blind": true,
+        "has_big_blind": true,
+        "has_collection": true
+      }
+    },
+    "buttonpos": 1,
+    "players": [
+      {
+        "name": "Player01",
+        "seat_idx": 0,
+        "starting_stack": 2463
+      },
+      {
+        "name": "Player02",
+        "seat_idx": 1,
+        "starting_stack": 3362
+      },
+      {
+        "name": "Player03",
+        "seat_idx": 2,
+        "starting_stack": 2890
+      },
+      {
+        "name": "Player04",
+        "seat_idx": 4,
+        "starting_stack": 2768
+      },
+      {
+        "name": "Player05",
+        "seat_idx": 5,
+        "starting_stack": 3517
+      }
+    ],
+    "actions": [
+      {
+        "type": "small blind",
+        "street": "BLINDSANTES",
+        "amount": 40,
+        "player": "Player03"
+      },
+      {
+        "type": "big blind",
+        "street": "DEAL",
+        "amount": 80,
+        "player": "Player04"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player05"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player02"
+      },
+      {
+        "type": "raises",
+        "street": "DEAL",
+        "amount": 120,
+        "to": 160,
+        "player": "Player03"
+      },
+      {
+        "type": "calls",
+        "street": "DEAL",
+        "amount": 80,
+        "player": "Player04"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWONE",
+        "num": 2,
+        "player": "Player03"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWONE",
+        "num": 3,
+        "player": "Player04"
+      },
+      {
+        "type": "checks",
+        "street": "DRAWONE",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "checks",
+        "street": "DRAWONE",
+        "amount": 0,
+        "player": "Player04"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWTWO",
+        "num": 2,
+        "player": "Player03"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWTWO",
+        "num": 2,
+        "player": "Player04"
+      },
+      {
+        "type": "checks",
+        "street": "DRAWTWO",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "checks",
+        "street": "DRAWTWO",
+        "amount": 0,
+        "player": "Player04"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWTHREE",
+        "num": 2,
+        "player": "Player03"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWTHREE",
+        "num": 2,
+        "player": "Player04"
+      },
+      {
+        "type": "bets",
+        "street": "DRAWTHREE",
+        "amount": 160,
+        "player": "Player03"
+      },
+      {
+        "type": "raises",
+        "street": "DRAWTHREE",
+        "amount": 320,
+        "to": 320,
+        "player": "Player04"
+      },
+      {
+        "type": "raises",
+        "street": "DRAWTHREE",
+        "amount": 320,
+        "to": 480,
+        "player": "Player03"
+      },
+      {
+        "type": "calls",
+        "street": "DRAWTHREE",
+        "amount": 160,
+        "player": "Player04"
+      }
+    ],
+    "collections": [
+      {
+        "player": "Player03",
+        "amount_native": 1280
+      }
+    ],
+    "holecards": [
+      {
+        "street": "DRAWTHREE",
+        "shown": true,
+        "player": "Player03",
+        "cards": [
+          "7h",
+          "4h",
+          "2c",
+          "5s",
+          "3d"
+        ]
+      }
+    ],
+    "board": [],
+    "boards": [],
+    "community": {},
+    "run_it_times": 1,
+    "double_board": false,
+    "bomb_pot": 0
+  },
+  {
+    "site": "SealsWithClubs",
+    "hand_id": 900000005,
+    "table_id": 90000001,
+    "table_name": "Sample Mix",
+    "tournament_id": 90000002,
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "game": {
+      "label": "Razz",
+      "base": "stud",
+      "category": "razz",
+      "limit_type": "fl",
+      "fpdb_supported": true
+    },
+    "gametype": {
+      "type": "tour",
+      "base": "stud",
+      "category": "razz",
+      "limitType": "fl",
+      "currency": "room_native",
+      "sb": 40,
+      "bb": 80,
+      "ante": 16,
+      "mix": "none",
+      "maxSeats": 6
+    },
+    "metadata": {
+      "adapter": "swc_native",
+      "state_model": "snapshot",
+      "action_reconstruction": {
+        "status": "complete"
+      },
+      "importability": {
+        "importable": true,
+        "complete_action_players": true,
+        "settlement_conservation_complete": true,
+        "has_small_blind": false,
+        "has_big_blind": false,
+        "has_collection": true
+      }
+    },
+    "buttonpos": null,
+    "players": [
+      {
+        "name": "Player01",
+        "seat_idx": 0,
+        "starting_stack": 2463
+      },
+      {
+        "name": "Player02",
+        "seat_idx": 1,
+        "starting_stack": 3362
+      },
+      {
+        "name": "Player03",
+        "seat_idx": 2,
+        "starting_stack": 3890
+      },
+      {
+        "name": "Player04",
+        "seat_idx": 4,
+        "starting_stack": 2088
+      },
+      {
+        "name": "Player05",
+        "seat_idx": 5,
+        "starting_stack": 3197
+      }
+    ],
+    "actions": [
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 16,
+        "player": "Player01"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 16,
+        "player": "Player02"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 16,
+        "player": "Player03"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 16,
+        "player": "Player04"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 16,
+        "player": "Player05"
+      },
+      {
+        "type": "bringin",
+        "street": "THIRD",
+        "amount": 40,
+        "player": "Player02"
+      },
+      {
+        "type": "completes",
+        "street": "THIRD",
+        "amount": 80,
+        "to": 80,
+        "player": "Player03"
+      },
+      {
+        "type": "folds",
+        "street": "THIRD",
+        "amount": 0,
+        "player": "Player04"
+      },
+      {
+        "type": "calls",
+        "street": "THIRD",
+        "amount": 80,
+        "player": "Player05"
+      },
+      {
+        "type": "folds",
+        "street": "THIRD",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "calls",
+        "street": "THIRD",
+        "amount": 40,
+        "player": "Player02"
+      },
+      {
+        "type": "checks",
+        "street": "FOURTH",
+        "amount": 0,
+        "player": "Player05"
+      },
+      {
+        "type": "bets",
+        "street": "FOURTH",
+        "amount": 80,
+        "player": "Player02"
+      },
+      {
+        "type": "folds",
+        "street": "FOURTH",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "calls",
+        "street": "FOURTH",
+        "amount": 80,
+        "player": "Player05"
+      },
+      {
+        "type": "bets",
+        "street": "FIFTH",
+        "amount": 160,
+        "player": "Player05"
+      },
+      {
+        "type": "folds",
+        "street": "FOURTH",
+        "amount": 0,
+        "player": "Player02"
+      },
+      {
+        "type": "uncalled",
+        "street": "FIFTH",
+        "amount": 160,
+        "player": "Player05"
+      }
+    ],
+    "collections": [
+      {
+        "player": "Player05",
+        "amount_native": 480
+      }
+    ],
+    "holecards": [
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player01",
+        "open": [
+          "5h"
+        ],
+        "closed": []
+      },
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player02",
+        "open": [
+          "Kc"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FOURTH",
+        "player": "Player02",
+        "open": [
+          "7h"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FIFTH",
+        "player": "Player02",
+        "open": [
+          "Qs"
+        ],
+        "closed": []
+      },
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player03",
+        "open": [
+          "3d"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FOURTH",
+        "player": "Player03",
+        "open": [
+          "Kh"
+        ],
+        "closed": []
+      },
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player04",
+        "open": [
+          "10d"
+        ],
+        "closed": []
+      },
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player05",
+        "open": [
+          "2h"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FOURTH",
+        "player": "Player05",
+        "open": [
+          "Jh"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FIFTH",
+        "player": "Player05",
+        "open": [
+          "4c"
+        ],
+        "closed": []
+      }
+    ],
+    "board": [],
+    "boards": [],
+    "community": {},
+    "run_it_times": 1,
+    "double_board": false,
+    "bomb_pot": 0
+  },
+  {
+    "site": "SealsWithClubs",
+    "hand_id": 900000006,
+    "table_id": 90000001,
+    "table_name": "Sample Mix",
+    "tournament_id": 90000002,
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "game": {
+      "label": "Hold'em",
+      "base": "hold",
+      "category": "holdem",
+      "limit_type": "nl",
+      "fpdb_supported": true
+    },
+    "gametype": {
+      "type": "tour",
+      "base": "hold",
+      "category": "holdem",
+      "limitType": "nl",
+      "currency": "room_native",
+      "sb": 25,
+      "bb": 50,
+      "ante": 0,
+      "mix": "none",
+      "maxSeats": 6
+    },
+    "metadata": {
+      "adapter": "swc_native",
+      "state_model": "snapshot",
+      "action_reconstruction": {
+        "status": "complete"
+      },
+      "importability": {
+        "importable": true,
+        "complete_action_players": true,
+        "settlement_conservation_complete": true,
+        "has_small_blind": true,
+        "has_big_blind": true,
+        "has_collection": true
+      },
+      "board_private_cards_complete": true,
+      "board_verified": true
+    },
+    "buttonpos": 4,
+    "players": [
+      {
+        "name": "Player01",
+        "seat_idx": 0,
+        "starting_stack": 1679
+      },
+      {
+        "name": "Player02",
+        "seat_idx": 1,
+        "starting_stack": 3378
+      },
+      {
+        "name": "Player03",
+        "seat_idx": 2,
+        "starting_stack": 3746
+      },
+      {
+        "name": "Player04",
+        "seat_idx": 4,
+        "starting_stack": 2024
+      },
+      {
+        "name": "Player05",
+        "seat_idx": 5,
+        "starting_stack": 4173
+      }
+    ],
+    "actions": [
+      {
+        "type": "small blind",
+        "street": "BLINDSANTES",
+        "amount": 25,
+        "player": "Player05"
+      },
+      {
+        "type": "big blind",
+        "street": "PREFLOP",
+        "amount": 50,
+        "player": "Player01"
+      },
+      {
+        "type": "folds",
+        "street": "PREFLOP",
+        "amount": 0,
+        "player": "Player02"
+      },
+      {
+        "type": "folds",
+        "street": "PREFLOP",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "folds",
+        "street": "PREFLOP",
+        "amount": 0,
+        "player": "Player04"
+      },
+      {
+        "type": "calls",
+        "street": "PREFLOP",
+        "amount": 25,
+        "player": "Player05"
+      },
+      {
+        "type": "checks",
+        "street": "PREFLOP",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "checks",
+        "street": "FLOP",
+        "amount": 0,
+        "player": "Player05"
+      },
+      {
+        "type": "checks",
+        "street": "FLOP",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "checks",
+        "street": "TURN",
+        "amount": 0,
+        "player": "Player05"
+      },
+      {
+        "type": "checks",
+        "street": "TURN",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "checks",
+        "street": "RIVER",
+        "amount": 0,
+        "player": "Player05"
+      },
+      {
+        "type": "checks",
+        "street": "RIVER",
+        "amount": 0,
+        "player": "Player01"
+      }
+    ],
+    "collections": [
+      {
+        "player": "Player01",
+        "amount_native": 100
+      }
+    ],
+    "holecards": [],
+    "board": [
+      "Qc",
+      "7s",
+      "7h",
+      "9c",
+      "4h"
+    ],
+    "boards": [
+      {
+        "FLOP": [
+          "Qc",
+          "7s",
+          "7h"
+        ],
+        "TURN": [
+          "9c"
+        ],
+        "RIVER": [
+          "4h"
+        ]
+      }
+    ],
+    "community": {
+      "FLOP": [
+        "Qc",
+        "7s",
+        "7h"
+      ],
+      "TURN": [
+        "9c"
+      ],
+      "RIVER": [
+        "4h"
+      ]
+    },
+    "run_it_times": 1,
+    "double_board": false,
+    "bomb_pot": 0
+  },
+  {
+    "site": "SealsWithClubs",
+    "hand_id": 900000007,
+    "table_id": 90000001,
+    "table_name": "Sample Mix",
+    "tournament_id": 90000002,
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "game": {
+      "label": "Badeucy",
+      "base": "draw",
+      "category": "badeucey",
+      "limit_type": "fl",
+      "fpdb_supported": true
+    },
+    "gametype": {
+      "type": "tour",
+      "base": "draw",
+      "category": "badeucey",
+      "limitType": "fl",
+      "currency": "room_native",
+      "sb": 25.0,
+      "bb": 50,
+      "ante": 0,
+      "mix": "none",
+      "maxSeats": 6
+    },
+    "metadata": {
+      "adapter": "swc_native",
+      "state_model": "snapshot",
+      "action_reconstruction": {
+        "status": "complete"
+      },
+      "importability": {
+        "importable": true,
+        "complete_action_players": true,
+        "settlement_conservation_complete": true,
+        "has_small_blind": true,
+        "has_big_blind": true,
+        "has_collection": true
+      }
+    },
+    "buttonpos": 1,
+    "players": [
+      {
+        "name": "Player01",
+        "seat_idx": 0,
+        "starting_stack": 3583
+      },
+      {
+        "name": "Player02",
+        "seat_idx": 1,
+        "starting_stack": 3303
+      },
+      {
+        "name": "Player03",
+        "seat_idx": 2,
+        "starting_stack": 3696
+      },
+      {
+        "name": "Player06",
+        "seat_idx": 3,
+        "starting_stack": 1371
+      },
+      {
+        "name": "Player04",
+        "seat_idx": 4,
+        "starting_stack": 2024
+      },
+      {
+        "name": "Player05",
+        "seat_idx": 5,
+        "starting_stack": 4023
+      }
+    ],
+    "actions": [
+      {
+        "type": "small blind",
+        "street": "BLINDSANTES",
+        "amount": 50,
+        "player": "Player03"
+      },
+      {
+        "type": "big blind",
+        "street": "DEAL",
+        "amount": 100,
+        "player": "Player06"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player04"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player05"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player02"
+      },
+      {
+        "type": "raises",
+        "street": "DEAL",
+        "amount": 150,
+        "to": 200,
+        "player": "Player03"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player06"
+      },
+      {
+        "type": "uncalled",
+        "street": "DEAL",
+        "amount": 100,
+        "player": "Player03"
+      }
+    ],
+    "collections": [
+      {
+        "player": "Player03",
+        "amount_native": 200
+      }
+    ],
+    "holecards": [],
+    "board": [],
+    "boards": [],
+    "community": {},
+    "run_it_times": 1,
+    "double_board": false,
+    "bomb_pot": 0
+  },
+  {
+    "site": "SealsWithClubs",
+    "hand_id": 900000008,
+    "table_id": 90000001,
+    "table_name": "Sample Mix",
+    "tournament_id": 90000002,
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "game": {
+      "label": "Omaha H/L",
+      "base": "hold",
+      "category": "omahahilo",
+      "limit_type": "fl",
+      "fpdb_supported": true
+    },
+    "gametype": {
+      "type": "tour",
+      "base": "hold",
+      "category": "omahahilo",
+      "limitType": "fl",
+      "currency": "room_native",
+      "sb": 60,
+      "bb": 120,
+      "ante": 0,
+      "mix": "none",
+      "maxSeats": 4
+    },
+    "metadata": {
+      "adapter": "swc_native",
+      "state_model": "snapshot",
+      "action_reconstruction": {
+        "status": "complete"
+      },
+      "importability": {
+        "importable": true,
+        "complete_action_players": true,
+        "settlement_conservation_complete": true,
+        "has_small_blind": true,
+        "has_big_blind": true,
+        "has_collection": true
+      },
+      "board_private_cards_complete": true,
+      "board_verified": true
+    },
+    "buttonpos": 2,
+    "players": [
+      {
+        "name": "Player01",
+        "seat_idx": 0,
+        "starting_stack": 3833
+      },
+      {
+        "name": "Player02",
+        "seat_idx": 1,
+        "starting_stack": 3153
+      },
+      {
+        "name": "Player03",
+        "seat_idx": 2,
+        "starting_stack": 3546
+      },
+      {
+        "name": "Player06",
+        "seat_idx": 3,
+        "starting_stack": 1421
+      }
+    ],
+    "actions": [
+      {
+        "type": "small blind",
+        "street": "BLINDSANTES",
+        "amount": 60,
+        "player": "Player06"
+      },
+      {
+        "type": "big blind",
+        "street": "PREFLOP",
+        "amount": 120,
+        "player": "Player01"
+      },
+      {
+        "type": "folds",
+        "street": "PREFLOP",
+        "amount": 0,
+        "player": "Player02"
+      },
+      {
+        "type": "calls",
+        "street": "PREFLOP",
+        "amount": 120,
+        "player": "Player03"
+      },
+      {
+        "type": "folds",
+        "street": "PREFLOP",
+        "amount": 0,
+        "player": "Player06"
+      },
+      {
+        "type": "checks",
+        "street": "PREFLOP",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "checks",
+        "street": "FLOP",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "checks",
+        "street": "FLOP",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "bets",
+        "street": "TURN",
+        "amount": 240,
+        "player": "Player01"
+      },
+      {
+        "type": "folds",
+        "street": "TURN",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "uncalled",
+        "street": "TURN",
+        "amount": 240,
+        "player": "Player01"
+      }
+    ],
+    "collections": [
+      {
+        "player": "Player01",
+        "amount_native": 300
+      }
+    ],
+    "holecards": [],
+    "board": [
+      "4c",
+      "10c",
+      "4h",
+      "6s"
+    ],
+    "boards": [
+      {
+        "FLOP": [
+          "4c",
+          "10c",
+          "4h"
+        ],
+        "TURN": [
+          "6s"
+        ]
+      }
+    ],
+    "community": {
+      "FLOP": [
+        "4c",
+        "10c",
+        "4h"
+      ],
+      "TURN": [
+        "6s"
+      ]
+    },
+    "run_it_times": 1,
+    "double_board": false,
+    "bomb_pot": 0
+  },
+  {
+    "site": "SealsWithClubs",
+    "hand_id": 900000009,
+    "table_id": 90000001,
+    "table_name": "Sample Mix",
+    "tournament_id": 90000002,
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "game": {
+      "label": "Stud",
+      "base": "stud",
+      "category": "studhi",
+      "limit_type": "fl",
+      "fpdb_supported": true
+    },
+    "gametype": {
+      "type": "tour",
+      "base": "stud",
+      "category": "studhi",
+      "limitType": "fl",
+      "currency": "room_native",
+      "sb": 60,
+      "bb": 120,
+      "ante": 24,
+      "mix": "none",
+      "maxSeats": 4
+    },
+    "metadata": {
+      "adapter": "swc_native",
+      "state_model": "snapshot",
+      "action_reconstruction": {
+        "status": "complete"
+      },
+      "importability": {
+        "importable": true,
+        "complete_action_players": true,
+        "settlement_conservation_complete": true,
+        "has_small_blind": false,
+        "has_big_blind": false,
+        "has_collection": true
+      }
+    },
+    "buttonpos": null,
+    "players": [
+      {
+        "name": "Player01",
+        "seat_idx": 0,
+        "starting_stack": 3413
+      },
+      {
+        "name": "Player02",
+        "seat_idx": 1,
+        "starting_stack": 3393
+      },
+      {
+        "name": "Player03",
+        "seat_idx": 2,
+        "starting_stack": 3186
+      },
+      {
+        "name": "Player06",
+        "seat_idx": 3,
+        "starting_stack": 1961
+      }
+    ],
+    "actions": [
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 24,
+        "player": "Player01"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 24,
+        "player": "Player02"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 24,
+        "player": "Player03"
+      },
+      {
+        "type": "ante",
+        "street": "BLINDSANTES",
+        "amount": 24,
+        "player": "Player06"
+      },
+      {
+        "type": "bringin",
+        "street": "THIRD",
+        "amount": 60,
+        "player": "Player02"
+      },
+      {
+        "type": "folds",
+        "street": "THIRD",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "calls",
+        "street": "THIRD",
+        "amount": 60,
+        "player": "Player06"
+      },
+      {
+        "type": "calls",
+        "street": "THIRD",
+        "amount": 60,
+        "player": "Player01"
+      },
+      {
+        "type": "checks",
+        "street": "FOURTH",
+        "amount": 0,
+        "player": "Player06"
+      },
+      {
+        "type": "checks",
+        "street": "FOURTH",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "checks",
+        "street": "FOURTH",
+        "amount": 0,
+        "player": "Player02"
+      },
+      {
+        "type": "checks",
+        "street": "FIFTH",
+        "amount": 0,
+        "player": "Player06"
+      },
+      {
+        "type": "checks",
+        "street": "FIFTH",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "bets",
+        "street": "FIFTH",
+        "amount": 240,
+        "player": "Player02"
+      },
+      {
+        "type": "calls",
+        "street": "FIFTH",
+        "amount": 240,
+        "player": "Player06"
+      },
+      {
+        "type": "calls",
+        "street": "FIFTH",
+        "amount": 240,
+        "player": "Player01"
+      },
+      {
+        "type": "bets",
+        "street": "SIXTH",
+        "amount": 240,
+        "player": "Player06"
+      },
+      {
+        "type": "raises",
+        "street": "SIXTH",
+        "amount": 480,
+        "to": 480,
+        "player": "Player01"
+      },
+      {
+        "type": "folds",
+        "street": "SIXTH",
+        "amount": 0,
+        "player": "Player02"
+      },
+      {
+        "type": "calls",
+        "street": "SIXTH",
+        "amount": 240,
+        "player": "Player06"
+      },
+      {
+        "type": "checks",
+        "street": "SEVENTH",
+        "amount": 0,
+        "player": "Player06"
+      },
+      {
+        "type": "bets",
+        "street": "SEVENTH",
+        "amount": 240,
+        "player": "Player01"
+      },
+      {
+        "type": "folds",
+        "street": "SIXTH",
+        "amount": 0,
+        "player": "Player06"
+      },
+      {
+        "type": "uncalled",
+        "street": "SEVENTH",
+        "amount": 240,
+        "player": "Player01"
+      }
+    ],
+    "collections": [
+      {
+        "player": "Player01",
+        "amount_native": 1956
+      }
+    ],
+    "holecards": [
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player01",
+        "open": [
+          "Qh"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FOURTH",
+        "player": "Player01",
+        "open": [
+          "8c"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FIFTH",
+        "player": "Player01",
+        "open": [
+          "Js"
+        ],
+        "closed": []
+      },
+      {
+        "street": "SIXTH",
+        "player": "Player01",
+        "open": [
+          "9h"
+        ],
+        "closed": []
+      },
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player02",
+        "open": [
+          "8s"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FOURTH",
+        "player": "Player02",
+        "open": [
+          "Ks"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FIFTH",
+        "player": "Player02",
+        "open": [
+          "3c"
+        ],
+        "closed": []
+      },
+      {
+        "street": "SIXTH",
+        "player": "Player02",
+        "open": [
+          "4h"
+        ],
+        "closed": []
+      },
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player03",
+        "open": [
+          "Jc"
+        ],
+        "closed": []
+      },
+      {
+        "street": "THIRD",
+        "dealt": true,
+        "player": "Player06",
+        "open": [
+          "As"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FOURTH",
+        "player": "Player06",
+        "open": [
+          "4s"
+        ],
+        "closed": []
+      },
+      {
+        "street": "FIFTH",
+        "player": "Player06",
+        "open": [
+          "Qd"
+        ],
+        "closed": []
+      },
+      {
+        "street": "SIXTH",
+        "player": "Player06",
+        "open": [
+          "Ad"
+        ],
+        "closed": []
+      }
+    ],
+    "board": [],
+    "boards": [],
+    "community": {},
+    "run_it_times": 1,
+    "double_board": false,
+    "bomb_pot": 0
+  },
+  {
+    "site": "SealsWithClubs",
+    "hand_id": 900000010,
+    "table_id": 90000001,
+    "table_name": "Sample Mix",
+    "tournament_id": 90000002,
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "game": {
+      "label": "Badugi",
+      "base": "draw",
+      "category": "badugi",
+      "limit_type": "fl",
+      "fpdb_supported": true
+    },
+    "gametype": {
+      "type": "tour",
+      "base": "draw",
+      "category": "badugi",
+      "limitType": "fl",
+      "currency": "room_native",
+      "sb": 37.5,
+      "bb": 75,
+      "ante": 0,
+      "mix": "none",
+      "maxSeats": 4
+    },
+    "metadata": {
+      "adapter": "swc_native",
+      "state_model": "snapshot",
+      "action_reconstruction": {
+        "status": "complete"
+      },
+      "importability": {
+        "importable": true,
+        "complete_action_players": true,
+        "settlement_conservation_complete": true,
+        "has_small_blind": true,
+        "has_big_blind": true,
+        "has_collection": true
+      }
+    },
+    "buttonpos": 1,
+    "players": [
+      {
+        "name": "Player01",
+        "seat_idx": 0,
+        "starting_stack": 4973
+      },
+      {
+        "name": "Player02",
+        "seat_idx": 1,
+        "starting_stack": 3177
+      },
+      {
+        "name": "Player03",
+        "seat_idx": 2,
+        "starting_stack": 3054
+      },
+      {
+        "name": "Player06",
+        "seat_idx": 3,
+        "starting_stack": 749
+      }
+    ],
+    "actions": [
+      {
+        "type": "small blind",
+        "street": "BLINDSANTES",
+        "amount": 75,
+        "player": "Player03"
+      },
+      {
+        "type": "big blind",
+        "street": "DEAL",
+        "amount": 150,
+        "player": "Player06"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player02"
+      },
+      {
+        "type": "raises",
+        "street": "DEAL",
+        "amount": 225,
+        "to": 300,
+        "player": "Player03"
+      },
+      {
+        "type": "raises",
+        "street": "DEAL",
+        "amount": 300,
+        "to": 450,
+        "player": "Player06"
+      },
+      {
+        "type": "raises",
+        "street": "DEAL",
+        "amount": 300,
+        "to": 600,
+        "player": "Player03"
+      },
+      {
+        "type": "calls",
+        "street": "DEAL",
+        "amount": 150,
+        "player": "Player06"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWONE",
+        "num": 2,
+        "player": "Player03"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWONE",
+        "num": 1,
+        "player": "Player06"
+      },
+      {
+        "type": "bets",
+        "street": "DRAWONE",
+        "amount": 150,
+        "player": "Player03"
+      },
+      {
+        "type": "calls",
+        "street": "DRAWONE",
+        "amount": 149,
+        "player": "Player06"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWTWO",
+        "num": 1,
+        "player": "Player03"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWTWO",
+        "num": 1,
+        "player": "Player06"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWTHREE",
+        "num": 1,
+        "player": "Player03"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWTHREE",
+        "num": 1,
+        "player": "Player06"
+      },
+      {
+        "type": "uncalled",
+        "street": "DRAWONE",
+        "amount": 1,
+        "player": "Player03"
+      }
+    ],
+    "collections": [
+      {
+        "player": "Player03",
+        "amount_native": 1498
+      }
+    ],
+    "holecards": [
+      {
+        "street": "DRAWTHREE",
+        "shown": true,
+        "player": "Player03",
+        "cards": [
+          "Ac",
+          "2d",
+          "3h",
+          "8h"
+        ]
+      },
+      {
+        "street": "DRAWTHREE",
+        "shown": true,
+        "player": "Player06",
+        "cards": [
+          "2h",
+          "6c",
+          "3d",
+          "5c"
+        ]
+      }
+    ],
+    "board": [],
+    "boards": [],
+    "community": {},
+    "run_it_times": 1,
+    "double_board": false,
+    "bomb_pot": 0
+  },
+  {
+    "site": "SealsWithClubs",
+    "hand_id": 900000011,
+    "table_id": 90000001,
+    "table_name": "Sample Mix",
+    "tournament_id": 90000002,
+    "timestamp": "2026-11-20T12:00:00+00:00",
+    "game": {
+      "label": "Badacey",
+      "base": "draw",
+      "category": "badacey",
+      "limit_type": "fl",
+      "fpdb_supported": true
+    },
+    "gametype": {
+      "type": "tour",
+      "base": "draw",
+      "category": "badacey",
+      "limitType": "fl",
+      "currency": "room_native",
+      "sb": 37.5,
+      "bb": 75,
+      "ante": 0,
+      "mix": "none",
+      "maxSeats": 4
+    },
+    "metadata": {
+      "adapter": "swc_native",
+      "state_model": "snapshot",
+      "action_reconstruction": {
+        "status": "complete"
+      },
+      "importability": {
+        "importable": true,
+        "complete_action_players": true,
+        "settlement_conservation_complete": true,
+        "has_small_blind": true,
+        "has_big_blind": true,
+        "has_collection": true
+      }
+    },
+    "buttonpos": 1,
+    "players": [
+      {
+        "name": "Player01",
+        "seat_idx": 0,
+        "starting_stack": 4898
+      },
+      {
+        "name": "Player02",
+        "seat_idx": 1,
+        "starting_stack": 3102
+      },
+      {
+        "name": "Player03",
+        "seat_idx": 2,
+        "starting_stack": 3953
+      },
+      {
+        "name": "Player06",
+        "seat_idx": 3,
+        "starting_stack": 3000
+      }
+    ],
+    "actions": [
+      {
+        "type": "small blind",
+        "street": "BLINDSANTES",
+        "amount": 75,
+        "player": "Player03"
+      },
+      {
+        "type": "big blind",
+        "street": "DEAL",
+        "amount": 150,
+        "player": "Player06"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player01"
+      },
+      {
+        "type": "folds",
+        "street": "DEAL",
+        "amount": 0,
+        "player": "Player02"
+      },
+      {
+        "type": "raises",
+        "street": "DEAL",
+        "amount": 225,
+        "to": 300,
+        "player": "Player03"
+      },
+      {
+        "type": "calls",
+        "street": "DEAL",
+        "amount": 150,
+        "player": "Player06"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWONE",
+        "num": 2,
+        "player": "Player03"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWONE",
+        "num": 1,
+        "player": "Player06"
+      },
+      {
+        "type": "checks",
+        "street": "DRAWONE",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "bets",
+        "street": "DRAWONE",
+        "amount": 150,
+        "player": "Player06"
+      },
+      {
+        "type": "calls",
+        "street": "DRAWONE",
+        "amount": 150,
+        "player": "Player03"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWTWO",
+        "num": 2,
+        "player": "Player03"
+      },
+      {
+        "type": "stands pat",
+        "street": "DRAWTWO",
+        "num": 0,
+        "player": "Player06"
+      },
+      {
+        "type": "checks",
+        "street": "DRAWTWO",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "bets",
+        "street": "DRAWTWO",
+        "amount": 300,
+        "player": "Player06"
+      },
+      {
+        "type": "calls",
+        "street": "DRAWTWO",
+        "amount": 300,
+        "player": "Player03"
+      },
+      {
+        "type": "discards",
+        "street": "DRAWTHREE",
+        "num": 1,
+        "player": "Player03"
+      },
+      {
+        "type": "stands pat",
+        "street": "DRAWTHREE",
+        "num": 0,
+        "player": "Player06"
+      },
+      {
+        "type": "checks",
+        "street": "DRAWTHREE",
+        "amount": 0,
+        "player": "Player03"
+      },
+      {
+        "type": "bets",
+        "street": "DRAWTHREE",
+        "amount": 300,
+        "player": "Player06"
+      },
+      {
+        "type": "calls",
+        "street": "DRAWTHREE",
+        "amount": 300,
+        "player": "Player03"
+      }
+    ],
+    "collections": [
+      {
+        "player": "Player03",
+        "amount_native": 1050
+      },
+      {
+        "player": "Player06",
+        "amount_native": 1050
+      }
+    ],
+    "holecards": [
+      {
+        "street": "DRAWTHREE",
+        "shown": true,
+        "player": "Player06",
+        "cards": [
+          "7d",
+          "6s",
+          "3c",
+          "5d",
+          "4c"
+        ]
+      },
+      {
+        "street": "DRAWTHREE",
+        "shown": true,
+        "player": "Player03",
+        "cards": [
+          "2h",
+          "8d",
+          "6c",
+          "3s",
+          "Js"
+        ]
+      }
+    ],
+    "board": [],
+    "boards": [],
+    "community": {},
+    "run_it_times": 1,
+    "double_board": false,
+    "bomb_pot": 0
+  }
+]

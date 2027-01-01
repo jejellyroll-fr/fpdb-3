@@ -253,20 +253,22 @@ _STUD_STREETS = ["BLINDSANTES", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH"]
 _SINGLE_DRAW_STREETS = ["BLINDSANTES", "DEAL", "DRAWONE"]
 _TRIPLE_DRAW_STREETS = ["BLINDSANTES", "DEAL", "DRAWONE", "DRAWTWO", "DRAWTHREE"]
 
-_NATIVE_DRAW_CATEGORIES = frozenset({"27_1draw", "27_3draw", "badugi", "badeucey", "badacey"})
+_SINGLE_NATIVE_DRAW_CATEGORIES = frozenset({"27_1draw", "fivedraw"})
+_NATIVE_DRAW_CATEGORIES = _SINGLE_NATIVE_DRAW_CATEGORIES | {"27_3draw", "badugi", "badeucey", "badacey"}
 _DRAW_STREETS = ("DRAWONE", "DRAWTWO", "DRAWTHREE")
 
 
 def _native_draw_street(category: str, round_number: int) -> str:
     """Even draw rounds can still carry the preceding betting action."""
-    rounds = _SINGLE_DRAW_ROUND_STREETS if category == "27_1draw" else _TRIPLE_DRAW_ROUND_STREETS
-    showdown_round = 4 if category == "27_1draw" else 8
+    rounds = _SINGLE_DRAW_ROUND_STREETS if category in _SINGLE_NATIVE_DRAW_CATEGORIES else _TRIPLE_DRAW_ROUND_STREETS
+    showdown_round = 4 if category in _SINGLE_NATIVE_DRAW_CATEGORIES else 8
     if round_number in range(2, showdown_round + 1, 2):
         return "DEAL" if round_number == 2 else _DRAW_STREETS[(round_number - 4) // 2]
     return rounds.get(round_number, "UNKNOWN")
 
 
 _CATEGORY_ROUND_STREETS = {
+    "fivedraw": _SINGLE_DRAW_ROUND_STREETS,
     "studhi": _STUD_ROUND_STREETS,
     "studhilo": _STUD_ROUND_STREETS,
     "razz": _STUD_ROUND_STREETS,
@@ -277,6 +279,7 @@ _CATEGORY_ROUND_STREETS = {
     "badacey": _TRIPLE_DRAW_ROUND_STREETS,
 }
 _CATEGORY_STREET_PROFILES = {
+    "fivedraw": _SINGLE_DRAW_STREETS,
     "studhi": _STUD_STREETS,
     "studhilo": _STUD_STREETS,
     "razz": _STUD_STREETS,
@@ -1400,7 +1403,7 @@ def build_native_canonical_actions(
     return actions
 
 
-def _native_draw_actions(  # noqa: C901 - validate ordered wire and dealer events together
+def _native_draw_actions(  # noqa: C901, PLR0912 - validate ordered wire and dealer events together
     category: str,
     steps: list[dict],
     draws: list[dict],
@@ -1414,15 +1417,15 @@ def _native_draw_actions(  # noqa: C901 - validate ordered wire and dealer event
     """
     streets = (
         {"final": "DRAWONE"}
-        if category == "27_1draw"
+        if category in _SINGLE_NATIVE_DRAW_CATEGORIES
         else {"first": "DRAWONE", "second": "DRAWTWO", "final": "DRAWTHREE"}
     )
     rounds = (
         {2: "final", 3: "final"}
-        if category == "27_1draw"
+        if category in _SINGLE_NATIVE_DRAW_CATEGORIES
         else {2: "first", 3: "first", 4: "second", 5: "second", 6: "final", 7: "final"}
     )
-    terminal = 4 if category == "27_1draw" else 8
+    terminal = 4 if category in _SINGLE_NATIVE_DRAW_CATEGORIES else 8
     pending = list(draws)
     by_event = {(a["step_num"], a["event_index"]): a for a in evidence}
     participants = {a["player"] for a in evidence}
@@ -1566,7 +1569,7 @@ def _native_draw_visible_cards(
     count = 4 if category == "badugi" else 5
     initial = {}
     final = {}
-    showdown_round = 4 if category == "27_1draw" else 8
+    showdown_round = 4 if category in _SINGLE_NATIVE_DRAW_CATEGORIES else 8
     shown_seats = {
         event["native_index"]
         for step in steps
@@ -1592,7 +1595,7 @@ def _native_draw_visible_cards(
         for name, cards in initial.items()
         if name == hero
     ]
-    last_street = "DRAWONE" if category == "27_1draw" else "DRAWTHREE"
+    last_street = "DRAWONE" if category in _SINGLE_NATIVE_DRAW_CATEGORIES else "DRAWTHREE"
     rows.extend({"player": name, "street": last_street, "cards": cards, "shown": True} for name, cards in final.items())
     return hero, rows
 
@@ -1600,38 +1603,25 @@ def _native_draw_visible_cards(
 def extract_native_hero_hole_cards(
     snapshots: list[NativeGameStateSnapshot], local_player: str | None, expected_count: int
 ) -> dict | None:
-    """Extract the private deal block immediately preceding the local-player record."""
+    """Decode the local player's own seat block, including the first seat."""
     if local_player is None or expected_count < 1:
         return None
+    deals = set()
     for snapshot in snapshots:
         if snapshot.round_number != 1:
             continue
-        payload = snapshot.raw_payload
-        positions = sorted(
-            (payload.find(player.name.encode()), player.name)
-            for player in snapshot.players
-            if payload.find(player.name.encode()) >= 0
-        )
-        local_index = next((index for index, item in enumerate(positions) if item[1] == local_player), None)
-        if local_index is None or local_index == 0:
-            continue
-        previous_start, previous_name = positions[local_index - 1]
-        record = payload[previous_start + len(previous_name) : positions[local_index][0] - 6]
-        candidates = []
-        for offset, byte in enumerate(record):
-            if byte != expected_count or offset + expected_count >= len(record):
+        for player in snapshot.players:
+            if player.name != local_player:
                 continue
-            card_ids = tuple(record[offset + 1 : offset + 1 + expected_count])
-            if len(set(card_ids)) == expected_count and all(card_id <= 51 for card_id in card_ids):
-                candidates.append(card_ids)
-        if len(candidates) == 1:
-            return {
-                "player": local_player,
-                "cards": [card_id_to_str(card_id) for card_id in candidates[0]],
-                "street": "PREFLOP",
-                "source": "native_private_deal_before_local_player_record",
-            }
-    return None
+            cards = native_seat_cards(player.state_block) if player.state_block else None
+            if cards and len(cards) == expected_count and all(card <= 51 for card in cards):
+                if len(set(cards)) != expected_count:
+                    return None
+                deals.add(tuple(sorted(cards)))
+    if len(deals) != 1:
+        return None
+    return {"player": local_player, "cards": [card_id_to_str(card) for card in next(iter(deals))],
+            "street": "PREFLOP", "source": "native_private_seat_state"}
 
 
 def _native_hand_seat_map(snapshots: list[NativeGameStateSnapshot]) -> dict[int, NativePlayerIdentity]:
@@ -2002,6 +1992,21 @@ def _collect_native_game_changes(
         if change is not None:
             current[change["table_id"]] = change
             continue
+        # An unknown rotation invalidates the previous game for this table.
+        # Keeping it would import the next hand under the wrong rules.
+        payload = message.payload
+        if len(payload) >= 14 and int.from_bytes(payload[:2], "little") == 26:
+            label = payload[14:].split(b"\x00", 1)[0].decode("utf-8", "replace")
+            if label.startswith("Game changes to "):
+                table_id = int.from_bytes(payload[6:10], "little")
+                current[table_id] = {
+                    "game_label": "unrecognized",
+                    "base": "unknown",
+                    "category": "unknown",
+                    "family": "unknown",
+                    "limit_type": "unknown",
+                }
+                continue
         snapshot = extract_game_state(message, table_ids)
         if snapshot is None:
             continue
@@ -3512,6 +3517,68 @@ def promote_native_omaha_importability(hands: list[dict]) -> None:
         audit.update(importable=True, status="importable", reasons=[])
 
 
+def promote_native_board_importability(hands: list[dict]) -> None:  # noqa: C901 - conservative evidence gates
+    """Allow complete mixed-game board hands when seats and settlement agree."""
+    for hand in hands:
+        game, audit = hand["game"], hand["metadata"]["importability"]
+        if game["category"] not in {"holdem", "omahahi", "omahahilo"} or game["base"] != "hold":
+            continue
+        ledger = hand.get("native_seat_ledger") or {}
+        actions = hand.get("actions") or []
+        participants = _native_hand_participants(hand)
+        seats = {p["name"]: p["seat_idx"] for p in hand["players"] if isinstance(p.get("seat_idx"), int)}
+        small = next((a["player"] for a in actions if a["type"] == "small blind"), None)
+        big = next((a["player"] for a in actions if a["type"] == "big blind"), None)
+        capacity = hand["gametype"]["maxSeats"]
+        required_board = max(({"FLOP": 3, "TURN": 4, "RIVER": 5}.get(a["street"], 0) for a in actions), default=0)
+        known_events = all(
+            event["action_code"] in _NATIVE_ACTION_LABELS
+            or (event["action_code"] in {10, 11, 16} and event["funds"] == 0)
+            for step in hand["steps"]
+            for event in step["native_events"]
+            if event["type_code"] == 9
+        )
+        if not (
+            actions
+            and participants
+            and known_events
+            and participants <= seats.keys()
+            and ledger.get("closed")
+            and audit["complete_action_players"]
+            and audit["settlement_conservation_complete"]
+            and audit["dealer_hand_started"]
+            and audit["dealer_hand_complete"]
+            and audit["has_collection"]
+            and small in participants
+            and big in participants
+            and small != big
+            and hand["gametype"]["limitType"] in {"nl", "pl", "fl"}
+            and hand["gametype"]["sb"] > 0
+            and hand["gametype"]["bb"] > 0
+            and (hand["gametype"]["type"] != "tour" or hand.get("tournament_id") is not None)
+            and len(hand.get("board") or []) >= required_board
+            and hand["metadata"].get("board_private_cards_complete", True)
+            and isinstance(capacity, int)
+            and capacity >= 2
+        ):
+            continue
+        if len(participants) == 2:
+            button = seats[small]
+        else:
+            button = min((seats[n] for n in participants if n != small),
+                         key=lambda seat: (seats[small] - seat) % capacity)
+        next_after_small = min(
+            (n for n in participants if n != small), key=lambda n: (seats[n] - seats[small]) % capacity
+        )
+        if next_after_small != big:
+            continue
+        hand["buttonpos"] = button
+        hand["metadata"]["button_source"] = "verified_blind_seat_order"
+        hand["metadata"]["board_verified"] = True
+        game["fpdb_supported"] = True
+        audit.update(importable=True, status="importable", reasons=[])
+
+
 def promote_native_stud_importability(hands: list[dict]) -> None:
     """Enable stud hands whose every action, seat, amount and stack is proven.
 
@@ -3820,6 +3887,9 @@ def native_hand_is_publicly_importable(hand: dict) -> bool:
         return audit.get("importable") is True and bool(hand.get("actions"))
     if base != "hold":
         return False
+    # Normalized board hands must pass the per-seat and boundary checks too.
+    if "board_private_cards_complete" in (hand.get("metadata") or {}) and not hand["metadata"].get("board_verified"):
+        return False
     if not (
         all(audit.get(flag) is True for flag in NATIVE_IMPORT_AUDIT_FLAGS)
         and bool(hand.get("actions"))
@@ -3916,9 +3986,10 @@ def _normalize_native_hands_one_source(  # noqa: C901, PLR0912, PLR0915 - linear
         hand_seats = _native_hand_seat_map(snapshots)
         # Stud reads each action's player straight off the seat array: the
         # type-9 index is the seat, and the snapshot names who sits there.
-        # Supported draw games use the same physical seat evidence.
+        # Board and supported draw games also use the physical seat array.
         supported_draw = family == "draw" and category in _NATIVE_DRAW_CATEGORIES
-        action_seats = hand_seats if family == "stud" or supported_draw else {}
+        board_game = family in {"holdem", "omaha"}
+        action_seats = hand_seats if family in {"stud", "drawmaha"} or supported_draw or board_game else {}
         steps = []
         previous_step = None
         for step_num, snapshot in enumerate(snapshots, 1):
@@ -4120,8 +4191,12 @@ def _normalize_native_hands_one_source(  # noqa: C901, PLR0912, PLR0915 - linear
             _native_draw_visible_cards(snapshots, steps, category, local_player) if supported_draw else (None, [])
         )
         native_hero_hole_cards = (
-            extract_native_hero_hole_cards(snapshots, local_player, 4) if family == "omaha" else None
+            extract_native_hero_hole_cards(snapshots, local_player, 4 if family == "omaha" else 2)
+            if board_game
+            else None
         )
+        if native_hero_hole_cards and board_game:
+            native_hero_hole_cards["dealt"] = True
         canonical_actions = (
             build_native_canonical_actions(action_evidence, returned, stud=family == "stud")
             if native_funds_byte_conserved
@@ -4167,7 +4242,7 @@ def _normalize_native_hands_one_source(  # noqa: C901, PLR0912, PLR0915 - linear
                 "player_id": player.player_id,
                 "name": player.name,
                 "seat_idx": seat_by_player.get(player.player_id)
-                if family == "stud" or supported_draw
+                if family == "stud" or supported_draw or board_game
                 else next(
                     (
                         seat_idx
@@ -4238,6 +4313,7 @@ def _normalize_native_hands_one_source(  # noqa: C901, PLR0912, PLR0915 - linear
                 "steps": steps,
                 **board_output,
                 **({"hero": draw_hero} if supported_draw and draw_hero else {}),
+                **({"hero": local_player} if board_game and native_hero_hole_cards else {}),
                 "holecards": draw_cards
                 if supported_draw
                 else _native_envelope_holecards(
@@ -4257,6 +4333,20 @@ def _normalize_native_hands_one_source(  # noqa: C901, PLR0912, PLR0915 - linear
                 "ofc_game_start": ofc_game_starts_by_hand.get((table_id, hand_id)) if family == "ofc" else None,
                 "ofc_showdown_rows": extract_native_ofc_showdown_rows(snapshots) if family == "ofc" else [],
                 "native_draws": native_draws,
+                # Hybrid board layout is not yet verified on a complete hand.
+                # Retain footer candidates for inspection without importing them.
+                **(
+                    {
+                        "hybrid_board_candidates": [
+                            list(b)
+                            for b in merge_native_boards(
+                                [extract_native_boards(snapshot, "omaha") for snapshot in snapshots]
+                            )
+                        ]
+                    }
+                    if family == "drawmaha"
+                    else {}
+                ),
                 "native_stud_cards": native_stud_cards,
                 "native_stud_forced_bets": native_stud_forced_bets,
                 "native_stud_betting_structure": native_stud_betting_structure,
@@ -4268,6 +4358,20 @@ def _normalize_native_hands_one_source(  # noqa: C901, PLR0912, PLR0915 - linear
                 "raw_refs": [raw_ref],
                 "metadata": {
                     "adapter": "swc_native",
+                    **(
+                        {
+                            "board_private_cards_complete": (
+                                local_player is None
+                                or local_player
+                                not in _native_hand_participants(
+                                    {"actions": canonical_actions, "collections": collections}
+                                )
+                                or native_hero_hole_cards is not None
+                            )
+                        }
+                        if board_game
+                        else {}
+                    ),
                     **(
                         {
                             "draw_private_cards_complete": (
@@ -4300,6 +4404,7 @@ def _normalize_native_hands_one_source(  # noqa: C901, PLR0912, PLR0915 - linear
             previous_balances.pop(table_id, None)
     add_native_starting_stacks(hands, messages)
     promote_native_omaha_importability(hands)
+    promote_native_board_importability(hands)
     promote_native_stud_importability(hands)
     promote_native_draw_importability(hands)
     return hands
