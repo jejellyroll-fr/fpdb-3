@@ -290,7 +290,7 @@ class StudyLayoutLibrary(QDialog):
             except ValueError as exc:
                 item.setText(f"{key} — {exc}")
             self.list.addItem(item)
-        for pack_id, layout in installed_layouts():
+        for pack_id, layout in installed_layouts(registry=self.store.registry):
             item = QListWidgetItem(f"{layout.name} · {pack_id}")
             item.setData(Qt.ItemDataRole.UserRole, encode_layout(layout, self.store.registry))
             item.setData(Qt.ItemDataRole.UserRole + 1, True)
@@ -376,7 +376,7 @@ class StudyLayoutLibrary(QDialog):
             return
         try:
             target = write_submission(Path(folder), layout, pack_id=values[0], version=values[1],
-                                      author=values[2], license_name=values[3])
+                                      author=values[2], license_name=values[3], registry=self.store.registry)
             self.notice.setText(str(target))
         except (ValueError, OSError) as exc:
             self.notice.setText(str(exc))
