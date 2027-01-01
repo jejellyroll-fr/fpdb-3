@@ -66,8 +66,9 @@ every legal assignment. Larger ranges are refused with an explanation.
 three legal assignments in the synthetic [upstream reference](https://github.com/jejellyroll-fr/poker-eval/issues/798).
 The test uses its own five-card comparator and exactly two pocket cards and
 three board cards. The weighted shares are 599/2664, 319/592 and 1259/5328.
-It also compares all three native sampled shares with the exact reference using
-40,000 iterations, seeds 89–91 and a predeclared absolute tolerance of 0.015.
+It also rotates each seat through the replay adapter for every legal
+assignment and compares the resulting shares with the exact reference using
+40,000 iterations per seat, seeds 89–91 and an absolute tolerance of 0.015.
 The replay adapter exposes Hero's share and keeps call price and EV separate.
 
 The control passed on macOS arm64 with Python 3.11.16 and pypoker-eval 1.3.6

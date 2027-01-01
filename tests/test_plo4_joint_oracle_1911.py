@@ -85,16 +85,18 @@ def test_plo4_joint_sample_matches_exact_reference(seed):
     assert sorted(h.weight for h in result.holdings) == [Decimal("0.25"), Decimal("0.25"), Decimal("0.5")]
     assert abs(result.equity - Decimal(599) / Decimal(2664)) < Decimal("0.015")
 
-    # Check every seat against the same independent reference. The replay
-    # result itself exposes Hero's share only.
+    # Rotate each fixed assignment through the replay adapter, which exposes
+    # only the selected hero's share. Use the same allocation for every seat.
     shares = [Decimal(0)] * 3
     engine = EquityEngine()
     for i, (a, b, weight, samples) in enumerate(((0, 1, 2, 10_000), (1, 0, 2, 10_000), (1, 1, 4, 20_000))):
-        native = engine.evaluate_weighted_range(
-            "omaha", HERO, ((WeightedPocket(SEATS[0][a]),), (WeightedPocket(SEATS[1][b]),)),
-            FLOP, iterations=samples, seed=seed + i,
-        )
-        for seat, player in enumerate(native.players):
-            shares[seat] += player.equity * Decimal(weight) / 8
+        pockets = (HERO, SEATS[0][a], SEATS[1][b])
+        for seat, pocket in enumerate(pockets):
+            opponents = tuple(SeatRange(str(j), (WeightedPocket(other),))
+                              for j, other in enumerate(pockets) if j != seat)
+            rotated = evaluate_joint_ranges(
+                "omahahi", pocket, opponents, FLOP, engine, iterations=samples, seed=seed + i,
+            )
+            shares[seat] += rotated.equity * Decimal(weight) / 8
     expected = (Decimal(599) / 2664, Decimal(319) / 592, Decimal(1259) / 5328)
     assert all(abs(actual - target) < Decimal("0.015") for actual, target in zip(shares, expected, strict=True))
