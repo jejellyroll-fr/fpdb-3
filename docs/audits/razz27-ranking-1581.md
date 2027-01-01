@@ -5,13 +5,16 @@ macOS arm64 with Python 3.11.16. The loaded `pokereval.PokerEval` object came
 from pypoker-eval 1.3.6 at the pinned revision
 `3824de2a2fb670a65bf29a560c20723cf24cb2bf`.
 
-The explicit `razz_27` capability reports ranking support. For each of five,
-six and seven cards, the test compares 250 seeded holdings and two ace and
-flush controls with the independent local 2-7 best-five evaluator. It checks
-the native best-five value and ordering across holdings. The native capability
-does not advertise 2-7 Razz equity operations in this environment.
+The explicit `razz_27`, `low_27` and `a5` capabilities report ranking support.
+For each of five, six and seven cards, the test compares 250 seeded holdings
+and two ace and flush controls with the independent local best-five evaluator.
+It translates the independent key into the binding's packed rank format and
+checks the exact value and ordering across holdings. Additional controls cover
+eight-or-better qualification, Omaha board selection, high, ordinary Razz and
+four-card Badugi. The native capability does not advertise 2-7 Razz equity
+operations in this environment.
 
-The following command passed 20 tests, including the existing lowball
+The following command passed 27 tests, including the existing lowball
 vectors and SQL round-trip control with the external evaluator disabled.
 
 ```sh
