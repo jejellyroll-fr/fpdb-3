@@ -8,8 +8,9 @@ import json
 import statistics
 import time
 import tracemalloc
+import weakref
 from collections import Counter
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -47,11 +48,56 @@ def _trace_statements(db, counts):
         yield
 
 
+@contextmanager
+def _instrument_pipeline(db, counts, index_sizes, index_refs):
+    from fpdb_3_legacy import DerivedStats, player_situations
+    from fpdb_3_legacy.research_action_index import ResearchActionIndex
+
+    ordered = player_situations._ordered_rows
+    index_init = ResearchActionIndex.__init__
+
+    def count_order(rows):
+        counts["normalizations"] += 1
+        if isinstance(rows, dict):
+            counts["normalization_sorts"] += 1
+        return ordered(rows)
+
+    def count_index(index, hand_id, rows):
+        counts["indexes"] += 1
+        index_sizes.append(len(rows))
+        index_refs.append(weakref.ref(index))
+        return index_init(index, hand_id, rows)
+
+    def counted(function, name):
+        def call(*args, **kwargs):
+            counts[name] += 1
+            return function(*args, **kwargs)
+        return call
+
+    # DerivedStats imports these functions directly. Instrument both bindings
+    # so the producer and fallback paths are measured without counting a call twice.
+    prefix_rows = player_situations._betting_prefix_rows
+    situations = player_situations.enumerate_situations
+    with ExitStack() as stack:
+        for owner, name, replacement in (
+            (player_situations, "_ordered_rows", count_order),
+            (DerivedStats, "_ordered_rows", count_order),
+            (player_situations, "_betting_prefix_rows", counted(prefix_rows, "betting_prefix_builds")),
+            (DerivedStats, "_betting_prefix_rows", counted(prefix_rows, "betting_prefix_builds")),
+            (player_situations, "enumerate_situations", counted(situations, "situation_builds")),
+            (DerivedStats, "enumerate_situations", counted(situations, "situation_builds")),
+            (DerivedStats.DerivedStats, "getNormalizedActionRows",
+             counted(DerivedStats.DerivedStats.getNormalizedActionRows, "normalized_row_reads")),
+            (ResearchActionIndex, "__init__", count_index),
+        ):
+            stack.enter_context(patch.object(owner, name, replacement))
+        stack.enter_context(_trace_statements(db, counts))
+        yield
+
+
 def profile(db, runs: int = 3, memory: bool = False) -> dict:
     """Keep instrumentation outside the timing runs and verify report identity."""
-    from fpdb_3_legacy import player_situations
     from fpdb_3_legacy import research_draw_advantage as research
-    from fpdb_3_legacy.research_action_index import ResearchActionIndex
 
     rules = research.DrawRuleProfile(
         "index-pipeline-fixture-v1",
@@ -64,31 +110,29 @@ def profile(db, runs: int = 3, memory: bool = False) -> dict:
             db, {"game": ["27_3draw"]}, rule_profile_for_hand=lambda _hand: rules,
         )
 
+    def digest_value(value):
+        return hashlib.sha256(json.dumps(value, sort_keys=True, default=str).encode()).hexdigest()
+
     def digest(report):
-        return hashlib.sha256(json.dumps(report.as_dict(), sort_keys=True, default=str).encode()).hexdigest()
+        return digest_value(report.as_dict())
 
     counts = Counter()
     index_sizes = []
-    ordered = player_situations._ordered_rows
-    index_init = ResearchActionIndex.__init__
-
-    def count_order(rows):
-        counts["normalizations"] += 1
-        counts["normalization_sorts"] += isinstance(rows, dict)
-        return ordered(rows)
-
-    def count_index(index, hand_id, rows):
-        counts["indexes"] += 1
-        index_sizes.append(len(rows))
-        return index_init(index, hand_id, rows)
-
-    with patch.object(player_situations, "_ordered_rows", count_order), patch.object(
-        ResearchActionIndex, "__init__", count_index,
-    ), _trace_statements(db, counts):
+    index_refs = []
+    with _instrument_pipeline(db, counts, index_sizes, index_refs):
         report = analyze()
     reference = digest(report)
     coverage = dict(report.coverage)
+    decision_keys = [row["decision_id"] for row in report.decision_ledger]
+    decision_keys_sha256 = digest_value(decision_keys)
+    rates_sha256 = digest_value(([rate.as_dict() for rate in report.rates], report.transition_rates))
     del report
+    if any(ref() is not None for ref in index_refs):
+        import gc
+
+        gc.collect()
+    if any(ref() is not None for ref in index_refs):
+        raise RuntimeError("Research action index retained after the hand was released")
     cpu, elapsed = [], []
     for _ in range(runs):
         start_cpu, start = time.process_time_ns(), time.perf_counter_ns()
@@ -111,6 +155,7 @@ def profile(db, runs: int = 3, memory: bool = False) -> dict:
     return {
         "counts": dict(counts), "index_action_counts": index_sizes,
         "coverage": coverage, "report_sha256": reference,
+        "decision_keys_sha256": decision_keys_sha256, "rates_sha256": rates_sha256,
         "median_cpu_ms": round(statistics.median(cpu), 3),
         "median_elapsed_ms": round(statistics.median(elapsed), 3),
         "peak_traced_bytes": peak,
