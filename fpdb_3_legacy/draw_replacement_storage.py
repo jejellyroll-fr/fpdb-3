@@ -2,10 +2,18 @@
 
 import json
 import re
+from enum import StrEnum
 
 STREETS = frozenset(("DRAWONE", "DRAWTWO", "DRAWTHREE"))
 CARD = re.compile(r"(?:[2-9TJQKA][cdhs]|0x)\Z")
 MAX_BYTES = 16384
+
+
+class ReplacementLoadState(StrEnum):
+    NOT_LOADED = "not_loaded"
+    NO_EVIDENCE = "no_evidence"
+    KNOWN = "known"
+    INVALID = "invalid"
 
 
 def _valid(street, player, cards):
@@ -15,21 +23,28 @@ def _valid(street, player, cards):
             and len({card for card in cards if card != "0x"}) == sum(card != "0x" for card in cards))
 
 
-def _decode(raw):
-    if not isinstance(raw, str) or len(raw.encode("utf-8")) > MAX_BYTES:
-        return {}
+def decode_replacements(raw):
+    """Return the load state and validated evidence from a stored record."""
+    if raw is None:
+        return ReplacementLoadState.NO_EVIDENCE, {}
     try:
+        if not isinstance(raw, str) or len(raw.encode("utf-8")) > MAX_BYTES:
+            return ReplacementLoadState.INVALID, {}
         record = json.loads(raw)
         if not isinstance(record, dict) or record.get("version") != 1 or not isinstance(record.get("draws"), list):
-            return {}
+            return ReplacementLoadState.INVALID, {}
         result = {}
         for street, player, cards in record["draws"]:
             if not _valid(street, player, cards) or (street, player) in result:
-                return {}
+                return ReplacementLoadState.INVALID, {}
             result[street, player] = tuple(cards)
-        return result
+        return (ReplacementLoadState.KNOWN if result else ReplacementLoadState.NO_EVIDENCE), result
     except (ValueError, TypeError):
-        return {}
+        return ReplacementLoadState.INVALID, {}
+
+
+def _decode(raw):
+    return decode_replacements(raw)[1]
 
 
 def _available(db):
@@ -73,10 +88,10 @@ def store_replacements(db, hands):
         cursor.close()
 
 
-def load_replacements(db, hand_id):
+def load_replacement_record(db, hand_id):
     """Old databases and malformed records carry no replacement evidence."""
     if not _available(db):
-        return {}
+        return ReplacementLoadState.NO_EVIDENCE, {}
     cursor = db.get_cursor()
     try:
         statements = {"?": "SELECT drawReplacementEvidence FROM Hands WHERE id=?",
@@ -85,7 +100,12 @@ def load_replacements(db, hand_id):
         row = cursor.fetchone()
     finally:
         cursor.close()
-    return _decode(row[0]) if row else {}
+    return decode_replacements(row[0] if row else None)
+
+
+def load_replacements(db, hand_id):
+    """Return validated evidence for callers using an individual read."""
+    return load_replacement_record(db, hand_id)[1]
 
 
 def recorded_replacements(hand, street, player, count):
