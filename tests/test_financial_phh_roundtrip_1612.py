@@ -1,6 +1,11 @@
 """Check supported native-to-PHH financial round trips against source ledgers."""
 
+import re
+import tomllib
+from pathlib import Path
+
 import pytest
+from defusedxml import ElementTree
 from test_financial_cross_format_1447 import CASES, cents
 
 from fpdb_3_legacy import phh_export, phh_import
@@ -38,6 +43,10 @@ def _assert_source_ledger(hand, native, case):
 
 
 def _check_stored_phh(phh_path, config, db, native, case):
+    document = next(phh_import.iter_documents(phh_path))
+    parsed = phh_import.build_hand(document)
+    assert phh_export.compare_native_round_trip(native, parsed) is None
+    _assert_source_ledger(parsed, native, case)
     # Exercise the supported PHH through the actual importer and SQL reload.
     for expected_import in ((1, 0), (0, 1)):
         importer = Importer(None, {"testData": False, "threads": 1}, config)
@@ -108,5 +117,66 @@ def test_native_financial_phh_roundtrip(tmp_path, index):
 
         _assert_source_ledger(rebuilt, native, CASES[index])
         _check_stored_phh(phh_path, config, db, native, CASES[index])
+    finally:
+        db.close_connection()
+
+
+def test_native_ipoker_nlhe_phh_sql_roundtrip(tmp_path):
+    fixture = (
+        Path(__file__).resolve().parents[1]
+        / "regression-test-files/cash/iPoker/Flop/NLHE-EUR-0.01-0.02-201701.new.datetime.format.txt"
+    )
+    session = fixture.read_bytes().decode("cp1252")
+    match = re.search(r'<game gamecode="3858162919".*?</game>', session, re.S)
+    assert match is not None
+    source = session[: session.index("<game ")] + match[0] + "</session>"
+    [game] = ElementTree.fromstring(source).findall("game")
+    expected = {
+        1: (2, 0, -2),
+        2: (0, 0, 0),
+        3: (1, 0, -1),
+        4: (2, 0, -2),
+        5: (0, 0, 0),
+        6: (2, 7, 5),
+        8: (0, 0, 0),
+        10: (0, 0, 0),
+    }
+    players = game.findall("./general/players/player")
+    assert {
+        int(player.attrib["seat"]): (
+            cents(player.attrib["bet"].removeprefix("€")),
+            cents(player.attrib["win"].removeprefix("€")),
+        )
+        for player in players
+    } == {seat: (bet, won) for seat, (bet, won, _) in expected.items()}
+    case = ("iPoker", "session.xml", source, 7, {}, {}, 0, expected)
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    db = Database(config)
+    db.recreate_tables()
+    db.close_connection()
+    path = tmp_path / "session.xml"
+    path.write_text(source, encoding="utf-8")
+    importer = Importer(None, {"testData": False, "threads": 1}, config)
+    try:
+        assert importer.addImportFile(str(path), "iPoker")
+        assert importer.runImport()[:2] == (1, 0)
+    finally:
+        importer.close()
+    db = Database(config)
+    try:
+        [(hand_id,)] = db.connection.execute("SELECT id FROM Hands").fetchall()
+        native = hand_factory(hand_id, config, db)
+        assert native is not None
+        native.assembleHand()
+        _assert_source_ledger(native, native, case)
+        [winner] = [name for name, amount in native.collectees.items() if amount]
+        assert winner in native.mucked and winner not in native.shown
+        exported = phh_export.export_hand_to_phh(native)
+        document = tomllib.loads(exported)
+        winner_index = document["players"].index(winner) + 1
+        assert not any(action.startswith(f"p{winner_index} sm") for action in document["actions"])
+        phh_path = tmp_path / "ipoker.phh"
+        phh_path.write_text(exported, encoding="utf-8")
+        _check_stored_phh(phh_path, config, db, native, case)
     finally:
         db.close_connection()
