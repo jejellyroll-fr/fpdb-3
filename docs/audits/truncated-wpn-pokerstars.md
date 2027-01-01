@@ -44,3 +44,9 @@ copy imports once and a duplicate creates no additional payout.
 
 `tests/test_wpn_jackpot_evidence_1754.py` checks both parser and SQLite
 persistence paths. Summary-free copies remain rejected.
+
+The run-it-twice cash control also reconciles both boards against the action
+ledger. Malformed or duplicate fee totals are rejected. The existing
+`test_truncated_history_1754.py` controls separately cover tournament chips,
+walks, KO and PKO evidence, side pots with returns, and missing showdown data.
+Those controls retain their original format-specific import policies.

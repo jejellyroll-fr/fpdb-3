@@ -63,3 +63,27 @@ def test_conflicting_fee_does_not_store_a_partial_payout(tmp_path, name, fee):
         )
     finally:
         db.disconnect()
+
+
+def test_run_it_twice_and_duplicate_fee_totals():
+    from tests.test_truncated_history_1754 import ROOT
+
+    path = ROOT / "regression-test-files/cash/Winning/Flop/NLO8-6max-USD-3-6-202104.RIT.txt"
+    source = path.read_text(encoding="utf-8").split("\n\n", 1)[0]
+    hand = _parse(source, "WinningPoker", "rit")
+    assert hand.runItTimes == 2
+    assert sum(hand.collectees.values()) == hand.totalpot - hand.rake
+    fee = " | JP Fee $0.24"
+    assert source.count(fee) == 1
+    for changed in ("", " | JP Fee $0.23", " | JP Fee $bad"):
+        with pytest.raises(FpdbHandPartial, match="awards conflict"):
+            _parse(source.replace(fee, changed), "WinningPoker", "rit")
+
+
+def test_malformed_duplicate_total_is_rejected():
+    source = _source("winning/modern_cash.txt")
+    total = "Total pot $1.19 | Rake $0.04 | JP Fee $0.02"
+    assert source.count(total) == 1
+    duplicate = total.replace("$0.02", "$bad")
+    with pytest.raises(FpdbHandPartial, match="awards conflict"):
+        _parse(source.replace(total, total + "\n" + duplicate), "WinningPoker", "modern")

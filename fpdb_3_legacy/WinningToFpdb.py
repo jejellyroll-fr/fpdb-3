@@ -1848,6 +1848,7 @@ class Winning(HandHistoryConverter):
             self._readCollectPot3(hand)
         else:
             self._readCollectPot2(hand)
+        if self.version != 1:
             # For the standard cash summary, the declared rake is independent
             # evidence. Never let a missing or contradictory award become rake.
             if hand.gametype["type"] == "ring":
@@ -1861,7 +1862,8 @@ class Winning(HandHistoryConverter):
                         re.MULTILINE,
                     )
                 )
-                if len(totals) > 1 or ("JP Fee" in summary and not totals):
+                total_lines = re.findall(r"^Total pot[^\n]*", summary, re.MULTILINE)
+                if len(totals) > 1 or ("JP Fee" in summary and (len(total_lines) != 1 or not totals)):
                     raise FpdbHandPartial("WPN cash awards conflict with declared pot and rake")
                 if totals:
                     total = totals[0]
