@@ -1947,21 +1947,9 @@ class GuiHandViewer(QSplitter):
             log.exception("Could not read the tags")
             self.db.rollback()
             return False
-        stale = set(self.review_filter.draft.tag_ids) - known
-        if stale:
-            surviving = self.review_filter.draft
-            for tag_id in sorted(stale):
-                surviving = surviving.without_tag(tag_id)
-            # A deleted tag cannot narrow anything: it leaves both the draft and the
-            # applied filter, and the population is read again for what is left, so
-            # the rows on screen are never a subset of a filter that no longer exists.
-            self.review_filter.draft = surviving
-            self.review_filter.applied = surviving
-            self._relabel_tag_filter()
-        # Read from the set as it was found: emptying it above must not turn a filter
-        # that just lost its last tag into "nothing changed", which would leave the
-        # narrowed rows on screen under a filter that no longer exists (#976).
-        return bool(stale)
+        changed = self.review_filter.discard_missing_tags(known)
+        self._relabel_tag_filter()
+        return changed
 
     def edit_hand_tags(self, hand_id: int) -> bool:
         """Choose the tags of a favorite hand; True when they were saved."""
