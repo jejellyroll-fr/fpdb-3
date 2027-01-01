@@ -19,6 +19,8 @@ CASES = {
     "stale-room": "tests/test_stars_room_boundaries_2163.py::test_failed_hand_resets_previous_room_identity",
     "forced-com": "tests/test_provenance_matrix_2169.py::test_parser_order_and_currency_do_not_change_explicit_room",
     "currency-dispatch": "tests/test_provenance_matrix_2169.py::test_parser_order_and_currency_do_not_change_explicit_room",
+    "missing-mpl": "tests/test_explicit_stars_headers_2165.py::test_required_room_dispatch[MPLPoker]",
+    "missing-suprema": "tests/test_explicit_stars_headers_2165.py::test_required_room_dispatch[SupremaPoker]",
     "lost-declaration": "tests/test_hand_provenance_2164.py::test_native_declaration_and_conflict",
     "unknown-resolved": "tests/test_provenance_storage_2164.py::test_format_compatibility_is_not_native_proof_or_statistical_evidence",
     "ignored-namespace": "tests/test_admission_provenance_identity.py::test_batch_admission_requires_matching_source_evidence",
@@ -43,7 +45,7 @@ def _replace_function(owner, name, before, after, *, is_property=False):
     setattr(owner, name, property(replacement) if is_property else replacement)
 
 
-def pytest_configure():  # noqa: C901
+def pytest_configure():  # noqa: C901, PLR0912
     """Apply one mutation only when loaded explicitly as a pytest plugin."""
     mutation = os.environ.get("FPDB_2169_MUTANT")
     if not mutation:
@@ -76,6 +78,17 @@ def pytest_configure():  # noqa: C901
                 self.site_id = 5
 
         PokerStars._detectSiteType = detect
+    elif mutation in ("missing-mpl", "missing-suprema"):
+        import fpdb_3_legacy.PokerStarsToFpdb as stars
+
+        original = stars.canonical_stars_room
+        removed = "MPLPoker" if mutation == "missing-mpl" else "SupremaPoker"
+
+        def missing_room(name):
+            room = original(name)
+            return None if room == removed else room
+
+        stars.canonical_stars_room = missing_room
     elif mutation == "lost-declaration":
         _replace_function(
             PokerStars, "_resolve_hand_provenance", "declaration = self.source_declaration", "declaration = None"
