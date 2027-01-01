@@ -7,12 +7,13 @@ plugin changes functions in the child process only. No source files are edited.
 import argparse
 import inspect
 import os
-import subprocess
+import subprocess  # nosec B404  # isolated, fixed pytest invocation
 import sys
 import tempfile
 import textwrap
-from defusedxml import ElementTree as ET
 from pathlib import Path
+
+from defusedxml import ElementTree as ET
 
 CASES = {
     "stale-room": "tests/test_stars_room_boundaries_2163.py::test_failed_hand_resets_previous_room_identity",
