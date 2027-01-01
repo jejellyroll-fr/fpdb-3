@@ -15,6 +15,71 @@ from typing import Any
 from .fixed_limit_eligibility import FixedLimitDecision
 
 
+@dataclass(frozen=True)
+class StudBringInPolicy:
+    """Room-specific order, from lowest to highest, with an optional suit tiebreak."""
+
+    variant: str
+    ranks: str
+    lowest_posts: bool
+    suits: str | None
+    provenance: str
+
+
+@dataclass(frozen=True)
+class StudBringInAudit:
+    observed: str
+    expected: str | None
+    matches: bool | None
+    reason: str
+    provenance: str | None
+
+
+def audit_stud_bring_in(
+    doors: Mapping[str, str | None], observed: str, policy: StudBringInPolicy | None
+) -> StudBringInAudit:
+    """Check a recorded bring-in against public doors and an explicitly supplied policy."""
+    provenance = policy.provenance if policy else None
+
+    def unknown(reason: str) -> StudBringInAudit:
+        return StudBringInAudit(observed, None, None, reason, provenance)
+
+    if (
+        policy is None or policy.variant not in {"studhi", "studhilo", "razz"}
+        or not policy.provenance.strip() or not isinstance(policy.lowest_posts, bool) or len(policy.ranks) != 13
+        or set(policy.ranks) != set("23456789TJQKA")
+        or (policy.suits is not None and (len(policy.suits) != 4 or set(policy.suits) != set("CDHS")))
+    ):
+        return unknown("bring_in_policy_unknown")
+    parsed = {}
+    for player, raw in doors.items():
+        card = (raw or "").strip().upper()
+        suit = card[-1:] if card[-1:] in tuple("CDHS") else None
+        rank = card[:-1] if suit else card
+        rank = "T" if rank == "10" else rank
+        if rank not in policy.ranks or len(rank) != 1:
+            return unknown("door_unknown")
+        parsed[player] = (rank, suit)
+    known_cards = [(rank, suit) for rank, suit in parsed.values() if suit is not None]
+    if len(set(known_cards)) != len(known_cards):
+        return unknown("duplicate_door")
+    if not parsed or observed not in parsed:
+        return unknown("poster_unknown")
+    select = min if policy.lowest_posts else max
+    best_rank = select(policy.ranks.index(rank) for rank, _ in parsed.values())
+    candidates = [player for player, (rank, _) in parsed.items() if policy.ranks.index(rank) == best_rank]
+    if len(candidates) > 1:
+        if policy.suits is None or any(parsed[player][1] is None for player in candidates):
+            return unknown("suit_tiebreak_unknown")
+        suit_scores = {player: policy.suits.index(parsed[player][1]) for player in candidates}
+        best_suit = select(suit_scores.values())
+        candidates = [player for player in candidates if suit_scores[player] == best_suit]
+    if len(candidates) != 1:
+        return unknown("duplicate_door")
+    expected = candidates[0]
+    return StudBringInAudit(observed, expected, observed == expected, "door_order_verified", provenance)
+
+
 def _wager_target(raw: Sequence[Any]) -> Decimal | None:
     if len(raw) < 4 or raw[3] is None or isinstance(raw[3], bool):
         return None
