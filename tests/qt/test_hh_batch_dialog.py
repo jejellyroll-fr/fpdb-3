@@ -1,12 +1,37 @@
 """Desktop review of synthetic histories, using the real isolated worker."""
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QLabel
 
 from fpdb_3_legacy.hh_batch_dialog import HandHistoryBatchDialog
 from fpdb_3_legacy.menu_layout import menu_layout
 from tests.helpers.hh_synthetic import HOLDEM_HAND, HORSE_TRANSCRIPT
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
+
+
+@pytest.mark.parametrize("width", [380, 1000])
+def test_settings_are_named_and_reachable_with_keyboard(qtbot, width):
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.resize(width, 600)
+    dialog.show()
+    if dialog._compact:
+        dialog.settings_toggle.click()
+    assert dialog.profile.accessibleName() == "Privacy profile"
+    assert dialog.room.accessibleName() == "Fixture room"
+    assert dialog.shift_weeks.accessibleName() == "Time shift in weeks"
+    assert dialog.destination.accessibleName() == "Output folder"
+    assert dialog.progress.accessibleName() == "Processing progress"
+    buddies = {label.buddy() for label in dialog.findChildren(QLabel)}
+    assert {dialog.profile, dialog.room, dialog.destination} <= buddies
+    dialog.custom_shift.setFocus()
+    qtbot.keyClick(dialog.custom_shift, Qt.Key.Key_Space)
+    assert dialog.shift_weeks.isEnabled()
+    qtbot.keyClick(dialog.custom_shift, Qt.Key.Key_Tab)
+    assert dialog.focusWidget() is dialog.shift_weeks
+    assert not dialog.reveal.isChecked() and not dialog.original.isVisible()
 
 
 def test_developer_fixture_previews_real_history(qtbot, tmp_path):
