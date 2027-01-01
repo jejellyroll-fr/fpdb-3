@@ -115,16 +115,18 @@ def test_failures_after_each_write_restore_all_business_rows(tmp_path, backend, 
             original = getattr(owner, boundary)
             reached = []
 
-            def fail_after(*args, original=original, reached=reached, boundary=boundary, **kwargs):
-                result = original(*args, **kwargs)
-                reached.append(True)
-                if boundary == "store_hand_provenance" or len(reached) == 2:
-                    raise RuntimeError("synthetic failure after write")
-                return result
+            def make_failure(original, reached, boundary):
+                def fail_after(*args, **kwargs):
+                    result = original(*args, **kwargs)
+                    reached.append(True)
+                    if boundary == "store_hand_provenance" or len(reached) == 2:
+                        raise RuntimeError("synthetic failure after write")
+                    return result
+                return fail_after
 
             sent.clear()
             with monkeypatch.context() as patch:
-                patch.setattr(owner, boundary, fail_after)
+                patch.setattr(owner, boundary, make_failure(original, reached, boundary))
                 result = _import(config, source, sent)
             assert reached, boundary
             assert result[0] == 0 and result[4] == 1, boundary
