@@ -59,6 +59,26 @@ explicit policy provides a negative control against missing policy evidence.
 Unknown means the available evidence cannot establish the applicable right.
 Unknown decisions do not enter a known-eligible denominator.
 
+## Verification on development ce9dd09f
+
+On macOS ARM64, Python 3.12.14, SQLite 3.53.1, PostgreSQL 16.16 and
+MariaDB 13.1.2, the following run passed 47 tests. PostgreSQL and MariaDB
+used separate temporary server directories and fresh databases for each import
+order. The servers were stopped and their directories removed after the run.
+MariaDB was exercised through the MySQL driver. A MySQL server build remains
+unverified by this run.
+
+~~~sh
+FPDB_TEST_DATABASES=postgresql,mysql python -m pytest -q \
+  tests/test_fixed_limit_certification_1634.py tests/test_wave10_backend_parity.py
+~~~
+
+Configure the disposable database connections with the `FPDB_POSTGRES_*` and
+`FPDB_MYSQL_*` variables described in `wave10-database-parity.md`. Both
+`*_REVERSED_DB` databases were provided for the reverse import order. The
+parity test compares policy facts and decision IDs before and after cache
+rebuild across all three engines. The run reported 505 warnings.
+
 ## Français
 
 La valeur « inconnue » indique que les éléments disponibles ne permettent pas
