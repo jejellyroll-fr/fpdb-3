@@ -14,6 +14,8 @@ from fpdb_3_legacy.phenom_hand_id import phenom_hand_id_from_legacy
 
 @dataclass(frozen=True)
 class PhenomBackfillBatch:
+    """`done` means the current ID scan ended. Completion requires a quiescent full audit."""
+
     last_hand_id: int
     count: int
     done: bool
@@ -27,6 +29,125 @@ class PhenomIdentityAudit:
     observed: int
     issues: tuple[tuple[int, str], ...]
     done: bool
+
+
+def _require_idle(store: ExternalIdentityStore) -> None:
+    """Checkpoint operations own their transaction and require a dedicated connection."""
+    if store.read_only:
+        raise ValueError("A writable migration connection is required")
+    connection = store.connection
+    if hasattr(connection, "in_transaction"):
+        active = connection.in_transaction  # SQLite
+    elif hasattr(connection, "info"):
+        active = int(connection.info.transaction_status) != 0  # psycopg
+    else:
+        active = bool(connection.server_status & 1)  # PyMySQL SERVER_STATUS_IN_TRANS
+    if active:
+        raise ValueError("Migration requires an idle dedicated connection")
+
+
+def install_phenom_checkpoint_table(store: ExternalIdentityStore) -> None:
+    """Explicitly install the checkpoint table outside application transactions.
+
+    MySQL and MariaDB commit DDL implicitly. Use a dedicated migration connection.
+    No import or application startup invokes this function.
+    """
+    _require_idle(store)
+    cursor = store.connection.cursor()
+    try:
+        if store.backend in ("mysql", "mariadb"):
+            cursor.execute(
+                "CREATE TABLE IF NOT EXISTS PhenomIdentityCheckpoints ("
+                "siteId INTEGER NOT NULL, publicDb INTEGER NOT NULL, lastHandId BIGINT NOT NULL, "
+                "PRIMARY KEY (siteId)) ENGINE=InnoDB"
+            )
+        else:
+            cursor.execute(
+                "CREATE TABLE IF NOT EXISTS PhenomIdentityCheckpoints ("
+                "siteId INTEGER NOT NULL, publicDb INTEGER NOT NULL, lastHandId BIGINT NOT NULL, "
+                "PRIMARY KEY (siteId))"
+            )
+        store.connection.commit()
+    except Exception:
+        store.connection.rollback()
+        raise
+    finally:
+        cursor.close()
+
+
+def advance_phenom_checkpoint(
+    store: ExternalIdentityStore, *, site_id: int, limit: int, public_db: bool
+) -> PhenomBackfillBatch:
+    """Commit one proven batch and its checkpoint atomically.
+
+    The caller must establish provenance and back up the database first.
+    Failed batches roll back. A retry resumes from the last committed hand.
+    Before declaring completion, stop imports and run the full read-only audit
+    from ID zero against a stable database. IDs can commit out of order.
+    """
+    if not _integer(site_id) or not 0 < site_id < 2**31 or not isinstance(public_db, bool):
+        raise ValueError("Invalid migration identity or checkpoint")
+    if not _integer(limit) or not 1 <= limit <= 1000:
+        raise ValueError("Invalid migration batch options")
+    _require_idle(store)
+    connection = store.connection
+    cursor = connection.cursor()
+    try:
+        cursor.execute("BEGIN IMMEDIATE" if store.backend == "sqlite" else "START TRANSACTION")
+        if store.backend in ("mysql", "mariadb"):
+            cursor.execute(
+                "INSERT INTO PhenomIdentityCheckpoints (siteId, publicDb, lastHandId) VALUES (%s, %s, 0) "
+                "ON DUPLICATE KEY UPDATE lastHandId=lastHandId",
+                (site_id, int(public_db)),
+            )
+        elif store.backend == "sqlite":
+            cursor.execute(
+                "INSERT INTO PhenomIdentityCheckpoints (siteId, publicDb, lastHandId) VALUES (?, ?, 0) "
+                "ON CONFLICT (siteId) DO NOTHING",
+                (site_id, int(public_db)),
+            )
+        else:
+            cursor.execute(
+                "INSERT INTO PhenomIdentityCheckpoints (siteId, publicDb, lastHandId) VALUES (%s, %s, 0) "
+                "ON CONFLICT (siteId) DO NOTHING",
+                (site_id, int(public_db)),
+            )
+        if store.backend == "sqlite":
+            cursor.execute("SELECT lastHandId, publicDb FROM PhenomIdentityCheckpoints WHERE siteId=?", (site_id,))
+        else:
+            cursor.execute(
+                "SELECT lastHandId, publicDb FROM PhenomIdentityCheckpoints WHERE siteId=%s FOR UPDATE", (site_id,)
+            )
+        after_id, checkpoint_public = cursor.fetchone()
+        if bool(checkpoint_public) != public_db:
+            raise ValueError("Migration database mode differs from the saved checkpoint")
+        batch = backfill_phenom_cash_batch(
+            store, site_id=site_id, after_id=int(after_id), limit=limit, public_db=public_db
+        )
+        if store.backend == "sqlite":
+            cursor.execute(
+                "UPDATE PhenomIdentityCheckpoints SET lastHandId=? WHERE siteId=? AND publicDb=?",
+                (batch.last_hand_id, site_id, int(public_db)),
+            )
+        else:
+            cursor.execute(
+                "UPDATE PhenomIdentityCheckpoints SET lastHandId=%s WHERE siteId=%s AND publicDb=%s",
+                (batch.last_hand_id, site_id, int(public_db)),
+            )
+        if store.backend == "sqlite":
+            cursor.execute("COMMIT")
+        else:
+            connection.commit()
+        return batch
+    except Exception:
+        if store.backend == "sqlite":
+            if connection.in_transaction:
+                cursor.execute("ROLLBACK")
+        else:
+            connection.rollback()
+        raise
+    finally:
+        cursor.close()
 
 
 _SITE_QUERY = {
