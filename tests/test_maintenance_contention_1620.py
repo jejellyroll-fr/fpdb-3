@@ -31,7 +31,7 @@ raise SystemExit(0 if acquired else 3)
 def _probe(directory, name):
     env = {**os.environ, "FPDB_TEST_LOCK_DIR": str(directory), "FPDB_TEST_LOCK_NAME": name,
            "PYTHONDONTWRITEBYTECODE": "1"}
-    result = subprocess.run([sys.executable, "-c", PROBE], env=env, capture_output=True, timeout=15, check=False)  # noqa: S603  # nosec B603
+    result = subprocess.run([sys.executable, "-c", PROBE], env=env, capture_output=True, timeout=15, check=False)  # noqa: S603  # nosec B603  # nosemgrep - fixed probe
     assert result.returncode in (0, 3), result.stderr.decode(errors="replace")
     return result.returncode == 0
 
