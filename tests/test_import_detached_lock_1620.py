@@ -187,5 +187,47 @@ def test_auto_finalizer_releases_its_lease_if_cleanup_fails():
     lock.release.assert_called_once_with()
 
 
+def test_repeated_auto_shutdown_keeps_first_detached_resources(monkeypatch):
+    monkeypatch.setattr(Importer, "_orphaned_imports", {})
+    monkeypatch.setattr(Importer, "_start_orphan_timer", lambda: None)
+    monkeypatch.setattr(Importer, "_orphan_timer", None)
+    lock, pipe, importer, worker = Mock(), Mock(), Mock(), Mock()
+    pipe.poll.return_value = None
+    worker.isRunning.return_value = True
+    tab = SimpleNamespace(
+        cli=True, doAutoImportBool=True, importtimer=None, import_thread=worker,
+        _auto_lease=interlocks.ImportLockLease(lock), pipe_to_hud=pipe, importer=importer,
+        _teardown_config_observer=Mock(), _cancel_swc_attach=Mock(), _stop_import_worker=Mock(return_value=False),
+    )
+    tab._detached_cleanup = MethodType(GuiAutoImport._detached_cleanup, tab)
+    GuiAutoImport.shutdown_workers(tab)
+    GuiAutoImport.shutdown_workers(tab)
+    Importer.reap_orphaned_imports()
+    importer.close.assert_not_called()
+    lock.release.assert_not_called()
+    worker.isRunning.return_value = False
+    Importer.reap_orphaned_imports()
+    Importer.reap_orphaned_imports()
+    importer.close.assert_called_once_with()
+    pipe.terminate.assert_called_once_with()
+    lock.release.assert_called_once_with()
+
+
+def test_readoption_after_worker_exit_preserves_pending_cleanup(monkeypatch):
+    monkeypatch.setattr(Importer, "_orphaned_imports", {})
+    monkeypatch.setattr(Importer, "_start_orphan_timer", lambda: None)
+    monkeypatch.setattr(Importer, "_orphan_timer", None)
+    worker, first, duplicate = Mock(), Mock(), Mock()
+    worker.isRunning.return_value = True
+    Importer.adopt_orphaned_import(worker, first)
+    worker.isRunning.return_value = False
+    Importer.adopt_orphaned_import(worker, duplicate)
+    first.assert_not_called()
+    duplicate.assert_not_called()
+    Importer.reap_orphaned_imports()
+    first.assert_called_once_with()
+    duplicate.assert_not_called()
+
+
 if __name__ == "__main__":
     _exercise_queued_result(sys.argv[1], sys.argv[2])

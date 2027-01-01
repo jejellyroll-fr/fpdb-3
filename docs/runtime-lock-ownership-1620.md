@@ -22,3 +22,9 @@ were exercised.
 deferred stop handler after the shared lock has been acquired for a second
 session. The old lease cannot release the new owner, its owner note remains
 intact, and an independent contender is refused until the new lease ends.
+
+Repeated shutdown requests for an adopted worker retain the first cleanup.
+This preserves resources already detached from the tab, including the owned
+HUD pipe. The regression test
+`test_repeated_auto_shutdown_keeps_first_detached_resources` exercises two
+shutdown requests before worker completion and checks a single cleanup.
