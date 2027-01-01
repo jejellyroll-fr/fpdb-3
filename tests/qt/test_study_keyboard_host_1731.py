@@ -39,9 +39,10 @@ def all_controls_tab_navigation(qapp):
     hints.setTabFocusBehavior(previous)
 
 
+@pytest.mark.usefixtures("all_controls_tab_navigation")
 @pytest.mark.parametrize(("width", "height"), [(705, 920), (1024, 768), (1440, 900)])
 def test_study_controls_are_reachable_by_keyboard(
-    qtbot, tmp_path, monkeypatch, study_config, all_controls_tab_navigation, width, height
+    qtbot, tmp_path, monkeypatch, study_config, width, height
 ):
     host = _open_host(qtbot, tmp_path, monkeypatch, study_config, width, height)
     explorer = host.nb.currentWidget()
