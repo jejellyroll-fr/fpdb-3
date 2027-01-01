@@ -5,6 +5,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 GUARD = '''
@@ -24,6 +26,7 @@ sys.addaudithook(audit)
 '''
 
 
+@pytest.mark.qt
 def test_scaled_sample_and_workers_do_not_connect_or_open_database(tmp_path):
     guard = tmp_path / "guard"
     guard.mkdir()
