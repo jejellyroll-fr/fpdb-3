@@ -13,7 +13,7 @@ from tests.test_import_recovery_snapshot_2585 import _copy
 from tests.test_stars_room_boundaries_2163 import history
 
 
-def test_equal_ids_and_seats_cannot_cross_rooms_in_recovery(tmp_path, importer, fresh_db, legacy_config):
+def test_equal_ids_and_seats_cannot_cross_rooms_in_recovery(tmp_path, importer, legacy_config):
     namespace = "synthetic-shared"
     rooms = ("PokerStars.FR", "PokerStars.COM")
     records = []
