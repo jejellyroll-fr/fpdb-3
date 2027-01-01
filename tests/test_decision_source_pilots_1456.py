@@ -115,7 +115,7 @@ def _check_source_prefix(pilot, importer, fresh_db, legacy_config):  # noqa: C90
     assert importer.runImport()[0] == 1
     cursor = fresh_db.get_cursor()
     placeholder = "?" if fresh_db.backend == 4 else "%s"
-    cursor.execute(f"SELECT id FROM Hands WHERE siteHandNo={placeholder}", (pilot.hand,))
+    cursor.execute("SELECT id FROM Hands WHERE siteHandNo=?".replace("?", placeholder), (pilot.hand,))
     (hand_id,) = cursor.fetchone()
     expected = expected_rows(pilot)
     # Check the two persisted action projections directly, before using the
@@ -125,13 +125,13 @@ def _check_source_prefix(pilot, importer, fresh_db, legacy_config):  # noqa: C90
             cursor.execute(
                 "SELECT hp.seatNo,a.street,a.actionNo,a.actionId,a.actionType,a.facingActionType,a.facingAmount "
                 "FROM HandsActions a JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
-                f"WHERE a.handId={placeholder} ORDER BY a.actionNo", (hand_id,),
+                "WHERE a.handId=? ORDER BY a.actionNo".replace("?", placeholder), (hand_id,),
             )
         else:
             cursor.execute(
                 "SELECT hp.seatNo,a.street,a.actionNo,a.facingAction,a.facingAmount,a.toCall "
                 "FROM HandsSituations a JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
-                f"WHERE a.handId={placeholder} ORDER BY a.actionNo", (hand_id,),
+                "WHERE a.handId=? ORDER BY a.actionNo".replace("?", placeholder), (hand_id,),
             )
         stored = {tuple(row[:3]): tuple(row[3:]) for row in cursor.fetchall()}
         for _actor, seat, street, action, bettor, price in pilot.decisions:
