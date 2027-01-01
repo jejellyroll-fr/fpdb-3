@@ -273,7 +273,10 @@ def test_deleting_a_tag_the_filter_uses_drops_it_and_reads_the_population(viewer
     """A deleted tag cannot narrow anything: the filter forgets it and the rows follow (#1167)."""
     viewer.review_filter.edit_tags([7, 8])
     viewer.review_filter.apply()
-    monkeypatch.setattr(viewer, "_catalogue", lambda: [HandTag(id=7, name="studied", color=None, description=None)])
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiTourHandViewer.HandBookmarkRepository",
+        lambda _db: MagicMock(list_tags=lambda: [HandTag(id=7, name="studied", color=None, description=None)]),
+    )
     loads: list[int] = []
     monkeypatch.setattr(viewer, "loadHands", lambda _state: loads.append(1))
     monkeypatch.setattr(viewer.annotations, "manage_tags", lambda *_a, **_k: None)
@@ -285,6 +288,32 @@ def test_deleting_a_tag_the_filter_uses_drops_it_and_reads_the_population(viewer
     assert viewer.review_filter.applied.tag_ids == (7,)
     assert viewer.review_filter.draft.tag_ids == (7,)
     assert loads == [1], "the narrowed rows stayed on screen under a filter that lost a tag"
+
+
+def test_deletion_does_not_apply_an_unfinished_tag_edit(viewer, monkeypatch) -> None:
+    viewer.review_filter.edit_tags([7, 8])
+    viewer.review_filter.apply()
+    viewer.review_filter.edit_tags([9])
+    monkeypatch.setattr(
+        "fpdb_3_legacy.GuiTourHandViewer.HandBookmarkRepository",
+        lambda _db: MagicMock(list_tags=lambda: [HandTag(id=7, name="a", color=None, description=None),
+                                               HandTag(id=9, name="b", color=None, description=None)]),
+    )
+    assert viewer._forget_deleted_tags()
+    assert viewer.review_filter.applied.tag_ids == (7,)
+    assert viewer.review_filter.draft.tag_ids == (9,)
+    assert viewer.review_filter.pending
+
+
+def test_failed_tag_catalogue_read_keeps_both_filters(viewer, monkeypatch) -> None:
+    viewer.review_filter.edit_tags([7])
+    viewer.review_filter.apply()
+    repository = MagicMock()
+    repository.list_tags.side_effect = RuntimeError("unavailable")
+    monkeypatch.setattr("fpdb_3_legacy.GuiTourHandViewer.HandBookmarkRepository", lambda _db: repository)
+    assert not viewer._forget_deleted_tags()
+    assert viewer.review_filter.applied.tag_ids == (7,)
+    viewer.db.rollback.assert_called_once()
 
 
 def test_an_edit_in_the_replayer_refreshes_the_row_and_the_population(viewer, monkeypatch) -> None:

@@ -144,3 +144,15 @@ def test_a_new_draft_starts_on_the_filter_that_is_already_applied() -> None:
     draft = ReviewFilterDraft(applied)
 
     assert draft.draft == applied and not draft.pending
+
+
+def test_deleting_tags_preserves_unapplied_edits_separately() -> None:
+    draft = ReviewFilterDraft(ReviewFilter(state=FILTER_REVIEWED, tag_ids=(1, 2), tag_mode=TAGS_ALL))
+    draft.edit(ReviewFilter(state=FILTER_FAVORITES, tag_ids=(2, 3)))
+
+    assert draft.discard_missing_tags({1, 3})
+    assert draft.applied == ReviewFilter(state=FILTER_REVIEWED, tag_ids=(1,), tag_mode=TAGS_ALL)
+    assert draft.draft == ReviewFilter(state=FILTER_FAVORITES, tag_ids=(3,))
+    assert draft.pending
+    assert not draft.discard_missing_tags({1})  # Only the unapplied draft changed.
+    assert draft.draft == ReviewFilter(state=FILTER_FAVORITES)
