@@ -1708,9 +1708,22 @@ class PokerStars(HandHistoryConverter):
                         info["sb"] = self.lim_blinds[mg["BB"]][0]
                         info["bb"] = self.lim_blinds[mg["BB"]][1]
                     except KeyError:
-                        tmp = hand_text[:200]
-                        log.exception("Lim_Blinds has no lookup for %r - %r", mg["BB"], tmp)
-                        raise FpdbParseError from None
+                        # Unlisted limit levels can still provide both blinds
+                        # explicitly. Require the big blind to match the
+                        # announced small bet before using the posted values.
+                        posts = re.findall(
+                            r"(?m)^.+?: posts (small|big) blind [$€£]?([\d,]+(?:\.\d+)?)", hand_text
+                        )
+                        blinds = {kind: Decimal(value.replace(",", "")) for kind, value in posts}
+                        if (
+                            len(posts) != 2 or set(blinds) != {"small", "big"}
+                            or not 0 < blinds["small"] <= blinds["big"]
+                            or blinds["big"] != Decimal(mg["SB"])
+                            or blinds["big"] * 2 != Decimal(mg["BB"])
+                        ):
+                            raise FpdbParseError from None
+                        info["sb"] = str(blinds["small"])
+                        info["bb"] = str(blinds["big"])
             else:
                 bb_decimal = Decimal(info["bb"])
                 info["sb"] = str((bb_decimal / Decimal("2")).quantize(Decimal("0.01")))

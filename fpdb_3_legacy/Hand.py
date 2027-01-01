@@ -2455,12 +2455,12 @@ class Hand:
         return f" ({self._export_stakes_as_string()})"
 
     def _export_stakes_as_string(self) -> str:
-        # Fixed-limit flop cash games announce the betting limits on Stars.
+        # Fixed-limit blind games announce the betting limits on Stars.
         # The stored big blind is the small bet, and the big bet is twice it.
         gametype = getattr(self, "gametype", {})
         if (
             gametype.get("type") == "ring"
-            and gametype.get("base") == "hold"
+            and gametype.get("base") in ("hold", "draw")
             and gametype.get("limitType") == "fl"
             and self.bb is not None
         ):
