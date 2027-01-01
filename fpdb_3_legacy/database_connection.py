@@ -533,6 +533,11 @@ class DatabaseConnectionMixin:
                 )
                 self.wrongDbVersion = True
         except Exception as exc:  # intentional broad catch: any read failure is classified below
+            # PostgreSQL leaves the connection in an aborted transaction when
+            # Settings is absent. Subsequent schema inspection must be able to
+            # run before the caller decides how to initialize the database.
+            if self.backend == self.PGSQL:
+                self.rollback()
             if database != ":memory:":
                 if create and self.backend == self.SQLITE:
                     # ``create`` is always True for SQLite (_connect_sqlite), so it cannot
