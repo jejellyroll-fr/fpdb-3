@@ -3,7 +3,8 @@
 from collections import Counter
 from decimal import Decimal
 from pathlib import Path
-from xml.etree import ElementTree
+
+from defusedxml import ElementTree
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
