@@ -362,7 +362,7 @@ class HudReadService:
                     bindings,
                     prepared.stat_dict,
                     site=self._site_name(prepared),
-                    context={"game": [game]} if game else None,
+                    context={"game": [game] if game else []},
                 )
         except Exception:  # noqa: BLE001 - the hand still has to be painted
             log.exception("Analytics-backed HUD cells failed for hand %s", prepared.hand_id)

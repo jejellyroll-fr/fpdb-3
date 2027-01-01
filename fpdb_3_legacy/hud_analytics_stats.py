@@ -714,7 +714,9 @@ class AnalyticsStatProvider:
             raise ValueError(f"unknown definition {binding.definition!r}")
         filters: dict[str, Any] = dict(scope.filters())
         if context:
-            filters.update(context)
+            # An unknown game is carried to _plan for validation. It must not
+            # turn an otherwise unscoped definition into an empty SQL filter.
+            filters.update({key: value for key, value in context.items() if key != "game" or value})
         return definitions.resolve_query(definition, filters, self.registry.fragments)
 
     def report_entry(
