@@ -35,6 +35,30 @@ class StudBringInAudit:
     provenance: str | None
 
 
+def _valid_bring_in_policy(policy: StudBringInPolicy | None) -> bool:
+    if policy is None or policy.variant not in {"studhi", "studhilo", "razz"}:
+        return False
+    if not policy.provenance.strip() or not isinstance(policy.lowest_posts, bool):
+        return False
+    if len(policy.ranks) != 13 or set(policy.ranks) != set("23456789TJQKA"):
+        return False
+    return policy.suits is None or (len(policy.suits) == 4 and set(policy.suits) == set("CDHS"))
+
+
+def _parse_doors(doors: Mapping[str, str | None], ranks: str) -> tuple[dict, str | None]:
+    parsed = {}
+    for player, raw in doors.items():
+        card = (raw or "").strip().upper()
+        suit = card[-1:] if card[-1:] in tuple("CDHS") else None
+        rank = card[:-1] if suit else card
+        rank = "T" if rank == "10" else rank
+        if rank not in ranks or len(rank) != 1:
+            return {}, "door_unknown"
+        parsed[player] = (rank, suit)
+    known_cards = [(rank, suit) for rank, suit in parsed.values() if suit is not None]
+    return parsed, "duplicate_door" if len(set(known_cards)) != len(known_cards) else None
+
+
 def audit_stud_bring_in(
     doors: Mapping[str, str | None], observed: str, policy: StudBringInPolicy | None
 ) -> StudBringInAudit:
@@ -44,25 +68,12 @@ def audit_stud_bring_in(
     def unknown(reason: str) -> StudBringInAudit:
         return StudBringInAudit(observed, None, None, reason, provenance)
 
-    if (
-        policy is None or policy.variant not in {"studhi", "studhilo", "razz"}
-        or not policy.provenance.strip() or not isinstance(policy.lowest_posts, bool) or len(policy.ranks) != 13
-        or set(policy.ranks) != set("23456789TJQKA")
-        or (policy.suits is not None and (len(policy.suits) != 4 or set(policy.suits) != set("CDHS")))
-    ):
+    if not _valid_bring_in_policy(policy):
         return unknown("bring_in_policy_unknown")
-    parsed = {}
-    for player, raw in doors.items():
-        card = (raw or "").strip().upper()
-        suit = card[-1:] if card[-1:] in tuple("CDHS") else None
-        rank = card[:-1] if suit else card
-        rank = "T" if rank == "10" else rank
-        if rank not in policy.ranks or len(rank) != 1:
-            return unknown("door_unknown")
-        parsed[player] = (rank, suit)
-    known_cards = [(rank, suit) for rank, suit in parsed.values() if suit is not None]
-    if len(set(known_cards)) != len(known_cards):
-        return unknown("duplicate_door")
+    assert policy is not None
+    parsed, error = _parse_doors(doors, policy.ranks)
+    if error:
+        return unknown(error)
     if not parsed or observed not in parsed:
         return unknown("poster_unknown")
     select = min if policy.lowest_posts else max
