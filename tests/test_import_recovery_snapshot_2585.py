@@ -76,6 +76,8 @@ def test_snapshot_scoped_lookup_and_revision_are_readonly(tmp_path, importer, fr
             lookup("other", "1001", 1)
         with pytest.raises(sqlite3.OperationalError):
             lookup.connection.execute("DELETE FROM Hands")
+        with pytest.raises(sqlite3.OperationalError):
+            lookup.connection.execute("INSERT INTO Tourneys (id) VALUES (-999)")
     assert hashlib.sha256(snapshot.read_bytes()).digest() == before
     assert not list(tmp_path.glob("snapshot.sqlite-*"))
     cursor = fresh_db.get_cursor()
