@@ -102,7 +102,8 @@ def test_ambiguous_gap_and_ko_do_not_produce_financial_delta(snapshot):
 def test_cli_and_sidecar_rejection(snapshot, tmp_path):
     source = tmp_path / "evidence.json"
     source.write_text(json.dumps([evidence()]), encoding="utf-8")
-    report = json.loads(subprocess.run(
+    # The current interpreter runs a fixed module with separate path arguments.
+    report = json.loads(subprocess.run(  # nosec B603  # nosemgrep
         [sys.executable, "-m", "tools.audit_gg_reentries_2053", "--snapshot", str(snapshot), "--evidence", str(source)],
         check=True, capture_output=True, text=True,
     ).stdout)
