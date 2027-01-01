@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 from pathlib import Path
 
 CASES = {
@@ -36,12 +36,13 @@ def _replace_function(owner, name, before, after, *, is_property=False):
     if source.count(before) != 1:
         raise RuntimeError(f"Mutation anchor changed: {name}")
     namespace = function.__globals__.copy()
-    exec(compile(source.replace(before, after, 1), inspect.getsourcefile(function), "exec"), namespace)
+    # Only fixed, in-repository function sources and hardcoded mutation anchors are used.
+    exec(compile(source.replace(before, after, 1), inspect.getsourcefile(function), "exec"), namespace)  # nosec B102  # nosemgrep  # pylint: disable=exec-used
     replacement = namespace[function.__name__]
     setattr(owner, name, property(replacement) if is_property else replacement)
 
 
-def pytest_configure(config):  # noqa: C901
+def pytest_configure():  # noqa: C901
     """Apply one mutation only when loaded explicitly as a pytest plugin."""
     mutation = os.environ.get("FPDB_2169_MUTANT")
     if not mutation:
@@ -155,7 +156,10 @@ def _run(nodes, mutation, report):
         str(report),
         *nodes,
     ]
-    process = subprocess.run(command, env=env, capture_output=True, text=True, check=False)
+    # The executable and pytest node IDs come from this module and the fixed CASES table.
+    if any(node not in CASES.values() for node in nodes):
+        raise ValueError("Unknown test node")
+    process = subprocess.run(command, env=env, capture_output=True, text=True, check=False)  # nosec B603  # nosemgrep
     if not report.exists():
         return "invalid", "pytest did not produce a report"
     root = ET.parse(report).getroot()
