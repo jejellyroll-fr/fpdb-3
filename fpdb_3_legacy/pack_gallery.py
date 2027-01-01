@@ -48,8 +48,11 @@ the packs repository's CI runs.
 from __future__ import annotations
 
 import argparse
+import ctypes
+import errno
 import hashlib
 import json
+import os
 import re
 import sys
 import tempfile
@@ -73,6 +76,29 @@ KINDS: Final = {"hud": ".fpdbhud", "stats": stat_packs.PACK_SUFFIX, "study": stu
 MAX_PACKAGE_BYTES: Final = stat_packs.MAX_ARCHIVE_BYTES
 MAX_INDEX_BYTES: Final = 2 * 1024 * 1024
 _SHA256: Final = re.compile(r"[0-9a-f]{64}")
+
+
+def publish_directory(source: Path, destination: Path) -> None:
+    """Publish a staged gallery submission without replacing an existing path."""
+    if os.name == "nt":
+        os.rename(source, destination)
+        return
+    library = ctypes.CDLL(None, use_errno=True)
+    if sys.platform == "darwin" and hasattr(library, "renamex_np"):
+        rename = library.renamex_np
+        rename.argtypes = (ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint)
+        rename.restype = ctypes.c_int
+        result = rename(os.fsencode(source), os.fsencode(destination), 4)  # RENAME_EXCL
+    elif sys.platform.startswith("linux") and hasattr(library, "renameat2"):
+        rename = library.renameat2
+        rename.argtypes = (ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint)
+        rename.restype = ctypes.c_int
+        result = rename(-100, os.fsencode(source), -100, os.fsencode(destination), 1)  # RENAME_NOREPLACE
+    else:
+        raise OSError(errno.ENOTSUP, "Atomic gallery publication is unavailable")
+    if result:
+        error = ctypes.get_errno()
+        raise OSError(error, os.strerror(error), str(destination))
 _FIELDS: Final = frozenset(
     {
         "id",

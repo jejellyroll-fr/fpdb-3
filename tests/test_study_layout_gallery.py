@@ -82,6 +82,30 @@ def test_shipped_mixed_game_study_uses_explorer_catalogue_in_gallery(tmp_path):
     assert study_layout_gallery.installed_layouts(packs) == (("example.mixed", layout),)
 
 
+def test_submission_does_not_replace_a_concurrently_created_empty_directory(tmp_path, monkeypatch):
+    registry = builtin_studies()
+    model = StudyDashboardModel(StudyExplorerModel(registry).open_study("srp_pfr_ip_flop", remember=False))
+    layout = layout_from_model(model, "Study")
+    target = tmp_path / "example.study"
+    publish = pack_gallery.publish_directory
+    identity = []
+
+    def create_target_before_publish(source, destination):
+        destination.mkdir()
+        identity.append(destination.stat().st_ino)
+        publish(source, destination)
+
+    monkeypatch.setattr(pack_gallery, "publish_directory", create_target_before_publish)
+    with pytest.raises(FileExistsError):
+        study_layout_gallery.write_submission(
+            tmp_path, layout, pack_id="example.study", version="1.0.0", author="Example",
+            license_name="AGPL-3.0-or-later", registry=registry,
+        )
+    assert target.stat().st_ino == identity[0]
+    assert list(target.iterdir()) == []
+    assert list(tmp_path.iterdir()) == [target]
+
+
 def test_invalid_or_failed_gallery_update_keeps_previous_package(tmp_path, monkeypatch):
     registry = builtin_studies()
     model = StudyDashboardModel(StudyExplorerModel(registry).open_study("srp_pfr_ip_flop", remember=False))

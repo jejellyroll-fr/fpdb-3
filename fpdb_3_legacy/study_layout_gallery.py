@@ -98,7 +98,7 @@ def write_submission(folder: Path, layout: StudyLayout, *, pack_id: str, version
             raise ValueError(str(parsed.rejected))
         (staging / "index-entry.json").write_text(json.dumps(entry, indent=2, ensure_ascii=False) + "\n",
                                                   encoding="utf-8")
-        staging.rename(target)
+        pack_gallery.publish_directory(staging, target)
     finally:
         if staging.exists():
             shutil.rmtree(staging)
