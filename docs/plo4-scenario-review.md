@@ -52,3 +52,21 @@ FPDB_1692_POKER_EVAL_ROOT=/path/to/poker-eval \
 FPDB_1692_POKER_EVAL_BINARY=/path/to/pe-plo4-flop-call-ev \
   python -m pytest -q tests/test_plo4_scenario_native_1692.py
 ```
+
+To exercise the real Replayer and bookmark persistence on disposable SQL
+servers, install the corresponding server binaries and Python drivers, then run
+
+```sh
+QT_QPA_PLATFORM=offscreen FPDB_1692_TEST_ENGINES=postgresql,mariadb,mysql \
+  python -m pytest -q -m "" tests/qt/test_plo4_scenario_replayer_1692.py
+```
+
+The server helper requires a non-root POSIX account. The servers must be available on `PATH`. MySQL must be version 8.4. The
+optional `FPDB_1692_MYSQL_BINARY` selects its local executable. Each server
+uses a fresh temporary data directory and random credentials. The test checks
+cancel and confirmation against an existing note, status and tag. It uses a
+synthetic scenario bundle and does not run the external evaluator.
+
+The combined run passed on macOS ARM64 with SQLite, PostgreSQL 16.16,
+MariaDB 13.1.2 and MySQL 8.4.13 using Qt offscreen. Physical display behavior
+remains unverified by this test.
