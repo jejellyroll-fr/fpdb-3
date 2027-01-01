@@ -101,6 +101,27 @@ def _facts(hand):
     }
 
 
+def _supported_tournament(hand) -> bool:
+    # The text writer cannot reproduce awarded bounties or tournament results.
+    if any(getattr(hand, key, None) for key in (
+        "koCounts", "koWinnings", "tourneyRanks", "tourneyWinnings", "tourneyWinningsCurrency",
+    )):
+        return False
+    token = str(hand.tourNo)
+    if not token.isascii() or not token.isdecimal() or token.startswith("0") or len(token) > 19 or int(token) > 2**63 - 1:
+        return False
+    if hand.isProgressive or hand.mixed:
+        return False
+    if bool(hand.isKO) != bool(hand.koBounty) or (hand.koBounty and (
+        hand.buyin is None or hand.koBounty < 0 or hand.koBounty > hand.buyin
+    )):
+        return False
+    free = hand.buyinCurrency == "FREE" and hand.buyin == 0 and hand.fee == 0
+    unknown = hand.buyinCurrency in (None, "NA") and not hand.buyin and not hand.fee
+    return free or unknown or (hand.buyinCurrency in {"USD", "EUR", "GBP"}
+                               and hand.fee is not None and hand.buyin is not None)
+
+
 def _supported_hand(hand) -> bool:
     game = hand.gametype
     if game.get("type") not in {"ring", "tour"} or game.get("base") != "hold":
@@ -108,23 +129,8 @@ def _supported_hand(hand) -> bool:
     currencies = {"T$"} if game.get("type") == "tour" else {"USD", "EUR", "GBP"}
     if game.get("category") not in _CATEGORIES or game.get("currency") not in currencies:
         return False
-    if game.get("type") == "tour":
-        token = str(hand.tourNo)
-        if not token.isascii() or not token.isdecimal() or token.startswith("0") or len(token) > 19 or int(token) > 2**63 - 1:
-            return False
-        if hand.isProgressive or hand.mixed:
-            return False
-        if bool(hand.isKO) != bool(hand.koBounty) or (hand.koBounty and (
-            hand.buyin is None or hand.koBounty < 0 or hand.koBounty > hand.buyin
-        )):
-            return False
-        free = hand.buyinCurrency == "FREE" and hand.buyin == 0 and hand.fee == 0
-        unknown = hand.buyinCurrency in (None, "NA") and not hand.buyin and not hand.fee
-        if not free and not unknown and (
-            hand.buyinCurrency not in {"USD", "EUR", "GBP"} or hand.fee is None
-            or hand.buyin is None
-        ):
-            return False
+    if game.get("type") == "tour" and not _supported_tournament(hand):
+        return False
     if game.get("limitType") not in {"nl", "pl", "fl"}:
         return False
     allowed = set(_BOARD_STREETS) | {s + str(run) for s in _BOARD_STREETS for run in (1, 2)}
@@ -143,9 +149,9 @@ def _supported_hand(hand) -> bool:
 
 def _tournament_header(hand, header: str) -> str:
     """Render monetary buy-ins from FPDB cents, preserving unknown values."""
-    token = ""
+    buyin_text = ""
     if hand.buyinCurrency == "FREE":
-        token = "Freeroll "
+        buyin_text = "Freeroll "
     elif hand.buyinCurrency in {"USD", "EUR", "GBP"}:
         symbol = {"USD": "$", "EUR": "€", "GBP": "£"}[hand.buyinCurrency]
         bounty = Decimal(str(hand.koBounty or 0))
@@ -155,11 +161,21 @@ def _tournament_header(hand, header: str) -> str:
         if bounty:
             parts.append(bounty / 100)
         parts.append(fee)
-        token = "+".join(f"{symbol}{part:f}" for part in parts) + " "
+        buyin_text = "+".join(f"{symbol}{part:f}" for part in parts) + " "
     prefix = f"Tournament #{hand.tourNo}, "
     # The generic hand writer uses internal cents for the buy-in segment.
     game = hand.getGameTypeAsString()
-    return header.split(prefix, 1)[0] + prefix + token + game + hand._level_stakes_game_line_segment()
+    return header.split(prefix, 1)[0] + prefix + buyin_text + game + hand._level_stakes_game_line_segment()
+
+
+def _check_contributions(hand) -> None:
+    if hand.gametype.get("type") == "tour":
+        # Tournament parsing may auto-balance totalpot to the awards. Check
+        # the independent contribution ledger before trusting that total.
+        contributed = (sum(hand.pot.committed.values(), Decimal(0))
+                       + sum(hand.pot.common.values(), Decimal(0)) + hand.pot.stp)
+        if contributed != hand.totalpot:
+            raise ExportError("Tournament contributions do not match the collected pot")
 
 
 def export_hand(hand, config) -> str:
@@ -167,13 +183,7 @@ def export_hand(hand, config) -> str:
     game = hand.gametype
     if not _supported_hand(hand):
         raise ExportError("Only complete supported hold'em and Omaha hands with numeric IDs are supported")
-    if game.get("type") == "tour":
-        # Tournament parsing may auto-balance totalpot to the awards. Check
-        # the independent contribution ledger before trusting that total.
-        contributed = (sum(hand.pot.committed.values(), Decimal(0))
-                       + sum(hand.pot.common.values(), Decimal(0)) + hand.pot.stp)
-        if contributed != hand.totalpot:
-            raise ExportError("Tournament contributions do not match the collected pot")
+    _check_contributions(hand)
     if any("\n" in str(p[1]) or "\r" in str(p[1]) for p in hand.players):
         raise ExportError("Invalid player name")
     with private_parse_logging():
