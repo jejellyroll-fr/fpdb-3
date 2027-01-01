@@ -2,8 +2,9 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QThread
+from PySide6.QtCore import QThread, Qt
 from PySide6.QtWidgets import (
+    QAbstractButton,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -152,6 +153,10 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
         body_layout.addStretch(1)
         self.buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         layout.addWidget(self.buttons)
+        # Native macOS styles may skip buttons and selectors during Tab navigation.
+        for control_type in (QAbstractButton, QComboBox, QLineEdit):
+            for control in self.findChildren(control_type):
+                control.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._connect_controls()
         self._selection_changed()
 
