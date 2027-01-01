@@ -880,6 +880,7 @@ class DatabaseMigrationsMixin:
             "layeredAntes": "BOOLEAN DEFAULT FALSE",
             "sharedcard7": "SMALLINT DEFAULT 0",
             "sourceProvenance": "TEXT",
+            "tourneyLevel": "TEXT",
             "drawReplacementEvidence": "TEXT",
             "sourceResolved": "BOOLEAN",
         }

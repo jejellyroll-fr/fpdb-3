@@ -605,6 +605,7 @@ class Hand:
         self.hands["gametypeId"] = self.dbid_gt
         self.hands["seats"] = len(self.playerIds)
         self.hands["fileId"] = fileId
+        self.hands["tourneyLevel"] = str(self.level) if self.level is not None and self.gametype["type"] == "tour" else None
         db.storeHand(self.hands, doinsert, printtest)
         db.storeBoards(self.dbid_hands, self.hands["boards"], doinsert)
         db.storeBoardFeatures(self.dbid_hands, self.hands["boardfeatures"], doinsert)
@@ -1029,6 +1030,7 @@ class Hand:
 
         self.tablename = hand_info["tablename"]
         self.handid = hand_info["sitehandno"]
+        self.level = hand_info.get("tourneylevel") if self.gametype["type"] == "tour" else None
         # Bomb/splash pot markers (cents) for the replayer overlay; older DBs
         # created before these columns simply return nothing, keeping the 0 default.
         self.bombPot = hand_info.get("bombpot", 0) or 0

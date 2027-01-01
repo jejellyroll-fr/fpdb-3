@@ -147,9 +147,9 @@ def assert_stud_evidence(hand):
 
 def assert_omaha_evidence(hand, *, parsed=False):
     assert hand.gametype["category"] == "omahahilo"
-    # The source exposes the level. The database reload does not retain it.
+    assert hand.level == "6"
     if parsed:
-        assert (hand.tourNo, hand.level) == ("90000002", "6")
+        assert hand.tourNo == "90000002"
     assert len(hand.holecards["PREFLOP"]["Open"][1]) == 4
     assert hand.pot.returned == {"Open": Decimal("1045")}
     assert hand.collectees == {"Open": Decimal("2260")}

@@ -46,11 +46,12 @@ def hand_root_persistence_queries() -> dict[str, str]:
                                         finalPot,
                                         bombPot,
                                         splashPot,
-                                        layeredAntes
+                                        layeredAntes,
+                                        tourneyLevel
                                          )
                                          values
                                           (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
                                            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
                                            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-                                           %s, %s, %s, %s, %s, %s, %s)"""
+                                           %s, %s, %s, %s, %s, %s, %s, %s)"""
     return query
