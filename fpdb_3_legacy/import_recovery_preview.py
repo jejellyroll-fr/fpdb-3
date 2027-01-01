@@ -98,8 +98,11 @@ def _compare_saved(record, parsed, lookup, source_status, expected_revision):
     except UnverifiableIdentity:
         return RecoveryPreview("conflicting", source_status, new=state)
     saved = matches[0] if len(matches) == 1 else None
-    if len(matches) > 1 or (saved and (saved.state.namespace, saved.state.external_id, saved.state.hero_seat) != (
-        state.namespace, state.external_id, state.hero_seat
+    if len(matches) > 1 or (saved and (
+        saved.state.origin_verified is not True
+        or (saved.state.namespace, saved.state.room, saved.state.external_id, saved.state.hero_seat) != (
+            state.namespace, state.room, state.external_id, state.hero_seat
+        )
     )):
         return RecoveryPreview("conflicting", source_status, new=state)
     old = saved.state if saved else None
