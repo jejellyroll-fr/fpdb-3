@@ -2,14 +2,28 @@
 
 import pytest
 
-from tools.hh_dialog_frozen_smoke import exercise
+from tools.hh_dialog_frozen_smoke import ProbeJobError, _wait_job, exercise
 from tools.hh_wave3_frozen_smoke import bundle_paths, run_bundle
 
 
 @pytest.mark.qt
 def test_dialog_probe_from_source(qapp, tmp_path):
     assert qapp is not None
-    assert exercise(tmp_path) == {"status": "passed", "dialog_review": "passed"}
+    assert exercise(tmp_path) == {"status": "passed", "dialog_review": "passed", "reviewed_save": "passed"}
+
+
+@pytest.mark.qt
+def test_probe_reports_worker_reason(qapp):
+    from PySide6.QtCore import QObject, QTimer, Signal
+
+    class Job(QObject):
+        finished = Signal()
+        failed = Signal(str)
+
+    job = Job()
+    QTimer.singleShot(0, lambda: job.failed.emit("worker.bad_result"))
+    with pytest.raises(ProbeJobError, match="worker.bad_result"):
+        _wait_job(job)
 
 
 def test_custom_probe_never_overwrites_existing_module(tmp_path):

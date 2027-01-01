@@ -1014,6 +1014,10 @@ jobs:
         run: python tools/bundle_pyinstaller_hud.py dist
       - name: Smoke-test the packaged batch worker
         run: python tools/hh_wave3_frozen_smoke.py --bundle dist/fpdb
+      - name: Smoke-test the packaged review dialog
+        env:
+          QT_SCALE_FACTOR: "2"
+        run: python -m tools.hh_dialog_frozen_smoke --bundle dist/fpdb
       - name: Smoke-test packaged PLO5 equity backend
         shell: bash
         run: |

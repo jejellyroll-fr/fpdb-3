@@ -12,7 +12,6 @@ import argparse
 import hashlib
 import json
 import os
-import shutil
 import subprocess  # nosec B404  # fixed, direct subprocess dispatch
 import sys
 import tempfile
@@ -384,69 +383,15 @@ def exercise(folder: Path) -> dict:
 
 
 def bundle_paths(bundle: Path) -> tuple[Path, Path]:
-    """Locate the executable and Python resources in a PyInstaller bundle."""
-    if bundle.suffix == ".app":
-        return (
-            bundle / "Contents" / "MacOS" / "fpdb",
-            bundle / "Contents" / "Frameworks" / "hh_wave3_frozen_smoke.py",
-        )
-    return bundle / ("fpdb.exe" if os.name == "nt" else "fpdb"), bundle / "_internal" / "hh_wave3_frozen_smoke.py"
+    from tools.frozen_probe_runner import bundle_paths as paths
+
+    return paths(bundle, Path(__file__).name)
 
 
 def run_bundle(bundle: Path, *, probe_source: Path | None = None) -> int:
-    bundle = bundle.resolve()
-    executable, module = bundle_paths(bundle)
-    source_path = probe_source or Path(__file__)
-    if probe_source is not None:
-        module = module.with_name(probe_source.name)
-    if not executable.is_file() or not module.parent.is_dir() or module.exists():
-        raise SystemExit("Expected a fresh PyInstaller onedir bundle or macOS app")
-    try:
-        probe = module.open("xb")
-    except FileExistsError:
-        raise SystemExit("Expected a fresh PyInstaller onedir bundle or macOS app") from None
-    try:
-        with probe, source_path.open("rb") as source:
-            shutil.copyfileobj(source, probe)
-        with tempfile.TemporaryDirectory(prefix="fpdb-hh-smoke-") as directory:
-            root = Path(directory)
-            for name in ("data", "tmp", "home"):
-                (root / name).mkdir()
-            result = root / "result.json"
-            env = dict(os.environ)
-            for key in ("PYTHONPATH", "PYTHONHOME"):
-                env.pop(key, None)
-            env.update(
-                FPDB_DATA_DIR=str(root / "data"),
-                FPDB_HH_SMOKE_ROOT=str(root),
-                FPDB_HH_SMOKE_RESULT=str(result),
-                HOME=str(root / "home"),
-                USERPROFILE=str(root / "home"),
-                APPDATA=str(root / "data"),
-                LOCALAPPDATA=str(root / "data"),
-                XDG_CONFIG_HOME=str(root / "data"),
-                XDG_DATA_HOME=str(root / "data"),
-                TMPDIR=str(root / "tmp"),
-                TEMP=str(root / "tmp"),
-                TMP=str(root / "tmp"),
-                QT_QPA_PLATFORM="offscreen",
-            )
-            # The selected bundle is executed directly with fixed dispatcher arguments.
-            process = subprocess.run(  # nosec B603  # nosemgrep
-                [str(executable), "--run-module", module.stem],
-                cwd=root,
-                env=env,
-                timeout=480,
-                check=False,
-            )
-            if process.returncode or not result.is_file():
-                print("Frozen batch smoke failed before producing evidence")
-                return 1
-            evidence = json.loads(result.read_text(encoding="utf-8"))
-            print(json.dumps(evidence, sort_keys=True))
-            return 0 if evidence.get("status") == "passed" else 1
-    finally:
-        module.unlink(missing_ok=True)
+    from tools.frozen_probe_runner import run_bundle as run_probe
+
+    return run_probe(bundle, probe_source=probe_source or Path(__file__))
 
 
 def main() -> int:
