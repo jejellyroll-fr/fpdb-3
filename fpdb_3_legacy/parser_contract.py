@@ -811,6 +811,15 @@ def _pot_check(hand: Any) -> Check:
     collected = sum(
         (to_decimal(amount) or Decimal(0) for amount in (getattr(hand, "collectees", None) or {}).values()), Decimal(0)
     )
+    # Some converters include insurance in collectees for display. Others
+    # record it only in cashOutAmounts. totalcollected excludes insurance.
+    cashouts = sum(
+        (to_decimal(amount) or Decimal(0) for amount in (getattr(hand, "cashOutAmounts", None) or {}).values()),
+        Decimal(0),
+    )
+    total_collected = to_decimal(getattr(hand, "totalcollected", None))
+    if total_collected is not None and collected == total_collected + cashouts:
+        collected -= cashouts
     rake = to_decimal(getattr(hand, "rake", None))
     total = to_decimal(getattr(hand, "totalpot", None))
     if rake is None or total is None:
