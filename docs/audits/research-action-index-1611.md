@@ -205,3 +205,28 @@ All four engines produced report SHA-256
 Each pass performed 384 normalizations and built 128 indexes. CPU measures
 the Python process and excludes database server CPU. These local repeated-fixture
 results do not establish production latency or diverse-corpus throughput.
+
+## Reuse of betting situations in the Draw report
+
+The report now shares the canonical situations between decision contexts and
+transition classification. Both consume the same eligible normalized rows.
+The standalone transition lookup retains its independent calculation.
+
+On macOS ARM64, Python 3.12.14, 128 synthetic hands produced 896 decisions.
+Three uninstrumented runs were timed per engine. A separate traced run measured
+peak allocations. The instrumented pass counted 256 normalizations, 128 indexes
+and 10 SELECTs per engine. The previous path used 384 normalizations. The
+complete report digest remained
+`94476600d8878247f4f78f5fd260704c20ca5862d4d6c832955d3d14d7c172da`.
+
+| Engine | CPU ms | Elapsed ms | Peak traced bytes |
+| --- | ---: | ---: | ---: |
+| SQLite | 479.956 | 483.025 | 22,604,801 |
+| PostgreSQL | 454.468 | 464.671 | 23,339,021 |
+| MySQL 8.4 | 521.799 | 543.479 | 23,346,672 |
+| MariaDB | 469.186 | 481.279 | 23,346,544 |
+
+These local repeated-fixture measurements exclude database server CPU and do
+not establish a production latency budget. Reproduce with the disposable SQL
+command above and `FPDB_1611_PROFILE_HANDS=128`,
+`FPDB_1611_PROFILE_RUNS=3`, `FPDB_1611_PROFILE_MEMORY=1`.
