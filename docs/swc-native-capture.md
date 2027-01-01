@@ -550,9 +550,23 @@ cards. The anonymized mixed fixture exercises rotation, split collections and
 SQLite duplicate detection. Existing double-board regression tests also cover
 text history followed by native board repair.
 
-The 12-Game Mix capture contains 11 identified game labels and 16 hands before
-the first announcement. Those hands cannot be assigned a game from the mix name
-alone. This is a partial rotation validation, not proof of every 12-Game variant.
+The 12-Game Mix table in `test4.raw` contains 42 hands with 11 identified game
+labels. The 16 unclassified hands belong to two other tables, which never sent
+a game-change announcement in this capture. Two of them show six cards per
+player alongside a five-card board candidate. This establishes a card shape,
+not the high/low rules or the game of the other hands. Unknown games remain
+capture-only. The `unannounced_game_evidence` metadata records these counts.
+
+For a shareable aggregate report without player, table or hand identifiers, use
+
+```bash
+uv run python -m fpdb_3_legacy.capture.swc_client \
+  --game-evidence ~/.fpdb/swc-native-capture/swc-native.raw
+```
+
+For a new capture, use `--no-include-outbound` and a new `--archive` path to
+avoid recording client-to-server messages or mixing sessions. A complete hand
+requires the user to play it in the client. Keep raw archives private.
 
 5-Card Draw uses the single-draw decoding path. Its current test simulates the
 wire format using anonymized single-draw evidence. A complete real 5-Card Draw
