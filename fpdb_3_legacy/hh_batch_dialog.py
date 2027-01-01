@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QSplitter,
     QStackedWidget,
+    QStyle,
     QTextEdit,
     QToolButton,
     QVBoxLayout,
@@ -51,6 +52,21 @@ from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
 from fpdb_3_legacy.i18n import gettext as _
 
 _PREVIEW_LIMIT = 256 * 1024
+
+
+def _fit_menu_button(button: QToolButton) -> None:
+    """Leave room for the menu arrow beside centered text in each Qt style."""
+    indicator = button.style().pixelMetric(QStyle.PixelMetric.PM_MenuButtonIndicator, None, button)
+    button.setMinimumWidth(button.fontMetrics().horizontalAdvance(button.text()) + 2 * indicator + 12)
+
+
+class _MenuToolButton(QToolButton):
+    """Keep the arrow clear when Qt changes the font or style at runtime."""
+
+    def changeEvent(self, event):  # pylint: disable=invalid-name  # Qt override
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            _fit_menu_button(self)
 
 
 class HandHistoryBatchDialog(QDialog):
@@ -247,9 +263,10 @@ class HandHistoryBatchDialog(QDialog):
         self._build_export()
 
     def _build_settings(self):
-        add = QToolButton()
+        add = _MenuToolButton()
         add.setText(_("Add"))
         add.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        _fit_menu_button(add)
         menu = QMenu(add)
         menu.addAction(self.add_files.text(), self.add_files.click)
         menu.addAction(self.add_folder.text(), self.add_folder.click)
@@ -339,9 +356,10 @@ class HandHistoryBatchDialog(QDialog):
         heading = QLabel(_("Choose hand histories"))
         heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
         empty_layout.addWidget(heading)
-        empty_add = QToolButton()
+        empty_add = _MenuToolButton()
         empty_add.setText(_("Add files or folders"))
         empty_add.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        _fit_menu_button(empty_add)
         empty_add.setMenu(menu)
         empty_layout.addWidget(empty_add, 0, Qt.AlignmentFlag.AlignCenter)
         empty_sample = QPushButton(_("Try a sample…"))
