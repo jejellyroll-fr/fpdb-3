@@ -109,7 +109,7 @@ def test_room_permutations_split_rejections_and_restart(tmp_path, backend, group
         if backend != "sqlite":
             from tools.wave9_database_parity import _server
 
-            folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-room-restart-", dir="/tmp"))
+            folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-room-restart-"))
             params = stack.enter_context(_server(backend, Path(folder), os.environ.get("FPDB_ADMISSION_MYSQL_BINARY")))
             config.get_db_parameters().update(params)
         db = Database(config)
