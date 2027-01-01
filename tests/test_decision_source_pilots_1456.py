@@ -2,9 +2,9 @@
 
 Expected actions and prices were transcribed from the text before parsing.
 These synthetic controls have no independent rule reviewer and do not certify
-native room rules or historical repair. Only source actions and reloaded
-contexts are compared. HUD, cache, replay and Research projections remain
-untested. No statistic is calculated here, so no denominator is certified.
+native room rules or historical repair. Source actions, reloaded contexts and
+pre-action replay identities are compared. HUD, cache and Research projections
+remain untested. No statistic is calculated here, so no denominator is certified.
 An unavailable price remains None and is distinct from a measured zero.
 Run with python -m pytest -m "" tests/test_decision_source_pilots_1456.py.
 """
@@ -92,7 +92,7 @@ def record_pilot_properties(record_property, attempt):
     record_property("backend", "SQLite")
     record_property("PostgreSQL", "untested")
     record_property("MySQL", "untested")
-    record_property("projection", "source actions and reloaded contexts only")
+    record_property("projection", "source actions, reloaded contexts and replay identities")
 
 
 @pytest.mark.parametrize("attempt", (1, 2), ids=("first-import", "independent-reimport"))
@@ -138,6 +138,28 @@ def test_source_prefix_survives_import_and_reload(pilot, attempt, importer, fres
     contexts = decision_contexts(hand)
     actual = observed_rows(pilot, hand, contexts)
     assert reconcile(expected, actual, fields=FIELDS, layer="reloaded") == []
+    from fpdb_3_legacy.replay_context import PHASE_PRE_ACTION, ReplayContexts, replay_handsplayers
+    from fpdb_3_legacy.replay_render import build_replay_model
+
+    model = build_replay_model(hand, info="")
+    replay = ReplayContexts(hand, model.states, model.steps, replay_handsplayers(hand))
+    assert replay.consistent, replay.hand_diagnostics
+    for actor, seat, street, action, _bettor, _price in pilot.decisions:
+        frames = [frame for frame in replay.all() if frame.phase == PHASE_PRE_ACTION
+                  and frame.next_action and frame.next_action.action_no == action]
+        assert frames, (street, action)
+        for frame in frames:
+            assert (frame.next_action.actor, frame.next_action.seat) == (actor, seat)
+            assert all(taken.action_no < action for taken in frame.history)
+            if pilot.variant != "STUD":
+                assert frame.decision is not None and frame.hud is not None
+                assert frame.hud.to_call == _price and not frame.hud.action_taken
+            if frame.decision is not None:
+                assert (frame.decision.player, frame.decision.action_no, frame.decision.to_call) == (
+                    actor, action, _price,
+                )
+            if pilot.variant == "STUD":
+                assert frame.hud is None  # The positional HUD does not certify Stud.
     if pilot.variant == "STUD":
         future = copy(hand)
         future.holecards = {**hand.holecards, "SEVENTH": {}}
