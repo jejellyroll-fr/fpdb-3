@@ -54,6 +54,8 @@ def test_partial_rotation_and_offer_contain_only_approved_data(reviewed, tmp_pat
 def test_same_basename_selections_use_neutral_paths_and_cancel_before_publication(tmp_path, monkeypatch):
     import socket
 
+    from fpdb_3_legacy.hh_batch import package
+
     def no_network(*_args, **_kwargs):
         raise AssertionError("Package creation must remain offline")
 
@@ -72,6 +74,15 @@ def test_same_basename_selections_use_neutral_paths_and_cancel_before_publicatio
     assert preview.report.ready
     selections = [Selection(1, (1,), "S01"), Selection(2, (2,), "S02")]
     cancelled = False
+    completed = []
+    revalidate = package._revalidate
+
+    def track_revalidation(data, selection, *args):
+        result = revalidate(data, selection, *args)
+        completed.append(selection.file_ordinal)
+        return result
+
+    monkeypatch.setattr(package, "_revalidate", track_revalidation)
 
     def progress(event):
         nonlocal cancelled
@@ -81,13 +92,18 @@ def test_same_basename_selections_use_neutral_paths_and_cancel_before_publicatio
     target = tmp_path / "private.zip"
     with pytest.raises(BatchError, match="package.cancelled"):
         build_package(preview, selections, target, progress=progress, should_cancel=lambda: cancelled)
+    assert completed == [1]
     assert not target.exists()
     result = build_package(preview, selections, target, descriptors={"room": "PokerStars"})
     with zipfile.ZipFile(target) as archive:
         assert archive.namelist() == ["history-0001.txt", "history-0002.txt", "privacy-report.json"]
+        first = archive.read("history-0001.txt").decode()
+        second = archive.read("history-0002.txt").decode()
         content = b"".join(archive.read(name) for name in archive.namelist()).decode()
-    assert "PRIVATE_CHAT" not in content and "same-name" not in content and str(tmp_path) not in content
-    assert "PRIVATE_CHAT" not in result.offer_text
+    assert "7 Card Stud" in first and "Hold'em" not in first
+    assert "Hold'em" in second and "7 Card Stud" not in second
+    for private in ("PRIVATE_CHAT", "same-name", "private-0", "private-1", str(tmp_path)):
+        assert private not in content and private not in result.offer_text
     assert all(source.read_bytes() == original for source, original in sources)
 
 
