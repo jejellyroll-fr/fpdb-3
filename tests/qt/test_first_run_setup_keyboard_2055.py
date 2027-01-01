@@ -4,6 +4,7 @@ from pathlib import Path
 from shutil import copyfile
 from types import SimpleNamespace
 
+import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLineEdit, QPushButton, QTreeWidget, QTreeWidgetItem, QWizard
 
@@ -11,6 +12,9 @@ from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.first_run_setup import RoomChoice, SetupGuide, start_configured_import
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "HUD_config.xml.example"
+
+
+pytestmark = pytest.mark.qt
 
 
 def test_setup_validates_then_saves_and_offers_explicit_import(qtbot, tmp_path):
