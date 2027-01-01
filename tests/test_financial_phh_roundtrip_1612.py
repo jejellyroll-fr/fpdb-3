@@ -21,11 +21,54 @@ REFUSALS = (
 )
 
 
+def _assert_source_ledger(hand, native, case):
+    _, _, _, gross, returns, common, charges, expected = case
+    seats = {name: seat for seat, name, *_ in native.players}
+
+    def by_seat(amounts):
+        return {seats[name]: cents(amount) for name, amount in amounts.items() if amount}
+
+    assert by_seat(hand.pot.committed) == {s: bet for s, (bet, _, _) in expected.items() if bet}
+    assert by_seat(hand.collectees) == {s: won for s, (_, won, _) in expected.items() if won}
+    assert by_seat(hand.pot.returned) == returns
+    assert by_seat(hand.pot.common) == common
+    assert sum(bet for bet, _, _ in expected.values()) + sum(common.values()) + sum(returns.values()) == gross
+    assert charges is not None
+    assert cents(hand.rake) == charges
+
+
+def _check_stored_phh(phh_path, config, db, native, case):
+    # Exercise the supported PHH through the actual importer and SQL reload.
+    for expected_import in ((1, 0), (0, 1)):
+        importer = Importer(None, {"testData": False, "threads": 1}, config)
+        try:
+            assert importer.addImportFile(str(phh_path))
+            assert importer.runImport()[:2] == expected_import
+        finally:
+            importer.close()
+
+    for rebuild_cache in (False, True):
+        if rebuild_cache:
+            db.rebuild_cache(None, None, "HudCache")
+        cursor = db.get_cursor()
+        try:
+            cursor.execute("SELECT id FROM Hands ORDER BY id DESC")
+            ids = cursor.fetchall()
+        finally:
+            cursor.close()
+        assert len(ids) == 2
+        stored = hand_factory(ids[0][0], config, db)
+        assert stored is not None
+        stored.assembleHand()
+        assert phh_export.compare_native_round_trip(native, stored) is None
+        _assert_source_ledger(stored, native, case)
+
+
 @pytest.mark.parametrize(
     "index", range(len(CASES)), ids=["phenom-800", "phenom", "wpn", "ipoker", "ipoker-reversed", "winamax"]
 )
 def test_native_financial_phh_roundtrip(tmp_path, index):
-    room, filename, source, gross, returns, common, charges, expected = CASES[index]
+    room, filename, source, *_ = CASES[index]
     config = build_config(tmp_path, config_file="HUD_config.xml.example")
     db = Database(config)
     db.recreate_tables()
@@ -63,18 +106,7 @@ def test_native_financial_phh_roundtrip(tmp_path, index):
         rebuilt = phh_import.build_hand(document)
         assert phh_export.compare_native_round_trip(native, rebuilt) is None
 
-        # The source ledger supplies the expected amounts independently of PHH.
-        seats = {name: seat for seat, name, *_ in native.players}
-
-        def by_seat(amounts):
-            return {seats[name]: cents(amount) for name, amount in amounts.items() if amount}
-
-        assert by_seat(rebuilt.pot.committed) == {s: bet for s, (bet, _, _) in expected.items() if bet}
-        assert by_seat(rebuilt.collectees) == {s: won for s, (_, won, _) in expected.items() if won}
-        assert by_seat(rebuilt.pot.returned) == returns
-        assert by_seat(rebuilt.pot.common) == common
-        assert sum(bet for bet, _, _ in expected.values()) + sum(common.values()) + sum(returns.values()) == gross
-        assert charges is not None
-        assert cents(rebuilt.rake) == charges
+        _assert_source_ledger(rebuilt, native, CASES[index])
+        _check_stored_phh(phh_path, config, db, native, CASES[index])
     finally:
         db.close_connection()
