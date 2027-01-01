@@ -101,6 +101,22 @@ def test_dated_conflicting_source_blocks_selection(registry):
     assert select(registry).reason == "conflicting_sources"
 
 
+@pytest.mark.parametrize(("start", "end", "blocked"), [
+    (None, None, True),
+    ("2020-01-01", None, True),
+    (None, "2021-01-01", True),
+    ("2021-01-02", None, False),
+    (None, "2020-12-31", False),
+])
+def test_undated_conflicting_sources_do_not_certify_a_rule(registry, start, end, blocked):
+    other = deepcopy(registry["rules"][0])
+    other.update(id="other-source", status="documented", rule_id=TRIPS, valid_from=start, valid_until=end)
+    registry["rules"].append(other)
+    result = select(registry)
+    assert result.reason == ("conflicting_sources" if blocked else None)
+    assert result.available is not blocked
+
+
 def test_parser_metadata_is_sufficient_and_payout_is_never_read(registry, monkeypatch):
     class ParsedHand:
         sitename = "Test Skin"
