@@ -1,0 +1,176 @@
+"""Verify explicit room attribution across mixed files and process restarts."""
+
+import itertools
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from contextlib import ExitStack
+from pathlib import Path
+
+import pytest
+
+from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.Importer import Importer
+from tests.helpers.analytics_golden import build_config
+from tests.test_stars_room_boundaries_2163 import history
+
+ROOT = Path(__file__).resolve().parents[1]
+ENGINES = ["sqlite", *filter(None, os.environ.get("FPDB_ADMISSION_ENGINES", "").split(","))]
+ROOMS = {"A": "MPLPoker", "B": "SupremaPoker", "C": "PokerBros", "D": "PokerMaster"}
+
+
+def _sample(letter, number, tournament):
+    text = history(ROOMS[letter], number)
+    if letter == "B":
+        text = text.replace(
+            "Hold'em No Limit ($0.05/$0.10 USD) -",
+            f"Tournament #{tournament}, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
+        )
+    if letter == "D":
+        text = text.replace("Hold'em No Limit", "5 Card Omaha Pot Limit")
+        text = text.replace("[As Kc]", "[As Kc Qd Jh Ts]")
+    return text
+
+
+def _import(config, source):
+    db = Database(config)
+    importer = Importer(None, {"testData": False, "threads": 1}, config)
+    importer.database.disconnect()
+    importer.database = db
+    try:
+        assert importer.addImportFile(str(source))
+        return importer.runImport()[:2]
+    finally:
+        importer.close()
+
+
+def _worker():
+    # Parameters travel over stdin and are never included in command lines or logs.
+    request = json.load(sys.stdin)
+    config = build_config(Path(request["directory"]), config_file=ROOT / "HUD_config.xml.example")
+    config.get_db_parameters().update(request["parameters"])
+    results = [_import(config, path) for path in request["paths"]]
+    print("ROOM_RESULTS=" + json.dumps(results))
+
+
+def _run_process(directory, parameters, paths):
+    request = {"directory": str(directory), "parameters": parameters, "paths": [str(path) for path in paths]}
+    completed = subprocess.run(
+        [sys.executable, "-m", "tests.test_room_permutation_restart_2163", "--worker"],
+        input=json.dumps(request), text=True, capture_output=True, cwd=ROOT, timeout=300, check=False,
+    )
+    assert completed.returncode == 0, "Isolated import worker failed"
+    lines = [line for line in completed.stdout.splitlines() if line.startswith("ROOM_RESULTS=")]
+    assert len(lines) == 1
+    return json.loads(lines[0].removeprefix("ROOM_RESULTS="))
+
+
+def _snapshot(config):
+    db = Database(config)
+    try:
+        cursor = db.get_cursor()
+        cursor.execute(
+            "SELECT h.siteHandNo,s.name,g.category,ts.name FROM Hands h "
+            "JOIN Gametypes g ON g.id=h.gametypeId JOIN Sites s ON s.id=g.siteId "
+            "LEFT JOIN Tourneys t ON t.id=h.tourneyId LEFT JOIN TourneyTypes tt ON tt.id=t.tourneyTypeId "
+            "LEFT JOIN Sites ts ON ts.id=tt.siteId ORDER BY h.siteHandNo"
+        )
+        hands = tuple(cursor.fetchall())
+        cursor.execute(
+            "SELECT h.siteHandNo,p.name,ps.name FROM HandsPlayers hp JOIN Hands h ON h.id=hp.handId "
+            "JOIN Players p ON p.id=hp.playerId JOIN Sites ps ON ps.id=p.siteId "
+            "ORDER BY h.siteHandNo,p.name,ps.name"
+        )
+        players = tuple(cursor.fetchall())
+        cursor.execute("SELECT COUNT(*) FROM Tourneys")
+        tournaments = cursor.fetchone()[0]
+        return hands, players, tournaments
+    finally:
+        db.disconnect()
+
+
+def _semantic(snapshot, number):
+    hands, players, _ = snapshot
+    return (
+        tuple(row[1:] for row in hands if int(row[0]) == number),
+        tuple(row[1:] for row in players if int(row[0]) == number),
+    )
+
+
+@pytest.mark.parametrize("backend", ENGINES)
+@pytest.mark.parametrize("group", ["ABC", "ABD"])
+def test_room_permutations_split_rejections_and_restart(tmp_path, backend, group):
+    if backend not in {"sqlite", "postgresql", "mariadb", "mysql"}:
+        pytest.fail("Unsupported disposable backend")
+    with ExitStack() as stack:
+        config = build_config(tmp_path, config_file=ROOT / "HUD_config.xml.example")
+        if backend != "sqlite":
+            from tools.wave9_database_parity import _server
+
+            folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-room-restart-", dir="/tmp"))
+            params = stack.enter_context(_server(backend, Path(folder), os.environ.get("FPDB_ADMISSION_MYSQL_BINARY")))
+            config.get_db_parameters().update(params)
+        db = Database(config)
+        try:
+            db.recreate_tables()
+        finally:
+            db.disconnect()
+
+        def write(name, samples):
+            path = tmp_path / (name + ".txt")
+            path.write_text("\n".join(samples), encoding="utf-8")
+            return path
+
+        # Isolated imports establish the persisted reference independently of
+        # every mixed or split batch. IDs and tournament numbers differ only
+        # to keep each case in the same disposable database.
+        references = {letter: 10000 + index for index, letter in enumerate(group)}
+        isolated = [write(f"isolated-{letter}", [_sample(letter, number, number + 50000)])
+                    for letter, number in references.items()]
+        native = history("PokerStars", 10010)
+        invalid = history("888Poker", 90000).replace("Hold'em No Limit", "Unknown No Limit")
+        isolated.append(write("native-after-invalid", [invalid, native]))
+        assert _run_process(tmp_path, config.get_db_parameters(), isolated) == [[1, 0]] * 4
+        baseline = _snapshot(config)
+        expected = {letter: _semantic(baseline, number) for letter, number in references.items()}
+        assert _semantic(baseline, 10010) == (
+            (("PokerStars.COM", "holdem", None),), (("Aster", "PokerStars.COM"), ("Beryl", "PokerStars.COM"))
+        )
+        for letter in group:
+            category = "5_omahahi" if letter == "D" else "holdem"
+            tourney_site = ROOMS[letter] if letter == "B" else None
+            assert expected[letter] == (((ROOMS[letter], category, tourney_site),),
+                                        (("Aster", ROOMS[letter]), ("Beryl", ROOMS[letter])))
+        assert baseline[2] == 1
+
+        jobs, repeats, results, cases = [], [], [], []
+        for case, (order, split) in enumerate(itertools.product(itertools.permutations(group), (False, True))):
+            numbers = {letter: 20000 + 10 * case + index for index, letter in enumerate(group)}
+            texts = [_sample(letter, numbers[letter], 60000 + case) for letter in order]
+            invalid = history("888Poker", 90000 + case).replace("Hold'em No Limit", "Unknown No Limit")
+            texts.insert(case % 4, invalid)
+            batches = [texts[:2], texts[2:]] if split else [texts]
+            for index, batch in enumerate(batches):
+                jobs.append(write(f"case-{case}-{index}", batch))
+                results.append([sum(text != invalid for text in batch), 0])
+            repeats.append(write(f"repeat-{case}", list(reversed(texts))))
+            cases.append(numbers)
+
+        assert _run_process(tmp_path, config.get_db_parameters(), jobs) == results
+        before_restart = _snapshot(config)
+        assert len(before_restart[0]) == 4 + 3 * len(cases)
+        assert before_restart[2] == 1 + len(cases)
+        for numbers in cases:
+            for letter, number in numbers.items():
+                assert _semantic(before_restart, number) == expected[letter]
+
+        # A genuinely new interpreter reopens the same database and imports
+        # reversed batches from new filenames. Every valid hand is a duplicate.
+        assert _run_process(tmp_path, config.get_db_parameters(), repeats) == [[0, 3]] * len(cases)
+        assert _snapshot(config) == before_restart
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["--worker"]:
+    _worker()
