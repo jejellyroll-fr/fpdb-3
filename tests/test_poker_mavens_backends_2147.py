@@ -83,9 +83,11 @@ def test_tournament_ledger_and_scoped_ids_after_reconnect(mavens_db, legacy_conf
         assert import_file(legacy_config, fresh, path, scope="another-server") == MavensImportResult(1, 0, 0, 0)
         cursor = fresh.get_cursor()
         try:
-            for table, field in (("HandExternalIds", "handId"), ("TourneyExternalIds", "tourneyId")):
-                # The identifiers are fixed table and column names.
-                cursor.execute(f"SELECT COUNT(DISTINCT {field}) FROM {table}")  # noqa: S608
+            for query in (
+                "SELECT COUNT(DISTINCT handId) FROM HandExternalIds",
+                "SELECT COUNT(DISTINCT tourneyId) FROM TourneyExternalIds",
+            ):
+                cursor.execute(query)
                 assert cursor.fetchone() == (2,)
         finally:
             cursor.close()
