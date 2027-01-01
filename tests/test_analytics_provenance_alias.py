@@ -118,7 +118,10 @@ def _assert_population(db, cursor):
             expected_profit[name] = expected_profit.get(name, 0) + (profit or 0)
     money = analytics.run_query(db, analytics.Query("total_profit", group_by=("player",)))
     assert {row.group["player"]: row.value for row in money.rows} == expected_profit
-    cursor.execute(f"SELECT h2.id FROM Hands h2 WHERE {statistics_eligibility_sql(db, 'h2')} ORDER BY h2.id")
+    predicate = "(h2.sourceResolved = TRUE OR (h2.sourceResolved IS NULL AND h2.sourceProvenance IS NULL))"
+    assert statistics_eligibility_sql(db, "h2") == predicate
+    cursor.execute("SELECT h2.id FROM Hands h2 WHERE "
+                   "(h2.sourceResolved = TRUE OR (h2.sourceResolved IS NULL AND h2.sourceProvenance IS NULL)) ORDER BY h2.id")
     assert [row[0] for row in cursor.fetchall()] == sorted(eligible)
     return ids, eligible, decisions
 
