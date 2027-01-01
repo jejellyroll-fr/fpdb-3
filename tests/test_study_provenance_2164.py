@@ -89,6 +89,15 @@ def test_study_excludes_provisional_but_keeps_historical_unknown(study_db, legac
     )
     cursor.execute(money_sql, (first, historical))
     assert {row.group["player"]: row.value for row in money.rows} == dict(cursor.fetchall())
+    # CardsCache is keyed by sessions, so build them for this fixture first.
+    fresh_db.cacheSessions = True
+    fresh_db.rebuild_hand_caches()
+    cursor.execute("SELECT COALESCE(SUM(n), 0) FROM HudCache")
+    assert cursor.fetchone()[0] == 4
+    cursor.execute("SELECT COALESCE(SUM(n), 0) FROM CardsCache")
+    assert cursor.fetchone()[0] == 4
+    assert run_hand_ids(fresh_db, query) == [first, historical]
+    assert run_query(fresh_db, query).total_opportunities == result.total_opportunities
     cursor.close()
     importer.database = None
     importer.close()
