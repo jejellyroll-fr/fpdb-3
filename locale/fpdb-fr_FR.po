@@ -16650,6 +16650,9 @@ msgstr "Décision"
 msgid "Duplicate filter: %s"
 msgstr "Filtre en double : %s"
 
+msgid "Unavailable filter: %s"
+msgstr "Filtre indisponible : %s"
+
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Examples of values: \"preflop\", true, 3, [\"flop\", \"turn\"]."
 msgstr "Exemples de valeurs : \"preflop\", true, 3, [\"flop\", \"turn\"]."

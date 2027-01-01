@@ -17,6 +17,20 @@ from tests.helpers.qt_application_state import application_state, switch_theme_l
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
+def test_unavailable_filter_never_replaces_existing_population(qtbot):
+    widget = editor.FilterEditor()
+    qtbot.addWidget(widget)
+    widget.set_filters({"street": "flop"})
+
+    with pytest.raises(ValueError, match="Unavailable filter: private_operand"):
+        widget.set_filters({"position": "BB", "private_operand": "value"})
+    assert widget.filters() == {"street": "flop"}
+
+    with pytest.raises(ValueError, match="Unavailable filter"):
+        widget.add_row("private_operand", "value")
+    assert widget.filters() == {"street": "flop"}
+
+
 def test_preview_is_discarded_after_edit_and_cleared_after_display(qtbot, tmp_path, monkeypatch):
     pending = []
     monkeypatch.setattr(editor.QThreadPool, "globalInstance", lambda: SimpleNamespace(start=pending.append))

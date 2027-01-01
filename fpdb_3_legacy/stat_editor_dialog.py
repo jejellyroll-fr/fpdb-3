@@ -90,6 +90,8 @@ class FilterEditor(QWidget):
         layout.addWidget(hint)
 
     def add_row(self, key: str = "", value: Any = "") -> None:
+        if key and key not in analytics.FILTERS:
+            raise ValueError(_("Unavailable filter: %s") % key)
         row = self.table.rowCount()
         self.table.insertRow(row)
         selector = QComboBox()
@@ -109,6 +111,11 @@ class FilterEditor(QWidget):
             self.changed.emit()
 
     def set_filters(self, filters: dict[str, Any]) -> None:
+        # A non-editable combo silently keeps its first item for an unknown
+        # key. Validate the entire input before changing the current rows.
+        for key in filters:
+            if key not in analytics.FILTERS:
+                raise ValueError(_("Unavailable filter: %s") % key)
         self.table.setRowCount(0)
         for key, value in filters.items():
             self.add_row(key, value)
