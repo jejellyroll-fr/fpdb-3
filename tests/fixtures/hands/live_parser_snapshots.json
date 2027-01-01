@@ -1257,7 +1257,7 @@
   },
   "regression-tour/iPoker/Flop/NLHE-2max-USD-SNG-2000-201210.txt": {
     "hand_count": 20,
-    "sha256": "bed509ee60467875153b9073dd911061d649d2b641ef854b74a347fabcb57401"
+    "sha256": "cc1381fa7303ebd27ae9cfa33298371b7586ba64cc2d247a4d50393c31658aaf"
   },
   "regression-tour/iPoker/Flop/NLHE-3max-USD-SNG-1.00.Twister.txt": {
     "hand_count": 4,
@@ -1273,7 +1273,7 @@
   },
   "regression-tour/iPoker/Flop/NLHE-GBP-MTT-5-201403.FPPbuyin.txt": {
     "hand_count": 14,
-    "sha256": "117bc507054ce53e070afb6374c25954e029dcd0de1d0b40790ce8086e916516"
+    "sha256": "3a83a5b91b75b860a0c41a9a58a7595f5cc6ea45767b3e6da1b9042f51a47fec"
   },
   "regression-tour/iPoker/Flop/NLHE-USD-10-1-201901.card.catcher.txt": {
     "hand_count": 1,
@@ -1281,11 +1281,11 @@
   },
   "regression-tour/iPoker/Flop/NLHE-USD-MTT-5r-201112.Sample.xml": {
     "hand_count": 289,
-    "sha256": "d35b1c3123c700d300a5ccab4d101587f0444557674f88164c31323eceb58fb8"
+    "sha256": "c4b617782f564bbf46b4f1233926bb59d4cbc3fa8e1fb10dea012ba45d572b90"
   },
   "regression-tour/iPoker/Flop/NLHE-USD-MTT-Freeroll-201107.txt": {
     "hand_count": 9,
-    "sha256": "999c29b40d438a373e6d7666d671300a421a2f01711a534323984c9b10da6b9c"
+    "sha256": "6e6e6318c42705258eb4996c89dc91ae8e1ee22e9fdbefb2e5ef37870d64b609"
   },
   "regression-tour/iPoker/Flop/NLHE-USD-SNG-100-5-201610.new.tourno.format.xml": {
     "hand_count": 1,

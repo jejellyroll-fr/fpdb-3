@@ -267,6 +267,7 @@ class IPokerStreetsActionsMixin:
 
         # Debug: show players in hand
         player_names = [player[1] for player in hand.players]
+        small_posts = []
         log.debug("Players in hand: %s", player_names)
 
         # Find all actions in the preflop street
@@ -287,6 +288,7 @@ class IPokerStreetsActionsMixin:
                     continue
 
                 hand.addBlind(player_name, "small blind", sb_amount)
+                small_posts.append(Decimal(sb_amount))
                 if not hand.gametype["sb"]:
                     hand.gametype["sb"] = sb_amount
                     log.debug("Small blind amount set in gametype: %s", sb_amount)
@@ -321,6 +323,18 @@ class IPokerStreetsActionsMixin:
                 # gametype is deliberately left alone: it keys the Gametypes row.
                 bb = self._hand_big_blind(hand)
                 amount = Decimal(bet_amount)
+                # Some tournament exports omit per-hand blind levels. The
+                # session's opening level can then make an ordinary big blind
+                # look like a combined post. A single explicit small blind
+                # followed by exactly twice that amount identifies the level.
+                if (
+                    hand.gametype["type"] == "tour"
+                    and not re.search(r"<bigblind>[^<]+</bigblind>", hand.handText)
+                    and len(small_posts) == 1
+                    and small_posts[0] > Decimal(str(hand.gametype["sb"]))
+                    and amount == 2 * small_posts[0]
+                ):
+                    bb = amount
                 if amount > bb:
                     blind_type = "both"
                     log.debug("Player %s posted both blinds: Amount=%s", player_name, bet_amount)
