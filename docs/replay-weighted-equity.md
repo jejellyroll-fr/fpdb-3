@@ -89,3 +89,19 @@ python -m pytest -o addopts= -q tests/test_replay_weighted_equity.py
 
 The suite passed 44 tests with the native evaluator available. Other
 platforms and evaluator builds remain unverified.
+
+## macOS ARM64 verification with pypoker-eval 1.3.7
+
+On development `ce9dd09fcefb4d34585dd6c63e484e6a3166ccb1`, Python 3.12.14
+and pypoker-eval 1.3.7 passed 51 tests with no skips. The independent river
+oracle checks a win, a tie and two losses against weights 3, 5, 2 and 4.
+It also checks three blocked holdings, reversed input order and rescaled
+weights. The expected Hero share is `(3 + 5 / 2) / 14`.
+
+The run covers the replay calculation and frame checks. Windows and Linux
+native evaluator builds remain unverified.
+
+~~~sh
+python -m pytest -q tests/test_replay_weighted_oracle_1689.py \
+  tests/test_replay_weighted_equity.py tests/test_replay_range_prefix_1689.py
+~~~
