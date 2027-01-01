@@ -18,6 +18,13 @@ reported as relocated, a changed source as modified and an absent source as
 missing. Equal filenames or timestamps never establish identity.
 
 This module provides the local storage and verification primitives. Import
-capture and the recovery review interface require a parser with verified byte
-boundaries. It performs no hand import, repair, publication or database writes
-outside the explicitly enabled journal.
+capture can be enabled explicitly with
+`importer.enable_recovery_journal(profile_directory)` and disabled with
+`importer.disable_recovery_journal()`. Capture requires a native declaration
+with an explicit ID namespace. It stores only unique, exact byte matches from
+the original source, including original newline encoding. Shared-header,
+ambiguous, changed and oversized records are skipped. Journal failures do not
+interrupt the import.
+
+The recovery review interface still requires a source-specific parser and a
+read-only database lookup. The journal performs no repair or publication.
