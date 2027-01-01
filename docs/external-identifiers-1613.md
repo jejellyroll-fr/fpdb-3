@@ -84,7 +84,7 @@ MySQL databases. Set `FPDB_EXTERNAL_ID_ENGINES=postgresql,mariadb,mysql` to run
 the server tests. Set `FPDB_EXTERNAL_ID_MYSQL_BINARY` to the MySQL 8.4 executable
 when it is not on `PATH`. Use a short temporary directory for the server sockets.
 
-Importer integration and checkpoint orchestration remain follow-up work.
+Importer integration and automatic rollout remain follow-up work.
 The legacy numeric columns still constrain root inserts. No opaque tournament
 or hand import is enabled until those constraints, duplicate lookup, export,
 bookmarks and migration checkpoints are integrated and verified together.
@@ -108,7 +108,30 @@ the application version. No tournament UUID import is enabled.
 Tests cover interrupted batches, retry, scope and seat separation, and a real
 synthetic FPDB import followed by replay, duplicate import and cache rebuild.
 The disposable SQL tests use the same environment variables described above.
-Checkpoint orchestration and automatic rollout remain future work.
+Automatic rollout remains future work.
+
+## Explicit checkpointed execution
+
+After verifying source provenance and taking a database backup, use a dedicated
+idle writable connection with the mapping tables installed. Call
+`install_phenom_checkpoint_table(store)` explicitly once. This DDL may commit
+implicitly on MySQL and MariaDB and must never run inside an application
+transaction. SQLite connections must have foreign keys enabled.
+
+Call `advance_phenom_checkpoint(store, site_id=..., limit=..., public_db=...)`
+to commit one batch and its checkpoint together. Repeat until `done` is true.
+The checkpoint is locked during each batch, and the saved database mode must
+match on subsequent calls. A failure rolls back the entire batch, including
+the checkpoint. Retry transient database errors from a fresh transaction.
+Invalid source IDs and ownership conflicts require investigation before retry.
+The caller must supply the actual database mode and verify that the selected
+legacy rows have the documented Phenom format.
+
+The cursor follows increasing internal IDs. New higher IDs can be processed
+by calling again, but restored or inserted lower IDs require a separate
+read-only audit. Use a stable snapshot for rollout verification. Retain the
+mapping and checkpoint tables during application rollback. No startup or import
+path invokes these operations automatically.
 
 ## Read-only backfill verification
 

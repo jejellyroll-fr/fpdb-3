@@ -143,6 +143,7 @@ class ExternalIdentityStore:
         if backend == "sqlite" and not read_only and not connection.execute("PRAGMA foreign_keys").fetchone()[0]:
             raise ValueError("SQLite foreign keys must be enabled")
         self.connection = connection
+        self.backend = backend
         self.read_only = read_only
         self.placeholder = "?" if backend == "sqlite" else "%s"
 
