@@ -57,7 +57,7 @@ def _worker():
 
 def _run_process(directory, parameters, paths):
     request = {"directory": str(directory), "parameters": parameters, "paths": [str(path) for path in paths]}
-    completed = subprocess.run(
+    completed = subprocess.run(  # nosec B603  # nosemgrep - fixed worker module
         [sys.executable, "-m", "tests.test_room_permutation_restart_2163", "--worker"],
         input=json.dumps(request), text=True, capture_output=True, cwd=ROOT, timeout=300, check=False,
     )
