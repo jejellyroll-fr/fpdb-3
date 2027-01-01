@@ -1718,6 +1718,7 @@ class PokerStars(HandHistoryConverter):
                         if (
                             len(posts) != 2 or set(blinds) != {"small", "big"}
                             or not 0 < blinds["small"] <= blinds["big"]
+                            or blinds["big"] != Decimal(mg["SB"])
                             or blinds["big"] * 2 != Decimal(mg["BB"])
                         ):
                             raise FpdbParseError from None

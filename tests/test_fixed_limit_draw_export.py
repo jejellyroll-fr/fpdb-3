@@ -9,8 +9,8 @@ import pytest
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
-from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.parser_debug import _build_converter, detect
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 
 def test_full_tilt_draw_with_unlisted_limits_round_trips() -> None:
@@ -35,3 +35,6 @@ def test_full_tilt_draw_with_unlisted_limits_round_trips() -> None:
     assert count == 1
     with pytest.raises(FpdbParseError):
         PokerStars(config=config, autostart=False).processHand(corrupted)
+    contradictory = text.replace("($1500.00/$3000.00)", "($1400.00/$3000.00)")
+    with pytest.raises(FpdbParseError):
+        PokerStars(config=config, autostart=False).processHand(contradictory)
