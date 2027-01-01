@@ -62,7 +62,21 @@ ROI was excluded because complete costs and awards were not established.
 
 ## Remaining coverage
 
-This example does not certify PostgreSQL, MySQL, cache reconciliation,
-full-session restart and duplicate import, or all re-entry and currency
-formats. The snapshot diagnostic requires independently reviewed evidence
-and has no automatic native XML discovery or repair mode.
+The command above uses SQLite. The audit lookup can also be exercised against
+disposable PostgreSQL, MariaDB and MySQL transactions with
+
+```sh
+FPDB_1661_TEST_ENGINES=postgresql,mariadb,mysql python -m pytest -q \
+  tests/test_ipoker_audit_server_queries_1661.py tests/test_ipoker_results_audit_1661.py
+```
+
+The opt-in test requires local server binaries on `PATH` and their Python
+drivers. It uses synthetic tables, read-only transactions and a stale cache
+control. It verifies the lookup and classifications with and without a cache.
+The CLI still accepts standalone SQLite snapshots only. No live server is
+opened by the CLI.
+
+Full-session restart and duplicate import, all re-entry and currency formats,
+and historical prevalence remain unverified. The snapshot diagnostic requires
+independently reviewed evidence and has no automatic native XML discovery or
+repair mode.
