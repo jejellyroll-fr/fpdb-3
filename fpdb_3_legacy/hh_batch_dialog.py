@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QSpinBox,
     QSplitter,
     QStackedWidget,
+    QStyle,
     QTextEdit,
     QToolButton,
     QVBoxLayout,
@@ -51,6 +52,12 @@ from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
 from fpdb_3_legacy.i18n import gettext as _
 
 _PREVIEW_LIMIT = 256 * 1024
+
+
+def _fit_menu_button(button: QToolButton) -> None:
+    """Leave room for the menu arrow beside centered text in each Qt style."""
+    indicator = button.style().pixelMetric(QStyle.PixelMetric.PM_MenuButtonIndicator, None, button)
+    button.setMinimumWidth(button.fontMetrics().horizontalAdvance(button.text()) + 2 * indicator + 12)
 
 
 class HandHistoryBatchDialog(QDialog):
@@ -250,6 +257,7 @@ class HandHistoryBatchDialog(QDialog):
         add = QToolButton()
         add.setText(_("Add"))
         add.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        _fit_menu_button(add)
         menu = QMenu(add)
         menu.addAction(self.add_files.text(), self.add_files.click)
         menu.addAction(self.add_folder.text(), self.add_folder.click)
@@ -342,6 +350,7 @@ class HandHistoryBatchDialog(QDialog):
         empty_add = QToolButton()
         empty_add.setText(_("Add files or folders"))
         empty_add.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        _fit_menu_button(empty_add)
         empty_add.setMenu(menu)
         empty_layout.addWidget(empty_add, 0, Qt.AlignmentFlag.AlignCenter)
         empty_sample = QPushButton(_("Try a sample…"))
