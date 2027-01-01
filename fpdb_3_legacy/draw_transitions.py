@@ -198,6 +198,7 @@ def _pressure_by_action(events: Sequence[DrawTransitionEvent]) -> dict[int, Draw
     aggression_count = 0
     kind = ""
     checked: set[str] = set()
+    folded: set[str] = set()
     intervening = False
     valid = True
     for event in events:
@@ -207,6 +208,13 @@ def _pressure_by_action(events: Sequence[DrawTransitionEvent]) -> dict[int, Draw
         action = event.action_type
         if action not in _BETTING_ACTIONS:
             continue
+        if event.player_id in folded:
+            valid = False
+            continue
+        if action == "calls" and (
+            aggressor is None or aggressor.player_id == event.player_id or not _positive_price(event.to_call)
+        ):
+            valid = False
         pressure = _response_pressure(event, aggressor, kind, intervening, valid)
         if pressure is not None:
             result[event.action_no] = pressure
@@ -230,6 +238,8 @@ def _pressure_by_action(events: Sequence[DrawTransitionEvent]) -> dict[int, Draw
             aggressor, intervening = event, False
         elif aggressor is not None:
             intervening = True
+        if action == "folds":
+            folded.add(event.player_id)
     return result
 
 
