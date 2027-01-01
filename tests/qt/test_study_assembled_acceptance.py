@@ -293,13 +293,16 @@ def test_study_variants_in_tabbed_host(qtbot, tmp_path, monkeypatch, study_confi
 @pytest.mark.parametrize("theme", ["light_blue.xml", "dark_teal.xml"])
 @pytest.mark.parametrize("language", ["en", "fr_FR"])
 @pytest.mark.parametrize(("width", "height"), SIZES)
-def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_config, theme, language, width, height):
+def test_study_theme_and_language_in_host(qtbot, tmp_path, monkeypatch, study_config, theme, language, width, height, request):
     """Exercise real theme and catalogue changes and record actual geometry when requested."""
     import builtins
 
     from fpdb_3_legacy.i18n_compile import generate_mo, parse_po
     from fpdb_3_legacy.ThemeManager import ThemeManager
 
+    previous_locale = QLocale()
+    QLocale.setDefault(QLocale(language))
+    request.addfinalizer(lambda: QLocale.setDefault(previous_locale))
     app = QApplication.instance()
     translator = None
     if language != "en":
@@ -409,11 +412,13 @@ def test_study_acceptance_detects_stale_theme(qapp, qtbot, tmp_path, monkeypatch
         host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
         _require_client_size(host, 1024, 768)
         explorer = host.nb.currentWidget()
-        # Sample the viewport below a single visible row. With a long list the
-        # corner can land on an item painted with the alternate-row color,
-        # depending on fractional device pixel scaling.
-        explorer.search_edit.setText("River · Facing a barrel")
-        qtbot.waitUntil(lambda: explorer.study_list.count() == 1)
+        # Keep one identified study visible so the sample is below a row.
+        # Search text also matches descriptions, which can change independently.
+        qtbot.waitUntil(lambda: explorer.study_list.count() > 0)
+        selected_id = explorer.study_list.item(0).data(256)
+        for index in range(explorer.study_list.count()):
+            item = explorer.study_list.item(index)
+            item.setHidden(item.data(256) != selected_id)
         qapp.processEvents()
         light_base = _view_background(explorer.study_list)
         switch_theme_like_the_app("dark_teal.xml")
