@@ -1430,7 +1430,13 @@ def _native_draw_actions(  # noqa: C901 - validate ordered wire and dealer event
     expected: dict[str, set[str]] = {}
     drawn: dict[str, set[str]] = {}
     ordered = []
+    draw_starts = {2: "DRAWONE"} if category == "27_1draw" else {2: "DRAWONE", 4: "DRAWTWO", 6: "DRAWTHREE"}
     for step in steps:
+        # A reached draw round requires decisions even if all later bets are
+        # absent because the remaining players are all-in.
+        for start, street in draw_starts.items():
+            if step["native_round"] > start and len(participants - folded) > 1:
+                expected.setdefault(street, participants - folded)
         for event in step["native_events"]:
             if event["type_code"] != 9:
                 continue
@@ -1481,6 +1487,9 @@ def _native_draw_actions(  # noqa: C901 - validate ordered wire and dealer event
                 or "player_name_evidence" not in event
             ):
                 return None
+        for start, street in draw_starts.items():
+            if step["native_round"] == start and len(participants - folded) > 1:
+                expected.setdefault(street, participants - folded)
     if pending or any(drawn.get(street, set()) != players for street, players in expected.items()):
         return None
     return ordered
@@ -4102,9 +4111,6 @@ def _normalize_native_hands_one_source(  # noqa: C901, PLR0912, PLR0915 - linear
         )
         if supported_draw:
             native_blinds["ante"] = next((a["funds_byte"] for a in action_evidence if a["action"] == "ante"), 0)
-            if limit_type == "fl" and native_game:
-                small_bet = int(native_game["small_bet"])
-                native_blinds.update(sb=small_bet / 2, bb=small_bet)
         native_stud_accounting = (
             audit_native_stud_accounting(action_evidence, native_stud_forced_bets, collections, returned)
             if family == "stud"

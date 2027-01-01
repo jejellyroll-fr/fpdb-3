@@ -83,6 +83,8 @@ def test_observed_draw_hands_build_and_balance(group_index):
         assert len(imported) == 1
     for hand in imported:
         assert hand["native_seat_ledger"]["closed"]
+        if group_index in (1, 2):
+            assert (hand["gametype"]["sb"], hand["gametype"]["bb"]) == tuple(map(int, group["hands"][0]["stakes"]))
         candidate = _native_public_import_copy(hand)
         built = build_fpdb_hand(candidate, config=HttpCaptureHandConfig(site_ids={"SealsWithClubs": 23}))
         built.totalPot()
@@ -110,6 +112,16 @@ def test_incomplete_draw_hands_stay_capture_only(damage):
         group["hands"] = [target]
     hands = normalize_native_hands(_messages(group), raw_ref="damaged-fixture")
     assert not native_hand_is_publicly_importable(hands[0 if damage == "baseline" else 2])
+
+
+def test_missing_later_all_in_draw_decisions_are_not_importable():
+    group = deepcopy(_groups()[2])
+    hand = group["hands"][0]
+    hand["draws"] = [draw for draw in hand["draws"] if draw[0] == "first"]
+    for state in hand["states"]:
+        if state[0] >= 4:
+            state[2][:] = [event for event in state[2] if event[0] not in (18, 19)]
+    assert not native_hand_is_publicly_importable(normalize_native_hands(_messages(group), raw_ref="damaged")[0])
 
 
 @pytest.mark.parametrize(
