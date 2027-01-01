@@ -105,15 +105,17 @@ def assert_parsed_post_decisions(parsed, expected):
 
 
 def assert_stored_post_decisions(db, hand_id, expected):
-    fields = ", ".join("hp." + field for field in POST_DECISION_FIELDS)
     stored = db.connection.execute(
-        f"SELECT p.name, {fields} FROM HandsPlayers hp "
-        "JOIN Players p ON p.id=hp.playerId WHERE hp.handId=?", (hand_id,),
+        "SELECT p.name, hp.street0VPI, hp.street0VPIChance, hp.street0OpenLimp, hp.street0OpenLimpChance, "
+        "hp.raisedFirstIn, hp.raiseFirstInChance, hp.stealDone, hp.stealChance "
+        "FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId WHERE hp.handId=?", (hand_id,),
     ).fetchall()
     assert {name: tuple(int(bool(value)) for value in values) for name, *values in stored} == expected
-    sums = ", ".join("SUM(hc." + field + ")" for field in POST_DECISION_FIELDS)
     cached = db.connection.execute(
-        f"SELECT p.name, {sums} FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name"
+        "SELECT p.name, SUM(hc.street0VPI), SUM(hc.street0VPIChance), SUM(hc.street0OpenLimp), "
+        "SUM(hc.street0OpenLimpChance), SUM(hc.raisedFirstIn), SUM(hc.raiseFirstInChance), "
+        "SUM(hc.stealDone), SUM(hc.stealChance) "
+        "FROM HudCache hc JOIN Players p ON p.id=hc.playerId GROUP BY p.name"
     ).fetchall()
     assert {name: tuple(int(value or 0) for value in values) for name, *values in cached} == expected
 
