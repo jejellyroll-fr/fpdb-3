@@ -40,7 +40,7 @@ def test_offline_stat_dashboard_renders_both_panels(qtbot, dashboard_db, tmp_pat
         for index, panel_id in enumerate(model.panel_ids()):
             dashboard.panel_list.setCurrentRow(index)
             fingerprint = model.fingerprint(panel_id)
-            qtbot.waitUntil(lambda: fingerprint in dashboard._results, timeout=15000)
+            qtbot.waitUntil(lambda fingerprint=fingerprint: fingerprint in dashboard._results, timeout=15000)
             status, table = dashboard._pages[panel_id]
             assert "Panel unavailable" not in status.text()
             assert table.columnCount() > 0
