@@ -14321,7 +14321,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 15:35+0100\n"
+"POT-Creation-Date: 2027-01-01 16:54+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -18082,6 +18082,11 @@ msgstr "Reporniți fpdb și HUD-ul pentru a folosi modificarea peste tot."
 #, fuzzy
 msgid "Stat editor"
 msgstr "Statistici"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Statistic changed. Run the preview again."
+msgstr "Copiază istoricul mâinii"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy

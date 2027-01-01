@@ -14178,7 +14178,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 15:35+0100\n"
+"POT-Creation-Date: 2027-01-01 16:54+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -17882,6 +17882,11 @@ msgstr "重启 fpdb 和 HUD 以使更改在所有地方生效。"
 #, fuzzy
 msgid "Stat editor"
 msgstr "统计"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Statistic changed. Run the preview again."
+msgstr "处理输入历史记录"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
