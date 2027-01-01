@@ -30,7 +30,9 @@ def mixed_draw_rotation():
             hand.check(big)
             hand.draw_street("FIRST DRAW")
             hand.discard(big, 0)
-            hand.discard(small, 1, "Kd", "2c 3d 4s 7h", "9s")
+            bob_kept = "5c 6d 8h Tc"
+            assert set(hand.cards(bob_kept)).isdisjoint({"2c", "3d", "4s", "7h", "Kd", "9s"})
+            hand.discard(small, 1, "Qd", bob_kept, "9s")
             hand.check(big)
             hand.bet(small, 100)
             hand.fold(big)
@@ -98,14 +100,18 @@ def test_mixed_draw_linear_seek_and_hand_navigation_agree(mixed_rotation):
     for index in (0, 1, 2):
         widget.play_hand(index)
         linear = []
-        for frame_index in range(len(widget.states)):
+        for frame_index, _ in enumerate(widget.states):
             assert widget._frame_on_screen() == frame_index
-            linear.append(widget._frame_from_state(widget.states[frame_index]))
+            widget._clear_replay_animations(frame_index)
+            QApplication.processEvents()
+            linear.append(widget.canvas.grab().toImage())
             if frame_index + 1 < len(widget.states):
                 widget.next_clicked(False)
+        assert any(image != linear[0] for image in linear[1:])
         for frame_index in reversed(range(len(linear))):
             widget.select_frame(frame_index)
-            assert widget._frame_from_state(widget.states[widget._frame_on_screen()]) == linear[frame_index]
+            QApplication.processEvents()
+            assert widget.canvas.grab().toImage() == linear[frame_index]
             assert not widget._discard_anim and not widget._fold_anim
 
     widget.prev_hand_clicked()

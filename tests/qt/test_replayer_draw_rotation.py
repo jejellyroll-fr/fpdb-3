@@ -160,8 +160,21 @@ def test_rotation_seek_and_reload_have_the_same_initial_state(rotation):
 
 def test_three_way_exchange_badges_follow_seats_and_clear_on_walk(rotation):
     rotation.play_hand(1)
-    exchanges = {}
+    counts = {
+        "DRAWONE": {"alice": "D1", "dave": "PAT", "erin": "D1"},
+        "DRAWTWO": {"alice": "D1", "dave": "D2", "erin": "D1"},
+        "DRAWTHREE": {"alice": "PAT", "dave": "PAT"},
+    }
+    seen = {}
+    visited = set()
+    street = None
     for index, step in enumerate(rotation.replay_model.steps):
+        if step.street != street:
+            street = step.street
+            seen = {}
+        if step.kind == STEP_ACTION and step.action in {"discards", "stands pat"}:
+            seen[step.actor] = counts[street][step.actor]
+            visited.add((street, step.actor))
         frame = rotation._frame_from_state(rotation.states[index])
         assert {player.name: player.seat for player in frame.players} == {
             "alice": 1,
@@ -172,15 +185,20 @@ def test_three_way_exchange_badges_follow_seats_and_clear_on_walk(rotation):
             "frank": 9,
         }
         badges = {player.name: player.draw_badge for player in frame.players if player.draw_badge}
-        if badges and len(badges) >= len(exchanges.get(step.street, {})):
-            exchanges[step.street] = badges
-    assert exchanges["DRAWONE"] == {"alice": "D1", "dave": "PAT", "erin": "D1"}
-    assert exchanges["DRAWTWO"] == {"alice": "D1", "dave": "D2", "erin": "D1"}
-    assert exchanges["DRAWTHREE"] == {"alice": "PAT", "dave": "PAT"}
+        if step.kind == "end":
+            assert not badges
+        else:
+            folded = {player.name for player in frame.players if player.action == "folds"}
+            assert all(street in counts and name not in seen and name not in folded
+                       for name, badge in badges.items() if badge == "D?")
+            assert {name: badge for name, badge in badges.items() if badge != "D?"} == {
+                name: badge for name, badge in seen.items() if name not in folded
+            }
+    assert visited == {(street, name) for street, actors in counts.items() for name in actors}
 
     rotation.play_hand(4)
-    walk = rotation._frame_from_state(rotation.states[0])
-    assert not any(player.draw_badge for player in walk.players)
+    for state in rotation.states:
+        assert not any(player.draw_badge for player in rotation._frame_from_state(state).players)
     assert not rotation._discard_anim and not rotation._fold_anim
     rotation.play_hand(1)
     assert not any(player.draw_badge for player in rotation._frame_from_state(rotation.states[0]).players)
