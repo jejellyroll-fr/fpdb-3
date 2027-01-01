@@ -51,14 +51,20 @@ def install_phenom_checkpoint_table(store: ExternalIdentityStore) -> None:
     No import or application startup invokes this function.
     """
     _require_idle(store)
-    suffix = " ENGINE=InnoDB" if store.backend in ("mysql", "mariadb") else ""
     cursor = store.connection.cursor()
     try:
-        cursor.execute(
-            "CREATE TABLE IF NOT EXISTS PhenomIdentityCheckpoints ("
-            "siteId INTEGER NOT NULL, publicDb INTEGER NOT NULL, lastHandId BIGINT NOT NULL, "
-            "PRIMARY KEY (siteId))" + suffix
-        )
+        if store.backend in ("mysql", "mariadb"):
+            cursor.execute(
+                "CREATE TABLE IF NOT EXISTS PhenomIdentityCheckpoints ("
+                "siteId INTEGER NOT NULL, publicDb INTEGER NOT NULL, lastHandId BIGINT NOT NULL, "
+                "PRIMARY KEY (siteId)) ENGINE=InnoDB"
+            )
+        else:
+            cursor.execute(
+                "CREATE TABLE IF NOT EXISTS PhenomIdentityCheckpoints ("
+                "siteId INTEGER NOT NULL, publicDb INTEGER NOT NULL, lastHandId BIGINT NOT NULL, "
+                "PRIMARY KEY (siteId))"
+            )
         store.connection.commit()
     except Exception:
         store.connection.rollback()
@@ -81,32 +87,49 @@ def advance_phenom_checkpoint(
         raise ValueError("Invalid migration batch options")
     _require_idle(store)
     connection = store.connection
-    placeholder = store.placeholder
     cursor = connection.cursor()
     try:
         cursor.execute("BEGIN IMMEDIATE" if store.backend == "sqlite" else "START TRANSACTION")
-        insert = "INSERT INTO PhenomIdentityCheckpoints (siteId, publicDb, lastHandId) VALUES (?, ?, 0)"
         if store.backend in ("mysql", "mariadb"):
-            insert += " ON DUPLICATE KEY UPDATE lastHandId=lastHandId"
+            cursor.execute(
+                "INSERT INTO PhenomIdentityCheckpoints (siteId, publicDb, lastHandId) VALUES (%s, %s, 0) "
+                "ON DUPLICATE KEY UPDATE lastHandId=lastHandId",
+                (site_id, int(public_db)),
+            )
+        elif store.backend == "sqlite":
+            cursor.execute(
+                "INSERT INTO PhenomIdentityCheckpoints (siteId, publicDb, lastHandId) VALUES (?, ?, 0) "
+                "ON CONFLICT (siteId) DO NOTHING",
+                (site_id, int(public_db)),
+            )
         else:
-            insert += " ON CONFLICT (siteId) DO NOTHING"
-        cursor.execute(insert.replace("?", placeholder), (site_id, int(public_db)))
-        lock = "" if store.backend == "sqlite" else " FOR UPDATE"
-        cursor.execute(
-            "SELECT lastHandId, publicDb FROM PhenomIdentityCheckpoints WHERE siteId=?".replace("?", placeholder)
-            + lock,
-            (site_id,),
-        )
+            cursor.execute(
+                "INSERT INTO PhenomIdentityCheckpoints (siteId, publicDb, lastHandId) VALUES (%s, %s, 0) "
+                "ON CONFLICT (siteId) DO NOTHING",
+                (site_id, int(public_db)),
+            )
+        if store.backend == "sqlite":
+            cursor.execute("SELECT lastHandId, publicDb FROM PhenomIdentityCheckpoints WHERE siteId=?", (site_id,))
+        else:
+            cursor.execute(
+                "SELECT lastHandId, publicDb FROM PhenomIdentityCheckpoints WHERE siteId=%s FOR UPDATE", (site_id,)
+            )
         after_id, checkpoint_public = cursor.fetchone()
         if bool(checkpoint_public) != public_db:
             raise ValueError("Migration database mode differs from the saved checkpoint")
         batch = backfill_phenom_cash_batch(
             store, site_id=site_id, after_id=int(after_id), limit=limit, public_db=public_db
         )
-        cursor.execute(
-            "UPDATE PhenomIdentityCheckpoints SET lastHandId=? WHERE siteId=? AND publicDb=?".replace("?", placeholder),
-            (batch.last_hand_id, site_id, int(public_db)),
-        )
+        if store.backend == "sqlite":
+            cursor.execute(
+                "UPDATE PhenomIdentityCheckpoints SET lastHandId=? WHERE siteId=? AND publicDb=?",
+                (batch.last_hand_id, site_id, int(public_db)),
+            )
+        else:
+            cursor.execute(
+                "UPDATE PhenomIdentityCheckpoints SET lastHandId=%s WHERE siteId=%s AND publicDb=%s",
+                (batch.last_hand_id, site_id, int(public_db)),
+            )
         connection.commit()
         return batch
     except Exception:
