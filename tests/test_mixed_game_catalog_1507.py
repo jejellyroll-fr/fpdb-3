@@ -50,6 +50,19 @@ def test_hud_rejects_an_incompatible_rotation_before_querying():
     assert provider._plan(binding, scope, {"game": ["27_3draw"]}).query.filters["game"] == ["27_3draw"]
 
 
+def test_scoped_hud_cells_reject_empty_or_ambiguous_rotation_context():
+    provider = AnalyticsStatProvider()
+    scope = PlayerScope(site="PokerStars", alias="Synthetic")
+    binding = AnalyticsStatBinding(stat_name="pat_1", definition="pat_1")
+    for games in ([], None, ["27_3draw", "badugi"]):
+        value = provider.compute(None, binding, scope, {"game": games})
+        assert value.state == STATE_UNSUPPORTED
+        assert not value.available and value.raw is None
+    assert provider.counters.queries == 0
+    assert provider._plan(binding, scope, {"game": ["27_3draw"]}).query.filters["game"] == ["27_3draw"]
+    assert provider._plan(binding, scope, {"game": ["badugi"]}).query.filters["game"] == ["badugi"]
+
+
 def test_study_registry_uses_the_active_display_locale():
     assert "Deuxième tirage" in study_explorer_registry("fr_FR").get("mixed-27_3draw-pat_2").title
     assert "Second draw" in study_explorer_registry("en_US").get("mixed-27_3draw-pat_2").title
