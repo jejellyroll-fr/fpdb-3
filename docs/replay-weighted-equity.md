@@ -59,3 +59,17 @@ Pot prices and call EV are withheld until side-pot economics are verified.
 The evaluator bounds the raw Cartesian product at 10,000 candidates and the
 legal assignments at 64. On incomplete boards the sample budget must cover
 every legal assignment. Larger ranges are refused with an explanation.
+
+## Independent PLO4 flop control
+
+`tests/test_plo4_joint_oracle_1911.py` enumerates 666 runouts for each of the
+three legal assignments in the synthetic [upstream reference](https://github.com/jejellyroll-fr/poker-eval/issues/798).
+The test uses its own five-card comparator and exactly two pocket cards and
+three board cards. The weighted shares are 599/2664, 319/592 and 1259/5328.
+It also compares all three native sampled shares with the exact reference using
+40,000 iterations, seeds 89–91 and a predeclared absolute tolerance of 0.015.
+The replay adapter exposes Hero's share and keeps call price and EV separate.
+
+The control passed on macOS arm64 with Python 3.11.16 and pypoker-eval 1.3.6
+at `3824de2a2fb670a65bf29a560c20723cf24cb2bf`. Native UI and other operating
+systems remain unverified by this test.
