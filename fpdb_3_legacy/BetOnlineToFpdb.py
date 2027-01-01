@@ -133,7 +133,7 @@ class BetOnline(HandHistoryConverter):
         """
           (?P<SKIN>BetOnline\\sPoker|PayNoRake|ActionPoker\\.com|Gear\\sPoker|SportsBetting\\.ag\\sPoker|Tiger\\sGaming)\\sGame\\s\\#(?P<HID>[0-9]+):\\s+
           (\\{{.*\\}}\\s+)?(Tournament\\s\\#                # open paren of tournament info
-          (?P<TOURNO>\\d+):\\s?
+          (?P<TOURNO>\\d+):[ \\t]*
           # here's how I plan to use LS
           (?P<BUYIN>(?P<BIAMT>({LS})[{NUM}]+)?\\+?(?P<BIRAKE>({LS})[{NUM}]+)?\\+?(?P<BOUNTY>({LS})[{NUM}]+)?\\s?|Freeroll|)\\s+)?
           # close paren of tournament info
@@ -256,6 +256,13 @@ class BetOnline(HandHistoryConverter):
         r"^Uncalled bet \((?:{LS})?(?P<BET>[{NUM}]+)\) returned to {PLYR}$".format(**substitutions),
         re.MULTILINE,
     )
+
+    def allHandsAsList(self) -> list[str]:
+        hands = super().allHandsAsList()
+        # The client may write this standalone notice before the first hand.
+        if hands and hands[0].strip() == "Tournament will start in a moment.":
+            return hands[1:]
+        return hands
 
     def compilePlayerRegexs(self, hand: Any) -> None:
         """Compile player-specific regex patterns (not implemented)."""
@@ -436,7 +443,9 @@ class BetOnline(HandHistoryConverter):
 
     def _process_buyin_info(self, hand: Any, info: dict[str, Any]) -> None:
         """Process tournament buy-in information."""
-        if not info["BUYIN"] or info["BUYIN"] == "Freeroll":
+        if not info["BUYIN"]:
+            hand.buyin = hand.fee = hand.buyinCurrency = None
+        elif info["BUYIN"] == "Freeroll":
             hand.buyin = 0
             hand.fee = 0
             hand.buyinCurrency = "FREE"
