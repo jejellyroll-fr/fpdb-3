@@ -32,7 +32,7 @@ with zipfile.ZipFile(archive, "w") as stream:
 session._partial_archive = archive
 digest = hashlib.sha256(archive.read_bytes()).hexdigest()
 data = json.dumps(worker.package_to_json(PackageResult(target, archive_sha256=digest))).encode()
-print(job.path, directory, sep="\n", flush=True)
+print(job.path, directory, digest, sep="\n", flush=True)
 publish = staging.publish_file
 def interrupted(source, destination):
     if boundary == "before_publish":
@@ -47,7 +47,9 @@ session.release()
 
 
 @pytest.mark.parametrize("boundary", ["before_publish", "after_publish"])
-def test_killed_archive_publisher_reclaims_both_copies(tmp_path, boundary):
+def test_killed_archive_publisher_reclaims_both_copies(tmp_path, boundary, monkeypatch):
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
     destination = tmp_path / "handoff.zip"
     keep = tmp_path / "unrelated.txt"
     keep.write_bytes(b"keep")
@@ -60,13 +62,14 @@ def test_killed_archive_publisher_reclaims_both_copies(tmp_path, boundary):
         check=False,
     )
     assert result.returncode == 77, result.stderr
-    job, partial = map(Path, result.stdout.splitlines())
+    job_name, partial_name, worker_digest = result.stdout.splitlines()
+    job, partial = Path(job_name), Path(partial_name)
     assert job.exists() and partial.exists()
     assert len(list(tmp_path.glob(staging.PARTIAL_PREFIX + "partial-*"))) == 2
     if boundary == "after_publish":
         with zipfile.ZipFile(destination) as archive:
             assert archive.read("history-0001.txt") == b"synthetic reviewed history"
-        published = destination.read_bytes()
+        assert hashlib.sha256(destination.read_bytes()).hexdigest() == worker_digest
     else:
         assert not destination.exists()
     staging.sweep_stale()
@@ -74,7 +77,7 @@ def test_killed_archive_publisher_reclaims_both_copies(tmp_path, boundary):
     assert not list(tmp_path.glob(staging.PARTIAL_PREFIX + "partial-*"))
     assert keep.read_bytes() == b"keep"
     if boundary == "after_publish":
-        assert hashlib.sha256(destination.read_bytes()).digest() == hashlib.sha256(published).digest()
+        assert hashlib.sha256(destination.read_bytes()).hexdigest() == worker_digest
     else:
         retry = subprocess.run(  # nosec B603  # nosemgrep - fixed Python script, no shell
             [sys.executable, "-c", SCRIPT, str(destination), "complete"],
