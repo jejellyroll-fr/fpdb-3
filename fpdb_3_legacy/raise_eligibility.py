@@ -203,12 +203,15 @@ def resolve_pot_limit_policy(hand: Any) -> PotLimitPolicy | None:
 
     source = getattr(hand, "source_provenance", None)
     game = getattr(hand, "gametype", None)
-    if (source is None or not source.resolved or source.kind != SourceKind.NATIVE
-            or source.room != "PokerStars.COM" or source.text_format != "PokerStars"
-            or not isinstance(game, dict) or game.get("type") != "ring"
-            or game.get("base") != "hold" or game.get("category") != "omahahi"
-            or game.get("limitType") != "pl" or game.get("fast") or game.get("homeGame")
-            or game.get("mix") != "none" or game.get("split")):
+    if source is None or not source.resolved or source.kind != SourceKind.NATIVE:
+        return None
+    if source.room != "PokerStars.COM" or source.text_format != "PokerStars":
+        return None
+    if not isinstance(game, dict) or game.get("type") != "ring" or game.get("base") != "hold":
+        return None
+    if game.get("category") != "omahahi" or game.get("limitType") != "pl":
+        return None
+    if game.get("fast") or game.get("homeGame") or game.get("mix") != "none" or game.get("split"):
         return None
     streets = getattr(hand, "actionStreets", ())
     actions = getattr(hand, "actions", {})
@@ -895,6 +898,8 @@ def _valid_pot_limit_action(
 ) -> bool:
     if state.pot_limit_policy is None:
         return True
+    if action.kind in {"check", "checks"}:
+        return decision.can_check
     if action.kind in {"call", "calls"}:
         return (
             decision.can_call and action.amount_added.is_finite()

@@ -13,15 +13,10 @@ from tests.test_wave2_check_raise import _check_raise_hand
 
 
 @pytest.mark.parametrize("street", [1, 2, 3])
-@pytest.mark.parametrize("branch,expected", [
-    ("fold", (0, 0)),
-    ("call", (1, 0)),
-    ("raise", (1, 1)),
-    ("all-in-call", (0, 0)),
-    ("intervening-raise", (0, 0)),
-])
-def test_automatic_plo_policy_persists_to_consumers(tmp_path, street, branch, expected):
+@pytest.mark.parametrize("branch", ["fold", "call", "raise", "all-in-call", "intervening-raise"])
+def test_unverified_plo_policy_stays_unknown_in_consumers(tmp_path, street, branch):
     config = golden.build_config(tmp_path, config_file=Path(__file__).resolve().parents[1] / "HUD_config.xml.example")
+    expected = (0, 0) if branch == "intervening-raise" else (None, None)
     db = Database(config)
     db.recreate_tables()
     path = tmp_path / "synthetic.txt"

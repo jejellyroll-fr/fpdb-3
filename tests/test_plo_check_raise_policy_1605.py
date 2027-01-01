@@ -104,6 +104,14 @@ def test_inconsistent_call_cannot_certify_a_decision(amount):
     assert hand_decision_timeline(hand, pot_limit_policy=POLICY).decisions is None
 
 
+def test_check_facing_a_wager_cannot_certify_a_decision():
+    hand = _hand("call")
+    actions = hand.actions["FLOP"]
+    index = next(i for i, action in enumerate(actions) if action[0:2] == ("Active", "calls"))
+    actions[index] = ("Active", "checks")
+    assert hand_decision_timeline(hand, pot_limit_policy=POLICY).decisions is None
+
+
 def test_pot_bound_and_actor_stack_are_available_before_response():
     from decimal import Decimal as D
 
