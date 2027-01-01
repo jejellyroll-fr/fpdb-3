@@ -1,9 +1,9 @@
 # Draw choice source coverage (#1636)
 
 The [source inventory](draw-choice-source-inventory-1636.json) pins the two
-historical A-5 fixtures against `docs/wave10-native-corpus.csv`. Their repository
-provenance permits the existing fixture use. No export version or effective
-rule interval is established by either file.
+historical A-5 fixtures against `docs/wave10-native-corpus.csv`. The index labels
+them repository fixtures. This label does not establish a license or permission.
+No export version or effective rule interval is established by either file.
 
 KingsClub contains three literal stand-pat markers in this fixture. Merge
 contains six XML DRAW events, including one zero. These are source marker

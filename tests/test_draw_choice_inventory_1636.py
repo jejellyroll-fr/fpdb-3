@@ -18,7 +18,7 @@ def test_native_draw_inventory_matches_repository_sources():
         source = raw.decode("utf-8-sig")
         indexed = rows[entry["path"]]
         assert hashlib.sha256(raw).hexdigest() == entry["sha256"] == indexed["sha256"]
-        assert (entry["room"], entry["variant"], entry["format"], entry["permitted_use"]) == (
+        assert (entry["room"], entry["variant"], entry["format"], entry["source_provenance"]) == (
             indexed["site"],
             indexed["variant"],
             indexed["format"],
