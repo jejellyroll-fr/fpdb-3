@@ -420,10 +420,11 @@ def test_native_action_street_maps_observed_drawmaha_rounds():
 def test_native_action_street_resolves_stud_and_draw_by_category():
     assert native_action_street("stud", 1, (), "razz") == "THIRD"
     assert native_action_street("stud", 5, (), "studhi") == "SEVENTH"
-    # Draw games never take the community-card round shift, even with a type-2 event.
-    assert native_action_street("draw", 2, (2,), "27_3draw") == "DRAWONE"
-    assert native_action_street("draw", 6, (), "27_3draw") == "DRAWTHREE"
-    assert native_action_street("draw", 2, (), "27_1draw") == "DRAWONE"
+    # A closing bet can arrive in the next draw's even-numbered round.
+    # The draw animation itself does not move that bet to the new street.
+    assert native_action_street("draw", 2, (2,), "27_3draw") == "DEAL"
+    assert native_action_street("draw", 6, (), "27_3draw") == "DRAWTWO"
+    assert native_action_street("draw", 2, (), "27_1draw") == "DEAL"
 
 
 def test_native_action_street_keeps_closing_stud_action_on_previous_street():

@@ -469,7 +469,8 @@ The native round -> street maps are anchored on the observed round span and, for
 draw games, on the dealer-announced draw rounds (first/second/final at native
 rounds 2/4/6); settlement is the last round and showdown the one before it.
 Hold'em/Omaha keep their existing family profile and the community-card
-round-before-reveal shift; stud and draw never take that shift.
+round-before-reveal shift. Draw betting events on even native rounds still
+belong to the preceding betting street until the draw transition.
 
 ## Stud hands (#829)
 
@@ -518,3 +519,22 @@ end, a pot was collected and, in a tournament, the tournament is known. On the
 the capture opened on, a hand joined after the deal, and the table's last hand,
 whose all-in carries an unknown action code (24). Across every local capture,
 92 of 100.
+
+## Native draw imports
+
+2-7 Single Draw, 2-7 Triple Draw, Badugi, Badeucy and Badacey can be
+imported when the native evidence closes. Type-9 events identify the seat
+and distinguish a draw (18) from a stand pat (19). Dealer messages supply
+the number of cards drawn. The decoder matches both sources per player and
+draw round, and interleaves the decisions with betting actions. It records
+observed holdings only. Individual discarded and replacement cards are not
+inferred from the draw count.
+
+The importer requires dealer-confirmed hand boundaries, resolved seats and
+blinds, a consistent button position, complete draw decisions, and a closed
+per-seat ledger and settlement. An unannounced uniform ante can be recovered
+from the preceding completed hand's closing balances when the balances and
+current settlement agree. Missing baselines, ambiguous button positions,
+unknown actions and unexplained money leave the hand in capture-only mode.
+The anonymized fixture in `tests/fixtures/swc_native_draw_anonymized.json`
+exercises these paths without distributing the raw capture or player names.
