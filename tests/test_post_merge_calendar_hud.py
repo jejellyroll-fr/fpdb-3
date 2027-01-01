@@ -69,7 +69,7 @@ def _probe(zone, mode):
 
 def _run_probe(zone, mode):
     env = dict(os.environ, TZ=zone)
-    result = subprocess.run(  # noqa: S603  # nosec B603  # fixed probe module
+    result = subprocess.run(  # noqa: S603  # nosec B603  # nosemgrep  # fixed probe module
         [sys.executable, "-m", "tests.test_post_merge_calendar_hud", zone, mode],
         env=env, capture_output=True, text=True, timeout=30, check=False,
     )

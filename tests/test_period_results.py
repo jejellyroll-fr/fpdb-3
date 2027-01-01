@@ -114,7 +114,7 @@ def test_hands_at_a_local_year_boundary_use_the_local_year() -> None:
 
 @pytest.fixture
 def rate_rows(new_york):
-    assert hud_day.local_offset is _new_york
+    assert new_york is None and hud_day.local_offset is _new_york
     return [
         (1, datetime(2026, 1, 1, 12), 10, 10, False, 10, "USD", None, 1, 1, 1, 1),
         (2, datetime(2026, 1, 2, 12), 10, 10, False, 10, "USD", None, 9, 0, 1, 0),
