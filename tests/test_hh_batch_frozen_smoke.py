@@ -57,5 +57,6 @@ def test_complete_worker_smoke_from_source(qapp, tmp_path):
         "cancel": "passed",
         "private_mapping": "created_and_reused",
         "crash_recovery": "owner_killed_and_staging_removed",
+        "archive_recovery": "both_boundaries_cleaned_and_retry_passed",
         "cleanup": "passed",
     }
