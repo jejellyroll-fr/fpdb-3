@@ -9,12 +9,17 @@ import pytest
 
 from fpdb_3_legacy.analytics_query import Query, run_decision_ids, run_hand_ids, run_query
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
-from tests.test_campaign_sql_matrix import certified_db as certified_db
+from tests import test_campaign_sql_matrix as sql_matrix
 from tests.test_provenance_storage_2164 import (
     test_existing_rows_remain_unknown_after_migration as check_historical_migration,
 )
 from tests.test_provenance_storage_2164 import test_import_and_reload_provenance as check_round_trip
 from tests.test_stars_room_boundaries_2163 import history
+
+
+@pytest.fixture(params=sql_matrix.ENGINES or ("sqlite",))
+def certified_db(request, legacy_config):
+    yield from sql_matrix.certified_db.__wrapped__(request, legacy_config)
 
 
 @pytest.fixture
