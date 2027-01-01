@@ -13337,7 +13337,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 15:35+0100\n"
+"POT-Creation-Date: 2027-01-01 16:54+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -16705,10 +16705,6 @@ msgid "Loading preview…"
 msgstr "Chargement de l’aperçu…"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
-msgid "Statistic changed. Run the preview again."
-msgstr "La statistique a changé. Relancez l’aperçu."
-
-#: fpdb_3_legacy/stat_editor_dialog.py
 msgid ""
 "Metric results use the full statistic population. Reference counts use the "
 "preview filters."
@@ -16793,6 +16789,10 @@ msgstr ""
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Stat editor"
 msgstr "Éditeur de statistiques"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Statistic changed. Run the preview again."
+msgstr "La statistique a changé. Relancez l’aperçu."
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Statistic formula"

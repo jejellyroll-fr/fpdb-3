@@ -12712,7 +12712,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 15:35+0100\n"
+"POT-Creation-Date: 2027-01-01 16:54+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15771,6 +15771,10 @@ msgid "Population: %(population)s · Numerator filters: %(numerator)s"
 msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Statistic changed. Run the preview again."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Cannot save statistic"
 msgstr ""
 
@@ -15788,10 +15792,6 @@ msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Loading preview…"
-msgstr ""
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-msgid "Statistic changed. Run the preview again."
 msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py
