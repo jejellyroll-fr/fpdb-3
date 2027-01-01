@@ -81,7 +81,7 @@ def main() -> int:
         result.write_text(json.dumps(evidence), encoding="utf-8")
         return 0 if evidence["status"] == "passed" else 1
     if __package__:
-        from .frozen_probe_runner import run_bundle
+        from tools.frozen_probe_runner import run_bundle
     else:
         from frozen_probe_runner import run_bundle
 
