@@ -444,6 +444,8 @@ class PokerStars(HandHistoryConverter):
         "7 Card Stud Hi / Lo": ("stud", "studhilo"),
         "7 CARD STUD HI / LO": ("stud", "studhilo"),
         "Badugi": ("draw", "badugi"),
+        "A-5 Triple Draw": ("draw", "a5_3draw"),
+        "A-5 Single Draw": ("draw", "a5_1draw"),
         "Triple Draw 2-7 Lowball": ("draw", "27_3draw"),
         "Single Draw 2-7 Lowball": ("draw", "27_1draw"),
         "5 Card Draw": ("draw", "fivedraw"),
@@ -537,7 +539,7 @@ class PokerStars(HandHistoryConverter):
           # close paren of tournament info
           (?P<MIXED>HORSE|8\\-Game|8\\-GAME|HOSE|Mixed\\sOmaha\\sH/L|Mixed\\sHold\'em|Mixed\\sPLH/PLO|Mixed\\sNLH/PLO|Mixed\\sOmaha|Triple\\sStud)?\\s?\\(?
           (?P<SPLIT>Split)?\\s?
-          (?P<GAME>Hold\'em|HOLD\'EM|Hold\'em|6\\+\\sHold\'em|Razz|RAZZ|Fusion|7\\sCard\\sStud|7\\sCARD\\sSTUD|7\\sCard\\sStud\\sHi/Lo|7\\sCARD\\sSTUD\\sHI/LO|Omaha|OMAHA|Omaha\\sHi/Lo|OMAHA\\sHI/LO|Badugi|Triple\\sDraw\\s2\\-7\\sLowball|Single\\sDraw\\s2\\-7\\sLowball|5\\sCard\\sDraw|5\\-Card\\sOmaha\\sHigh|(5|6)\\sCard\\sOmaha(\\sHi/Lo)?|Omaha\\s(5|6)\\sCards|Courchevel(\\sHi/Lo)?)\\s
+          (?P<GAME>Hold\'em|HOLD\'EM|Hold\'em|6\\+\\sHold\'em|Razz|RAZZ|Fusion|7\\sCard\\sStud|7\\sCARD\\sSTUD|7\\sCard\\sStud\\sHi/Lo|7\\sCARD\\sSTUD\\sHI/LO|Omaha|OMAHA|Omaha\\sHi/Lo|OMAHA\\sHI/LO|Badugi|A-5[ ]Triple[ ]Draw|A-5[ ]Single[ ]Draw|Triple\\sDraw\\s2\\-7\\sLowball|Single\\sDraw\\s2\\-7\\sLowball|5\\sCard\\sDraw|5\\-Card\\sOmaha\\sHigh|(5|6)\\sCard\\sOmaha(\\sHi/Lo)?|Omaha\\s(5|6)\\sCards|Courchevel(\\sHi/Lo)?)\\s
           (?P<LIMIT>No\\sLimit|NO\\sLIMIT|Fixed\\sLimit|Limit|LIMIT|Pot\\sLimit|POT\\sLIMIT|Pot\\sLimit\\sPre\\-Flop,\\sNo\\sLimit\\sPost\\-Flop)\\)?,?\\s
           (-\\s)?
           (?P<SHOOTOUT>Match.*,\\s)?
