@@ -895,7 +895,10 @@ def _check_one_betting_action(street: str, action: Sequence[Any], state: _Bettin
     player, kind = str(action[0]), action[1]
     if player in state.folded and kind != "cashout":
         state.problems.append(f"{street}: '{player}' {kind} after folding")
-    if player in state.all_in:
+    # Drawing or standing pat remains legal after committing the entire
+    # stack. Betting, checking and folding still require a live decision.
+    is_draw = street in {"DRAWONE", "DRAWTWO", "DRAWTHREE"} and kind in {"discards", "stands pat"}
+    if player in state.all_in and not is_draw:
         state.problems.append(f"{street}: '{player}' {kind} after going all-in")
     contribution = _action_contribution(action, kind)
     _check_action_stack(street, player, action, kind, state)

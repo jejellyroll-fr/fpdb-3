@@ -326,6 +326,20 @@ def test_a_player_cannot_act_after_going_all_in() -> None:
     assert any("after going all-in" in detail for detail in _check(hand, "betting order").details)
 
 
+@pytest.mark.parametrize("draw_action", [("alice", "discards", Decimal(1)), ("alice", "stands pat")])
+def test_an_all_in_player_can_draw(draw_action) -> None:
+    hand = _hand(
+        players=[[1, "alice", "0.10"], [2, "bob", "2.00"]],
+        actions={
+            "BLINDSANTES": [],
+            "DEAL": [("alice", "bets", Decimal("0.10"), True), ("bob", "calls", Decimal("0.10"), False)],
+            "DRAWONE": [draw_action],
+        },
+        actionStreets=["BLINDSANTES", "DEAL", "DRAWONE"],
+    )
+    assert _check(hand, "betting order").status == "pass"
+
+
 def test_a_folded_player_collecting_warns_unless_for_nothing() -> None:
     assert _check(_hand(collectees={"bob": Decimal(1)}), "winners").status == "warn"
     assert _check(_hand(collectees={"alice": Decimal("0.04"), "bob": Decimal(0)}), "winners").status == "pass"
