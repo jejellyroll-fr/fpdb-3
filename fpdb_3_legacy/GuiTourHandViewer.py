@@ -132,6 +132,7 @@ class TourHandViewer(QSplitter):
         self._sort_descending = False
         self.chip_graph_window: ChipGraphWindow | None = None
         self._chip_tourney: tuple[Any, Any] | None = None  # (site, tournament) of the curves on screen
+        self._chip_hands: frozenset[int] = frozenset()
 
         self.db = Database.Database(self.config, sql=self.sql)
 
@@ -947,7 +948,8 @@ class TourHandViewer(QSplitter):
         if active is None:
             return None
         self._chip_tourney = (active.sitename, active.tourneyId)
-        shown = set(self.displayed_hand_ids())
+        shown = frozenset(self.displayed_hand_ids())
+        self._chip_hands = shown
         same = {
             hid: hand
             for hid, hand in self.hands.items()
@@ -1000,10 +1002,11 @@ class TourHandViewer(QSplitter):
             self.chip_graph_window = None
 
     def _follow_chip_graph(self, hand_id: int) -> None:
-        """Follow the replayer: new curves when it crosses into another tournament, then the cursor."""
+        """Follow the replayer across tournaments and page boundaries."""
         hand = self.hands.get(hand_id)
         if self.replayer is not None and hand is not None:
-            if (hand.sitename, hand.tourneyId) != self._chip_tourney:
+            if ((hand.sitename, hand.tourneyId) != self._chip_tourney
+                    or frozenset(self.displayed_hand_ids()) != self._chip_hands):
                 self._show_chip_series(self._chip_series(hand_id))
         if self.chip_graph_window is not None:
             self.chip_graph_window.set_active_hand(hand_id)

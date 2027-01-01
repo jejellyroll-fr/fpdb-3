@@ -33,8 +33,16 @@ def test_review_pages_sort_and_follow_replay(tmp_path, qapp, monkeypatch):
         assert viewer.displayed_hand_ids() == sorted(expected)[:2]
         viewer._sort_page_population(viewer.colnum["HandId"])
         assert viewer.all_handids == sorted(expected, reverse=True)
+        viewer.replayer = MagicMock()
+        first_id = viewer.displayed_hand_ids()[0]
+        viewer._show_chip_series(viewer._chip_series(first_id))
+        assert first_id in viewer._chip_hands
         viewer._show_tourney_page(1)
         assert viewer.displayed_hand_ids() == sorted(expected, reverse=True)[2:4]
+        next_id = viewer.displayed_hand_ids()[0]
+        viewer._follow_chip_graph(next_id)
+        assert next_id in viewer._chip_hands and first_id not in viewer._chip_hands
+        viewer.replayer.set_chip_series.assert_called()
         target = viewer.all_handids[-1]
         viewer._select_hand_row(target)
         assert target in viewer.displayed_hand_ids()
