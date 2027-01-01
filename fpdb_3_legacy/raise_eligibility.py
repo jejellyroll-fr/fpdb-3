@@ -218,6 +218,30 @@ def _standard_plo_game(game: Any) -> bool:
     ))
 
 
+def _standard_plo_posts(hand: Any) -> bool:
+    game = getattr(hand, "gametype", None)
+    if not isinstance(game, dict) or not _verified_plo_game(hand):
+        return False
+    streets = getattr(hand, "actionStreets", ())
+    actions = getattr(hand, "actions", {})
+    if not streets or not isinstance(actions, dict):
+        return False
+    posts = actions.get(streets[0], ())
+    if len(posts) != 2 or any(not isinstance(post, (list, tuple)) or len(post) < 3 for post in posts):
+        return False
+    try:
+        sb, bb = Decimal(str(game["sb"])), Decimal(str(game["bb"]))
+        amounts = {str(post[1]).strip().lower(): Decimal(str(post[2])) for post in posts}
+    except (InvalidOperation, KeyError, TypeError, ValueError):
+        return False
+    valid_amounts = all((sb.is_finite(), bb.is_finite()))
+    if not valid_amounts:
+        return False
+    valid_posts = all((0 < sb <= bb, amounts == {"small blind": sb, "big blind": bb},
+                       posts[0][0] != posts[1][0], not any(_is_all_in(post) for post in posts)))
+    return valid_posts
+
+
 def resolve_pot_limit_policy(hand: Any) -> PotLimitPolicy | None:
     """Resolve only ordinary, declared native PokerStars.COM cash PLO4 hands.
 
@@ -225,27 +249,7 @@ def resolve_pot_limit_policy(hand: Any) -> PotLimitPolicy | None:
     the call. Special posts and ambiguous blind amounts remain unsupported.
     Reopening is still evaluated with the unverified policy.
     """
-    game = getattr(hand, "gametype", None)
-    if not isinstance(game, dict) or not _verified_plo_game(hand):
-        return None
-    streets = getattr(hand, "actionStreets", ())
-    actions = getattr(hand, "actions", {})
-    if not streets or not isinstance(actions, dict):
-        return None
-    posts = actions.get(streets[0], ())
-    if len(posts) != 2 or any(not isinstance(post, (list, tuple)) or len(post) < 3 for post in posts):
-        return None
-    try:
-        sb, bb = Decimal(str(game["sb"])), Decimal(str(game["bb"]))
-        amounts = {str(post[1]).strip().lower(): Decimal(str(post[2])) for post in posts}
-    except (InvalidOperation, KeyError, TypeError, ValueError):
-        return None
-    valid_amounts = all((sb.is_finite(), bb.is_finite()))
-    if not valid_amounts:
-        return None
-    valid_posts = all((0 < sb <= bb, amounts == {"small blind": sb, "big blind": bb},
-                       posts[0][0] != posts[1][0], not any(_is_all_in(post) for post in posts)))
-    if not valid_posts:
+    if not _standard_plo_posts(hand):
         return None
     return PotLimitPolicy(
         "pokerstars-com-cash-plo4-standard-blinds", "1",
