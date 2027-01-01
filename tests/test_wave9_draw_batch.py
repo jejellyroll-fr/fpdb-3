@@ -54,6 +54,61 @@ def test_batch_matches_original_per_decision_and_reduces_selects(importer, fresh
     assert _run(fresh_db, legacy_config).as_dict() == original.as_dict()
 
 
+def test_replacement_records_use_loaded_hand_rows_and_refresh(importer, fresh_db, legacy_config, tmp_path):
+    import json
+
+    from fpdb_3_legacy.draw_replacement_storage import ReplacementLoadState as State
+
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    known = json.dumps({"version": 1, "draws": [["DRAWONE", "Aster", ["Kh", "0x"]]]})
+    cursor = fresh_db.get_cursor()
+    cursor.executemany("UPDATE Hands SET drawReplacementEvidence=? WHERE id=?", [
+        (known, ids[0]), (None, ids[1]), ("{invalid", ids[2]),
+        (json.dumps({"version": 1, "draws": []}), ids[3]),
+    ])
+    fresh_db.connection.commit()
+    statements = []
+    fresh_db.connection.set_trace_callback(statements.append)
+    try:
+        loader = BatchHandLoader(fresh_db, ids, batch_size=2)
+        hands = [loader(hand_id) for hand_id in ids]
+        individual = [hand_factory(hand_id, legacy_config, fresh_db) for hand_id in ids]
+    finally:
+        fresh_db.connection.set_trace_callback(None)
+        cursor.close()
+    assert [hand.drawReplacementLoadState for hand in hands] == [
+        State.KNOWN, State.NO_EVIDENCE, State.INVALID, State.NO_EVIDENCE, State.NO_EVIDENCE,
+    ]
+    assert [(hand.drawReplacementLoadState, hand.drawReplacementEvidence) for hand in hands] == [
+        (hand.drawReplacementLoadState, hand.drawReplacementEvidence) for hand in individual
+    ]
+    assert hands[0].drawReplacementEvidence == {("DRAWONE", "Aster"): ("Kh", "0x")}
+    assert all(not hand.drawReplacementEvidence for hand in hands[1:])
+    assert not any(sql.lstrip().upper().startswith("SELECT DRAWREPLACEMENTEVIDENCE") for sql in statements)
+
+    # A new request must observe committed changes, including removal of evidence.
+    cursor = fresh_db.get_cursor()
+    cursor.execute("UPDATE Hands SET drawReplacementEvidence=NULL WHERE id=?", (ids[0],))
+    fresh_db.connection.commit()
+    cursor.close()
+    refreshed = BatchHandLoader(fresh_db, ids)(ids[0])
+    assert refreshed.drawReplacementLoadState == State.NO_EVIDENCE
+    assert not refreshed.drawReplacementEvidence
+
+
+def test_legacy_draw_schema_has_no_replacement_evidence(importer, fresh_db, legacy_config, tmp_path):
+    from fpdb_3_legacy.draw_replacement_storage import ReplacementLoadState as State
+
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    cursor = fresh_db.get_cursor()
+    cursor.execute("ALTER TABLE Hands DROP COLUMN drawReplacementEvidence")
+    fresh_db.connection.commit()
+    cursor.close()
+    for hand in (hand_factory(ids[0], legacy_config, fresh_db), BatchHandLoader(fresh_db, ids)(ids[0])):
+        assert hand.drawReplacementLoadState == State.NO_EVIDENCE
+        assert not hand.drawReplacementEvidence
+
+
 def test_batch_rebuilds_after_source_change(importer, fresh_db, legacy_config, tmp_path):
     ids = _import_hands(importer, fresh_db, tmp_path)
     before = _run(fresh_db, legacy_config)

@@ -25,6 +25,7 @@ from typing import Any, TextIO
 from fpdb_3_legacy import Card, Configuration, DerivedStats
 from fpdb_3_legacy.autonotes_aof import is_aof_category
 from fpdb_3_legacy.draw_exchange import UNKNOWN, DrawExchangeExportWarning
+from fpdb_3_legacy.draw_replacement_storage import ReplacementLoadState, decode_replacements
 from fpdb_3_legacy.Exceptions import FpdbHandDuplicate, FpdbHandPartial, FpdbParseError
 from fpdb_3_legacy.hand_provenance import HandProvenance
 from fpdb_3_legacy.hand_read import execute_hand_read
@@ -241,6 +242,7 @@ class Hand:
         self.cashOutAmounts: dict[str, Decimal] = {}  # Insurance amounts per player
         self.drawExchanges: list[Any] = []  # Observed source evidence for validated draws
         self.drawReplacementEvidence: dict[tuple[str, str], tuple[str, ...]] = {}
+        self.drawReplacementLoadState = ReplacementLoadState.NOT_LOADED
         self.endTime: datetime.datetime | None = None
         self.pot = Pot()  # Initialize the Pot instance
         self.roundPenny = False
@@ -1027,6 +1029,13 @@ class Hand:
         rows = c.fetchall()
         col_names = [col[0].lower() for col in c.description]
         hand_info = dict(zip(col_names, rows[0], strict=False))
+
+        if self.gametype.get("base") == "draw":
+            # The existing singleHand read already contains this column, including
+            # when Hand.select is served by a request-scoped batch buffer.
+            self.drawReplacementLoadState, self.drawReplacementEvidence = decode_replacements(
+                hand_info.get("drawreplacementevidence")
+            )
 
         self.tablename = hand_info["tablename"]
         self.handid = hand_info["sitehandno"]
@@ -4152,10 +4161,13 @@ def hand_factory(hand_id, config, db_connection):
     from fpdb_3_legacy.hand_provenance import load_hand_provenance
 
     hand_instance.source_provenance = load_hand_provenance(db_connection, hand_id)
-    if hand_instance.gametype.get("base") == "draw":
-        from fpdb_3_legacy.draw_replacement_storage import load_replacements
+    if (hand_instance.gametype.get("base") == "draw"
+            and hand_instance.drawReplacementLoadState == ReplacementLoadState.NOT_LOADED):
+        from fpdb_3_legacy.draw_replacement_storage import load_replacement_record
 
-        hand_instance.drawReplacementEvidence = load_replacements(db_connection, hand_id)
+        hand_instance.drawReplacementLoadState, hand_instance.drawReplacementEvidence = load_replacement_record(
+            db_connection, hand_id
+        )
     if gameinfo["sitename"] == "PokerMavens":
         from fpdb_3_legacy.poker_mavens_identity import restore_mavens_identities
 
