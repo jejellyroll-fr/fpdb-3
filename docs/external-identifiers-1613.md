@@ -110,6 +110,18 @@ synthetic FPDB import followed by replay, duplicate import and cache rebuild.
 The disposable SQL tests use the same environment variables described above.
 Automatic rollout remains future work.
 
+## MySQL 8.4 verification
+
+On macOS arm64 with Python 3.12.14, SQLite, PostgreSQL 16, MariaDB and
+MySQL 8.4.13, the storage, Phenom backfill, read-only audit and checkpoint
+suites passed on disposable databases at revision `2aa0c3739` (56 tests).
+The tests cover schema installation and upgrade, exact identity and seat
+separation, concurrent binding, rollback, bounded backfill, checkpoint
+recovery and a synthetic FPDB import.
+Use a short temporary directory on macOS to keep the MySQL socket path within
+the operating system limit. These results do not certify native Phenom
+tournament imports or production data migration.
+
 ## Explicit checkpointed execution
 
 After verifying source provenance and taking a database backup, use a dedicated
