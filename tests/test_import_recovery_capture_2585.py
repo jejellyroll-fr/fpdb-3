@@ -83,3 +83,5 @@ def test_stars_recovery_requires_a_newer_parser_revision():
     assert not newer_parser_version("PokerStars", current, current)
     assert not newer_parser_version("PokerStars", "stars-r999", current)
     assert not newer_parser_version("PokerStars", "3.11.1", current)
+    assert not newer_parser_version("PokerStars", current, "unrecognized")
+    assert not newer_parser_version("PokerStars", "1", "2")

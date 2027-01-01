@@ -29,16 +29,16 @@ def test_snapshot_scoped_lookup_and_revision_are_readonly(tmp_path, importer, fr
     _copy(legacy_config, snapshot)
     before = hashlib.sha256(snapshot.read_bytes()).digest()
     record = capture_record(source, "stars-com", 0, len(source.read_bytes()), "utf-8",
-                            "PokerStars", "1", "partial", "partial")
+                            "PokerStars", "stars-r0", "partial", "partial")
     parser = stars_recovery_parser(legacy_config, declaration)
     with recovery_snapshot(snapshot, legacy_config, namespace="stars-com", room="PokerStars.COM") as lookup:
         (saved,) = lookup("stars-com", "1001", 1)
         assert saved.state.room == "PokerStars.COM"
-        result = preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="2",
+        result = preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="stars-r1",
                                   expected_revision=saved.revision)
         assert result.status in {"unchanged", "recoverable"}
         assert result.old is not None and result.new is not None
-        assert preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="2",
+        assert preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="stars-r1",
                                 expected_revision="wrong").status == "conflicting"
         assert lookup("stars-com", "1002", 1) == ()
         with pytest.raises(UnverifiableIdentity):
@@ -55,7 +55,7 @@ def test_snapshot_scoped_lookup_and_revision_are_readonly(tmp_path, importer, fr
     with recovery_snapshot(edited, legacy_config, namespace="stars-com", room="PokerStars.COM") as lookup:
         (changed,) = lookup("stars-com", "1001", 1)
         assert changed.revision != saved.revision
-        assert preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="2",
+        assert preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="stars-r1",
                                 expected_revision=saved.revision).status == "conflicting"
 
 

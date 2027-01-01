@@ -19,6 +19,5 @@ def newer_parser_version(name, previous, current):
         pattern = re.escape(revision[0]) + r"(\d+)\Z"
         old = re.fullmatch(pattern, previous)
         new = re.fullmatch(pattern, current)
-        if new:
-            return bool(old and int(new[1]) > int(old[1]))
+        return bool(old and new and int(new[1]) > int(old[1]))
     return bool(current and previous != current)
