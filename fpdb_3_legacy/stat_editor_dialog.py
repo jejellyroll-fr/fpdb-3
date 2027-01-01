@@ -587,6 +587,8 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
               "Outside population: %(excluded)s · Distinct hands: %(hands)s") % result
             + "\n" + _("Metric results use the full statistic population. Reference counts use the preview filters.")
             + "\n" + format_preview_values(result["display"])
+            + ("\n" + _("Unavailable evidence: ") + ", ".join(result["unavailable_reasons"])
+               if result.get("unavailable_reasons") else "")
         )
         self.preview_rows = result["decisions"]
         self.show_page(0)

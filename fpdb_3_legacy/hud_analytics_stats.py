@@ -1014,7 +1014,8 @@ class AnalyticsStatProvider:
             )
         raw = definition.display.value_of(row)
         if raw is None:
-            return value(STATE_NO_DATA, sample=sample, numerator=int(row.actions), unit=row.unit, reason="no value")
+            return value(STATE_NO_DATA, sample=sample, numerator=int(row.actions), unit=row.unit,
+                         reason=row.frequency_reason or "no value")
         return value(
             STATE_OK,
             raw=raw,
