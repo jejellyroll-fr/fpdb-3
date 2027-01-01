@@ -28,7 +28,7 @@ def test_level_per_hand_survives_reimport_and_new_connection(tmp_path, backend):
         if backend != "sqlite":
             from tools.wave9_database_parity import _server
 
-            folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-level-", dir="/tmp"))
+            folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-level-"))
             params = stack.enter_context(_server(backend, Path(folder), os.environ.get("FPDB_ADMISSION_MYSQL_BINARY")))
             config.get_db_parameters().update(params)
         db = Database(config)
@@ -91,7 +91,7 @@ def test_legacy_level_migration_is_nullable_and_idempotent(tmp_path, backend):
         if backend != "sqlite":
             from tools.wave9_database_parity import _server
 
-            folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-level-migrate-", dir="/tmp"))
+            folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-level-migrate-"))
             params = stack.enter_context(_server(backend, Path(folder), os.environ.get("FPDB_ADMISSION_MYSQL_BINARY")))
             config.get_db_parameters().update(params)
         db = Database(config)
