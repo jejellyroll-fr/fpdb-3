@@ -23,6 +23,7 @@ import re
 from decimal import Decimal
 
 from fpdb_3_legacy import MergeStructures
+from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -802,6 +803,7 @@ class Merge(HandHistoryConverter):
     def readAction(self, hand, street) -> None:
         # log.debug("readAction (%s)" % street)
         m = self.re_Action.finditer(hand.streets[street])
+        draw_players = set()
         for action in m:
             player = self.playerNameFromSeatNo(action.group("PSEAT"), hand)
             if player in hand.stacks and player not in hand.folded:
@@ -821,7 +823,21 @@ class Merge(HandHistoryConverter):
                 elif action.group("ATYPE") == "ALL_IN" and action.group("BET") is not None:
                     hand.addAllIn(street, player, action.group("BET"))
                 elif action.group("ATYPE") == "DRAW":
-                    hand.addDiscard(street, player, action.group("TXT"))
+                    count = action.group("TXT")
+                    if hand.gametype["base"] == "draw":
+                        if player in draw_players:
+                            raise FpdbHandPartial("Duplicate Merge draw action")
+                        try:
+                            if count is None or not count.isdigit():
+                                raise ValueError("invalid_draw_count")
+                            reconstruct_exchange(
+                                DrawExchangeKey(str(hand.handid), hand.gametype["category"], player, street),
+                                count=int(count), hand_size=4 if hand.gametype["category"] == "badugi" else 5,
+                            )
+                        except ValueError as exc:
+                            raise FpdbHandPartial("Invalid Merge draw count") from exc
+                        draw_players.add(player)
+                    hand.addDiscard(street, player, count)
                 elif action.group("ATYPE") == "COMPLETE":
                     if hand.gametype["base"] != "stud":
                         hand.addRaiseTo(street, player, action.group("BET"))
