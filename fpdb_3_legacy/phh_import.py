@@ -1846,6 +1846,7 @@ class _Builder:
         )
         if expected is not None and expected is not seat:
             raise self.fail(f"{seat.name} is dealt out of turn: {expected.name} is next")
+        self.hand.drawReplacementEvidence[(self.street, seat.name)] = tuple(cards)
         self.awaiting[seat.name] = 0
         self.dealt_this_street.add(seat.name)
         kept = self.cards[seat.name]
