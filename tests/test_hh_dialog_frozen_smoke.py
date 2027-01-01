@@ -1,0 +1,27 @@
+"""The packaged dialog probe also runs against the source application."""
+
+import pytest
+
+from tools.hh_dialog_frozen_smoke import exercise
+from tools.hh_wave3_frozen_smoke import bundle_paths, run_bundle
+
+
+@pytest.mark.qt
+def test_dialog_probe_from_source(qapp, tmp_path):
+    assert qapp is not None
+    assert exercise(tmp_path) == {"status": "passed", "dialog_review": "passed"}
+
+
+def test_custom_probe_never_overwrites_existing_module(tmp_path):
+    app = tmp_path / "fpdb.app"
+    executable, module = bundle_paths(app)
+    executable.parent.mkdir(parents=True)
+    executable.touch()
+    module.parent.mkdir(parents=True)
+    probe = tmp_path / "hh_dialog_frozen_smoke.py"
+    probe.write_text("probe", encoding="utf-8")
+    existing = module.with_name(probe.name)
+    existing.write_text("existing", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        run_bundle(app, probe_source=probe)
+    assert existing.read_text(encoding="utf-8") == "existing"

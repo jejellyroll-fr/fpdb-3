@@ -393,9 +393,12 @@ def bundle_paths(bundle: Path) -> tuple[Path, Path]:
     return bundle / ("fpdb.exe" if os.name == "nt" else "fpdb"), bundle / "_internal" / "hh_wave3_frozen_smoke.py"
 
 
-def run_bundle(bundle: Path) -> int:
+def run_bundle(bundle: Path, *, probe_source: Path | None = None) -> int:
     bundle = bundle.resolve()
     executable, module = bundle_paths(bundle)
+    source_path = probe_source or Path(__file__)
+    if probe_source is not None:
+        module = module.with_name(probe_source.name)
     if not executable.is_file() or not module.parent.is_dir() or module.exists():
         raise SystemExit("Expected a fresh PyInstaller onedir bundle or macOS app")
     try:
@@ -403,7 +406,7 @@ def run_bundle(bundle: Path) -> int:
     except FileExistsError:
         raise SystemExit("Expected a fresh PyInstaller onedir bundle or macOS app") from None
     try:
-        with probe, Path(__file__).open("rb") as source:
+        with probe, source_path.open("rb") as source:
             shutil.copyfileobj(source, probe)
         with tempfile.TemporaryDirectory(prefix="fpdb-hh-smoke-") as directory:
             root = Path(directory)
@@ -430,7 +433,7 @@ def run_bundle(bundle: Path) -> int:
             )
             # The selected bundle is executed directly with fixed dispatcher arguments.
             process = subprocess.run(  # nosec B603  # nosemgrep
-                [str(executable), "--run-module", "hh_wave3_frozen_smoke"],
+                [str(executable), "--run-module", module.stem],
                 cwd=root,
                 env=env,
                 timeout=480,
