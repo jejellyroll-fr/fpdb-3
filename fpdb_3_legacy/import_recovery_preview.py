@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from fpdb_3_legacy.import_recovery_journal import RecoveryRecord, verify_record
+from fpdb_3_legacy.recovery_parser_versions import newer_parser_version
 
 
 @dataclass(frozen=True)
@@ -67,7 +68,7 @@ def preview_recovery(record: RecoveryRecord, parser: Parser, lookup: Lookup, *,
     source_status, _, data = verify_record(record, candidates)
     if data is None:
         return RecoveryPreview(source_status, source_status)
-    if parser_name != record.parser or not parser_version or parser_version == record.parser_version:
+    if parser_name != record.parser or not newer_parser_version(parser_name, record.parser_version, parser_version):
         return RecoveryPreview("unsupported", source_status)
     try:
         parsed = parser(data, record.encoding)

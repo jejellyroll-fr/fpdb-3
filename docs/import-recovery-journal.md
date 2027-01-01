@@ -52,3 +52,8 @@ To delete all entries in the selected journal, run
 `python -m tools.preview_import_recovery --profile /private/profile --clear`.
 The source files remain untouched. Server database previews and a graphical
 review interface are not available through this command.
+
+PokerStars capture records a parser revision independently of the application
+version. Increment its entry in `recovery_parser_versions.py` when parser
+changes affect acceptance or recovered facts. Review requires a newer revision.
+Records with an unknown revision cannot establish an upgrade and are refused.

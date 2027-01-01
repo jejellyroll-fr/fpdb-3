@@ -3,6 +3,7 @@ import pytest
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.import_recovery_capture import RecoveryCapture
 from fpdb_3_legacy.import_recovery_journal import RecoveryJournal, verify_record
+from fpdb_3_legacy.recovery_parser_versions import newer_parser_version, parser_version
 from tests.test_stars_room_boundaries_2163 import history
 
 
@@ -36,6 +37,7 @@ def test_importer_captures_only_opted_in_declared_failures(tmp_path, importer):
     assert len(records) == 1
     item = records[0]
     assert (item.namespace, item.parser, item.prior_status) == ("stars-com", "PokerStars", "rejected")
+    assert item.parser_version == parser_version("PokerStars")
     assert b"#1002" in verify_record(item)[2]
     assert b"#1001" not in verify_record(item)[2]
     assert b"Seat 1: Aster" not in (profile / "import-recovery.sqlite").read_bytes()
@@ -73,3 +75,11 @@ def test_journal_failure_does_not_interrupt_import(tmp_path, importer, monkeypat
     ))
     assert importer.runImport()[0] == 1
     assert source.is_file()
+
+
+def test_stars_recovery_requires_a_newer_parser_revision():
+    current = parser_version("PokerStars")
+    assert newer_parser_version("PokerStars", "stars-r0", current)
+    assert not newer_parser_version("PokerStars", current, current)
+    assert not newer_parser_version("PokerStars", "stars-r999", current)
+    assert not newer_parser_version("PokerStars", "3.11.1", current)

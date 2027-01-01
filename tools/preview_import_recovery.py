@@ -9,12 +9,12 @@ import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
-from fpdb_3_legacy import __version__
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, native_room_names
 from fpdb_3_legacy.import_recovery_journal import RecoveryJournal
 from fpdb_3_legacy.import_recovery_preview import preview_recovery
 from fpdb_3_legacy.import_recovery_snapshot import recovery_snapshot
 from fpdb_3_legacy.import_recovery_stars import stars_recovery_parser
+from fpdb_3_legacy.recovery_parser_versions import parser_version
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "HUD_config.xml.example"
 
@@ -39,7 +39,7 @@ def _preview(args, records):
                 return matches
 
             result = preview_recovery(record, parser, read_identity, parser_name="PokerStars",
-                                      parser_version=__version__, candidates=args.source,
+                                      parser_version=parser_version("PokerStars"), candidates=args.source,
                                       expected_revision=args.expected_revision)
     output = {"status": result.status, "source_status": result.source_status, "revisions": revisions}
     if args.show_details:
