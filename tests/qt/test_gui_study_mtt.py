@@ -46,22 +46,17 @@ def test_the_landing_page_has_a_tournament_entry_point(qtbot, tmp_path) -> None:
     values = [explorer.format_combo.itemData(index) for index in range(explorer.format_combo.count())]
     assert values == [None, False, True]
 
-    explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(True))
-    listed = [
-        explorer.model.registry.get(str(explorer.study_list.item(row).data(256)))
-        for row in range(explorer.study_list.count())
-    ]
-    assert listed
-    assert all(study.tournament is True for study in listed)
-    assert any(study.id.startswith("mtt_") for study in listed)
-
-    explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(False))
-    cash = [
-        explorer.model.registry.get(str(explorer.study_list.item(row).data(256)))
-        for row in range(explorer.study_list.count())
-    ]
-    assert cash
-    assert all(study.tournament is False for study in cash)
+    registry = explorer.model.registry
+    shared = {study.id for study in registry.studies if study.tournament is None}
+    assert shared
+    for tournament in (True, False):
+        explorer.format_combo.setCurrentIndex(explorer.format_combo.findData(tournament))
+        listed = {str(explorer.study_list.item(row).data(256)) for row in range(explorer.study_list.count())}
+        specific = {study.id for study in registry.studies if study.tournament is tournament}
+        assert specific
+        assert listed == specific | shared
+        if tournament:
+            assert any(study_id.startswith("mtt_") for study_id in specific)
 
 
 def test_an_mtt_dashboard_opens_on_stack_depth_and_warns_about_mixing_it(
