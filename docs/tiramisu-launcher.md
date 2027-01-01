@@ -232,3 +232,20 @@ data: test profile
 profile isolated: yes
 Python error: ModuleNotFoundError
 ```
+## Native archive trash verification · #1473
+
+The opt-in test moves a synthetic reviewed archive through the macOS system
+trash using Qt, then restores that same file from the path returned by Qt.
+It checks the bytes and removal of the private staging directory. The test
+touches only its own synthetic archive.
+
+```sh
+FPDB_TEST_NATIVE_TRASH=1 QT_QPA_PLATFORM=cocoa python -m pytest -q -o addopts= \
+  tests/qt/test_tiramisu_archive_dialog.py
+```
+
+The macOS Cocoa run passed with 57 tests across the archive dialog, planning,
+installation and publication suites. Windows and Linux native trash and
+publication remain unverified. Finder's automatic Put Back action was not
+tested. Qt receives the staged path, so its original-location metadata may
+refer to the staging directory.
