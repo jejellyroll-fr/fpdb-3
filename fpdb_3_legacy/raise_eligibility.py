@@ -192,6 +192,71 @@ class PotLimitPolicy:
         return live_price + pot_before + to_call
 
 
+def _verified_plo_game(hand: Any) -> bool:
+    source = getattr(hand, "source_provenance", None)
+    game = getattr(hand, "gametype", None)
+    return all((
+        source is not None,
+        isinstance(game, dict),
+        _native_plo_source(source),
+        _standard_plo_game(game),
+    ))
+
+
+def _native_plo_source(source: Any) -> bool:
+    from fpdb_3_legacy.hand_provenance import SourceKind
+
+    return bool(source and source.resolved and source.kind == SourceKind.NATIVE
+                and source.room == "PokerStars.COM" and source.text_format == "PokerStars")
+
+
+def _standard_plo_game(game: Any) -> bool:
+    return isinstance(game, dict) and all((
+        game.get("type") == "ring", game.get("base") == "hold",
+        game.get("category") == "omahahi", game.get("limitType") == "pl",
+        not game.get("fast"), not game.get("homeGame"), game.get("mix") == "none", not game.get("split"),
+    ))
+
+
+def _standard_plo_posts(hand: Any) -> bool:
+    game = getattr(hand, "gametype", None)
+    if not isinstance(game, dict) or not _verified_plo_game(hand):
+        return False
+    streets = getattr(hand, "actionStreets", ())
+    actions = getattr(hand, "actions", {})
+    if not streets or not isinstance(actions, dict):
+        return False
+    posts = actions.get(streets[0], ())
+    if len(posts) != 2 or any(not isinstance(post, (list, tuple)) or len(post) < 3 for post in posts):
+        return False
+    try:
+        sb, bb = Decimal(str(game["sb"])), Decimal(str(game["bb"]))
+        amounts = {str(post[1]).strip().lower(): Decimal(str(post[2])) for post in posts}
+    except (InvalidOperation, KeyError, TypeError, ValueError):
+        return False
+    valid_amounts = all((sb.is_finite(), bb.is_finite()))
+    if not valid_amounts:
+        return False
+    valid_posts = all((0 < sb <= bb, amounts == {"small blind": sb, "big blind": bb},
+                       posts[0][0] != posts[1][0], not any(_is_all_in(post) for post in posts)))
+    return valid_posts
+
+
+def resolve_pot_limit_policy(hand: Any) -> PotLimitPolicy | None:
+    """Resolve only ordinary, declared native PokerStars.COM cash PLO4 hands.
+
+    The published pot-limit sizing rule covers the active pot, table bets and
+    the call. Special posts and ambiguous blind amounts remain unsupported.
+    Reopening is still evaluated with the unverified policy.
+    """
+    if not _standard_plo_posts(hand):
+        return None
+    return PotLimitPolicy(
+        "pokerstars-com-cash-plo4-standard-blinds", "1",
+        "https://www.pokerstars.com/poker/games/omaha/",
+    )
+
+
 class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
     """Incremental no-limit decision facts, evaluated before each action.
 
@@ -855,6 +920,8 @@ def _valid_pot_limit_action(
 ) -> bool:
     if state.pot_limit_policy is None:
         return True
+    if action.kind in {"check", "checks"}:
+        return decision.can_check
     if action.kind in {"call", "calls"}:
         return (
             decision.can_call and action.amount_added.is_finite()
