@@ -866,11 +866,19 @@ class Fulltilt(HandHistoryConverter):
                 if hand.gametype["category"] == "irish":
                     street, discarded = "TURN", "2"
                 elif hand.gametype.get("base") == "draw":
+                    remainder = hand.streets[street][action.end():].split("\n", 1)[0].strip()
+                    if remainder:
+                        raise FpdbHandPartial("Conflicting Full Tilt draw discard: malformed_card_list")
                     self._validate_draw_discard(hand, street, action.group("PNAME"), discarded, action.group("CARDS"))
                 hand.addDiscard(street, action.group("PNAME"), discarded, action.group("CARDS"))
             elif action.group("ATYPE") == " completes it to":
                 hand.addComplete(street, action.group("PNAME"), action.group("BET"))
             elif action.group("ATYPE") == " stands pat":
+                if hand.gametype.get("base") == "draw" and any(
+                    a[0] == action.group("PNAME") and a[1] in ("discards", "stands pat")
+                    for a in hand.actions.get(street, ())
+                ):
+                    raise FpdbHandPartial("Conflicting Full Tilt draw discard: duplicate_draw_action")
                 hand.addStandsPat(street, action.group("PNAME"), action.group("CARDS"))
             else:
                 log.debug(
@@ -883,18 +891,24 @@ class Fulltilt(HandHistoryConverter):
     def _validate_draw_discard(hand, street, player, count, cards):
         """Check explicit Full Tilt discard evidence before recording the action."""
         try:
+            if any(a[0] == player and a[1] in ("discards", "stands pat")
+                   for a in getattr(hand, "actions", {}).get(street, ())):
+                raise ValueError("duplicate_draw_action")
             if count is None or not count.isdigit():
                 raise ValueError("invalid_draw_count")
             visible = tuple(cards.split()) if cards else ()
             if visible and len(visible) != int(count):
                 raise ValueError("draw_count_mismatch")
+            size = 4 if hand.gametype["category"] == "badugi" else 5
+            deal = getattr(hand, "holecards", {}).get("DEAL", {}).get(player, ((), ()))
+            opening = tuple(deal[0]) + tuple(deal[1])
+            previous = opening if street == "DRAWONE" and len(opening) == size else None
             reconstruct_exchange(
                 DrawExchangeKey(str(hand.handid), hand.gametype["category"], player, street),
-                count=int(count), hand_size=4 if hand.gametype["category"] == "badugi" else 5,
-                discarded=visible,
+                count=int(count), hand_size=size, previous=previous, discarded=visible,
             )
         except ValueError as exc:
-            raise FpdbHandPartial("Conflicting Full Tilt draw discard") from exc
+            raise FpdbHandPartial(f"Conflicting Full Tilt draw discard: {exc}") from exc
 
     def readShowdownActions(self, hand):
         for shows in self.re_ShowdownAction.finditer(hand.handText):

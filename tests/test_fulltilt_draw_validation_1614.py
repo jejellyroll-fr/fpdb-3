@@ -46,5 +46,18 @@ def test_native_badugi_exchange_and_corrupt_count(importer, fresh_db, legacy_con
     importer.addImportFile(str(valid), "Fulltilt")
     assert importer.runImport()[0] == 1
     fresh_db.rebuild_cache(None, None, "HudCache")
-    importer.addImportFile(str(valid), "Fulltilt")
+    repeated = tmp_path / "repeated.txt"
+    repeated.write_text(first, encoding="utf-8")
+    importer.addImportFile(str(repeated), "Fulltilt")
     assert importer.runImport()[0] == 0
+
+
+@pytest.mark.parametrize("replacement", [
+    "Hero discards 1 card [7s", "Hero discards 1 card [As]",
+    "Hero discards 1 card [7s]\nHero discards 1 card [7s]",
+])
+def test_native_invalid_discard_evidence(legacy_config, tmp_path, replacement):
+    text = re.split(r"(?m)(?=^Full Tilt Poker Game #)", SOURCE.read_text(encoding="utf-8-sig"))[1]
+    path = tmp_path / "invalid.txt"
+    path.write_text(text.replace("Hero discards 1 card [7s]", replacement), encoding="utf-8")
+    assert not Fulltilt(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()
