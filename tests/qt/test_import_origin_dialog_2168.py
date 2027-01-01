@@ -2,7 +2,7 @@ import time
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QDialog, QDialogButtonBox
+from PySide6.QtWidgets import QApplication, QDialog, QDialogButtonBox
 
 from fpdb_3_legacy.gui_import_origin import ImportOriginDialog
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
@@ -145,6 +145,38 @@ def test_origin_controls_are_keyboard_accessible(qtbot, tmp_path, legacy_config)
     qtbot.waitUntil(dialog.room.hasFocus, timeout=3000)
     qtbot.keyClick(dialog.room, Qt.Key.Key_Down)
     assert dialog.room.currentData()
+
+
+def test_preview_and_approval_are_reachable_with_tab(qtbot, tmp_path, legacy_config):
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    dialog = ImportOriginDialog(path, legacy_config)
+    qtbot.addWidget(dialog)
+    with qtbot.waitActive(dialog, timeout=5000):
+        dialog.show()
+        dialog.activateWindow()
+
+    def tab_to(widget):
+        for _ in range(80):
+            if QApplication.focusWidget() is widget:
+                return
+            qtbot.keyClick(QApplication.focusWidget() or dialog, Qt.Key.Key_Tab)
+        pytest.fail(f"Keyboard focus did not reach {type(widget).__name__}")
+
+    tab_to(dialog.mode)
+    qtbot.keyClick(dialog.mode, Qt.Key.Key_Down)
+    tab_to(dialog.room)
+    qtbot.keyClick(dialog.room, Qt.Key.Key_Home)
+    for _ in range(dialog.room.findData("PokerStars.FR")):
+        qtbot.keyClick(dialog.room, Qt.Key.Key_Down)
+    assert dialog.room.currentData() == "PokerStars.FR"
+    tab_to(dialog.preview_button)
+    qtbot.keyClick(dialog.preview_button, Qt.Key.Key_Space)
+    qtbot.waitUntil(lambda: dialog.worker is None, timeout=30000)
+    assert ok_button(dialog).isEnabled()
+    tab_to(ok_button(dialog))
+    qtbot.keyClick(ok_button(dialog), Qt.Key.Key_Space)
+    assert dialog.result() == QDialog.DialogCode.Accepted
 
 
 def test_origin_dialog_uses_french_catalog(qtbot, tmp_path, legacy_config, monkeypatch):
