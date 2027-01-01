@@ -16,6 +16,7 @@ def test_reused_situations_preserve_complete_report_and_remove_one_normalization
         original = research.transition_inputs
 
         def previous_inputs(hand, players, actions, *, situations=None):
+            _ = situations  # The previous implementation recomputed these.
             return original(hand, players, actions)
 
         monkeypatch.setattr(research, "transition_inputs", previous_inputs)
