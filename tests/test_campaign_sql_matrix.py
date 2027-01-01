@@ -27,7 +27,7 @@ def certified_db(request, legacy_config):
 
     engine = request.param
     with ExitStack() as stack:
-        directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-cert-", dir="/tmp"))
+        directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-cert-"))
         parameters = stack.enter_context(_server(engine, Path(directory), None))
         legacy_config.get_db_parameters().update(parameters)
         db = Database(legacy_config)
