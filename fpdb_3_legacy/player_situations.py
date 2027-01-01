@@ -372,6 +372,7 @@ def decision_contexts(
     legal_decisions: dict[tuple[Any, ...], Any] | None = None,
     *,
     normalized_rows: Sequence[dict[str, Any]] | None = None,
+    situations: Sequence[PlayerSituation] | None = None,
 ) -> tuple[DecisionContext, ...]:
     """Expose a decision-time view without creating a second action walker.
 
@@ -385,7 +386,8 @@ def decision_contexts(
     players = handsplayers if handsplayers is not None else (stats.getHandsPlayers() if stats else {})
     actions = handsactions if handsactions is not None else (stats.getHandsActions() if stats else {})
     rows = normalized_rows if normalized_rows is not None else _betting_prefix_rows(hand, _ordered_rows(actions))
-    situations = enumerate_situations(hand, players, actions, normalized_rows=rows)
+    if situations is None:
+        situations = enumerate_situations(hand, players, actions, normalized_rows=rows)
     if not situations:
         return ()
     from .research_action_index import PrefixView
