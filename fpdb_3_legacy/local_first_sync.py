@@ -460,11 +460,11 @@ class LocalFirstSync:
             return None
         cursor = server.connection.cursor()
         try:
-            cursor.execute(  # nosemgrep
+            cursor.execute(
                 "SELECT t.id, t.tourneyTypeId FROM Tourneys t "
                 "JOIN TourneyTypes tt ON tt.id = t.tourneyTypeId "
-                f"WHERE t.siteTourneyNo = {sph} AND tt.siteId = "
-                f"(SELECT siteId FROM TourneyTypes WHERE id = {sph})",  # nosec B608
+                "WHERE t.siteTourneyNo = ? AND tt.siteId = "
+                "(SELECT siteId FROM TourneyTypes WHERE id = ?)".replace("?", sph),
                 (record["siteTourneyNo"], record["tourneyTypeId"]),
             )
             matches = cursor.fetchall()

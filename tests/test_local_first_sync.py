@@ -502,19 +502,14 @@ def test_retyped_tournament_keeps_its_room_scoped_server_identity(tourney_db, sy
         mark = server.sql.query["placeholder"]
         cursor = server.connection.cursor()
         try:
-            cursor.execute(f"SELECT * FROM TourneyTypes WHERE id={mark}", (original[0][1],))
-            columns = [column[0] for column in cursor.description]
-            record = dict(zip(columns, cursor.fetchone()))
-            record.pop("id")
-            site_column = next(key for key in record if key.lower() == "siteid")
-            record[site_column] = other_site
-            names = ", ".join(record)
-            marks = ", ".join([mark] * len(record))
-            cursor.execute(f"INSERT INTO TourneyTypes ({names}) VALUES ({marks})", tuple(record.values()))
+            cursor.execute(
+                "INSERT INTO TourneyTypes (siteId, buyin) SELECT ?, buyin FROM TourneyTypes WHERE id=?".replace("?", mark),
+                (other_site, original[0][1]),
+            )
             cursor.execute("SELECT MAX(id) FROM TourneyTypes")
             other_type = cursor.fetchone()[0]
             cursor.execute(
-                f"INSERT INTO Tourneys (tourneyTypeId, siteTourneyNo) VALUES ({mark}, {mark})",
+                "INSERT INTO Tourneys (tourneyTypeId, siteTourneyNo) VALUES (?, ?)".replace("?", mark),
                 (other_type, original[0][2]),
             )
             server.connection.commit()
