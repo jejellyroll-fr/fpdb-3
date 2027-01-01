@@ -138,6 +138,10 @@ def adopt_orphaned_import(thread: Any, cleanup: Any) -> None:
     emitting anything when the database is away. Polling is the only check that
     covers every way a run can end.
     """
+    # A tab can receive more than one shutdown request. Keep the first
+    # cleanup, which already owns resources detached from the widget.
+    if thread in _orphaned_imports:
+        return
     if thread is None or not thread.isRunning():
         _run_orphan_cleanup(cleanup)
         return
