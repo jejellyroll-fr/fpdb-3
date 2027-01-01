@@ -12,14 +12,24 @@ from fpdb_3_legacy.plo4_scenario_review import canonical_digest, load_scenario, 
 from tests.test_plo4_scenario_review_1692 import FIXTURE, bundle_for
 
 
-def test_native_adapter_on_fpdb_synthetic_prefix(tmp_path):
+@pytest.mark.parametrize(("opponent", "sign"), [("2d3d4s5s", 1), ("KcKdAdTd", -1)])
+def test_native_adapter_on_fpdb_synthetic_prefix(tmp_path, opponent, sign):
     root = os.environ.get("FPDB_1692_POKER_EVAL_ROOT")
     binary = os.environ.get("FPDB_1692_POKER_EVAL_BINARY")
     if not root or not binary:
         pytest.skip("Set the local poker-eval checkout and evaluator binary paths")
     public = json.loads(FIXTURE.read_text())["decisions"][0]
+    path = evaluate_bundle(public, opponent, tmp_path, root, binary)
+    review = load_scenario(path, public)
+    assert 0 <= review.equity <= 1
+    assert review.call_ev_bb * sign > 0
+
+
+def evaluate_bundle(public, opponent, tmp_path, root, binary):
+    """Run the explicitly configured offline evaluator on a synthetic prefix."""
     prefix = project_scenario_prefix(public)
     model = bundle_for(public)["model"]
+    model["joint_deals"][0]["live"][1] = opponent
     assert model["prefix_sha256"] == canonical_digest(prefix)
     prefix_path, model_path, output = tmp_path / "prefix.json", tmp_path / "model.json", tmp_path / "output"
     prefix_path.write_text(json.dumps(prefix))
@@ -55,4 +65,4 @@ def test_native_adapter_on_fpdb_synthetic_prefix(tmp_path):
     path.write_text(json.dumps(bundle))
     review = load_scenario(path, public)
     assert review.model_sha256 == canonical_digest(model)
-    assert 0 <= review.equity <= 1
+    return path

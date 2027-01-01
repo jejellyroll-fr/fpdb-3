@@ -70,3 +70,14 @@ synthetic scenario bundle and does not run the external evaluator.
 The combined run passed on macOS ARM64 with SQLite, PostgreSQL 16.16,
 MariaDB 13.1.2 and MySQL 8.4.13 using Qt offscreen. Physical display behavior
 remains unverified by this test.
+
+The optional native evaluator test also checks two synthetic opponent models
+against the same observed prefix. A Cocoa Replayer test opens the actual
+confirmation dialog for both signs, cancels one and saves the other. It checks
+that an abstained result produces no finding. Run both with the local evaluator
+configured as above and `QT_QPA_PLATFORM=cocoa` on macOS.
+
+On macOS ARM64, using poker-eval revision
+`bf74bbee153bb3a87e793141aee8a5213db43e83`, the synthetic models produced
+approximately +46.8438 BB and −7.8242 BB. Both dialogs were inspected locally.
+The external evaluator remains optional and the result depends on the models.
