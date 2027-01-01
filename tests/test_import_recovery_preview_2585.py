@@ -81,8 +81,12 @@ def test_unproven_or_wrong_identity_is_conflicting(tmp_path, changes):
 
 def test_parser_and_outcomes_are_checked(tmp_path):
     _, record, state = setup_record(tmp_path)
-    lookup = lambda *args: ()
-    parser = lambda *args: ParsedRecovery("accepted", state)
+    def lookup(*args):
+        return ()
+
+    def parser(*args):
+        return ParsedRecovery("accepted", state)
+
     assert preview_recovery(record, parser, lookup, parser_name="Other", parser_version="2").status == "unsupported"
     assert preview_recovery(record, parser, lookup, parser_name="ParserA", parser_version="1").status == "unsupported"
     assert preview(record, ParsedRecovery("unsupported")).status == "unsupported"
