@@ -110,7 +110,7 @@ def test_compiled_query_runs_on_unmigrated_database():
 
 def test_mixed_explicit_rooms_never_enter_study_or_rebuilt_hud(study_db, legacy_config, tmp_path):
     from fpdb_3_legacy.Importer import Importer
-    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, load_hand_provenance
+    from fpdb_3_legacy.hand_provenance import load_hand_provenance
 
     importer = Importer(None, {"testData": False, "threads": 1}, legacy_config)
     importer.database.disconnect()
