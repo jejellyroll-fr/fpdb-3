@@ -114,7 +114,7 @@ def _semantic(snapshot, number):
     )
 
 
-def _permutations(write):
+def _permutations(write, split):
     jobs, repeat_texts, results, cases = [], [], [], []
     orders = [*itertools.permutations("ABC"), *itertools.permutations("ABD")]
     for case, order in enumerate(orders):
@@ -123,7 +123,7 @@ def _permutations(write):
         invalid = history("888Poker", 90000 + case).replace("Hold'em No Limit", "Unknown No Limit")
         texts.insert(case % 4, invalid)
         split_at = 1 + case % 3
-        batches = [texts[:split_at], texts[split_at:]] if case % 2 else [texts]
+        batches = [texts[:split_at], texts[split_at:]] if split else [texts]
         for index, batch in enumerate(batches):
             jobs.append(write(f"case-{case}-{index}", batch))
             results.append([sum(text != invalid for text in batch), 0])
@@ -144,7 +144,8 @@ def test_rejection_clears_previous_room_before_next_hand(legacy_config):
 
 
 @pytest.mark.parametrize("backend", ENGINES)
-def test_room_permutations_split_rejections_and_restart(tmp_path, backend):
+@pytest.mark.parametrize("split", [False, True], ids=["whole", "split"])
+def test_room_permutations_split_rejections_and_restart(tmp_path, backend, split):
     if backend not in {"sqlite", "postgresql", "mariadb", "mysql"}:
         pytest.fail("Unsupported disposable backend")
     with ExitStack() as stack:
@@ -188,7 +189,7 @@ def test_room_permutations_split_rejections_and_restart(tmp_path, backend):
                                         (("Aster", ROOMS[letter]), ("Beryl", ROOMS[letter])))
         assert baseline[2] == 1
 
-        jobs, repeat_texts, results, cases = _permutations(write)
+        jobs, repeat_texts, results, cases = _permutations(write, split)
         assert _run_process(tmp_path, config.get_db_parameters(), jobs) == results
         before_restart = _snapshot(config)
         assert len(before_restart[0]) == 41
