@@ -198,7 +198,7 @@ class Merge(HandHistoryConverter):
         re.MULTILINE,
     )
     re_Action = re.compile(
-        r'<event sequence="[0-9]+" type="(?P<ATYPE>FOLD|CHECK|CALL|BET|RAISE|ALL_IN|SIT_OUT|DRAW|COMPLETE)"( timestamp="(?P<TIMESTAMP>[0-9]+)")? player="(?P<PSEAT>[0-9])"( amount="(?P<BET>[.0-9]+)")?( text="(?P<TXT>.+)")?\s?/>',
+        r'<event sequence="(?P<SEQUENCE>[0-9]+)" type="(?P<ATYPE>FOLD|CHECK|CALL|BET|RAISE|ALL_IN|SIT_OUT|DRAW|COMPLETE)"( timestamp="(?P<TIMESTAMP>[0-9]+)")? player="(?P<PSEAT>[0-9])"( amount="(?P<BET>[.0-9]+)")?( text="(?P<TXT>[^"]*)")?\s?/>',
         re.MULTILINE,
     )
     re_AllActions = re.compile(
@@ -830,13 +830,15 @@ class Merge(HandHistoryConverter):
                         try:
                             if count is None or not count.isdigit():
                                 raise ValueError("invalid_draw_count")
-                            reconstruct_exchange(
+                            exchange = reconstruct_exchange(
                                 DrawExchangeKey(str(hand.handid), hand.gametype["category"], player, street),
                                 count=int(count), hand_size=4 if hand.gametype["category"] == "badugi" else 5,
+                                source_actions=(int(action.group("SEQUENCE")),),
                             )
                         except ValueError as exc:
                             raise FpdbHandPartial("Invalid Merge draw count") from exc
                         draw_players.add(player)
+                        hand.drawExchanges.append(exchange)
                     hand.addDiscard(street, player, count)
                 elif action.group("ATYPE") == "COMPLETE":
                     if hand.gametype["base"] != "stud":

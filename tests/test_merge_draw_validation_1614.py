@@ -19,7 +19,7 @@ def source_text():
     return raw.decode("utf-8-sig").split("</game>", 1)[0] + "</game>\n"
 
 
-@pytest.mark.parametrize("mutation", ["oversized", "missing", "duplicate"])
+@pytest.mark.parametrize("mutation", ["oversized", "missing", "empty", "duplicate", "empty-duplicate"])
 def test_invalid_merge_draw_refused_before_import(importer, fresh_db, tmp_path, mutation):
     text = source_text()
     event = DRAW.search(text).group()
@@ -27,6 +27,10 @@ def test_invalid_merge_draw_refused_before_import(importer, fresh_db, tmp_path, 
         altered = re.sub(r'text="\d+"', 'text="5"', event)
     elif mutation == "missing":
         altered = re.sub(r' text="\d+"', "", event)
+    elif mutation == "empty":
+        altered = re.sub(r'text="\d+"', 'text=""', event)
+    elif mutation == "empty-duplicate":
+        altered = event + "\n" + re.sub(r'text="\d+"', 'text=""', event)
     else:
         altered = event + "\n" + event
     path = tmp_path / "invalid.txt"
@@ -47,8 +51,13 @@ def test_merge_badugi_counts_survive_import_and_rebuild(importer, fresh_db, lega
     parsed, = Merge(config=legacy_config, in_path=str(path), autostart=True).getProcessedHands()
     assert parsed.gametype["category"] == "badugi"
     assert sorted(int(a[2]) for a in parsed.actions["DRAWONE"] if a[1] == "discards") == [2, 3, 3]
+    first_draw = [exchange for exchange in parsed.drawExchanges if exchange.key.draw == "DRAWONE"]
+    assert sorted(exchange.count for exchange in first_draw) == [2, 3, 3]
+    assert all(len(exchange.source_actions) == 1 for exchange in first_draw)
     importer.addImportFile(str(path), "Merge")
     assert importer.runImport()[0] == 1
     fresh_db.rebuild_cache(None, None, "HudCache")
-    importer.addImportFile(str(path), "Merge")
+    repeated = tmp_path / "repeated.txt"
+    repeated.write_text(source_text(), encoding="utf-8")
+    importer.addImportFile(str(repeated), "Merge")
     assert importer.runImport()[0] == 0
