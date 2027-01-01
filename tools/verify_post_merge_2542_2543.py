@@ -42,7 +42,7 @@ MUTATIONS = {
             "import pytest\n\npytestmark = pytest.mark.qt\n\n\ndef test_new_profile_and_deferred_resume(", SETUP),
     "A06": (KEYBOARD, "def test_cancel_leaves_profile_unchanged_and_defer_is_resumable(",
             "def test_cancel_renamed_and_defer_is_resumable(", "test_cancel_leaves_profile_unchanged_and_defer_is_resumable"),
-    "B01": (PERIOD, "def rate_rows(new_york):", "def rate_rows():", "test_rate_scenario_uses_new_york_and_noon_rows"),
+    "B01": (PERIOD, "def rate_rows(new_york):\n    assert new_york is None and hud_day.local_offset is _new_york", "def rate_rows():", "test_rate_scenario_uses_new_york_and_noon_rows"),
     "B02": (PERIOD, "datetime(2026, 1, 1, 12), 10, 10, False, 10",
             "datetime(2026, 1, 1), 10, 10, False, 10", "test_rate_scenario_uses_new_york_and_noon_rows"),
     "B03": (REPLAY, "datetime(2026, 6, 1, tzinfo=UTC).timestamp()",
@@ -107,7 +107,7 @@ def run_pytest(root, scratch, name, args):
     command = [sys.executable, "-m", "pytest", "-p", "tools.verify_post_merge_2542_2543",
                "-o", "addopts=", "--strict-markers", "-q", "--tb=short", *args]
     try:
-        proc = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True,
+        proc = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True,  # nosemgrep
                               timeout=180, check=False)  # noqa: S603  # nosec B603  # nosemgrep  # fixed pytest executable
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"{name}: timeout") from exc
