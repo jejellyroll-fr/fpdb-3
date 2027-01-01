@@ -8,6 +8,8 @@ from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
+from PySide6.QtCore import QTimer
+from PySide6.QtWidgets import QApplication
 
 from fpdb_3_legacy import plo4_scenario_dialog as dialog
 from fpdb_3_legacy.Database import Database
@@ -17,6 +19,7 @@ from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.plo4_closing_prefix import extract_closing_prefix
 from tests.helpers import analytics_golden as golden
 from tests.test_plo4_closing_prefix_1282 import FIXTURES, KEY
+from tests.test_plo4_scenario_native_1692 import evaluate_bundle
 from tests.test_plo4_scenario_review_1692 import bundle_for
 from tools.wave9_database_parity import _server
 
@@ -95,6 +98,79 @@ def test_review_backend_names_are_validated():
     for invalid in ("myql", "mysql,mysql"):
         with pytest.raises(pytest.UsageError):
             _engines(invalid)
+
+
+def test_native_scenarios_preview_opposite_values_before_saving(  # noqa: PLR0915 - complete review lifecycle
+    qtbot, review_database, tmp_path, monkeypatch,
+):
+    root = os.environ.get("FPDB_1692_POKER_EVAL_ROOT")
+    binary = os.environ.get("FPDB_1692_POKER_EVAL_BINARY")
+    if not root or not binary:
+        pytest.skip("Set the local poker-eval checkout and evaluator binary paths")
+    config, database, importer = review_database
+    importer.addImportFile(str(FIXTURES / "review/plo4_closing_1282.txt"), "PokerStars")
+    assert importer.runImport()[0] == 1
+    cursor = database.get_cursor()
+    cursor.execute("SELECT id FROM Hands")
+    (hand_id,) = cursor.fetchone()
+    cursor.close()
+    replay = GuiReplayer(config, database.sql, MagicMock(), [hand_id], db=database)
+    qtbot.addWidget(replay)
+    replay.show()
+    replay.play_hand(0)
+    repo = replay.review_pane.repo
+    repo.mark(hand_id)
+    repo.set_note_and_status(hand_id, "Existing note", REVIEW_REVIEWED)
+    repo.set_tags(hand_id, ["Study"])
+    public = extract_closing_prefix(replay.shared_hand, hero=replay.Heroes, key=KEY).public
+    key = tmp_path / "key"
+    key.write_bytes(KEY)
+    warnings = []
+    monkeypatch.setattr(dialog.QMessageBox, "warning", lambda *_args: warnings.append(True))
+    previews = []
+    for index, (opponent, answer) in enumerate((("2d3d4s5s", False), ("KcKdAdTd", True))):
+        folder = tmp_path / str(index)
+        folder.mkdir()
+        bundle = evaluate_bundle(public, opponent, folder, root, binary)
+        paths = iter((str(bundle), str(key)))
+        monkeypatch.setattr(dialog.QFileDialog, "getOpenFileName", lambda *_args: (next(paths), ""))
+
+        def respond(answer=answer, folder=folder):
+            box = QApplication.activeModalWidget()
+            if not isinstance(box, dialog.QMessageBox):
+                warnings.append(True)
+                return
+            previews.append(box.text())
+            box.grab().save(str(folder / "preview.png"))
+            box.button(dialog.QMessageBox.StandardButton.Yes if answer else dialog.QMessageBox.StandardButton.No).click()
+
+        watchdog = QTimer()
+        watchdog.setSingleShot(True)
+        watchdog.timeout.connect(lambda: QApplication.activeModalWidget().reject() if QApplication.activeModalWidget() else None)
+        watchdog.start(10000)
+        QTimer.singleShot(0, respond)
+        try:
+            dialog.review_scenario(replay)
+        finally:
+            watchdog.stop()
+        assert not warnings
+        assert len(previews) == index + 1
+        assert ("Incremental call vs fold: +" if index == 0 else "Incremental call vs fold: -") in previews[-1]
+        bookmark = repo.get(hand_id)
+        assert bookmark.review_status == REVIEW_REVIEWED and bookmark.tags == ("Study",)
+        if index == 0:
+            assert bookmark.note == "Existing note"
+        else:
+            assert bookmark.note.startswith("Existing note\n\n") and "conditional model scenario" in bookmark.note
+
+    bundle_data = json.loads(bundle.read_text())
+    bundle_data["trace"]["status"] = "abstained"
+    bundle.write_text(json.dumps(bundle_data))
+    paths = iter((str(bundle), str(key)))
+    before = repo.get(hand_id).note
+    dialog.review_scenario(replay)
+    assert warnings == [True] and repo.get(hand_id).note == before
+    assert len(previews) == 2
 
 
 def test_confirmed_finding_refuses_a_stale_note_on_another_connection(review_database):
