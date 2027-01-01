@@ -327,6 +327,22 @@ def row_rects(sizes: Sequence[QSizeF], anchor: QPointF, rows: int, gap: float) -
     return rects
 
 
+def place_in_bounds(
+    size: QSizeF, preferred: QPointF, bounds: QRectF, obstacles: Sequence[QRectF]
+) -> QRectF | None:
+    """Find a visible spot when a dense table leaves no room on the felt."""
+    if size.isEmpty() or size.width() > bounds.width() or size.height() > bounds.height():
+        return None
+    step = 8
+    candidates = (
+        centred(QPointF(x, y), size)
+        for x in range(ceil(bounds.left() + size.width() / 2), int(bounds.right() - size.width() / 2) + 1, step)
+        for y in range(ceil(bounds.top() + size.height() / 2), int(bounds.bottom() - size.height() / 2) + 1, step)
+    )
+    available = (rect for rect in candidates if bounds.contains(rect) and _clear_of(rect, obstacles, 0))
+    return min(available, key=lambda rect: (rect.center() - preferred).manhattanLength(), default=None)
+
+
 def place_row(  # pylint: disable=too-many-arguments  # rectangles and their surroundings
     sizes: Sequence[QSizeF],
     anchor: QPointF,
@@ -381,6 +397,16 @@ def _beside(panel: QRectF, gap: float, preferred: QPointF) -> list[QPointF]:
     return [*sides, *ends]
 
 
+def _bounded_marker(size: float, preferred: QPointF, bounds: QRectF, obstacles: Sequence[QRectF]) -> QRectF:
+    """Keep the marker inside the canvas when no felt position is available."""
+    available = place_in_bounds(QSizeF(size, size), preferred, bounds, obstacles)
+    if available is not None:
+        return available
+    x = min(max(preferred.x(), bounds.left() + size / 2), bounds.right() - size / 2)
+    y = min(max(preferred.y(), bounds.top() + size / 2), bounds.bottom() - size / 2)
+    return QRectF(x - size / 2, y - size / 2, size, size)
+
+
 def place_marker(  # pylint: disable=too-many-arguments  # a marker and its surroundings
     size: float,
     preferred: QPointF,
@@ -397,7 +423,7 @@ def place_marker(  # pylint: disable=too-many-arguments  # a marker and its surr
     obstacle; else at the nearest such spot within two markers of it, so it
     still reads as that seat's button; else just beside the seat's panel, off
     the felt but inside ``bounds``. Search the remaining felt before falling
-    back to ``preferred`` when nothing is clear.
+    searching the canvas when the felt is full. Clamp to the canvas as a last resort.
     """
 
     def square(center: QPointF) -> QRectF:
@@ -423,6 +449,8 @@ def place_marker(  # pylint: disable=too-many-arguments  # a marker and its surr
     )
     if fallback is not None:
         return fallback
+    if bounds is not None and bounds.width() >= size and bounds.height() >= size:
+        return _bounded_marker(size, preferred, bounds, obstacles)
     return square(preferred)
 
 

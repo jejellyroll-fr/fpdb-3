@@ -57,6 +57,7 @@ from fpdb_3_legacy.replayer_chip_painter import (
     place_along,
     place_beside,
     place_group,
+    place_in_bounds,
     place_marker,
     place_nearest_on_felt,
     place_row,
@@ -949,7 +950,10 @@ class ReplayScenePainter:
                 [*chips.obstacles, layout.board_rect, layout.pot_rect, centre_pot],
                 clearance=chips.geometry.diameter * 0.3,
                 seat_panel=button_seat.panel_rect,
-                bounds=QRectF(0, HEADER_HEIGHT, options.canvas_width, options.canvas_height - options.reserved_bottom),
+                bounds=QRectF(
+                    0, HEADER_HEIGHT, options.canvas_width,
+                    options.canvas_height - options.reserved_bottom - HEADER_HEIGHT,
+                ),
             )
             chips.obstacles.append(chips.dealer_rect)
 
@@ -1010,7 +1014,18 @@ class ReplayScenePainter:
                 centre = QPointF(centre.x(), chips.board.bottom() + 18 + height / 2)
             rects = place_row(sizes, centre, chips.felt, chips.obstacles, clearance=clearance)
             if rects is None:
-                rects = row_rects(sizes, centre, 1, 8)
+                bounds = QRectF(
+                    0, HEADER_HEIGHT, self.options.canvas_width,
+                    self.options.canvas_height - self.options.reserved_bottom - HEADER_HEIGHT,
+                )
+                rects = []
+                occupied = list(chips.obstacles)
+                for size in sizes:
+                    rect = place_in_bounds(size, centre, bounds, occupied)
+                    if rect is None:
+                        rect = row_rects([size], centre, 1, 8)[0]
+                    rects.append(rect)
+                    occupied.append(rect)
             for pot, text, rect in zip(money.pots, texts, rects, strict=True):
                 chips.pills.append(MoneyPill(rect, text, pot.amount, pot.kind))
                 chips.obstacles.append(rect)
