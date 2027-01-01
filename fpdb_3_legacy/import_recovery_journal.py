@@ -152,5 +152,6 @@ class RecoveryJournal:
         if not self.enabled:
             raise PermissionError("Recovery journal is disabled")
         if self.path.exists():
-            with closing(self._connect(write=True)) as db, db:
-                db.execute("DELETE FROM records")
+            with closing(self._connect(write=True)) as db:
+                with db:
+                    db.execute("DELETE FROM records")
