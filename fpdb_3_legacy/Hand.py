@@ -3724,7 +3724,8 @@ class StudHand(Hand):
         # Explicitly format pot string to ensure side pots are written
         pot_str = f"Total pot {self.sym}{self.totalpot:.2f}"
         if self.pot.pots and len(self.pot.pots) > 0:
-            pot_str += f" Main pot {self.sym}{self.pot.pots[0][0]:.2f}."
+            main = self.pot.pots[0][0] + sum(self.pot.common.values(), Decimal(0)) + self.pot.stp
+            pot_str += f" Main pot {self.sym}{main:.2f}."
             if len(self.pot.pots) > 1:
                 pot_str += "".join(
                     [f" Side pot {self.sym}{self.pot.pots[x][0]:.2f}." for x in range(1, len(self.pot.pots))]
@@ -4052,7 +4053,8 @@ class Pot:
             if len(self.pots) < 2:
                 return ret
             if self.pots and len(self.pots) > 0:
-                ret += f" Main pot {self.sym}{self.pots[0][0]:.2f}"
+                main = self.pots[0][0] + sum(self.common.values(), Decimal(0)) + self.stp
+                ret += f" Main pot {self.sym}{main:.2f}"
                 if len(self.pots) > 1:
                     ret += "".join([f" Side pot {self.sym}{self.pots[x][0]:.2f}." for x in range(1, len(self.pots))])
             return ret
@@ -4060,7 +4062,8 @@ class Pot:
         ret = f"Total pot {self.sym}{self.total:.2f}"
         if len(self.pots) < 2:
             return ret
-        ret += f" Main pot {self.sym}{self.pots[0][0]:.2f}"
+        main = self.pots[0][0] + sum(self.common.values(), Decimal(0)) + self.stp
+        ret += f" Main pot {self.sym}{main:.2f}"
         return ret + "".join(
             [(f" Side pot {self.sym}{self.pots[x][0]:.2f}.") for x in range(1, len(self.pots))],
         )
