@@ -54,3 +54,66 @@ python tools/merge_study_qa.py /tmp/study-qa docs/audits/study-1731/offscreen.js
 Each scale returned 32 passed and 16 deselected. The recorded runs had no
 failures or skips. Set `FPDB_STUDY_QA_SCREENSHOTS=1` to also capture the compact
 and full-size screenshots.
+
+## Fractional-scale evidence
+
+The [scale manifest](study-1731/offscreen-scale-20270101.json) records 128
+geometry cases and per-node pytest outcomes for each of four runs. The source
+revision was `7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda`. Each run passed
+52 tests with zero failures or skips. This includes the clipping, lost-selection
+and stale-theme controls. The earlier 32 passed and 16 deselected came from
+selecting only the 32 theme/language/size cases in the earlier assembled
+suite. The current run includes the additional assembled controls and three
+state tests.
+
+The tests set the Qt default locale to en_US or fr_FR for each language case
+and restore it afterward. The primary action checks its accessible label,
+keyboard traversal and focus. The unavailable-panel test checks the disabled
+reason and prevents selection. These checks do not certify a native screen
+reader.
+
+### Platform coverage
+
+Each cell covers the indicated theme and language combination. Offscreen
+means Qt scale factors were exercised on macOS ARM64. Native operating-system
+scaling and window management remain pending on all platforms, including
+Windows Snap. No theme/language combination was excluded from the offscreen
+runs. Native combinations are unverified.
+
+| Platform | Scale | Light EN | Light FR | Dark EN | Dark FR |
+| --- | --- | --- | --- | --- | --- |
+| macOS | 100% | Offscreen | Offscreen | Offscreen | Offscreen |
+| macOS | 125% | Offscreen | Offscreen | Offscreen | Offscreen |
+| macOS | 150% | Offscreen | Offscreen | Offscreen | Offscreen |
+| macOS | 200% | Offscreen | Offscreen | Offscreen | Offscreen |
+| Windows | 100% | Pending | Pending | Pending | Pending |
+| Windows | 125% | Pending | Pending | Pending | Pending |
+| Windows | 150% | Pending | Pending | Pending | Pending |
+| Windows | 200% | Pending | Pending | Pending | Pending |
+| Linux | 100% | Pending | Pending | Pending | Pending |
+| Linux | 125% | Pending | Pending | Pending | Pending |
+| Linux | 150% | Pending | Pending | Pending | Pending |
+| Linux | 200% | Pending | Pending | Pending | Pending |
+
+### Reproduce the scale manifest
+
+From the repository root, with the Qt test dependencies installed and a fresh
+capture directory, run
+
+```sh
+for scale in 1 1.25 1.5 2; do
+  QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=$scale \
+  FPDB_STUDY_QA_EXPECT_PLATFORM=offscreen \
+  FPDB_STUDY_QA_CAPTURE=/tmp/study-qa/scale-$scale \
+  FPDB_STUDY_QA_RESULTS=/tmp/study-qa/scale-$scale/pytest-results.json \
+  FPDB_STUDY_QA_REVISION=$(git rev-parse HEAD) \
+  python -m pytest -p tools.study_qa_report -q -o addopts= --disable-warnings \
+    tests/qt/test_study_assembled_acceptance.py \
+    tests/qt/test_study_states_acceptance_1731.py || exit 1
+done
+python tools/merge_study_qa.py /tmp/study-qa docs/audits/study-1731/offscreen-scale-20270101.json
+```
+
+Set `FPDB_STUDY_QA_SCREENSHOTS=1` to capture representative screenshots.
+The pytest report records each node outcome and any skip reason. The manifest
+revision identifies the tested source, before the evidence commit.
