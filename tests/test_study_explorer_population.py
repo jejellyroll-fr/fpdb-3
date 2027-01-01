@@ -23,19 +23,35 @@ from fpdb_3_legacy.research_study_explorer import StudySelection
 def population_db():
     connection = sqlite3.connect(":memory:")
     connection.executescript("""
+        CREATE TABLE Hands (id INTEGER PRIMARY KEY, sourceResolved INTEGER, sourceProvenance TEXT);
         CREATE TABLE HandsActions (handId INTEGER, actionNo INTEGER, playerId INTEGER, position INTEGER);
         CREATE TABLE HandsSituations (handId INTEGER, actionNo INTEGER, isHero INTEGER, response TEXT, streetName TEXT);
         CREATE TABLE Players (id INTEGER, name TEXT);
         INSERT INTO Players VALUES (1, 'Hero'), (2, 'Alice'), (3, 'Bob');
+        -- Historical rows have neither provenance field. Provisional rows have
+        -- an explicit decision and must never contribute to a population.
+        INSERT INTO Hands VALUES
+            (11, NULL, NULL), (12, 1, 'resolved'), (13, 1, 'resolved'), (14, 0, 'provisional'),
+            (21, NULL, NULL), (22, 1, 'resolved'), (23, 1, 'resolved'), (24, 1, 'resolved'), (25, 0, 'provisional');
         INSERT INTO HandsActions VALUES
-            (11, 1, 1, 0), (12, 1, 1, -2), (13, 1, 1, 0),
-            (21, 1, 2, 0), (22, 1, 3, -2), (23, 1, 2, 0), (24, 1, 3, 0);
+            (11, 1, 1, 0), (12, 1, 1, -2), (13, 1, 1, 0), (14, 1, 1, 0),
+            (21, 1, 2, 0), (22, 1, 3, -2), (23, 1, 2, 0), (24, 1, 3, 0), (25, 1, 2, 0);
         INSERT INTO HandsSituations VALUES
-            (11, 1, 1, 'bet', 'flop'), (12, 1, 1, 'check', 'flop'), (13, 1, 1, 'bet', 'flop'),
+            (11, 1, 1, 'bet', 'flop'), (12, 1, 1, 'check', 'flop'), (13, 1, 1, 'bet', 'flop'), (14, 1, 1, 'check', 'flop'),
             (21, 1, 0, 'check', 'flop'), (22, 1, 0, 'bet', 'flop'),
-            (23, 1, 0, 'check', 'flop'), (24, 1, 0, 'bet', 'flop');
+            (23, 1, 0, 'check', 'flop'), (24, 1, 0, 'bet', 'flop'), (25, 1, 0, 'bet', 'flop');
     """)
-    db = SimpleNamespace(backend=4, sql=SimpleNamespace(query={"placeholder": "?"}), get_cursor=connection.cursor)
+
+    def table_columns(table):
+        assert table == "Hands"
+        return [row[1] for row in connection.execute("PRAGMA table_info(Hands)")]
+
+    db = SimpleNamespace(
+        backend=4,
+        sql=SimpleNamespace(query={"placeholder": "?"}),
+        get_cursor=connection.cursor,
+        _get_table_columns=table_columns,
+    )
     yield db, connection
     connection.close()
 
@@ -77,9 +93,11 @@ def assert_side(db, connection, model, panel, hero, *, position=None, player=Non
         """
         SELECT A.handId, P.name, A.actionNo, S.response
         FROM HandsActions A
+        JOIN Hands H ON H.id=A.handId
         JOIN HandsSituations S ON S.handId=A.handId AND S.actionNo=A.actionNo
         JOIN Players P ON P.id=A.playerId
         WHERE S.isHero = ? AND S.streetName = ?
+          AND (H.sourceResolved = 1 OR (H.sourceResolved IS NULL AND H.sourceProvenance IS NULL))
           AND (? IS NULL OR A.position = ?) AND (? IS NULL OR P.name = ?)
         ORDER BY A.handId
         """,
@@ -147,6 +165,31 @@ def test_default_and_named_player_keep_their_intersection(population_db):
     assert_side(db, connection, model, "first", True, player="Hero")
     field = StudyDashboardModel(selection(False, player="Alice"))
     assert_side(db, connection, field, "first", False, player="Alice")
+
+
+def test_population_sources_and_cache_invalidation(population_db):
+    db, connection = population_db
+    model = StudyDashboardModel(selection(True))
+    query = model.side_query("first", True)
+    first = model.execute_cached(db)
+    assert first.total_opportunities == 3
+    assert first.total_actions == 2
+    assert run_hand_ids(db, query) == [11, 12, 13]
+    assert run_decision_ids(db, query) == [(11, "Hero", 1), (12, "Hero", 1), (13, "Hero", 1)]
+    assert run_hand_ids(db, query, include_numerator=True) == [11, 13]
+
+    # Exchange one resolved and one provisional hand without changing the count.
+    connection.execute("UPDATE Hands SET sourceResolved=0, sourceProvenance='provisional' WHERE id=13")
+    connection.execute("UPDATE Hands SET sourceResolved=1, sourceProvenance='resolved' WHERE id=14")
+    assert model.execute_cached(db) is first
+    model.invalidate_cache()
+    refreshed = model.execute_cached(db)
+    assert refreshed.total_actions == 1
+    assert refreshed is not first
+    assert run_hand_ids(db, query) == [11, 12, 14]
+    assert run_decision_ids(db, query) == [(11, "Hero", 1), (12, "Hero", 1), (14, "Hero", 1)]
+    assert run_hand_ids(db, query, include_numerator=True) == [11]
+    assert_side(db, connection, model, "first", True)
 
 
 def test_initial_panel_validated_before_execution():
