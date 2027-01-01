@@ -25,6 +25,7 @@ class HandState:  # pylint: disable=too-many-instance-attributes
     rake: str
     units: str
     origin_verified: bool = False
+    board: tuple = ()
 
 
 @dataclass(frozen=True)

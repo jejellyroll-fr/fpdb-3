@@ -12,9 +12,16 @@ _SEATS = re.compile(r"^Seat \d+:", re.MULTILINE)
 _AMOUNT = re.compile(r"[$€£]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?\Z")
 
 
+def _decimal_text(value):
+    text = format(value, "f")
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    return "0" if value == 0 else text
+
+
 def _value(value):
     if isinstance(value, Decimal):
-        return ("decimal", format(value, "f"))
+        return ("decimal", _decimal_text(value))
     if isinstance(value, (tuple, list)):
         return tuple(_value(item) for item in value)
     if isinstance(value, dict):
@@ -23,15 +30,16 @@ def _value(value):
 
 
 def state_from_hand(hand, namespace, *, stored=False):
-    seats = tuple((int(seat), name, _value(stack)) for seat, name, stack, *_ in hand.players)
+    seats = tuple((int(seat), name, _decimal_text(Decimal(str(stack)))) for seat, name, stack, *_ in hand.players)
     hero_seats = [seat for seat, name, _ in seats if name == hand.hero]
     if len(hero_seats) != 1 or hand.rake is None or (not stored and not getattr(hand, "rake_parsed", False)):
         return None
     actions = tuple((street, _value(hand.actions.get(street, ()))) for street in hand.allStreets)
+    board = tuple((street, tuple(sorted(hand.board.get(street, ())))) for street in ("FLOP", "TURN", "RIVER"))
     return HandState(namespace, str(hand.handid), hero_seats[0], hand.source_provenance.room,
                      str(hand.tourNo) if hand.tourNo is not None else None, seats, actions,
-                     _value(hand.pot.returned), _value(hand.collectees), str(hand.rake),
-                     str(hand.gametype["currency"]), True)
+                     _value(hand.pot.returned), _value(hand.collectees), _decimal_text(hand.rake),
+                     str(hand.gametype["currency"]), True, board)
 
 
 def _settled(hand):
