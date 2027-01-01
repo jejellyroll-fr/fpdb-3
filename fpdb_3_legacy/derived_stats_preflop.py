@@ -31,7 +31,11 @@ from fpdb_3_legacy.derived_stats_base import (
     _to_decimal,
 )
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.raise_eligibility import classify_raise_eligibility, hand_decision_timeline
+from fpdb_3_legacy.raise_eligibility import (
+    classify_raise_eligibility,
+    hand_decision_timeline,
+    resolve_pot_limit_policy,
+)
 
 log = get_logger("derived_stats")
 
@@ -92,9 +96,15 @@ def _preflop_raise_is_open(
     initial_full_raise: Decimal | None,
     limit_type: str,
     decision: Any,
+    hand: Any = None,
 ) -> bool | None:
     if decision is not None:
         return decision.can_raise
+    # A parsed pot-limit hand needs a verified sizing policy and source timeline.
+    from fpdb_3_legacy.Hand import Hand
+
+    if limit_type == "pl" and isinstance(hand, Hand):
+        return None
     # Fixed-limit hands use the established opportunity calculation until
     # their limit-specific reopening threshold is modelled by the timeline.
     if limit_type == "fl":
@@ -271,7 +281,9 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
 
         log.debug("calc34BetStreet0: Processing preflop actions")
         street_actions = hand.actions[hand.actionStreets[1]]
-        decision_timeline = hand_decision_timeline(hand)
+        pot_limit_policy = resolve_pot_limit_policy(hand)
+        decision_timeline = (hand_decision_timeline(hand, pot_limit_policy=pot_limit_policy)
+                             if pot_limit_policy is not None else hand_decision_timeline(hand))
         # A player with no chips beyond the call price cannot raise. Preserve
         # any earlier opportunity when the player acts more than once.
         if decision_timeline.decisions is not None:
@@ -352,6 +364,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     initial_full_raise,
                     hand.gametype["limitType"],
                     decision,
+                    hand,
                 )
                 if decision is not None:
                     log.debug("Preflop 3-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
@@ -405,6 +418,7 @@ class DerivedStatsPreflopMixin(DerivedStatsBase):
                     initial_full_raise,
                     hand.gametype["limitType"],
                     decision,
+                    hand,
                 )
                 if decision is not None:
                     log.debug("Preflop 4-bet raise eligibility for %s: %s (%s)", pname, can_raise, decision.reason)
