@@ -49,12 +49,12 @@ A difference alone does not establish which historical rows need reimporting.
 
 ## Database lifecycle checks
 
-Run the following test with locally installed PostgreSQL and MariaDB binaries.
+Run the following test with locally installed PostgreSQL, MariaDB and MySQL 8.4 binaries.
 SQLite is always included. The servers and databases are disposable and use
 random credentials. No live HUD notifications are sent.
 
 ```sh
-FPDB_1662_TEST_ENGINES=postgresql,mariadb python -m pytest -o addopts= -q \
+FPDB_1662_TEST_ENGINES=postgresql,mariadb,mysql python -m pytest -o addopts= -q \
   tests/test_winamax_audit_lifecycle_1662.py
 ```
 
@@ -64,8 +64,13 @@ duplicate counts and cache values before and after each step, with saved
 actions both enabled and disabled. This checks the current implementation on
 each backend, not the historical differential on every backend.
 
+On macOS ARM64 with Python 3.12.14, the combined run passed all 14 tests
+with PostgreSQL 16.16, MariaDB 13.1.2 and MySQL 8.4.13 alongside SQLite.
+The MySQL server is selected from `PATH` and must identify itself as MySQL
+8.4. Each server uses a fresh temporary data directory and a random port.
+
 ## Remaining coverage
 
-The differential remains SQLite-only. MySQL 8.4, historical differential
-coverage on servers, and additional short-post and missing-blind cohorts remain
-to be tested. No source database was inspected or repaired.
+The differential remains SQLite-only. Historical differential coverage on
+servers and additional short-post and missing-blind cohorts remain to be
+tested. No source database was inspected or repaired.
