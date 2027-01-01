@@ -106,3 +106,49 @@ def test_compiled_query_runs_on_unmigrated_database():
         assert connection.execute(compiled.sql, compiled.params).fetchone()[0] == 1
     finally:
         connection.close()
+
+
+def test_mixed_explicit_rooms_never_enter_study_or_rebuilt_hud(study_db, legacy_config, tmp_path):
+    from fpdb_3_legacy.Importer import Importer
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, load_hand_provenance
+
+    importer = Importer(None, {"testData": False, "threads": 1}, legacy_config)
+    importer.database.disconnect()
+    importer.database = study_db
+    try:
+        explicit = tmp_path / "explicit.txt"
+        explicit.write_text("\n".join(history(room, number) for room, number in (
+            ("MPLPoker", 1001), ("SupremaPoker", 1002), ("PokerBros", 1003),
+        )), encoding="utf-8")
+        assert importer.addImportFile(str(explicit))
+        assert importer.runImport()[0] == 3
+        native = tmp_path / "native.txt"
+        native.write_text(history("PokerStars", 1004), encoding="utf-8")
+        assert importer.addImportFile(
+            str(native), source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+        )
+        assert importer.runImport()[0] == 1
+        cursor = study_db.get_cursor()
+        try:
+            cursor.execute(
+                "SELECT h.id, s.name, h.sourceResolved FROM Hands h "
+                "JOIN Gametypes g ON g.id=h.gametypeId JOIN Sites s ON s.id=g.siteId ORDER BY h.siteHandNo"
+            )
+            rows = cursor.fetchall()
+            assert [(owner, bool(resolved)) for _, owner, resolved in rows] == [
+                ("MPLPoker", False), ("SupremaPoker", False), ("PokerBros", False), ("PokerStars.COM", True)
+            ]
+            assert [load_hand_provenance(study_db, row[0]).resolved for row in rows] == [False, False, False, True]
+            query = Query(metric="opportunities")
+            assert run_hand_ids(study_db, query) == [rows[-1][0]]
+            before = run_query(study_db, query).total_opportunities
+            study_db.rebuild_hand_caches()
+            cursor.execute("SELECT COALESCE(SUM(n), 0) FROM HudCache")
+            assert cursor.fetchone()[0] == 2
+            assert run_hand_ids(study_db, query) == [rows[-1][0]]
+            assert run_query(study_db, query).total_opportunities == before
+        finally:
+            cursor.close()
+    finally:
+        importer.database = None
+        importer.close()
