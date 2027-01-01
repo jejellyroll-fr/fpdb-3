@@ -145,6 +145,8 @@ def _draw_evidence_restriction(hand: Any) -> str | None:
             before = previous.get(name) or ["0x"] * len(kept)
             full_discard = kind == "discards" and action[2] == len(before) == len(kept) and len(before) in (4, 5)
             recorded = recorded_replacements(hand, street, name, action[2]) if kind == "discards" else None
+            if kind == "discards" and (street, name) in getattr(hand, "drawReplacementEvidence", {}) and recorded is None:
+                return "stored replacement evidence conflicts with the previous holding or discards"
             if kind == "discards" and recorded is None and not full_discard and not drawn and _UNKNOWN_CARDS.intersection(before):
                 known_before = set(before) - _UNKNOWN_CARDS
                 known_after = set(kept) - _UNKNOWN_CARDS

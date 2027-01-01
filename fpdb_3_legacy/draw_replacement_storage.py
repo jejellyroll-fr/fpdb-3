@@ -93,6 +93,15 @@ def recorded_replacements(hand, street, player, count):
     if _valid(street, player, cards) and len(cards) == count:
         entry = getattr(hand, "holecards", {}).get(street, {}).get(player)
         held = set(entry[0]) | set(entry[1]) if entry else set()
-        if set(cards) - {"0x"} <= held:
+        previous = getattr(hand, "holecards", {}).get("DEAL", {}).get(player)
+        for earlier in ("DRAWONE", "DRAWTWO", "DRAWTHREE"):
+            if earlier == street:
+                break
+            previous = getattr(hand, "holecards", {}).get(earlier, {}).get(player) or previous
+        before = set(previous[0]) | set(previous[1]) if previous else set()
+        discards = next((str(action[3]).split() for action in hand.actions.get(street, ())
+                         if action[0] == player and action[1] == "discards" and len(action) > 3), [])
+        retained = before - set(discards) - {"0x"}
+        if set(cards) - {"0x"} <= held and not retained.intersection(cards):
             return list(cards)
     return None
