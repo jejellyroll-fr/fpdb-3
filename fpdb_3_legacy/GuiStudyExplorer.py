@@ -34,8 +34,15 @@ from fpdb_3_legacy.mixed_game_studies import study_explorer_registry
 from fpdb_3_legacy.research_studies import StudyRegistry, StudySpec
 from fpdb_3_legacy.research_study_context import ContextDraft, ContextEditor, ContextError
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel, StudySelection
+from fpdb_3_legacy.research_study_layouts import StudyLayoutStore
 from fpdb_3_legacy.research_study_preferences import DiscoveryMode, DiscoveryPreferences, StudyDiscoveryPreferences
-from fpdb_3_legacy.research_study_shortcuts import StudyShortcutStore, create_shortcut, resolve_shortcut
+from fpdb_3_legacy.research_study_shortcuts import (
+    StudyShortcutStore,
+    create_layout_shortcut,
+    create_shortcut,
+    resolve_layout_shortcut,
+    resolve_shortcut,
+)
 from fpdb_3_legacy.responsive_layout import (
     CollapsibleSection,
     PaneSwitcher,
@@ -64,6 +71,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.model = StudyExplorerModel(registry, state_path)
         history_path = self.model.history.path
         self.shortcuts = StudyShortcutStore(history_path.with_suffix(".shortcuts.json"))
+        self.layout_store = StudyLayoutStore(self.model.registry)
         preference_path = (Path(discovery_path) if discovery_path is not None
                            else history_path.with_suffix(".discovery.json"))
         games = [game.id for game in self.model.games()]
@@ -145,6 +153,8 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.saved_layouts_action.triggered.connect(self._browse_layouts)
         self.save_shortcut_action = self.discovery_menu.addAction(_("Save study shortcut…"))
         self.save_shortcut_action.triggered.connect(self._save_shortcut)
+        self.save_layout_shortcut_action = self.discovery_menu.addAction(_("Save layout shortcut…"))
+        self.save_layout_shortcut_action.triggered.connect(self._save_layout_shortcut)
         self.open_shortcut_action = self.discovery_menu.addAction(_("Study shortcuts…"))
         self.open_shortcut_action.triggered.connect(self._open_shortcut)
         layout.addLayout(self.toolbar)
@@ -718,6 +728,12 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             if not accepted:
                 return
             shortcut = entries[labels.index(label)]
+            if shortcut.layout_id:
+                from .GuiStudyLayouts import show_layout_window  # noqa: PLC0415
+
+                layout = resolve_layout_shortcut(shortcut, self.layout_store)
+                show_layout_window(self, layout, self.model.registry, self.conf, self.sql, self.main_window, self.db)
+                return
             rooms = self._shortcut_rooms() if shortcut.room else ()
             selection = resolve_shortcut(shortcut, self.model, available_rooms=rooms)
         except (ValueError, OSError) as exc:
@@ -726,6 +742,22 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.opened_selection = selection
         self._opened_via_shortcut = True
         self.study_opened.emit(selection)
+
+    def _save_layout_shortcut(self) -> None:
+        try:
+            names = sorted(self.layout_store.read())
+            if not names:
+                QMessageBox.information(self, _("Study shortcuts"), _("No local layouts saved."))
+                return
+            name, accepted = QInputDialog.getItem(self, _("Study shortcut"), _("Choose a layout"), names, 0, False)
+            if not accepted:
+                return
+            label, accepted = QInputDialog.getText(self, _("Study shortcut"), _("Shortcut name"))
+            if accepted:
+                shortcut = create_layout_shortcut(self.layout_store, self.layout_store.id_for_name(name), label)
+                self.shortcuts.save(shortcut)
+        except (ValueError, OSError) as exc:
+            QMessageBox.warning(self, _("Study shortcuts"), str(exc))
 
     def _shortcut_rooms(self) -> tuple[str, ...]:
         if self.db is None:

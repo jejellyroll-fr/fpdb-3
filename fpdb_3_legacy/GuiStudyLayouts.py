@@ -259,7 +259,7 @@ class StudyLayoutLibrary(QDialog):
         root.addWidget(self.notice)
         row = QHBoxLayout()
         for label, action in ((_("Open"), self.open_selected), (_("Edit or duplicate"), self.edit_selected),
-                              (_("Reset"), self.reset_selected)):
+                              (_("Rename"), self.rename_selected), (_("Reset"), self.reset_selected)):
             button = QPushButton(label)
             button.clicked.connect(action)
             row.addWidget(button)
@@ -318,6 +318,22 @@ class StudyLayoutLibrary(QDialog):
         if layout is not None:
             save_layout_dialog(replace(layout, name=f"{layout.name[:75]} copy"), self.store, self)
             self.reload()
+
+    def rename_selected(self) -> None:
+        item = self.list.currentItem()
+        if item is None or item.data(Qt.ItemDataRole.UserRole + 1):
+            return
+        layout = self._layout()
+        if layout is None:
+            return
+        name, accepted = QInputDialog.getText(self, _("Rename layout"), _("Layout name"), text=layout.name)
+        if accepted:
+            try:
+                layout_id = self.store.id_for_name(layout.name)
+                self.store.save(replace(layout, name=name.strip()), overwrite=True, layout_id=layout_id)
+                self.reload()
+            except (ValueError, OSError) as exc:
+                self.notice.setText(str(exc))
 
     def reset_selected(self) -> None:
         item = self.list.currentItem()
