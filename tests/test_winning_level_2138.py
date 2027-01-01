@@ -62,23 +62,15 @@ def test_level_per_hand_survives_reimport_and_new_connection(tmp_path, backend):
             assert hand._level_game_line_segment() == f"Level {level} "
         if backend == "sqlite":
             # A separate interpreter reads the same disposable database.
-            code = """
-import sys
-from pathlib import Path
-from tests.helpers.analytics_golden import build_config
-from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.Hand import hand_factory
-config = build_config(Path(sys.argv[1]), config_file=sys.argv[2])
-db = Database(config)
-try:
-    assert [hand_factory(int(i), config, db).level for i in sys.argv[3:]] == ["6", "VII"]
-finally:
-    db.disconnect()
-"""
-            subprocess.run([sys.executable, "-c", code, str(tmp_path), str(ROOT / "HUD_config.xml.example"),
-                            *(str(row[0]) for row in rows)], check=True)
-        placeholder = db.sql.query["placeholder"]
-        cursor.execute(f"UPDATE Hands SET tourneyLevel=NULL WHERE id={placeholder}", (rows[0][0],))
+            subprocess.run(  # nosec B603 # nosemgrep - fixed module and locally generated arguments
+                [sys.executable, "-m", "tests.helpers.reload_tourney_levels", str(tmp_path),
+                 str(ROOT / "HUD_config.xml.example"), *(str(row[0]) for row in rows)],
+                check=True,
+            )
+        if backend == "sqlite":
+            cursor.execute("UPDATE Hands SET tourneyLevel=NULL WHERE id=?", (rows[0][0],))
+        else:
+            cursor.execute("UPDATE Hands SET tourneyLevel=NULL WHERE id=%s", (rows[0][0],))
         db.commit()
         assert hand_factory(rows[0][0], config, fresh).level is None
 
