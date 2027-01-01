@@ -145,6 +145,22 @@ def test_missing_bring_in_and_nominal_price_do_not_create_an_open_bet():
     assert not decision.can_check
 
 
+def test_completion_is_unavailable_after_street_reset_without_a_bring_in_profile():
+    result = fixed_limit_timeline(
+        {"BLINDSANTES": [], "THIRD": [("P", "bringin", D(".25")), ("A", "completes", D("1"), D("1"))],
+         "FOURTH": [("B", "checks")]},
+        ("BLINDSANTES", "THIRD", "FOURTH"),
+        {p: D("10") for p in ("P", "A", "B")}, {0: D("1"), 1: D("1")}, 4,
+        rules_by_street={0: FixedLimitRules(D("1"), 4, stud_bring_in=D(".25")), 1: FixedLimitRules(D("1"), 4)},
+    )
+    assert result[(0, 2)].can_complete is True
+    fourth = result[(1, 3)]
+    assert fourth.can_complete is False
+    assert fourth.completion_reason == "no_live_bring_in"
+    assert fourth.completion_target is None
+    assert fourth.can_bet is True
+
+
 @pytest.mark.parametrize("counts", [True, False])
 @pytest.mark.parametrize("kind", ["completes", "raises"])
 def test_completion_cap_policy_does_not_change_subsequent_raise(counts, kind):

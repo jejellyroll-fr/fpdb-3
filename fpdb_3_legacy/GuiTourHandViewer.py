@@ -1024,20 +1024,15 @@ class TourHandViewer(QSplitter):
 
     def _forget_deleted_tags(self) -> bool:
         """Drop the tags the catalogue no longer has from the applied and draft filters."""
-        known = {tag.id for tag in self._catalogue()}
-        stale = set(self.review_filter.draft.tag_ids) - known
-        if not stale:
+        try:
+            known = {tag.id for tag in HandBookmarkRepository(self.db).list_tags()}
+        except Exception:  # noqa: BLE001 - keep the filter as it is
+            log.exception("Could not read the tags")
+            self.db.rollback()
             return False
-        surviving = self.review_filter.draft
-        for tag_id in sorted(stale):
-            surviving = surviving.without_tag(tag_id)
-        # A deleted tag cannot narrow anything: it leaves the draft and the applied
-        # filter alike, so the rows on screen are never a subset of a filter that no
-        # longer exists.
-        self.review_filter.draft = surviving
-        self.review_filter.applied = surviving
+        changed = self.review_filter.discard_missing_tags(known)
         self._relabel_tag_filter()
-        return True
+        return changed
 
     def _reload_page_annotations(self) -> None:
         """Read this page's annotations again and repaint it, after a catalogue edit."""

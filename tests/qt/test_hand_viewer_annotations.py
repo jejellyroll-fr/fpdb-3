@@ -216,6 +216,22 @@ def test_a_tag_rename_and_a_tag_deletion_repaint_the_page(viewer) -> None:
     assert _says(viewer, hand_id).startswith("Favorite"), "the favorite survives the tag"
 
 
+def test_deleted_applied_tag_does_not_apply_the_current_draft(viewer) -> None:
+    repo = HandBookmarkRepository(viewer.db)
+    for name in ("first", "second", "draft"):
+        repo.create_tag(name)
+    ids = {tag.name: tag.id for tag in repo.list_tags()}
+    viewer.review_filter.edit_tags([ids["first"], ids["second"]])
+    viewer.review_filter.apply()
+    viewer.review_filter.edit_tags([ids["draft"]])
+    repo.delete_tag("second")
+
+    assert viewer._reload_after_tag_change()
+    assert viewer.review_filter.applied.tag_ids == (ids["first"],)
+    assert viewer.review_filter.draft.tag_ids == (ids["draft"],)
+    assert viewer.review_filter.pending
+
+
 def test_a_read_that_started_before_an_edit_never_overwrites_the_row(viewer, monkeypatch) -> None:
     """The stale-generation rule: a response generated before the edit is dropped (#917, #976)."""
     hand_id = viewer.hand_ids[0]

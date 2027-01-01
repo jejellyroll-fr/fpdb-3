@@ -12,6 +12,25 @@ from fpdb_3_legacy.research_study_layouts import StudyLayoutStore
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
+def test_library_opens_gallery_layout_using_active_registry(qtbot, tmp_path, monkeypatch):
+    from fpdb_3_legacy import stat_packs, study_layout_gallery
+    from fpdb_3_legacy.research_studies import StudyRegistry
+
+    builtins = builtin_studies()
+    custom = replace(builtins.get("srp_pfr_ip_flop"), id="example.custom", pack="example.studies")
+    registry = StudyRegistry((*builtins.studies, custom))
+    layout = default_layout(registry, custom.id, "Custom")
+    path = study_layout_gallery.package_path("example.layout", tmp_path)
+    path.parent.mkdir(parents=True)
+    path.write_bytes(study_layout_gallery.package_bytes(layout, "example.layout", "1.0.0", registry=registry))
+    monkeypatch.setattr(stat_packs, "user_packs_dir", lambda: tmp_path)
+    dialog = StudyLayoutLibrary(StudyLayoutStore(registry, tmp_path / "layouts.json"))
+    qtbot.addWidget(dialog)
+    assert dialog.list.count() == 1
+    dialog.open_selected()
+    assert dialog.selected_layout == layout
+
+
 def test_editor_reorders_and_resets_without_changing_catalogue(qtbot):
     registry = builtin_studies()
     initial = default_layout(registry, "srp_pfr_ip_flop", "My layout")

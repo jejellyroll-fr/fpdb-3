@@ -156,6 +156,13 @@ class ReviewFilterDraft:
         self.applied = self.draft
         return self.applied
 
+    def discard_missing_tags(self, known: set[int]) -> bool:
+        """Remove deleted tags independently and report whether the displayed filter changed."""
+        previous = self.applied
+        self.applied = self.applied.with_tags(tag for tag in self.applied.tag_ids if tag in known)
+        self.draft = self.draft.with_tags(tag for tag in self.draft.tag_ids if tag in known)
+        return self.applied != previous
+
     def revert(self) -> ReviewFilter:
         """Drop the draft, for a surface closed without applying it."""
         self.draft = self.applied

@@ -54,6 +54,17 @@ proposal.
 
 ## Selecting opportunities
 
+In Research, choose **Export preflop opportunities…** to review the current
+filter selection after the session. The dialog restricts the export to PLO4
+pot-limit six-max cash and the stored hero. Incompatible filters and historical
+cutoffs are refused. The preview shows eligible and exported counts, exclusions,
+disclosures and limitations. Cancel stops the read after the current database
+call and discards the result. No files are written until **Save reviewed export…**
+is chosen. Select a parent and a new folder name. Existing folders are never
+overwritten. The default local export includes hero cards and local hand IDs.
+This dialog exports all eligible decisions in the filter scope. It does not
+offer a separate favorites or manual-selection mode.
+
 ```python
 from fpdb_3_legacy.research_preflop_opportunities import (
     OpportunityScope,

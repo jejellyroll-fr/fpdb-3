@@ -35,3 +35,16 @@ def test_amount_fallback_respects_its_bounded_search_when_no_fit_exists() -> Non
     obstacles = (QRectF(0, 0, 80, 60),)
 
     assert place_nearest_on_felt(QSizeF(40, 20), QPointF(40, 30), felt, obstacles) is None
+
+
+def test_amount_must_be_nearer_its_owners_edge_as_well_as_centre() -> None:
+    owner = QRectF(0, 0, 200, 20)
+    other = QRectF(106, 40, 50, 20)
+    # The owner's centre is closer by Manhattan distance, but the other seat's
+    # edge is closer to this amount.
+    ambiguous = QRectF(104, 31, 2, 2)
+    assert (ambiguous.center() - owner.center()).manhattanLength() < (
+        ambiguous.center() - other.center()
+    ).manhattanLength()
+    assert not nearest_to(owner, (other,))(ambiguous)
+    assert nearest_to(owner, (other,))(QRectF(49, 29, 2, 2))

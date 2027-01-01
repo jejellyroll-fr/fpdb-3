@@ -74,3 +74,18 @@ The replay adapter exposes Hero's share and keeps call price and EV separate.
 The control passed on macOS arm64 with Python 3.11.16 and pypoker-eval 1.3.6
 at `3824de2a2fb670a65bf29a560c20723cf24cb2bf`. Native UI and other operating
 systems remain unverified by this test.
+
+## Native river comparisons
+
+The native evaluator was exercised on macOS ARM64 with pypoker-eval 1.3.6. The tests use independently known outcomes for a
+ten-high straight facing a lower hand, a tied straight and a higher
+straight, and for a royal flush on the board. Both cases include a blocked
+holding and verify invariance under weight rescaling. The expected shares
+are 40% and 50%, respectively.
+
+~~~sh
+python -m pytest -o addopts= -q tests/test_replay_weighted_equity.py
+~~~
+
+The suite passed 44 tests with the native evaluator available. Other
+platforms and evaluator builds remain unverified.

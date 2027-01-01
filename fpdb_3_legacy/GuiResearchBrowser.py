@@ -55,6 +55,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
     from fpdb_3_legacy.player_scatter_dialog import PlayerScatterDialog
+    from fpdb_3_legacy.research_preflop_dialog import PreflopExportDialog
     from fpdb_3_legacy.research_shared_dialog import SharedHistoryDialog
 
 from PySide6.QtCore import Qt, QThread, Signal
@@ -125,6 +126,7 @@ from fpdb_3_legacy.responsive_layout import (
     wrap_in_scroll,
 )
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
+from fpdb_3_legacy.statistical_repair import stored_rule_statuses
 from fpdb_3_legacy.table_export import install_table_export
 from fpdb_3_legacy.work_priority import interactive_work
 
@@ -874,6 +876,7 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         self._explanation_dialog: ResearchExplanationDialog | None = None
         self._scatter_dialog: PlayerScatterDialog | None = None
         self._shared_history_dialog: SharedHistoryDialog | None = None
+        self._preflop_export_dialog: PreflopExportDialog | None = None
         self._explained_running_serial: int | None = None
         self._draw_pair_cursor: Any = None
         self._filter_rows: list[_FilterRow] = []
@@ -1030,7 +1033,31 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         self.scatter_button = QPushButton(_("Player scatter plot…"))
         self.scatter_button.clicked.connect(self.open_player_scatter)
         filters_layout.addWidget(self.scatter_button)
+        self.preflop_export_button = QPushButton(_("Export preflop opportunities…"))
+        self.preflop_export_button.clicked.connect(self._open_preflop_export)
+        filters_layout.addWidget(self.preflop_export_button)
         self.view_combo.currentIndexChanged.connect(self.on_view_changed)
+
+    def _open_preflop_export(self) -> None:
+        """Review a local export of the current filter population."""
+        from .research_preflop_dialog import PreflopExportDialog
+
+        if self._preflop_export_dialog is not None:
+            self._preflop_export_dialog.raise_()
+            self._preflop_export_dialog.activateWindow()
+            return
+        preset = self.current_preset()
+        if "cutoff" in preset:
+            QMessageBox.information(self, _("Preflop export"), _("Remove the historical cutoff before exporting."))
+            return
+        try:
+            dialog = PreflopExportDialog(self, self.db, preset["filters"], _QueryWorker, self._retire_worker)
+        except ValueError as exc:
+            QMessageBox.information(self, _("Preflop export"), str(exc))
+            return
+        self._preflop_export_dialog = dialog
+        dialog.destroyed.connect(lambda: setattr(self, "_preflop_export_dialog", None))
+        dialog.show()
 
     def open_player_scatter(self) -> None:
         """Open a post-session view without replacing the current Research query."""
@@ -1330,6 +1357,7 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         head.addStretch()
         head.addWidget(self.elapsed_label)
         results_layout.addLayout(head)
+        self._build_rule_versions_button(results_layout)
 
         # What the active view says in one line, and how to read it (#331).
         # Hidden until a view is chosen, so the landing state stays the plain
@@ -1890,6 +1918,7 @@ texture*. The label already existed; nothing called it. Technical names
         self.empty_state.setVisible(False)
         self.sample_label.setText(_("Running…"))
         self.result_note.setText("")
+        self.rule_versions_button.setEnabled(False)
         worker = _QueryWorker(self.db, self._with_scope(task), self._query_serial, self)
         worker.finished_ok.connect(self._on_query_done)
         worker.failed.connect(self._on_query_failed)
@@ -1908,7 +1937,12 @@ texture*. The label already existed; nothing called it. Technical names
         def _run(db: Any) -> tuple[Any, Any]:
             result = task(db)
             try:
-                return result, rb.population_scope(db, query)
+                scope = rb.population_scope(db, query)
+                try:
+                    scope = replace(scope, stored_rules=stored_rule_statuses(db))
+                except Exception:  # noqa: BLE001 - metadata failure must remain visible as unavailable
+                    log.debug("Could not read stored statistical rule versions", exc_info=True)
+                return result, scope
             except Exception:
                 _close_draw_result(result)
                 raise
@@ -1951,6 +1985,7 @@ texture*. The label already existed; nothing called it. Technical names
         self._worker = None
         self._explained_running_serial = None
         payload, self._scope = result
+        self.rule_versions_button.setEnabled(self._scope is not None)
         if self._explanation_dialog is not None:
             self._explanation_dialog.close()
             self._explanation_dialog = None
@@ -2533,6 +2568,39 @@ texture*. The label already existed; nothing called it. Technical names
             return
         existing = self.result_note.text()
         self.result_note.setText(f"{existing}  {warning}" if existing else warning)
+
+    def _build_rule_versions_button(self, layout: QVBoxLayout) -> None:
+        self.rule_versions_button = QPushButton(_("Stored counter versions"))
+        self.rule_versions_button.setToolTip(_("Run a query to inspect stored counter versions."))
+        self.rule_versions_button.setEnabled(False)
+        self.rule_versions_button.clicked.connect(self._show_rule_versions)
+        layout.addWidget(self.rule_versions_button, 0, Qt.AlignmentFlag.AlignLeft)
+
+    def _show_rule_versions(self) -> None:
+        """Explain database-wide stored counter versions from the last query."""
+        statuses = getattr(self._scope, "stored_rules", None)
+        states = {
+            "current": _("Current version"), "older": _("Older version"), "newer": _("Newer version"),
+            "unknown": _("Unknown version"), "invalid": _("Invalid version"),
+        }
+        lines = [
+            f"{status.name}  ·  {states[status.state]}  ·  "
+            + _("Stored {recorded}, supported {expected}").format(
+                recorded=status.recorded if status.recorded is not None else "—", expected=status.expected
+            )
+            for status in (statuses or ())
+        ]
+        message = QMessageBox(self)
+        message.setWindowTitle(_("Stored counter versions"))
+        message.setTextFormat(Qt.TextFormat.PlainText)
+        message.setText((
+            _("These versions describe stored historical counters across the database. "
+              "Research queries based on action events use their own rules. "
+              "Unknown or different versions cannot certify stored counters as current.")
+            + "\n\n" + "\n".join(lines)
+        ) if statuses else _("Stored counter versions are unavailable."))
+        message.setStandardButtons(QMessageBox.StandardButton.Ok)
+        message.exec()
 
     def _note_when_empty(self, total: Any, default: str = "") -> str:
         """The note under an answer, saying the one thing a zero cannot say.
@@ -3175,6 +3243,9 @@ texture*. The label already existed; nothing called it. Technical names
             # done() retires the dialog worker into the browser shutdown list.
             self._shared_history_dialog.done(0)
             self._shared_history_dialog = None
+        if self._preflop_export_dialog is not None:
+            self._preflop_export_dialog.done(0)
+            self._preflop_export_dialog = None
         workers = live_workers(
             [*self._retired_workers, *([self._worker] if self._worker is not None else []),
              *([self._drill_worker] if self._drill_worker is not None else [])],

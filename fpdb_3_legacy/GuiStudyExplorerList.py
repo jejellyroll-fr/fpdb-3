@@ -125,19 +125,14 @@ class _StudyRowsWidget(QListWidget):
 
     def resizeEvent(self, event) -> None:  # noqa: ANN001, N802
         top = self.itemAt(QPoint(1, 1))
-        top_id = top.data(_ID) if top else None
         offset = self.visualItemRect(top).top() if top else 0
         super().resizeEvent(event)
         if event.size().width() != event.oldSize().width():
             self.doItemsLayout()
-            if top_id is not None:
-                for index in range(self.count()):
-                    item = self.item(index)
-                    if item.data(_ID) == top_id:
-                        self.scrollToItem(item, QAbstractItemView.ScrollHint.PositionAtTop)
-                        scrollbar = self.verticalScrollBar()
-                        scrollbar.setValue(scrollbar.value() - offset)
-                        break
+            if top is not None:
+                self.scrollToItem(top, QAbstractItemView.ScrollHint.PositionAtTop)
+                scrollbar = self.verticalScrollBar()
+                scrollbar.setValue(scrollbar.value() - offset)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:  # noqa: N802
         item = self.itemAt(event.position().toPoint())
@@ -171,6 +166,7 @@ class GuiStudyExplorerList(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._rows: tuple[StudyListRow, ...] | None = None
+        self._items_by_id: dict[str, QListWidgetItem] = {}
         self.list_widget = _StudyRowsWidget(self)
         self.list_widget.setItemDelegate(_StudyRowDelegate(self.list_widget))
         self.list_widget.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
@@ -198,12 +194,11 @@ class GuiStudyExplorerList(QWidget):
 
     def select_id(self, study_id: str) -> bool:
         """Select a visible row by ID, without opening it."""
-        for index in range(self.list_widget.count()):
-            item = self.list_widget.item(index)
-            if item.data(_ID) == study_id:
-                self.list_widget.setCurrentItem(item)
-                return True
-        return False
+        item = self._items_by_id.get(study_id)
+        if item is None:
+            return False
+        self.list_widget.setCurrentItem(item)
+        return True
 
     def set_rows(self, rows: Sequence[StudyListRow], selected_id: str | None = None) -> None:
         """Refresh rows without emitting selection changes or moving keyboard focus."""
@@ -213,6 +208,7 @@ class GuiStudyExplorerList(QWidget):
         previous_id = selected_id if selected_id is not None else self.selected_id()
         scroll = self.list_widget.verticalScrollBar().value()
         with QSignalBlocker(self.list_widget):
+            self._items_by_id.clear()
             self.list_widget.clear()
             for row in snapshot:
                 item = QListWidgetItem(row.title)
@@ -224,6 +220,7 @@ class GuiStudyExplorerList(QWidget):
                 item.setData(Qt.ItemDataRole.AccessibleDescriptionRole, favorite)
                 item.setToolTip(row.accessible_name + "\n" + _("Click the star or press Space to toggle favorite."))
                 self.list_widget.addItem(item)
+                self._items_by_id.setdefault(row.study_id, item)
             if previous_id is None or not self.select_id(previous_id):
                 if self.list_widget.count():
                     self.list_widget.setCurrentRow(0)
@@ -232,16 +229,15 @@ class GuiStudyExplorerList(QWidget):
 
     def set_favorite(self, study_id: str, favorite: bool) -> None:
         """Update the displayed state after the owner has saved the preference."""
-        for index in range(self.list_widget.count()):
-            item = self.list_widget.item(index)
-            if item.data(_ID) == study_id:
-                self._rows = None
-                item.setData(_FAVORITE, favorite)
-                item.setData(
-                    Qt.ItemDataRole.AccessibleDescriptionRole, _("Favorite") if favorite else _("Not a favorite")
-                )
-                self.list_widget.viewport().update(self.list_widget.visualItemRect(item))
-                break
+        item = self._items_by_id.get(study_id)
+        if item is None:
+            return
+        self._rows = None
+        item.setData(_FAVORITE, favorite)
+        item.setData(
+            Qt.ItemDataRole.AccessibleDescriptionRole, _("Favorite") if favorite else _("Not a favorite")
+        )
+        self.list_widget.viewport().update(self.list_widget.visualItemRect(item))
 
 
 __all__ = ["GuiStudyExplorerList"]

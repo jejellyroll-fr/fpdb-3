@@ -714,7 +714,9 @@ class AnalyticsStatProvider:
             raise ValueError(f"unknown definition {binding.definition!r}")
         filters: dict[str, Any] = dict(scope.filters())
         if context:
-            filters.update(context)
+            # An unknown game is carried to _plan for validation. It must not
+            # turn an otherwise unscoped definition into an empty SQL filter.
+            filters.update({key: value for key, value in context.items() if key != "game" or value})
         return definitions.resolve_query(definition, filters, self.registry.fragments)
 
     def report_entry(
@@ -889,12 +891,15 @@ class AnalyticsStatProvider:
             return _unavailable(binding, state, reason)
         # A table's current game must not override a definition's variant.
         # In a rotation the next refresh will resolve the new game separately.
-        if context and context.get("game"):
+        if context and "game" in context:
             from .mixed_game_catalog import game_matches  # noqa: PLC0415
 
             games = context["game"]
-            games = (games,) if isinstance(games, str) else games
+            games = (games,) if isinstance(games, str) else games if isinstance(games, (list, tuple)) else ()
             filters = definitions.resolve_query(definition, fragments=self.registry.fragments).filters
+            if ("game" in filters or "game_base" in filters) and len(games) != 1:
+                return _unavailable(binding, STATE_UNSUPPORTED, "A single game is required for this definition.",
+                                    label=definition.display.label_for(self.locale) or binding.stat_name)
             if ("game" in filters or "game_base" in filters) and not all(
                 game_matches(filters, str(game)) for game in games
             ):

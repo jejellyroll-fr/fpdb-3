@@ -63,7 +63,11 @@ are separate. The hand key includes the public hero seat when applicable.
 Phenom hex comparison keys are lowercase. A source token and a comparison key
 can each identify only one owner within their scope.
 The caller owns transactions and must roll back and retry on a concurrent
-uniqueness violation. New databases create the tables with the root schema.
+uniqueness violation or retryable transaction conflict. MariaDB can report
+error 1020 (record changed) or 1213 (deadlock) when two bindings race under
+repeatable-read isolation. Retry from a fresh transaction, then verify the
+owner with `bind` so conflicting ownership remains an error. New databases
+create the tables with the root schema.
 Existing databases install them through the bounded feature migration pass.
 MySQL and MariaDB DDL commits implicitly, so installation runs outside import
 transactions.
@@ -105,3 +109,14 @@ Tests cover interrupted batches, retry, scope and seat separation, and a real
 synthetic FPDB import followed by replay, duplicate import and cache rebuild.
 The disposable SQL tests use the same environment variables described above.
 Checkpoint orchestration and automatic rollout remain future work.
+
+## Read-only backfill verification
+
+`audit_phenom_cash_batch` scans the same bounded range as the backfill without
+writing mappings. It counts derived and observed mappings separately and reports
+internal hand IDs with reason codes for missing mappings, conflicting owners or
+source tokens, invalid legacy IDs, and invalid public hero seats. It does not
+include source tokens in its report. Use the same verified site and public
+database setting as the backfill, and advance with `last_hand_id` until `done`.
+An audit with issues is incomplete and should be investigated before rollout.
+Run against a stable database snapshot when comparing totals across batches.

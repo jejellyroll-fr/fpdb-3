@@ -1,6 +1,7 @@
 """Decision contexts share normalized rows and strict pre-action views."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -52,3 +53,38 @@ def test_contexts_share_one_normalization_and_strict_prefixes(tmp_path, monkeypa
     for context in contexts:
         before = by_number[context.action_no]
         assert context.street_action_index == sum(row["street"] == context.street for row in before)
+
+
+@pytest.mark.parametrize("fixture", [
+    "draw/triple_draw.txt", "stud/7stud.txt", "holdem/cash_nl_6max.txt",
+])
+def test_active_opponents_match_independent_strict_fold_scan(tmp_path, fixture):
+    config = golden.build_config(tmp_path, config_file=Path(__file__).resolve().parents[1] / "HUD_config.xml.example")
+    hand, = PokerStars(config=config, in_path=str(FIXTURES / fixture), autostart=True).getProcessedHands()
+    hand.stats.getStats(hand)
+    players = hand.stats.getHandsPlayers()
+    actions = hand.stats.getHandsActions()
+    rows = model._betting_prefix_rows(hand, model._ordered_rows(actions))
+    for context in model.decision_contexts(hand, players, actions):
+        position = next(i for i, row in enumerate(rows) if row["actionNo"] == context.action_no)
+        folded = {str(row.get("player")) for row in rows[:position] if row.get("actionType") == "folds"}
+        expected = tuple(sorted(str(name) for name in players if str(name) != context.player_id and str(name) not in folded))
+        assert context.active_opponents == expected
+
+
+def test_later_fold_does_not_change_earlier_active_opponents():
+    hand = SimpleNamespace(
+        handid=1611, sitename="synthetic", gametype={"category": "holdem", "limitType": "nl"},
+        maxseats=3, hero="A", board={}, actionStreets=["BLINDSANTES", "PREFLOP", "FLOP"],
+    )
+    players = {name: {"position": index} for index, name in enumerate(("A", "B", "C"))}
+    actions = [
+        {"actionNo": 1, "street": 0, "player": "A", "actionType": "checks"},
+        {"actionNo": 2, "street": 0, "player": "B", "actionType": "folds"},
+        {"actionNo": 3, "street": 0, "player": "C", "actionType": "checks"},
+        {"actionNo": 4, "street": 1, "player": "A", "actionType": "checks"},
+    ]
+    contexts = model.decision_contexts(hand, players, actions)
+    assert [(c.action_no, c.active_opponents) for c in contexts] == [
+        (1, ("B", "C")), (2, ("A", "C")), (3, ("A",)), (4, ("C",)),
+    ]
