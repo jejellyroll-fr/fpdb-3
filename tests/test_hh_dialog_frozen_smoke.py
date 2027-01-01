@@ -13,7 +13,8 @@ def test_dialog_probe_from_source(qapp, tmp_path):
 
 
 @pytest.mark.qt
-def test_probe_reports_worker_reason(qapp):
+@pytest.mark.usefixtures("qapp")
+def test_probe_reports_worker_reason():
     from PySide6.QtCore import QObject, QTimer, Signal
 
     class Job(QObject):
