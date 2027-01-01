@@ -79,7 +79,7 @@ def canonical_datetime_utc(value):
 GAME_CATEGORY_NAMES = {
     "holdem": "Hold'em",
     "2_holdem": "Double Hold'em",
-    "6_holdem": "Short Deck Hold'em",
+    "6_holdem": "6+ Hold'em",
     "omahahi": "Omaha",
     "omahahilo": "Omaha Hi/Lo",
     "5_omahahi": "5 Card Omaha",
