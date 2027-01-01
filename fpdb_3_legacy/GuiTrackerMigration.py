@@ -600,8 +600,8 @@ class GuiTrackerMigration(QWizard):
         self.importer = importer
         self.import_thread: Any = None
         self.lock_held = False
-        self._import_lease = None
-        self._import_operation = None
+        self._import_lease: interlocks.ImportLockLease | None = None
+        self._import_operation: object | None = None
         self.setWindowTitle(_("Import from another tracker"))
         self.setWizardStyle(QWizard.WizardStyle.ClassicStyle)
         self.tracker_page = TrackerPage()

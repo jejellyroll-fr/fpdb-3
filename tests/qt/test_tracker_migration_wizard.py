@@ -159,7 +159,7 @@ def test_queued_migration_result_cannot_release_next_owner(qtbot, config, monkey
     wizard = open_wizard(qtbot, config, FakeImporter(), shared)
     monkeypatch.setattr(wizard, "_launch_import", lambda: None)
     calls = []
-    monkeypatch.setattr(wizard, "import_finished", lambda payload: calls.append(payload))
+    monkeypatch.setattr(wizard, "import_finished", calls.append)
 
     class Results(QObject):
         finished = Signal(tuple)
