@@ -74,7 +74,8 @@ def test_position_projection_uses_independent_chances_on_every_backend(position_
             "(6,'EUR',1,1,0,0),(6,'EUR',0,1,1,1),(6,'EUR',NULL,1,-999,1),"
             "(9,'USD',0,0,0,1),(9,'USD',1,1,0,0)"
         )
-        cursor.execute(
+        # The projection is extracted from the application SQL generator, with no external input.
+        cursor.execute(  # nosemgrep
             "SELECT hp.seats, hp.currency, "
             + projection
             + " FROM position_probe hp GROUP BY hp.seats, hp.currency ORDER BY hp.seats"
