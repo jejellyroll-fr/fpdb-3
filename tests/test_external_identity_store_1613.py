@@ -155,6 +155,56 @@ def test_sqlite_requires_foreign_keys():
         ExternalIdentityStore(connection, "sqlite")
 
 
+@pytest.mark.parametrize("backend", ENGINES)
+def test_scoped_lookup_uses_an_index_on_populated_tables(backend):
+    from fpdb_3_legacy.external_identity_store import _INSERT, _LOOKUP
+
+    with tempfile.TemporaryDirectory(prefix="fpdb-id-plan-", dir="/tmp" if os.name == "posix" else None) as temporary, \
+            connection_for(backend, Path(temporary)) as (connection, _):
+        cursor = connection.cursor()
+        try:
+            if backend in ("mysql", "mariadb"):
+                cursor.execute("CREATE TABLE Hands (id BIGINT UNSIGNED PRIMARY KEY)")
+                cursor.execute("CREATE TABLE Tourneys (id INT UNSIGNED PRIMARY KEY)")
+            else:
+                cursor.execute("CREATE TABLE Hands (id BIGINT PRIMARY KEY)")
+                cursor.execute("CREATE TABLE Tourneys (id INTEGER PRIMARY KEY)")
+            for statement in schema_statements(backend):
+                cursor.execute(statement)
+            cursor.execute("INSERT INTO Hands VALUES (1)")
+            cursor.execute("INSERT INTO Tourneys VALUES (1)")
+            store = ExternalIdentityStore(connection, backend)
+            for kind in ("hand", "tournament"):
+                identities = [ExternalIdentity(kind, 154, "synthetic", f"token-{i:06d}") for i in range(2048)]
+                insert = _INSERT[kind].replace("?", store.placeholder)
+                cursor.executemany(
+                    insert,
+                    [(1, *identity.key(), identity.token.encode(), 0) for identity in identities],
+                )
+            connection.commit()
+            for table in ("HandExternalIds", "TourneyExternalIds"):
+                analyze = f"ANALYZE TABLE {table}" if backend in ("mysql", "mariadb") else f"ANALYZE {table}"
+                cursor.execute(analyze)
+                if backend in ("mysql", "mariadb"):
+                    cursor.fetchall()
+            for kind in ("hand", "tournament"):
+                identity = ExternalIdentity(kind, 154, "synthetic", "token-001024")
+                query = _LOOKUP[kind].replace("?", store.placeholder)
+                explain = "EXPLAIN QUERY PLAN SELECT " if backend == "sqlite" else "EXPLAIN SELECT "
+                cursor.execute(query.replace("SELECT ", explain, 1), identity.key())
+                rows = cursor.fetchall()
+                assert rows
+                if backend in ("mysql", "mariadb"):
+                    columns = [column[0] for column in cursor.description]
+                    assert all(row[columns.index("key")] for row in rows)
+                else:
+                    plan = " ".join(str(value) for row in rows for value in row).upper()
+                    assert "INDEX" in plan
+                assert store.lookup(identity) == 1
+        finally:
+            cursor.close()
+
+
 def test_fpdb_fresh_schema_and_existing_database_upgrade(fresh_db):
     cursor = fresh_db.get_cursor()
     cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('HandExternalIds', 'TourneyExternalIds')")

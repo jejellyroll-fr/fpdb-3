@@ -159,3 +159,22 @@ include source tokens in its report. Use the same verified site and public
 database setting as the backfill, and advance with `last_hand_id` until `done`.
 An audit with issues is incomplete and should be investigated before rollout.
 Run against a stable database snapshot when comparing totals across batches.
+
+## Lookup plans on populated tables
+
+The scoped lookup test loads 2,048 hand and tournament identities per table,
+updates planner statistics and checks the actual lookup query uses an index.
+It runs against disposable SQLite, PostgreSQL, MariaDB and MySQL databases.
+On macOS ARM64, SQLite, PostgreSQL 16.16, MariaDB 13.1.2 and MySQL 8.4.13
+passed the four plan checks at revision `9a22b30f6`. The storage, migration
+and audit suites also passed 48 tests on these engines.
+
+```sh
+FPDB_EXTERNAL_ID_ENGINES=postgresql,mariadb,mysql \
+FPDB_EXTERNAL_ID_MYSQL_BINARY=/path/to/mysql/bin/mysqld \
+python -m pytest -q -o addopts= tests/test_external_identity_store_1613.py \
+  tests/test_phenom_identity_migration_1613.py tests/test_phenom_identity_audit_1613.py
+```
+
+The PostgreSQL and MariaDB executables must be on PATH. The plan check uses
+synthetic tokens and does not measure production import throughput.
