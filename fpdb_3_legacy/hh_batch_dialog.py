@@ -10,6 +10,7 @@ from pathlib import Path
 from PySide6.QtCore import QEvent, QPoint, Qt, QTimer
 from PySide6.QtGui import QColor, QGuiApplication, QTextCharFormat, QTextCursor
 from PySide6.QtWidgets import (
+    QAbstractButton,
     QCheckBox,
     QComboBox,
     QDialog,
@@ -221,6 +222,10 @@ class HandHistoryBatchDialog(QDialog):
         panes.setStretchFactor(1, 4)
         panes.setStretchFactor(2, 1)
         self._build_layout(panes, pages)
+        # Keep review and privacy controls reachable with Tab on macOS, where
+        # the native style can otherwise limit traversal to text fields.
+        for control in self.findChildren(QAbstractButton):
+            control.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
 
         self.add_files.clicked.connect(self._add_files)
         self.add_folder.clicked.connect(self._add_folder)
