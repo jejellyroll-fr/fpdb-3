@@ -188,3 +188,21 @@ Les tests `test_w01_windows_orphan_reaper_waits_for_open_worker_handle`,
 `test_w04_open_file_blocks_purge_until_handle_is_closed` et
 `test_w03_windows_current_directory_lock_is_real` exigent Windows. Leur résultat
 doit être lu dans la CI du SHA concerné avant de conclure sur cette plateforme.
+
+## Aperçu pédagogique empaqueté · #1683
+
+Sur macOS ARM64, le paquet PyInstaller construit depuis `f74eed994` avec
+Python 3.11.16 et PySide6 6.12.1 a ouvert les exemples hors ligne, chargé
+un fichier synthétique marqué, puis réinitialisé l’aperçu. Le smoke vérifie
+le masquage, la préservation du fichier et l’absence des marqueurs dans les
+autres fichiers du profil temporaire. Six tests du dialogue ont aussi réussi
+avec Qt Cocoa natif. Le smoke empaqueté utilise Qt hors écran.
+
+Sur un paquet de test jetable, après la construction décrite ci-dessus
+
+```sh
+python -m tools.hh_sample_frozen_smoke --bundle "$build_root/dist/fpdb.app"
+```
+
+Le lanceur ajoute temporairement un module de test au paquet, puis le retire.
+Windows et Linux restent à vérifier avec leurs propres paquets.
