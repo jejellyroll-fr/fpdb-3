@@ -252,3 +252,32 @@ def test_registration_saves_only_chosen_copy_and_rolls_back_on_error(qtbot, tmp_
     assert len(saved) == len(chosen.installations) == 1
     assert not chosen.selections
     assert next(iter(chosen.installations.values())).location == str(path)
+
+
+def test_failed_trash_can_be_retried_after_verified_restore(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    archive = source_archive(tmp_path / "source.zip")
+    original = archive.read_bytes()
+    plan = archive_dialog.plan_archive(archive)
+
+    class UnavailableTrash:
+        @staticmethod
+        def moveToTrash(_path):  # pylint: disable=invalid-name
+            return False
+
+    monkeypatch.setattr(archive_dialog, "QFile", UnavailableTrash)
+    for _ in range(2):
+        result = archive_dialog._trash_with_retry(archive, plan, lambda: False)
+        assert isinstance(result.error, OSError)
+        plan = replace(plan, identity=result.identity)
+        assert archive.read_bytes() == original
+    assert not list(tmp_path.glob(".fpdb-trash-*"))
+
+
+def test_restored_identity_never_accepts_a_replacement(tmp_path):
+    archive = source_archive(tmp_path / "source.zip")
+    plan = archive_dialog.plan_archive(archive)
+    archive.rename(tmp_path / "original.zip")
+    archive.write_bytes(b"replacement")
+    assert archive_dialog._restored_identity(archive, plan.sha256, plan.identity) is None
