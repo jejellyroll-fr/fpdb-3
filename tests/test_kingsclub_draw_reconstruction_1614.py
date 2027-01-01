@@ -1,6 +1,7 @@
 """KingsClub known exchanges use the shared reconstruction contract."""
 
 import hashlib
+import importlib
 import re
 from pathlib import Path
 
@@ -29,6 +30,7 @@ def test_known_kingsclub_exchange_and_conflict(importer, fresh_db, legacy_config
     broken.write_text(text.replace(before, after, 1), encoding="utf-8")
     importer.addImportFile(str(broken), "KingsClub")
     assert importer.runImport()[0] == 0
+
     cursor = fresh_db.get_cursor()
     try:
         cursor.execute("SELECT COUNT(*) FROM Hands")
@@ -46,3 +48,40 @@ def test_known_kingsclub_exchange_and_conflict(importer, fresh_db, legacy_config
     fresh_db.rebuild_cache(None, None, "HudCache")
     importer.addImportFile(str(valid), "KingsClub")
     assert importer.runImport()[0] == 0
+
+
+@pytest.mark.parametrize("replacement", [
+    "Hero discards [Ac] draws [8c] [Qs]",
+    "Hero discards [Th] draws [8c] [Qs 4c]",
+])
+def test_run_twice_rejects_conflicting_discard_or_count(
+    importer, fresh_db, legacy_config, tmp_path, monkeypatch, replacement
+):
+    source = SOURCE.parent / "NL-2-7-SD-USD-25-50-202108.2.RIT.txt"
+    raw = source.read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == "611b5909eb9f7e88a265a91c98ebd0cee58ffce2d3e9509b26675aa1d0dd82c3"
+    original = raw.decode("utf-8-sig")
+    line = "Hero discards [Th] draws [8c] [Qs]"
+    assert line in original
+    broken = tmp_path / "broken-rit.txt"
+    broken.write_text(original.replace(line, replacement), encoding="utf-8")
+    importer.addImportFile(str(broken), "KingsClub")
+    assert importer.runImport()[0] == 0
+
+    module = importlib.import_module("fpdb_3_legacy.KingsClubToFpdb")
+    reconstruct = module.reconstruct_exchange
+    exchanges = []
+
+    def capture(*args, **kwargs):
+        exchange = reconstruct(*args, **kwargs)
+        exchanges.append(exchange)
+        return exchange
+
+    monkeypatch.setattr(module, "reconstruct_exchange", capture)
+    parsed, = KingsClub(config=legacy_config, in_path=str(source), autostart=True).getProcessedHands()
+    assert len(exchanges) == 2
+    assert exchanges[0].source_actions == exchanges[1].source_actions
+    assert parsed.actions["DRAWONE"][0][:2] == ("Hero", "discards")
+    assert exchanges[0].source_actions == (1,)
+    importer.addImportFile(str(source), "KingsClub")
+    assert importer.runImport()[0] == 1

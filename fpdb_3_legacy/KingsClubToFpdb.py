@@ -1315,19 +1315,31 @@ class KingsClub(HandHistoryConverter):
                 discards = action.group("CARDS").split(" ")
                 if action.group("DRAWS1") is not None:
                     drawn = action.group("DRAWS1").split(" ")
-                    if action.group("DRAWS2") is None and len(drawn) != len(discards):
+                    second_draw = action.group("DRAWS2")
+                    second_cards = second_draw.split(" ") if second_draw is not None else None
+                    if len(drawn) != len(discards) or (
+                        second_cards is not None and len(second_cards) != len(discards)
+                    ):
                         raise FpdbHandPartial("Conflicting KingsClub draw count")
                     newcards = [x for x in drawn if x != "X"]
                     laststreet = hand.allStreets[hand.allStreets.index(street) - 1]
                     oldcards = hand.join_holecards(player, True, laststreet)
-                    if (len(oldcards) in (4, 5) and "0x" not in oldcards and "X" not in discards
-                            and len(newcards) == len(discards) and action.group("DRAWS2") is None):
+                    if len(oldcards) in (4, 5) and "0x" not in oldcards and "X" not in discards:
                         try:
                             exchange = reconstruct_exchange(
                                 DrawExchangeKey(str(hand.handid), hand.gametype["category"], player, street),
                                 count=len(discards), hand_size=len(oldcards), previous=tuple(oldcards),
                                 discarded=tuple(discards), replacements=tuple(newcards),
+                                source_actions=(len(hand.actions.get(street, ())) + 1,),
                             )
+                            # Run-it-twice lists alternative replacements for the same discard.
+                            if second_cards is not None:
+                                reconstruct_exchange(
+                                    exchange.key, count=len(discards), hand_size=len(oldcards),
+                                    previous=tuple(oldcards), discarded=tuple(discards),
+                                    replacements=tuple(card for card in second_cards if card != "X"),
+                                    source_actions=exchange.source_actions,
+                                )
                         except ValueError as exc:
                             raise FpdbHandPartial("Conflicting KingsClub draw cards") from exc
                         oldcards = list(exchange.kept)
