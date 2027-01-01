@@ -163,10 +163,12 @@ def test_scoped_lookup_uses_an_index_on_populated_tables(backend):
             connection_for(backend, Path(temporary)) as (connection, _):
         cursor = connection.cursor()
         try:
-            owner_type = "BIGINT UNSIGNED" if backend in ("mysql", "mariadb") else "BIGINT"
-            tour_type = "INT UNSIGNED" if backend in ("mysql", "mariadb") else "INTEGER"
-            cursor.execute(f"CREATE TABLE Hands (id {owner_type} PRIMARY KEY)")
-            cursor.execute(f"CREATE TABLE Tourneys (id {tour_type} PRIMARY KEY)")
+            if backend in ("mysql", "mariadb"):
+                cursor.execute("CREATE TABLE Hands (id BIGINT UNSIGNED PRIMARY KEY)")
+                cursor.execute("CREATE TABLE Tourneys (id INT UNSIGNED PRIMARY KEY)")
+            else:
+                cursor.execute("CREATE TABLE Hands (id BIGINT PRIMARY KEY)")
+                cursor.execute("CREATE TABLE Tourneys (id INTEGER PRIMARY KEY)")
             for statement in schema_statements(backend):
                 cursor.execute(statement)
             cursor.execute("INSERT INTO Hands VALUES (1)")
@@ -188,8 +190,8 @@ def test_scoped_lookup_uses_an_index_on_populated_tables(backend):
             for kind in ("hand", "tournament"):
                 identity = ExternalIdentity(kind, 154, "synthetic", "token-001024")
                 query = _LOOKUP[kind].replace("?", store.placeholder)
-                explain = "EXPLAIN QUERY PLAN " if backend == "sqlite" else "EXPLAIN "
-                cursor.execute(explain + query, identity.key())
+                explain = "EXPLAIN QUERY PLAN SELECT " if backend == "sqlite" else "EXPLAIN SELECT "
+                cursor.execute(query.replace("SELECT ", explain, 1), identity.key())
                 rows = cursor.fetchall()
                 assert rows
                 if backend in ("mysql", "mariadb"):
