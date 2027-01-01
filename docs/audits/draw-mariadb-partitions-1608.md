@@ -37,3 +37,32 @@ databases. Each worker deletes only its own database. The tool checks the
 temporary filesystem reserve before every partition. Full server-population
 memory and latency remain unmeasured by this partition run. MySQL remains
 unverified on a native MySQL server.
+
+## 100,000-hand partition run
+
+The same clean source revision `a37eb78e5d573b065f4eb3355215c04b9e85a97b`
+completed 100 independent 1,000-hand partitions on MariaDB 13.1.2 with seed 920.
+The run used a new private temporary server on loopback. Its data directory
+and account were removed on exit. No personal database was used.
+
+The partitions covered 100,000 distinct persisted hands, 1,866,228 action IDs
+and 633,966 decision contexts. Every bounded result matched the materialized
+digest and coverage. Each partition also passed the independent SQLite portable
+reference check. The identity chain was
+`c3e638ed298fd6c1c5b08f8904f15e20b9aa857464fd6c71453574c55d3d8624`.
+
+The bounded samples summed to 468.838 s to summary, 468.998 s to first page,
+568.178 s to enumeration and 548.435 s CPU. Median summary time per partition
+was 4.543 s. Maximum bounded worker peak RSS was 217,186,304 bytes, including
+setup. Maximum materialized worker peak RSS was 322,355,200 bytes. The bounded
+samples recorded 8,100 SELECT, 200 ROLLBACK, 100 SET and 100 START statements.
+The maximum buffered hand count was 128.
+
+These are exploratory sums of independent samples taken while other work was
+running. They do not measure a single 100,000-hand query, its p95 or its peak
+memory. No stage timings were collected for this run. Native MySQL 8.4 remains
+unverified. Raw samples are in
+`docs/benchmarks/draw-1608/mariadb-partition-100k.jsonl`.
+
+The reproduction command above also supports `--hands 100000 --max-hands 100000`
+with `--partition-size 1000`. Omit `--stages` to match this run.
