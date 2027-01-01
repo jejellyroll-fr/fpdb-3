@@ -2090,7 +2090,7 @@ msgid "Loading hands…"
 msgstr "Chargement des mains…"
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/help_search_ui.py
 msgid "Next ▶"
 msgstr "Suiv. ▶"
 
@@ -2209,7 +2209,7 @@ msgstr "50–75 % du pot"
 msgid "75–100% pot"
 msgstr "75–100 % du pot"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Abort"
 msgstr "Interrompre"
 
@@ -2410,7 +2410,7 @@ msgstr "Limp"
 msgid "Load hands first"
 msgstr "Chargez d'abord les mains"
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Loading hands"
 msgstr "Chargement des mains"
 
@@ -2683,7 +2683,7 @@ msgid "{} classes selected"
 msgstr "{} classes sélectionnées"
 
 # --- Vague 2: hand/log viewers & auto notes ---
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 msgid "◀ Prev"
 msgstr "◀ Préc."
 
@@ -3397,6 +3397,10 @@ msgid "Count"
 msgstr "Nombre"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Current version"
+msgstr "Version actuelle"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Decision ID"
 msgstr "ID de décision"
 
@@ -3572,6 +3576,10 @@ msgid "How many of those decisions the metric counted."
 msgstr "Combien de ces décisions la mesure a comptées."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Invalid version"
+msgstr "Version invalide"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "JSON lines (*.jsonl)"
 msgstr "Lignes JSON (*.jsonl)"
 
@@ -3609,6 +3617,10 @@ msgstr "4-bet de l’ouvreur en NLHE (détails)"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "NLHE opener fold to 3-bet (explained)"
 msgstr "Fold de l’ouvreur face au 3-bet en NLHE (détails)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Newer version"
+msgstr "Version plus récente"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Next draw"
@@ -3658,6 +3670,10 @@ msgstr "Numérateur"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
 msgstr "Couches observées (%)"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Older version"
+msgstr "Version antérieure"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -3813,6 +3829,11 @@ msgid "Rule version"
 msgstr "Version des règles"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+"Exécutez une requête pour consulter les versions des compteurs enregistrés."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Run the same question twice -- yours and the field's -- side by side."
 msgstr ""
 "Pose deux fois la même question -- la vôtre et celle du field -- côte à côte."
@@ -3872,6 +3893,19 @@ msgstr "Taille affrontée"
 #: fpdb_3_legacy/research_decision_dialog.py
 msgid "State"
 msgstr "État"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Stored counter versions"
+msgstr "Versions des compteurs enregistrés"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Stored counter versions are unavailable."
+msgstr "Les versions des compteurs enregistrés sont indisponibles."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr "Version enregistrée {recorded}, prise en charge {expected}"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 msgid "Street"
@@ -3933,6 +3967,17 @@ msgstr ""
 "données, puis lancez une question."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+"Ces versions décrivent les compteurs historiques enregistrés dans la base. "
+"Les requêtes Research fondées sur les actions utilisent leurs propres "
+"règles. Une version inconnue ou différente ne permet pas de certifier les "
+"compteurs enregistrés comme actuels."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "This measure cannot be limited to the hands before the replayed one."
 msgstr ""
 "Cette mesure ne peut pas être limitée aux mains antérieures à la main "
@@ -3965,6 +4010,10 @@ msgstr "inconnu"
 #, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Dimension(s) de regroupement inconnue(s) : {names}. Connues : {known}."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Unknown version"
+msgstr "Version inconnue"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/gui_import_origin.py
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
@@ -4996,12 +5045,21 @@ msgid "Chip graph"
 msgstr "Graphique des jetons"
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "Current page sorted"
+msgstr "Tri de la page actuelle"
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Load Hands"
 msgstr "Charger les mains"
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "No stack progression found for these hands."
 msgstr "Aucune évolution de tapis trouvée pour ces mains."
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Page"
+msgstr "Page"
 
 # --- Vague 2: viewers & reports ---
 #: fpdb_3_legacy/GuiTourneyGraphViewer.py
@@ -8888,6 +8946,10 @@ msgid "Processing locally…"
 msgstr "Traitement local…"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing progress"
+msgstr "Progression du traitement"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Proposed output names"
 msgstr "Noms de sortie proposés"
 
@@ -9037,6 +9099,10 @@ msgstr "Le dossier de sortie existe déjà. Choisissez un nouveau dossier."
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "The provisional preview is unavailable. Wait for full validation."
 msgstr "L’aperçu provisoire est indisponible. Attendez la validation complète."
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Time shift in weeks"
+msgstr "Décalage temporel en semaines"
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Tournament IDs"
@@ -13271,7 +13337,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 20:22+0100\n"
+"POT-Creation-Date: 2027-01-01 15:35+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -13339,7 +13405,8 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Draws (may overlap; ignores declared dead cards): "
-msgstr "Tirages (chevauchements possibles, cartes mortes déclarées ignorées) : "
+msgstr ""
+"Tirages (chevauchements possibles, cartes mortes déclarées ignorées) : "
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each opponent range must have a distinct seat"
@@ -16298,10 +16365,6 @@ msgstr "Ouvrir dans le Replayer"
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "PFR opportunities"
 msgstr "Occasions de PFR"
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Page"
-msgstr "Page"
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "Scale"
@@ -20172,9 +20235,6 @@ msgstr ""
 #~ msgid "Time between imports in seconds:"
 #~ msgstr "Temps entre les importations en secondes"
 
-#~ msgid "Time shift"
-#~ msgstr "Décalage temporel"
-
 #~ msgid "To cancel just close this tab."
 #~ msgstr "Pour annuler, fermer cette fenêtre"
 
@@ -20695,52 +20755,3 @@ msgstr ""
 
 #~ msgid "↓ Down"
 #~ msgstr "↓ Descendre"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Current version"
-msgstr "Version actuelle"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Invalid version"
-msgstr "Version invalide"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Newer version"
-msgstr "Version plus récente"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Older version"
-msgstr "Version antérieure"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Run a query to inspect stored counter versions."
-msgstr ""
-"Exécutez une requête pour consulter les versions des compteurs enregistrés."
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Stored counter versions"
-msgstr "Versions des compteurs enregistrés"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Stored counter versions are unavailable."
-msgstr "Les versions des compteurs enregistrés sont indisponibles."
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid "Stored {recorded}, supported {expected}"
-msgstr "Version enregistrée {recorded}, prise en charge {expected}"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"These versions describe stored historical counters across the database. "
-"Research queries based on action events use their own rules. Unknown or "
-"different versions cannot certify stored counters as current."
-msgstr ""
-"Ces versions décrivent les compteurs historiques enregistrés dans la base. "
-"Les requêtes Research fondées sur les actions utilisent leurs propres "
-"règles. Une version inconnue ou différente ne permet pas de certifier les "
-"compteurs enregistrés comme actuels."
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Unknown version"
-msgstr "Version inconnue"
