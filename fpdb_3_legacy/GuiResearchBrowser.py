@@ -55,6 +55,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
     from fpdb_3_legacy.player_scatter_dialog import PlayerScatterDialog
+    from fpdb_3_legacy.research_preflop_dialog import PreflopExportDialog
     from fpdb_3_legacy.research_shared_dialog import SharedHistoryDialog
 
 from PySide6.QtCore import Qt, QThread, Signal
@@ -874,7 +875,7 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         self._explanation_dialog: ResearchExplanationDialog | None = None
         self._scatter_dialog: PlayerScatterDialog | None = None
         self._shared_history_dialog: SharedHistoryDialog | None = None
-        self._preflop_export_dialog = None
+        self._preflop_export_dialog: PreflopExportDialog | None = None
         self._explained_running_serial: int | None = None
         self._draw_pair_cursor: Any = None
         self._filter_rows: list[_FilterRow] = []

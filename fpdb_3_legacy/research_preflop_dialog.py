@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Event
 from typing import Any
@@ -46,6 +47,23 @@ def export_filters(filters: Mapping[str, Any]) -> dict[str, Any]:
     return result
 
 
+@dataclass
+class _ExportDependencies:
+    db: Any
+    filters: dict[str, Any]
+    factory: Callable[..., Any]
+    retire: Callable[[Any], None]
+
+
+@dataclass
+class _ExportState:
+    dependencies: _ExportDependencies
+    worker: Any = None
+    cancel: Event = field(default_factory=Event)
+    serial: int = 0
+    result: OpportunitiesExport | None = None
+
+
 class PreflopExportDialog(QDialog):
     """Build a local preview on a worker and write only after explicit approval."""
 
@@ -55,14 +73,8 @@ class PreflopExportDialog(QDialog):
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(_("Export preflop opportunities"))
         self.resize(650, 480)
-        self._db = db
-        self._filters = export_filters(filters)
-        self._factory = worker_factory
-        self._retire = retire_worker
-        self._worker: Any = None
-        self._cancel = Event()
-        self._serial = 0
-        self._result: OpportunitiesExport | None = None
+        dependencies = _ExportDependencies(db, export_filters(filters), worker_factory, retire_worker)
+        self._state = _ExportState(dependencies)
 
         layout = QVBoxLayout(self)
         intro = QLabel(_("Post-session export of all eligible decisions in the current filters. "
@@ -92,31 +104,31 @@ class PreflopExportDialog(QDialog):
         self._invalidate()
 
     def _invalidate(self, *_args: Any) -> None:
-        self._result = None
+        self._state.result = None
         self.summary.setPlainText(_("Build a preview to review counts, disclosures and limitations."))
         self._controls()
 
     def _controls(self) -> None:
-        busy = self._worker is not None
+        busy = self._state.worker is not None
         self.preview_button.setEnabled(not busy)
         self.cancel_button.setEnabled(busy)
-        self.save_button.setEnabled(not busy and self._result is not None)
+        self.save_button.setEnabled(not busy and self._state.result is not None)
 
     def _start(self) -> None:
-        if self._worker is not None:
+        if self._state.worker is not None:
             return
         self._invalidate()
-        self._serial += 1
-        self._cancel = Event()
-        cancelled = self._cancel
-        filters = dict(self._filters)
+        self._state.serial += 1
+        self._state.cancel = Event()
+        cancelled = self._state.cancel
+        filters = dict(self._state.dependencies.filters)
         config = OpportunityExportConfig()
-        worker = self._factory(
-            self._db, lambda db: build_opportunities_export(db, filters, config=config,
+        worker = self._state.dependencies.factory(
+            self._state.dependencies.db, lambda db: build_opportunities_export(db, filters, config=config,
                                                             cancelled=cancelled.is_set),
-            self._serial, self.parent(),
+            self._state.serial, self.parent(),
         )
-        self._worker = worker
+        self._state.worker = worker
         worker.finished_ok.connect(self._done)
         worker.failed.connect(self._failed)
         worker.finished.connect(worker.deleteLater)
@@ -125,22 +137,22 @@ class PreflopExportDialog(QDialog):
         worker.start()
 
     def _release(self) -> None:
-        if self._worker is not None:
-            self._retire(self._worker)
-            self._worker = None
+        if self._state.worker is not None:
+            self._state.dependencies.retire(self._state.worker)
+            self._state.worker = None
 
     def _cancel_preview(self) -> None:
-        self._cancel.set()
-        self._serial += 1
+        self._state.cancel.set()
+        self._state.serial += 1
         self._release()
         self._invalidate()
         self.summary.setPlainText(_("Preview cancelled. Nothing was written."))
 
     def _done(self, result: OpportunitiesExport, serial: int) -> None:
-        if serial != self._serial:
+        if serial != self._state.serial:
             return
         self._release()
-        self._result = result
+        self._state.result = result
         preview = result.preview()
         counts = preview["coverage"]
         heading = _("Eligible hands: {hands} · Eligible decisions: {decisions} · Exported: {exported} · "
@@ -153,15 +165,15 @@ class PreflopExportDialog(QDialog):
         self._controls()
 
     def _failed(self, message: str, serial: int) -> None:
-        if serial == self._serial:
+        if serial == self._state.serial:
             self._release()
-            self._result = None
+            self._state.result = None
             self.summary.setPlainText(message)
             self._controls()
 
     def _save(self) -> None:
-        result = self._result
-        if result is None or self._worker is not None:
+        result = self._state.result
+        if result is None or self._state.worker is not None:
             return
         parent = QFileDialog.getExistingDirectory(self, _("Choose the parent folder"))
         if not parent:
@@ -180,7 +192,7 @@ class PreflopExportDialog(QDialog):
         self.summary.appendPlainText(_("Saved locally to {path}").format(path=Path(parent) / name))
 
     def done(self, result: int) -> None:
-        self._cancel.set()
-        self._serial += 1
+        self._state.cancel.set()
+        self._state.serial += 1
         self._release()
         super().done(result)

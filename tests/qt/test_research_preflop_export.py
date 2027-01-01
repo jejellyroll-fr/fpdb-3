@@ -65,7 +65,7 @@ def test_preview_cancel_and_save_are_explicit(qtbot, tmp_path, monkeypatch):
     dialog.preview_button.click()
     first = workers[-1]
     dialog.cancel_button.click()
-    assert calls == [] and retired == [first]
+    assert not calls and retired == [first]
     # Even a late result cannot enable saving after cancellation.
     first.finished_ok.emit(build(None, {}), first.serial)
     assert not dialog.save_button.isEnabled()
@@ -108,8 +108,8 @@ def test_real_worker_previews_applied_sqlite_population(qtbot, importer, fresh_d
     qtbot.addWidget(dialog)
     dialog.show()
     dialog.preview_button.click()
-    qtbot.waitUntil(lambda: dialog._worker is None, timeout=30000)
-    assert dialog._result is not None, dialog.summary.toPlainText()
-    assert dialog._result.document["coverage"]["exported_decisions"] == 1
-    assert dialog._result.document["decisions"][0]["spot"] == "bu_unopened"
+    qtbot.waitUntil(lambda: dialog._state.worker is None, timeout=30000)
+    assert dialog._state.result is not None, dialog.summary.toPlainText()
+    assert dialog._state.result.document["coverage"]["exported_decisions"] == 1
+    assert dialog._state.result.document["decisions"][0]["spot"] == "bu_unopened"
     assert not list(tmp_path.glob("preflop-opportunities"))
