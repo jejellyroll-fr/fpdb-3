@@ -11,14 +11,16 @@ import json
 import os
 import shutil
 import sqlite3
-import subprocess
+import subprocess  # nosec B404 - isolated test execution
 import sys
 import tempfile
-import xml.etree.ElementTree as ET
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from defusedxml import ElementTree as ET
+
 ROOT = Path(__file__).resolve().parents[1]
+GIT = shutil.which("git")
 
 
 @dataclass(frozen=True)
@@ -199,6 +201,8 @@ def pytest_sessionfinish(session, exitstatus):
 
 
 def run_test(work, scratch, probe, engine, *, trace_line=0, expected_failure=None):
+    if probe.test not in {item.test for item in PROBES.values()} or engine not in ("sqlite", "postgresql", "mariadb", "mysql"):
+        raise ValueError("Unknown probe or engine")
     env = {
         key: os.environ[key]
         for key in ("PATH", "SYSTEMROOT", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH", "FPDB_ADMISSION_MYSQL_BINARY")
@@ -241,7 +245,7 @@ def run_test(work, scratch, probe, engine, *, trace_line=0, expected_failure=Non
         command.extend(("-p", "campaign_probe_trace"))
     command.append(test)
     try:
-        result = subprocess.run(command, cwd=work, env=env, capture_output=True, text=True, timeout=600, check=False)
+        result = subprocess.run(command, cwd=work, env=env, capture_output=True, text=True, timeout=600, check=False)  # nosec B603  # nosemgrep - fixed pytest command and registered probe
     except subprocess.TimeoutExpired:
         return {"status": "infrastructure", "reason": "timeout"}
     if not report.exists():
@@ -312,10 +316,12 @@ def run_probe(work, scratch, name, engine, sha):
 
 def copy_tracked_tree(destination):
     """Copy only a clean, tracked checkout. Never traverse ignored user files."""
-    clean = subprocess.run(["git", "diff", "--quiet", "HEAD", "--"], cwd=ROOT, check=False)
+    if not GIT:
+        raise RuntimeError("Git is required")
+    clean = subprocess.run([GIT, "diff", "--quiet", "HEAD", "--"], cwd=ROOT, check=False)  # nosec B603  # nosemgrep
     if clean.returncode:
         raise RuntimeError("Commit tracked changes before running the probe")
-    listing = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True)
+    listing = subprocess.run([GIT, "ls-files", "-z"], cwd=ROOT, capture_output=True, check=True)  # nosec B603  # nosemgrep
     for raw in listing.stdout.split(b"\0"):
         if not raw:
             continue
@@ -336,7 +342,9 @@ def main():
     parser.add_argument("--engine", choices=("sqlite", "postgresql", "mariadb", "mysql"), default="sqlite")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False)
+    if not GIT:
+        raise RuntimeError("Git is required")
+    head = subprocess.run([GIT, "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False)  # nosec B603  # nosemgrep
     sha = head.stdout.strip() if head.returncode == 0 else None
     results = []
     with tempfile.TemporaryDirectory(prefix="fpdb-quality-") as directory:
