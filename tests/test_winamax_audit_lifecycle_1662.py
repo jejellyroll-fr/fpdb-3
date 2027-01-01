@@ -39,7 +39,8 @@ def test_duplicate_and_reconnect_preserve_stored_seats(engine, save_actions):
 
                     with psycopg.connect(host=params["db-host"], port=params["db-port"], user=params["db-user"],
                                          password=params["db-password"], dbname="postgres", autocommit=True) as conn:
-                        conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(params["db-user"])))
+                        # Identifier quotes the generated database name for PostgreSQL.
+                        conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(params["db-user"])))  # nosemgrep
                     params["db-databaseName"] = params["db-user"]
                 options["database"] = {key: params[key] for key in
                                        ("db-server", "db-backend", "db-host", "db-port", "db-user",

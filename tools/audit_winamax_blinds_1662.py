@@ -149,12 +149,13 @@ def worker_options() -> dict:
         required = {"db-server", "db-backend", "db-host", "db-port", "db-user", "db-password", "db-databaseName"}
         if not isinstance(server, dict) or set(server) != required:
             raise ValueError("Incomplete audit server configuration")
-        if (server["db-host"] != "127.0.0.1"
-                or type(server["db-port"]) is not int or not 1 <= server["db-port"] <= 65535
-                or not re.fullmatch(r"w9_[0-9a-f]{16}", str(server["db-user"]))
-                or server["db-databaseName"] != server["db-user"]
-                or not isinstance(server["db-password"], str) or not server["db-password"]
-                or (server["db-server"], server["db-backend"]) not in (("postgresql", 3), ("mysql", 2))):
+        port = server["db-port"]
+        endpoint_valid = server["db-host"] == "127.0.0.1" and isinstance(port, int) and not isinstance(port, bool)
+        identity_valid = (bool(re.fullmatch(r"w9_[0-9a-f]{16}", str(server["db-user"])))
+                          and server["db-databaseName"] == server["db-user"])
+        credentials_valid = isinstance(server["db-password"], str) and bool(server["db-password"])
+        backend_valid = (server["db-server"], server["db-backend"]) in (("postgresql", 3), ("mysql", 2))
+        if not (endpoint_valid and 1 <= port <= 65535 and identity_valid and credentials_valid and backend_valid):
             raise ValueError("Only disposable local parity servers are allowed")
     return options
 
