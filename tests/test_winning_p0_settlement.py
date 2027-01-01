@@ -151,6 +151,10 @@ def assert_omaha_evidence(hand, *, parsed=False):
     if parsed:
         assert hand.tourNo == "90000002"
     assert len(hand.holecards["PREFLOP"]["Open"][1]) == 4
+    if parsed:
+        assert hand.pot.getTotalAtStreet("PREFLOP") == Decimal("1450")
+        # Only two qualifying low ranks are on the board.
+        assert len({card[0] for card in hand.board["FLOP"] if card[0] in "2345678A"}) == 2
     assert hand.pot.returned == {"Open": Decimal("1045")}
     assert hand.collectees == {"Open": Decimal("2260")}
     assert hand.actions["FLOP"] == [
@@ -273,3 +277,34 @@ def test_five_card_hilo_reshuffle_retains_all_private_cards(tmp_path):
     assert hand.gametype["category"] == "5_omaha8"
     assert hand.holecards["PREFLOP"]["Open"][1] == ["As", "Ad", "3c", "4d", "5c"]
     assert hand.holecards["PREFLOP"]["Short"][1] == ["Ks", "Kd", "Qc", "Qd", "6c"]
+
+
+def test_five_card_cash_summary_reconciles_once(tmp_path):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    parser = Winning(config=config, in_path="synthetic.txt", autostart=False)
+    source = (
+        FEE.replace("Holdem (No Limit)", "5Card Omaha H/L Reshuffle (Pot Limit)")
+        .replace("As Ad", "As Ad 3c 4d 5c")
+        .replace("Ks Kd", "Ks Kd Qc Qd 6c")
+    )
+    hand = parser.processHand(source)
+    assert hand.gametype["category"] == "5_omaha8"
+    assert hand.totalpot == Decimal("8.99")
+    assert hand.collectees == {"Alpha": Decimal("8.55")}
+    assert hand.totalpot == sum(hand.collectees.values()) + Decimal("0.30") + Decimal("0.14")
+    assert sum(hand.pot.committed.values()) + sum(hand.pot.common.values()) == Decimal("8.99")
+    with pytest.raises(FpdbParseError):
+        parser.processHand(source.replace("$8.55", "$8.54"))
+
+
+def test_omaha_tournament_ledger_before_storage(tmp_path):
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    hand = Winning(config=config, in_path="synthetic.txt", autostart=False).processHand(OMAHA)
+    assert_omaha_evidence(hand, parsed=True)
+    hand.calculate_net_collected()
+    assert hand.net_collected == {
+        "Open": Decimal("1405"),
+        "Short": Decimal("-855"),
+        "Small": Decimal("-100"),
+        "Big": Decimal("-450"),
+    }

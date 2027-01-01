@@ -99,3 +99,14 @@ def test_legacy_level_migration_is_nullable_and_idempotent(tmp_path):
         assert columns["tourneyLevel"][3] == 0
     finally:
         db.disconnect()
+
+
+def test_missing_level_and_cash_are_not_inferred(tmp_path):
+    from tests.test_winning_p0_settlement import FEE
+
+    config = build_config(tmp_path, config_file=ROOT / "HUD_config.xml.example")
+    parser = Winning(config=config, in_path="synthetic.txt", autostart=False)
+    for source in (OMAHA.replace("Level 6 ", ""), FEE):
+        hand = parser.processHand(source)
+        assert hand.level is None
+        assert hand._level_game_line_segment() == ""
