@@ -59,7 +59,7 @@ RESULT = "result.json"
 _PROGRESS_INTERVAL = 0.05
 _WATCH_INTERVAL = 0.5
 _ORPHAN_WAIT = 5.0
-_PUBLICATION_LOCK = threading.Lock()
+_PUBLICATION_LOCK = threading.RLock()
 
 
 # -- serialisation: plain JSON, nothing is ever unpickled from disk -----------
@@ -287,11 +287,13 @@ class _Inbox:
         return lines
 
 
-def _cancellation(inbox: _Inbox, job: str) -> Callable[[], bool]:
+def _cancellation(inbox: _Inbox, job: str, owner_abandoned: threading.Event | None = None) -> Callable[[], bool]:
     cancelled = False
 
     def should_cancel() -> bool:
         nonlocal cancelled
+        if owner_abandoned is not None and owner_abandoned.is_set():
+            return True
         for line in inbox.pending():
             try:
                 cancelled |= protocol.decode(line, job)["type"] == "cancel"
@@ -328,7 +330,7 @@ def _reporter(channel: int, job: str) -> Callable[[Progress], None]:
     return report
 
 
-def _watch_owner(job_dir: Path) -> None:
+def _watch_owner(job_dir: Path, owner_abandoned: threading.Event | None = None) -> None:
     """Leave, and take the private files along, when the process that asked is gone."""
     if not staging.lock_path(job_dir).exists():
         return
@@ -336,6 +338,8 @@ def _watch_owner(job_dir: Path) -> None:
     def watch() -> None:
         while not staging.abandoned(job_dir):
             time.sleep(_WATCH_INTERVAL)
+        if owner_abandoned is not None:
+            owner_abandoned.set()
         if sys.platform == "win32":
             try:
                 _schedule_reaper(job_dir)
@@ -354,7 +358,12 @@ def _watch_owner(job_dir: Path) -> None:
                 os._exit(3)
                 _PUBLICATION_LOCK.release()  # pylint: disable=unreachable  # exercised with a replaced _exit
             return
-        os._exit(3)
+        # A non-cooperative parser may still be writing. Reap only after this
+        # process has exited, when no writer can recreate private files.
+        try:
+            _schedule_posix_reaper(job_dir)
+        finally:
+            os._exit(3)
 
     threading.Thread(target=watch, daemon=True).start()
 
@@ -406,6 +415,40 @@ def _schedule_reaper(job_dir: Path) -> None:
         pass
     finally:
         kernel.CloseHandle(handle)
+
+
+def _schedule_posix_reaper(job_dir: Path) -> None:
+    """Arrange cleanup after process exit using an inherited pipe for lifetime."""
+    read_end, write_end = os.pipe()
+    try:
+        child = subprocess.Popen(  # nosec B603  # nosemgrep
+            python_module_command(MODULE, "--reap-fd", str(read_end)),
+            stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            pass_fds=(read_end,), cwd=job_dir.parent,
+        )
+        if child.stdin is not None:
+            with child.stdin as stream:
+                stream.write(json.dumps({"job": str(job_dir)}).encode("ascii"))
+    except OSError:
+        os.close(write_end)  # A later sweep can still recover the journal.
+    finally:
+        os.close(read_end)
+    # Keep write_end open until os._exit closes it.
+
+
+def _reap_after_exit(fd: int) -> int:
+    try:
+        with os.fdopen(os.dup(0), "rb") as stream:
+            data = json.loads(stream.read(65536))
+        job_dir = Path(data["job"])
+        if not job_dir.is_absolute() or staging._job_root(job_dir / "stage") is None:
+            return 1
+        while os.read(fd, 1):
+            pass
+        os.close(fd)
+        return 0 if staging.discard(job_dir) else 1
+    except (OSError, ValueError, TypeError, KeyError, BatchError):
+        return 1
 
 
 def _reap() -> int:
@@ -510,7 +553,9 @@ def _run(
     return package_to_json(result)
 
 
-def _outcome(job: str, request: Mapping[str, Any], channel: int, inbox: _Inbox) -> bytes:
+def _outcome(
+    job: str, request: Mapping[str, Any], channel: int, inbox: _Inbox, owner_abandoned: threading.Event | None = None
+) -> bytes:
     """The final message: the result file's digest, or a reason code."""
     code, params = "worker.internal", {}
     try:
@@ -518,8 +563,8 @@ def _outcome(job: str, request: Mapping[str, Any], channel: int, inbox: _Inbox) 
         # Never the user's configuration folder, and no temporary file elsewhere.
         os.environ["FPDB_DATA_DIR"] = str(job_dir / "data")
         tempfile.tempdir = str(job_dir / "tmp")
-        _watch_owner(job_dir)
-        produced = _run(job_dir, request, _reporter(channel, job), _cancellation(inbox, job))
+        _watch_owner(job_dir, owner_abandoned)
+        produced = _run(job_dir, request, _reporter(channel, job), _cancellation(inbox, job, owner_abandoned))
         data = json.dumps(produced).encode("ascii")
         temporary = job_dir / f"{RESULT}.tmp"
         staging.write_private(temporary, data)
@@ -542,6 +587,11 @@ def _outcome(job: str, request: Mapping[str, Any], channel: int, inbox: _Inbox) 
 def main() -> int:
     if sys.argv[1:] == ["--reap"]:
         return _reap()
+    if len(sys.argv) == 3 and sys.argv[1] == "--reap-fd" and sys.platform != "win32":
+        try:
+            return _reap_after_exit(int(sys.argv[2]))
+        except ValueError:
+            return 1
     try:
         channel = os.dup(1)  # the protocol keeps the original stdout
         _silence()
@@ -552,7 +602,11 @@ def main() -> int:
         if request["v"] != protocol.VERSION or request["type"] != "request":
             return 1
         job = request["job"]
-        _deliver(channel, _outcome(job, request, channel, inbox), Path(request["job_dir"]))
+        # A watchdog may clean only after preview, result writing or publication
+        # has stopped. Save also takes this reentrant lock inside _run.
+        with _PUBLICATION_LOCK:
+            message = _outcome(job, request, channel, inbox, threading.Event())
+        _deliver(channel, message, Path(request["job_dir"]))
     # No traceback: a windowed build could show it. The application reports
     # the missing final message.
     except BaseException:

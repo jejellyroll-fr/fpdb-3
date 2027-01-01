@@ -780,6 +780,23 @@ def test_an_orphaned_worker_steps_out_of_its_job_before_removing_it(monkeypatch)
     staging.discard(job.path)
 
 
+def test_orphan_cleanup_waits_for_active_work_and_requests_cancellation(tmp_path, monkeypatch):
+    job = tmp_path / "job-0123456789abcdef"
+    job.mkdir()
+    staging.lock_path(job).touch()
+    abandoned, cleaned, exited = threading.Event(), threading.Event(), threading.Event()
+    monkeypatch.setattr(worker.staging, "abandoned", lambda _path: True)
+    monkeypatch.setattr(worker, "_leave", lambda _path: cleaned.set())
+    monkeypatch.setattr(worker.os, "_exit", lambda _code: exited.set())
+    with worker._PUBLICATION_LOCK:
+        worker._watch_owner(job, abandoned)
+        assert abandoned.wait(5)
+        assert not cleaned.is_set()
+        assert worker._cancellation(None, "job", abandoned)()
+    assert exited.wait(5)
+    assert cleaned.is_set()
+
+
 def test_an_orphaned_worker_that_cannot_answer_takes_its_job_along(monkeypatch) -> None:
     monkeypatch.setattr(worker, "sys", types.SimpleNamespace(platform="linux"))
     # The broken pipe reaches the worker before its watchdog looks again.
