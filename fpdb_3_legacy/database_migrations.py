@@ -755,6 +755,9 @@ class DatabaseMigrationsMixin:
     def ensure_sites_rows(self) -> None:
         """Add the Sites rows registered after this database was created."""
         try:
+            # A new database is populated by recreate_tables, after this pass.
+            if not self._get_table_columns("Sites"):
+                return
             c = self.get_cursor()
             c.execute("SELECT id, name FROM Sites")
             present = {int(row[0]): row[1] for row in c.fetchall()}
@@ -1107,6 +1110,10 @@ class DatabaseMigrationsMixin:
         if self.backend == self.SQLITE:
             return
         try:
+            # A missing table and a default PostgreSQL collation both return
+            # None from the collation lookup. Only the latter needs an ALTER.
+            if not self._get_table_columns("Players"):
+                return
             collation = self._column_collation("Players", "name")
         except Exception:  # noqa: BLE001 - table absent during first-time setup
             self.rollback()

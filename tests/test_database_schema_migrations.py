@@ -172,6 +172,7 @@ def collation_db(backend: int, cursor: RecordingCursor, collation: str | None) -
     """
     db = Database.__new__(Database)
     db.backend = backend
+    db._get_table_columns = lambda _table: {"name"}
     db._column_collation = lambda _table, _column: collation
     db.get_cursor = lambda: cursor
     events: list[str] = []
