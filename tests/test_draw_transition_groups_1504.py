@@ -82,9 +82,16 @@ def test_grouped_transition_counts_after_restart_and_pressure_edit(tmp_path, bac
             _assert_details(before)
             action, removed = _targets(before)["pressure"]
             cursor = db.get_cursor()
-            cursor.execute(f"SELECT id, streetActionNo FROM HandsActions WHERE handId=1 AND actionNo={int(action)}")
+            statements = {
+                "?": ("SELECT id, streetActionNo FROM HandsActions WHERE handId=1 AND actionNo=?",
+                      "UPDATE HandsActions SET streetActionNo=? WHERE id=?"),
+                "%s": ("SELECT id, streetActionNo FROM HandsActions WHERE handId=1 AND actionNo=%s",
+                       "UPDATE HandsActions SET streetActionNo=%s WHERE id=%s"),
+            }
+            select, update = statements[db.sql.query["placeholder"]]
+            cursor.execute(select, (int(action),))
             row_id, original = cursor.fetchone()
-            cursor.execute(f"UPDATE HandsActions SET streetActionNo={int(original) + 1000} WHERE id={int(row_id)}")
+            cursor.execute(update, (int(original) + 1000, int(row_id)))
             db.commit()
         finally:
             db.disconnect()
@@ -97,7 +104,7 @@ def test_grouped_transition_counts_after_restart_and_pressure_edit(tmp_path, bac
             _assert_transition_groups(changed)
             _assert_details(changed)
             cursor = db.get_cursor()
-            cursor.execute(f"UPDATE HandsActions SET streetActionNo={int(original)} WHERE id={int(row_id)}")
+            cursor.execute(update, (int(original), int(row_id)))
             db.commit()
         finally:
             db.disconnect()
