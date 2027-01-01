@@ -73,12 +73,23 @@ def _as_before_the_fix():
     """Patch the converter back to filing current-format cash hands wrongly."""
     determine = Winning._determineGameType2
     read_buyin_type = Winning._read_buyin_type
+    read_collect_pot = Winning.readCollectPot
 
     def play_money(self, hand_text):
         info = determine(self, hand_text)
         if info["type"] == "ring":
+            self._test_source_currency = info["currency"]
             info["currency"] = "play"
         return info
+
+    def collect_with_source_currency(self, hand):
+        stored_currency = hand.gametype["currency"]
+        if self.version != 1 and hand.gametype["type"] == "ring":
+            hand.gametype["currency"] = self._test_source_currency
+        try:
+            return read_collect_pot(self, hand)
+        finally:
+            hand.gametype["currency"] = stored_currency
 
     def old_format_only(self, hand, table_name):
         if self.version == 1:
@@ -86,10 +97,12 @@ def _as_before_the_fix():
 
     Winning._determineGameType2 = play_money  # type: ignore[method-assign]
     Winning._read_buyin_type = old_format_only  # type: ignore[method-assign]
+    Winning.readCollectPot = collect_with_source_currency  # type: ignore[method-assign]
 
     def restore() -> None:
         Winning._determineGameType2 = determine  # type: ignore[method-assign]
         Winning._read_buyin_type = read_buyin_type  # type: ignore[method-assign]
+        Winning.readCollectPot = read_collect_pot  # type: ignore[method-assign]
 
     return restore
 
