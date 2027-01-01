@@ -12,8 +12,8 @@ from pathlib import Path
 from tempfile import gettempdir
 
 sys.path.insert(0, str(Path.cwd()))
-from tools.benchmark_draw_partitions import checkout_revision, ensure_capacity, run_worker
-from tools.draw_benchmark_population import expected_identity
+from tools.benchmark_draw_partitions import checkout_revision, ensure_capacity, run_worker  # noqa: E402
+from tools.draw_benchmark_population import expected_identity  # noqa: E402
 
 
 class PartitionChain:

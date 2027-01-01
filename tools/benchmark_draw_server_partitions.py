@@ -114,7 +114,8 @@ def run_worker(args, start, count):
     ]
     if args.stages:
         command.append("--stages")
-    result = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603  # nosec B603
+    # The executable and module are fixed. Arguments are passed without a shell.
+    result = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603  # nosec B603  # nosemgrep
     if result.returncode:
         # Redact the supplied password from diagnostics before exposing them.
         diagnostic = result.stderr
