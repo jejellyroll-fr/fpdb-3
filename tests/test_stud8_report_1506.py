@@ -1,9 +1,18 @@
-"""Reconcile Stud8 public decisions after import and cache rebuild."""
+"""Reconcile Stud8 public decisions after import and cache rebuild.
+
+Set FPDB_1506_TEST_ENGINES=postgresql,mariadb,mysql for disposable SQL servers.
+The explicit test rules do not certify a room's betting policy.
+"""
 
 import hashlib
+import os
 import shutil
+import tempfile
+from contextlib import ExitStack
 from decimal import Decimal
 from pathlib import Path
+
+import pytest
 
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules
 from fpdb_3_legacy.Hand import hand_factory
@@ -16,7 +25,31 @@ SOURCE = Path(__file__).resolve().parents[1] / (
 )
 
 
-def test_stud8_source_import_report_and_rebuild(importer, fresh_db, legacy_config, tmp_path):
+@pytest.fixture(params=["sqlite", *filter(None, os.environ.get("FPDB_1506_TEST_ENGINES", "").split(","))])
+def stud8_store(request, legacy_config):
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+    from tools.wave9_database_parity import _server
+
+    with ExitStack() as stack:
+        if request.param != "sqlite":
+            directory = stack.enter_context(tempfile.TemporaryDirectory(
+                prefix="fpdb-stud8-", dir="/tmp" if os.name == "posix" else None
+            ))
+            legacy_config.get_db_parameters().update(stack.enter_context(_server(request.param, Path(directory))))
+        db = Database(legacy_config)
+        stack.callback(db.disconnect)
+        db.recreate_tables()
+        importer = Importer(None, {"testData": False, "threads": 1}, legacy_config)
+        importer.database.disconnect()
+        importer.database = db
+        yield importer, db
+        importer.database = None
+        importer.close()
+
+
+def test_stud8_source_import_report_and_rebuild(stud8_store, legacy_config, tmp_path):
+    importer, fresh_db = stud8_store
     assert hashlib.sha256(SOURCE.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == (
         "f602038ce885a5b1c9b7a0abe9d2eb546c3791f416b222d205c9e342a67c3e06"
     )
