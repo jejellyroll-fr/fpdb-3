@@ -134,10 +134,17 @@ def advance_phenom_checkpoint(
                 "UPDATE PhenomIdentityCheckpoints SET lastHandId=%s WHERE siteId=%s AND publicDb=%s",
                 (batch.last_hand_id, site_id, int(public_db)),
             )
-        connection.commit()
+        if store.backend == "sqlite":
+            cursor.execute("COMMIT")
+        else:
+            connection.commit()
         return batch
     except Exception:
-        connection.rollback()
+        if store.backend == "sqlite":
+            if connection.in_transaction:
+                cursor.execute("ROLLBACK")
+        else:
+            connection.rollback()
         raise
     finally:
         cursor.close()

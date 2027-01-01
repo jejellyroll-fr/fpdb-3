@@ -114,3 +114,32 @@ def test_late_lower_id_requires_full_audit(tmp_path):
         assert migration.advance_phenom_checkpoint(store, **args).done
         audit = migration.audit_phenom_cash_batch(store, after_id=0, **args)
         assert audit.done and audit.issues == ((1, "missing_mapping"),)
+
+
+@pytest.mark.skipif(not hasattr(sqlite3, "LEGACY_TRANSACTION_CONTROL"), reason="SQLite autocommit requires Python 3.12")
+def test_sqlite_autocommit_mode_commits_and_rolls_back(tmp_path, monkeypatch):
+    connection = sqlite3.connect(tmp_path / "autocommit.sqlite3", autocommit=True)
+    try:
+        connection.execute("PRAGMA foreign_keys=ON")
+        seed(connection, "sqlite")
+        store = ExternalIdentityStore(connection, "sqlite")
+        migration.install_phenom_checkpoint_table(store)
+        args = dict(site_id=1, limit=1, public_db=True)
+        assert migration.advance_phenom_checkpoint(store, **args).last_hand_id == 1
+        assert not connection.in_transaction
+        original = migration.backfill_phenom_cash_batch
+
+        def interrupted(*args, **kwargs):
+            original(*args, **kwargs)
+            raise RuntimeError("interrupted")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(migration, "backfill_phenom_cash_batch", interrupted)
+            with pytest.raises(RuntimeError, match="interrupted"):
+                migration.advance_phenom_checkpoint(store, **args)
+        assert not connection.in_transaction
+        assert migration.advance_phenom_checkpoint(store, **args).last_hand_id == 2
+        with sqlite3.connect(tmp_path / "autocommit.sqlite3") as reader:
+            assert reader.execute("SELECT lastHandId FROM PhenomIdentityCheckpoints").fetchone() == (2,)
+    finally:
+        connection.close()
