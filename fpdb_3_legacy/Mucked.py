@@ -575,6 +575,9 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
 
     def update_gui(self, new_hand_id) -> None:
         """Prepare and show the mucked cards."""
+        # A timeout belongs to the hand that armed it. Retire it before a new
+        # hand is rendered, including when the new hand has no showdown.
+        self._cancel_muck_timers()
         if self.displayed:
             previous_hand_key = getattr(self, "_trace_hand_key", "unknown")
             self.hide()
@@ -640,9 +643,26 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
             self._trace_timer_keys[timer_id] = self._trace_hand_key
             _muck_trace("muck_event hand_key=%s stage=timeout decision=armed", self._trace_hand_key)
 
+    def _cancel_muck_timers(self) -> None:
+        """Retire previous hand timers before showing or destroying windows."""
+        timer_keys = getattr(self, "_trace_timer_keys", {})
+        for timer_id in timer_keys:
+            self.killTimer(timer_id)
+        timer_keys.clear()
+        self.timer_on = False
+
+    def destroy(self) -> None:
+        try:
+            self._cancel_muck_timers()
+        finally:
+            super().destroy()
+
     def timerEvent(self, event) -> None:
         timer_id = event.timerId()
-        hand_key = self._trace_timer_keys.pop(timer_id, getattr(self, "_trace_hand_key", "unknown"))
+        hand_key = getattr(self, "_trace_timer_keys", {}).pop(timer_id, None)
+        if hand_key is None:
+            QObject.timerEvent(self, event)
+            return
         self.killTimer(timer_id)
         if self.timer_on:
             self.hide()
