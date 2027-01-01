@@ -54,7 +54,7 @@ def test_the_hand_balances(run_twice_hand) -> None:
 
 
 def test_copy_preserves_third_runout() -> None:
-    source = (HAND_FILE.parent / "PLO-6max-USD-2-5-202106.run.it.thrice.txt")
+    source = HAND_FILE.parent / "PLO-6max-USD-2-5-202106.run.it.thrice.txt"
     hand = GGPoker(config=Config(), in_path=str(source), autostart=True).getProcessedHands()[0]
     output = StringIO()
     hand.writeHand(output)
