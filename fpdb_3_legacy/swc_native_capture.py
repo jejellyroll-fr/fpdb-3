@@ -1603,38 +1603,25 @@ def _native_draw_visible_cards(
 def extract_native_hero_hole_cards(
     snapshots: list[NativeGameStateSnapshot], local_player: str | None, expected_count: int
 ) -> dict | None:
-    """Extract the private deal block immediately preceding the local-player record."""
+    """Decode the local player's own seat block, including the first seat."""
     if local_player is None or expected_count < 1:
         return None
+    deals = set()
     for snapshot in snapshots:
         if snapshot.round_number != 1:
             continue
-        payload = snapshot.raw_payload
-        positions = sorted(
-            (payload.find(player.name.encode()), player.name)
-            for player in snapshot.players
-            if payload.find(player.name.encode()) >= 0
-        )
-        local_index = next((index for index, item in enumerate(positions) if item[1] == local_player), None)
-        if local_index is None or local_index == 0:
-            continue
-        previous_start, previous_name = positions[local_index - 1]
-        record = payload[previous_start + len(previous_name) : positions[local_index][0] - 6]
-        candidates = []
-        for offset, byte in enumerate(record):
-            if byte != expected_count or offset + expected_count >= len(record):
+        for player in snapshot.players:
+            if player.name != local_player:
                 continue
-            card_ids = tuple(record[offset + 1 : offset + 1 + expected_count])
-            if len(set(card_ids)) == expected_count and all(card_id <= 51 for card_id in card_ids):
-                candidates.append(card_ids)
-        if len(candidates) == 1:
-            return {
-                "player": local_player,
-                "cards": [card_id_to_str(card_id) for card_id in candidates[0]],
-                "street": "PREFLOP",
-                "source": "native_private_deal_before_local_player_record",
-            }
-    return None
+            cards = native_seat_cards(player.state_block) if player.state_block else None
+            if cards and len(cards) == expected_count and all(card <= 51 for card in cards):
+                if len(set(cards)) != expected_count:
+                    return None
+                deals.add(tuple(sorted(cards)))
+    if len(deals) != 1:
+        return None
+    return {"player": local_player, "cards": [card_id_to_str(card) for card in next(iter(deals))],
+            "street": "PREFLOP", "source": "native_private_seat_state"}
 
 
 def _native_hand_seat_map(snapshots: list[NativeGameStateSnapshot]) -> dict[int, NativePlayerIdentity]:
@@ -3578,9 +3565,8 @@ def promote_native_board_importability(hands: list[dict]) -> None:  # noqa: C901
         if len(participants) == 2:
             button = seats[small]
         else:
-            button = (seats[small] - 1) % capacity
-            if button not in {seats[n] for n in participants}:
-                continue
+            button = min((seats[n] for n in participants if n != small),
+                         key=lambda seat: (seats[small] - seat) % capacity)
         next_after_small = min(
             (n for n in participants if n != small), key=lambda n: (seats[n] - seats[small]) % capacity
         )

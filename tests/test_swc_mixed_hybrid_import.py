@@ -15,11 +15,25 @@ from fpdb_3_legacy.swc_native_capture import (
     _native_draw_street,
     native_hand_is_publicly_importable,
     normalize_native_hands,
+    promote_native_board_importability,
 )
 from tests.test_swc_native_draw_import import _groups, _messages
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests/fixtures/swc_mixed_anonymized.json"
+
+
+def test_board_button_uses_previous_occupied_seat():
+    hand = next(h for h in json.loads(FIXTURE.read_text()) if h["game"]["category"] == "omahahi")
+    player = next(p for p in hand["players"] if p.get("seat_idx") == 4)
+    player["seat_idx"] = 3
+    hand["steps"] = []
+    hand["native_seat_ledger"] = {"closed": True}
+    hand["metadata"]["importability"].update(dealer_hand_started=True, dealer_hand_complete=True)
+    hand["metadata"].pop("board_verified", None)
+    promote_native_board_importability([hand])
+    assert hand["buttonpos"] == 3
+    assert hand["metadata"]["board_verified"]
 
 
 @pytest.fixture

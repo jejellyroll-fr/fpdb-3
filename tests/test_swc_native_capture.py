@@ -1624,23 +1624,26 @@ def test_extract_native_table_player_stacks_decodes_type_23_roster():
     }
 
 
-def test_extract_native_hero_hole_cards_uses_block_before_local_record():
-    payload = b"prefix" + b"Villain" + b"\0\0flags\x04\x2f\x03\x08\x0dtrail" + b"\x01\0\0\0\x04\0" + b"Hero" + b"suffix"
+def test_extract_native_hero_hole_cards_uses_own_seat_even_when_first():
+    block = native_seat_block(cards=bytes([4, 3, 8, 13, 47]))
     snapshot = NativeGameStateSnapshot(
         datetime.now(UTC),
         1,
         2,
         1,
-        (NativePlayerIdentity(1, "Villain"), NativePlayerIdentity(4, "Hero")),
-        payload,
+        (NativePlayerIdentity(4, "Hero", seat_idx=0, state_block=block), NativePlayerIdentity(1, "Villain", seat_idx=2)),
+        b"",
     )
 
     assert extract_native_hero_hole_cards([snapshot], "Hero", 4) == {
         "player": "Hero",
-        "cards": ["Ks", "2s", "4c", "5d"],
+        "cards": [card_id_to_str(card) for card in (3, 8, 13, 47)],
         "street": "PREFLOP",
-        "source": "native_private_deal_before_local_player_record",
+        "source": "native_private_seat_state",
     }
+    conflicting = replace(snapshot, players=(NativePlayerIdentity(4, "Hero", state_block=native_seat_block(
+        cards=bytes([4, 3, 8, 13, 46]))),))
+    assert extract_native_hero_hole_cards([snapshot, conflicting], "Hero", 4) is None
 
 
 def test_native_seat_evidence_rejects_player_assigned_to_multiple_seats():
