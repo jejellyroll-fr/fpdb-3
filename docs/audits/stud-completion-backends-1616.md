@@ -26,5 +26,15 @@ To repeat the server checks, install the server binaries and set
 python -m pytest -q tests/test_stud_completion_backends_1616.py
 ```
 
+The server helper requires a non-root POSIX account and the corresponding
+server binaries. Native Windows and root-run containers skip these tests.
+Engine names are validated and surrounding whitespace is accepted.
+
 The server helper creates and removes isolated instances. No production
 database, historical repair, HUD counter or live policy is changed.
+
+The additional SQLite controls cover stacks below, at and above the full
+completion target, ante-only all-ins, absent responders and unknown targets.
+Explicit completion cap policies are checked separately from full raises.
+Cache rows are compared before and after rebuilding, including a nonempty
+check. These controls use synthetic policy values.
