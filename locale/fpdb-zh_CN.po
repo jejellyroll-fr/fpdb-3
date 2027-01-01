@@ -63,7 +63,8 @@ msgstr ""
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Close"
 msgstr "关闭"
@@ -3705,11 +3706,6 @@ msgstr "数量"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid "Current version"
-msgstr "FPDB 版本"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
 msgid "Decision ID"
 msgstr "决策"
 
@@ -3831,6 +3827,11 @@ msgstr "导出面板规则"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export preflop opportunities…"
+msgstr "导出…"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "FPDB 回放器"
 
@@ -3889,11 +3890,6 @@ msgstr "这些决策中被指标计入的数量。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid "Invalid version"
-msgstr "FPDB 版本"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
 msgid "JSON lines (*.jsonl)"
 msgstr "手牌复盘 (*.json)"
 
@@ -3934,11 +3930,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "NLHE opener fold to 3-bet (explained)"
 msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Newer version"
-msgstr "FPDB 版本"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3988,11 +3979,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
 msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Older version"
-msgstr "FPDB 版本"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -4081,6 +4067,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Preflop export"
+msgstr "翻牌前加注"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Query cancelled."
 msgstr "查询已取消。"
 
@@ -4122,6 +4113,10 @@ msgid "Reason"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Remove the historical cutoff before exporting."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Remove this breakdown"
 msgstr "删除此拆分"
@@ -4151,10 +4146,6 @@ msgstr ""
 #, fuzzy
 msgid "Rule version"
 msgstr "FPDB 版本"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Run a query to inspect stored counter versions."
-msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -4222,21 +4213,6 @@ msgstr "面对的下注尺度"
 msgid "State"
 msgstr "统计"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Stored counter versions"
-msgstr "货币"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Stored counter versions are unavailable."
-msgstr "货币"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid "Stored {recorded}, supported {expected}"
-msgstr ""
-
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Street"
@@ -4297,13 +4273,6 @@ msgstr ""
 "运行问题。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"These versions describe stored historical counters across the database. "
-"Research queries based on action events use their own rules. Unknown or "
-"different versions cannot certify stored counters as current."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "This measure cannot be limited to the hands before the replayed one."
 msgstr ""
 
@@ -4336,11 +4305,6 @@ msgstr "未知站点"
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "未知的分组维度: {names}。已知: {known}。"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Unknown version"
-msgstr "未知站点"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/gui_import_origin.py
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
@@ -8906,7 +8870,7 @@ msgstr ""
 msgid "EV cashout"
 msgstr "EV 兑现"
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 #, fuzzy
 msgid "Export preview"
 msgstr "HUD 预览"
@@ -9242,7 +9206,7 @@ msgstr "处理输入历史记录"
 msgid "Back to preview"
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 #, fuzzy
 msgid "Build preview"
 msgstr "保存手牌复盘"
@@ -14144,7 +14108,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 20:35+0100\n"
+"POT-Creation-Date: 2026-12-31 20:22+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -16389,6 +16353,99 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Build a preview to review counts, disclosures and limitations."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Building preview…"
+msgstr "保存手牌复盘"
+
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Cancel preview"
+msgstr "保存手牌复盘"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Choose a simple new folder name."
+msgstr "选择手牌…"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Choose the parent folder"
+msgstr "选择手牌…"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid ""
+"Eligible hands: {hands} · Eligible decisions: {decisions} · Exported: "
+"{exported} · Unavailable hands: {unavailable}"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy, python-brace-format
+msgid "Export failed: {error}"
+msgstr "导出失败"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Export preflop opportunities"
+msgstr "导出面板规则"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Folder name"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "New export folder"
+msgstr "导出失败"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Post-session export of all eligible decisions in the current filters. The "
+"scope is PLO4 pot-limit cash, six-max. No live HUD or upload is used."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires PLO4 pot-limit filters."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires cash hands."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires the hero's decisions."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preview cancelled. Nothing was written."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Save reviewed export…"
+msgstr "保存预设"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy, python-brace-format
+msgid "Saved locally to {path}"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Selection, exclusions and disclosures"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Uses the hero stored in each hand. All eligible decisions are exported. The "
+"default export includes hero cards and local hand IDs."
+msgstr ""
+
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid " · Small sample"
@@ -17562,11 +17619,6 @@ msgstr "{value} BB"
 #, fuzzy
 msgid "Add filter"
 msgstr "添加此筛选"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-msgid "Cancel preview"
-msgstr "保存手牌复盘"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy, python-format
@@ -19234,10 +19286,6 @@ msgstr ""
 #~ msgstr "创建目录：‘%s’"
 
 #, fuzzy
-#~ msgid "Current"
-#~ msgstr "货币"
-
-#, fuzzy
 #~ msgid "Deck preferences…"
 #~ msgstr "HUD 偏好设置"
 
@@ -19344,10 +19392,6 @@ msgstr ""
 
 #~ msgid "Not using sqlalchemy connection pool."
 #~ msgstr "请不要使用sqlalchemy连接池"
-
-#, fuzzy
-#~ msgid "Older"
-#~ msgstr "文件夹"
 
 #, fuzzy
 #~ msgid "Optional: Popup to show on hover"
@@ -19513,3 +19557,54 @@ msgstr ""
 #, fuzzy
 #~ msgid "↓ Down"
 #~ msgstr "↓ 下移"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Current version"
+msgstr "FPDB 版本"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Invalid version"
+msgstr "FPDB 版本"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Newer version"
+msgstr "FPDB 版本"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Older version"
+msgstr "FPDB 版本"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions"
+msgstr "货币"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions are unavailable."
+msgstr "货币"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Unknown version"
+msgstr "未知站点"

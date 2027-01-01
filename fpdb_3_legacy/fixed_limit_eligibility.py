@@ -281,8 +281,8 @@ class FixedLimitRound:
 
     def _completion_window(self, rules: FixedLimitRules) -> tuple | None:
         if not self.bring_in_posted:
-            if rules.stud_bring_in is None:
-                return None, None, None, "stud_completion_rule_unknown", None
+            # A new street has no live bring-in to complete, regardless of
+            # whether its rules include a Stud bring-in profile.
             return False, None, None, "no_live_bring_in", False
         if not _valid_stud_completion_rules(rules):
             return None, None, None, "stud_completion_rule_unknown", None

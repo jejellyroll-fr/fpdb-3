@@ -156,8 +156,8 @@ def test_copy_preserves_numbered_boards(config: Config, tmp_path) -> None:
     output = StringIO()
     hand.writeHand(output)
     text = output.getvalue()
-    assert "*** RIVER 1 *** [6s 3h Tc Jh] [2s]" in text
-    assert "*** RIVER 2 *** [6s 3h Tc Jh] [Kh]" in text
+    assert "*** FIRST RIVER *** [6s 3h Tc Jh] [2s]" in text
+    assert "*** SECOND RIVER *** [6s 3h Tc Jh] [Kh]" in text
     assert "Board 1 [6s 3h Tc Jh 2s]" in text
     assert "Board 2 [6s 3h Tc Jh Kh]" in text
 
@@ -165,5 +165,5 @@ def test_copy_preserves_numbered_boards(config: Config, tmp_path) -> None:
     hand.board["FLOP"] = []
     output = StringIO()
     hand.writeHand(output)
-    assert "*** FLOP 2 *** [As Kd Qh]" in output.getvalue()
+    assert "*** SECOND FLOP *** [As Kd Qh]" in output.getvalue()
     assert "Board 2 [As Kd Qh Jh Kh]" in output.getvalue()

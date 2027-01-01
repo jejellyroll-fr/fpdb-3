@@ -61,7 +61,8 @@ msgstr ""
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy
 msgid "Close"
 msgstr "Bezárás"
@@ -3676,11 +3677,6 @@ msgstr "Darabszám"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid "Current version"
-msgstr "FPDB verzió"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
 msgid "Decision ID"
 msgstr "Döntések"
 
@@ -3808,6 +3804,11 @@ msgstr "Panelszabályok exportálása"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export preflop opportunities…"
+msgstr "Exportálás…"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "FPDB visszajátszó"
 
@@ -3865,11 +3866,6 @@ msgstr "Ezek közül hány döntést számolt a mérőszám."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid "Invalid version"
-msgstr "FPDB verzió"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
 msgid "JSON lines (*.jsonl)"
 msgstr "Leosztáselemzés (*.json)"
 
@@ -3910,11 +3906,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "NLHE opener fold to 3-bet (explained)"
 msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Newer version"
-msgstr "FPDB verzió"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3963,11 +3954,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
 msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Older version"
-msgstr "FPDB verzió"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -4059,6 +4045,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Preflop export"
+msgstr "Preflop emelés"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Query cancelled."
 msgstr "Lekérdezés megszakítva."
 
@@ -4100,6 +4091,10 @@ msgid "Reason"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Remove the historical cutoff before exporting."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Remove this breakdown"
 msgstr "Bontás eltávolítása"
@@ -4128,10 +4123,6 @@ msgstr ""
 #, fuzzy
 msgid "Rule version"
 msgstr "FPDB verzió"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Run a query to inspect stored counter versions."
-msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -4202,21 +4193,6 @@ msgstr "Vele szembeni tétméret"
 msgid "State"
 msgstr "Statisztika"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Stored counter versions"
-msgstr "Pénznem"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Stored counter versions are unavailable."
-msgstr "Pénznem"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid "Stored {recorded}, supported {expected}"
-msgstr ""
-
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Street"
@@ -4280,13 +4256,6 @@ msgstr ""
 "kérdést."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"These versions describe stored historical counters across the database. "
-"Research queries based on action events use their own rules. Unknown or "
-"different versions cannot certify stored counters as current."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "This measure cannot be limited to the hands before the replayed one."
 msgstr ""
 
@@ -4320,12 +4289,6 @@ msgstr "Ismeretlen terem"
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Ismeretlen csoportosítási dimenzió(k): {names}. Ismertek: {known}."
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-#| msgid "Unknown Site"
-msgid "Unknown version"
-msgstr "Ismeretlen terem"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/gui_import_origin.py
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
@@ -8954,7 +8917,7 @@ msgstr ""
 msgid "EV cashout"
 msgstr "EV-kifizetés"
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 #, fuzzy
 msgid "Export preview"
 msgstr "HUD előnézet"
@@ -9289,7 +9252,7 @@ msgstr "A leosztástörténetek útvonala"
 msgid "Back to preview"
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 #, fuzzy
 msgid "Build preview"
 msgstr "Leosztáselemzés mentése"
@@ -14316,7 +14279,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 20:35+0100\n"
+"POT-Creation-Date: 2026-12-31 20:22+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -16583,6 +16546,100 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Build a preview to review counts, disclosures and limitations."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Building preview…"
+msgstr "Leosztáselemzés mentése"
+
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Cancel preview"
+msgstr "Leosztáselemzés mentése"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Choose a simple new folder name."
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Choose the parent folder"
+msgstr "Kezek kiválasztása…"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid ""
+"Eligible hands: {hands} · Eligible decisions: {decisions} · Exported: "
+"{exported} · Unavailable hands: {unavailable}"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy, python-brace-format
+msgid "Export failed: {error}"
+msgstr "Sikertelen exportálás"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Export preflop opportunities"
+msgstr "Panelszabályok exportálása"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Folder name"
+msgstr "Játékosok"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "New export folder"
+msgstr "Sikertelen exportálás"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Post-session export of all eligible decisions in the current filters. The "
+"scope is PLO4 pot-limit cash, six-max. No live HUD or upload is used."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires PLO4 pot-limit filters."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires cash hands."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires the hero's decisions."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preview cancelled. Nothing was written."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Save reviewed export…"
+msgstr "Előbeállítás mentése"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy, python-brace-format
+#| msgid "Save HUD Layout"
+msgid "Saved locally to {path}"
+msgstr "HUD elrendezés mentése"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Selection, exclusions and disclosures"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Uses the hero stored in each hand. All eligible decisions are exported. The "
+"default export includes hero cards and local hand IDs."
+msgstr ""
+
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid " · Small sample"
@@ -17765,11 +17822,6 @@ msgstr "{value} BB"
 #, fuzzy
 msgid "Add filter"
 msgstr "Szűrő hozzáadása"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-msgid "Cancel preview"
-msgstr "Leosztáselemzés mentése"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy, python-format
@@ -20311,10 +20363,6 @@ msgstr ""
 #~ msgid "Curr."
 #~ msgstr "Pénzn."
 
-#, fuzzy
-#~ msgid "Current"
-#~ msgstr "Pénznem"
-
 #~ msgid "DB Name"
 #~ msgstr "Adatbázis név"
 
@@ -21535,10 +21583,6 @@ msgstr ""
 
 #~ msgid "Offsuit connectors"
 #~ msgstr "Különböző színű kapcsolódó"
-
-#, fuzzy
-#~ msgid "Older"
-#~ msgstr "Mappa"
 
 #~ msgid "Only MySQL and Postgres supported so far"
 #~ msgstr "Egyelőre csak a MySQL és a Postgres támogatott"
@@ -23007,3 +23051,55 @@ msgstr ""
 #, fuzzy
 #~ msgid "↓ Down"
 #~ msgstr "↓ Le"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Current version"
+msgstr "FPDB verzió"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Invalid version"
+msgstr "FPDB verzió"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Newer version"
+msgstr "FPDB verzió"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Older version"
+msgstr "FPDB verzió"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions"
+msgstr "Pénznem"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions are unavailable."
+msgstr "Pénznem"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown version"
+msgstr "Ismeretlen terem"

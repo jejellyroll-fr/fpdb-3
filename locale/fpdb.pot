@@ -89,7 +89,8 @@ msgstr ""
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Close"
 msgstr ""
 
@@ -3301,6 +3302,18 @@ msgstr ""
 msgid "Player scatter plot…"
 msgstr ""
 
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Export preflop opportunities…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Preflop export"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Remove the historical cutoff before exporting."
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 msgid "Shared history · Reverse HUD"
 msgstr ""
@@ -3738,50 +3751,6 @@ msgstr ""
 msgid ""
 "The analytics data for {names} was derived by older rules, so a question "
 "that reads it may answer zero: Database -> Rebuild Analytics Data."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Stored counter versions"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Run a query to inspect stored counter versions."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Current version"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Newer version"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Older version"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Invalid version"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Unknown version"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid "Stored {recorded}, supported {expected}"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"These versions describe stored historical counters across the database. "
-"Research queries based on action events use their own rules. Unknown or "
-"different versions cannot certify stored counters as current."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Stored counter versions are unavailable."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -7871,7 +7840,7 @@ msgstr ""
 msgid "Include"
 msgstr ""
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 msgid "Export preview"
 msgstr ""
 
@@ -8136,7 +8105,7 @@ msgstr ""
 msgid "Choose parent folder…"
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 msgid "Build preview"
 msgstr ""
 
@@ -12682,7 +12651,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 20:35+0100\n"
+"POT-Creation-Date: 2026-12-31 20:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -14500,6 +14469,91 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires PLO4 pot-limit filters."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires cash hands."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires the hero's decisions."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Export preflop opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Post-session export of all eligible decisions in the current filters. The "
+"scope is PLO4 pot-limit cash, six-max. No live HUD or upload is used."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Uses the hero stored in each hand. All eligible decisions are exported. The "
+"default export includes hero cards and local hand IDs."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+msgid "Cancel preview"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Save reviewed export…"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Build a preview to review counts, disclosures and limitations."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Building preview…"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preview cancelled. Nothing was written."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid ""
+"Eligible hands: {hands} · Eligible decisions: {decisions} · Exported: "
+"{exported} · Unavailable hands: {unavailable}"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Selection, exclusions and disclosures"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Choose the parent folder"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Folder name"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "New export folder"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Choose a simple new folder name."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid "Export failed: {error}"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid "Saved locally to {path}"
+msgstr ""
+
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Shared history requires cash NLHE filters."
 msgstr ""
@@ -15625,10 +15679,6 @@ msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Preview results"
-msgstr ""
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-msgid "Cancel preview"
 msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/stat_packs_dialog.py
@@ -16941,4 +16991,48 @@ msgstr ""
 
 #: fpdb_3_legacy/update_notice.py
 msgid "GitHub could not be reached. Check your connection and try again later."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Stored counter versions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Current version"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Newer version"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Older version"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Invalid version"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Unknown version"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Stored counter versions are unavailable."
 msgstr ""

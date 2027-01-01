@@ -2,13 +2,30 @@
 
 from dataclasses import dataclass
 
-from fpdb_3_legacy.external_identity_store import ExternalIdentityStore, LegacyPhenomHand, backfill_phenom_hands
+from fpdb_3_legacy.external_identity_store import (
+    ExternalIdentity,
+    ExternalIdentityConflict,
+    ExternalIdentityStore,
+    LegacyPhenomHand,
+    backfill_phenom_hands,
+)
+from fpdb_3_legacy.phenom_hand_id import phenom_hand_id_from_legacy
 
 
 @dataclass(frozen=True)
 class PhenomBackfillBatch:
     last_hand_id: int
     count: int
+    done: bool
+
+
+@dataclass(frozen=True)
+class PhenomIdentityAudit:
+    last_hand_id: int
+    checked: int
+    derived: int
+    observed: int
+    issues: tuple[tuple[int, str], ...]
     done: bool
 
 
@@ -30,15 +47,7 @@ def _integer(value):
     return isinstance(value, int) and not isinstance(value, bool)
 
 
-def backfill_phenom_cash_batch(
-    store: ExternalIdentityStore, *, site_id: int, after_id: int, limit: int, public_db: bool
-) -> PhenomBackfillBatch:
-    """Bind proven 2-7 cash rows. Commit this batch and its checkpoint together.
-
-    This is an explicit migration operation. The caller must establish that the
-    selected legacy rows came from the fixed-width Phenom parser, back up the
-    database and roll back on any error. No transaction is committed here.
-    """
+def _read_phenom_cash_batch(store, site_id, after_id, limit, public_db):
     if not _integer(site_id) or site_id <= 0 or not _integer(after_id) or after_id < 0:
         raise ValueError("Invalid migration identity or checkpoint")
     if not _integer(limit) or not 1 <= limit <= 1000 or not isinstance(public_db, bool):
@@ -52,9 +61,57 @@ def backfill_phenom_cash_batch(
         rows = cursor.fetchall()
     finally:
         cursor.close()
-    batch = rows[:limit]
+    return rows[:limit], len(rows) <= limit
+
+
+def backfill_phenom_cash_batch(
+    store: ExternalIdentityStore, *, site_id: int, after_id: int, limit: int, public_db: bool
+) -> PhenomBackfillBatch:
+    """Bind proven 2-7 cash rows. The caller owns the transaction and checkpoint.
+
+    The caller must establish the provenance of the selected legacy rows,
+    back up the database and roll back on any error.
+    """
+    batch, done = _read_phenom_cash_batch(store, site_id, after_id, limit, public_db)
     if public_db and any(not _integer(seat) or not 0 <= seat <= 32767 for _, _, seat in batch):
         raise ValueError("Public database hand lacks a valid hero seat")
     hands = [LegacyPhenomHand(int(hand_id), number, seat if public_db else None) for hand_id, number, seat in batch]
     backfill_phenom_hands(store, site_id, hands)
-    return PhenomBackfillBatch(int(batch[-1][0]) if batch else after_id, len(batch), len(rows) <= limit)
+    return PhenomBackfillBatch(int(batch[-1][0]) if batch else after_id, len(batch), done)
+
+
+def audit_phenom_cash_batch(
+    store: ExternalIdentityStore, *, site_id: int, after_id: int, limit: int, public_db: bool
+) -> PhenomIdentityAudit:
+    """Read-only verification of the same proven rows selected for backfill.
+
+    Report internal IDs and reason codes only. Existing observed mappings are
+    valid when they resolve to the same owner and source key.
+    """
+    batch, done = _read_phenom_cash_batch(store, site_id, after_id, limit, public_db)
+    derived = observed = 0
+    issues = []
+    for hand_id, number, seat in batch:
+        if public_db and (not _integer(seat) or not 0 <= seat <= 32767):
+            issues.append((int(hand_id), "invalid_hero_seat"))
+            continue
+        try:
+            token = phenom_hand_id_from_legacy(number)
+        except ValueError:
+            issues.append((int(hand_id), "invalid_legacy_id"))
+            continue
+        identity = ExternalIdentity("hand", site_id, "phenom-hex12", token, hero_seat=seat if public_db else None)
+        try:
+            match = store.lookup_with_provenance(identity)
+        except ExternalIdentityConflict:
+            issues.append((int(hand_id), "source_conflict"))
+            continue
+        if match is None:
+            issues.append((int(hand_id), "missing_mapping"))
+        elif match[0] != hand_id:
+            issues.append((int(hand_id), "wrong_owner"))
+        elif match[1]:
+            derived += 1
+        else:
+            observed += 1
+    return PhenomIdentityAudit(int(batch[-1][0]) if batch else after_id, len(batch), derived, observed, tuple(issues), done)

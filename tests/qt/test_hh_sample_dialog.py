@@ -125,3 +125,30 @@ def test_modal_sample_closes(qtbot):
     dialog.exec()
     assert not dialog.isVisible()
     assert not dialog._jobs
+
+
+def test_repeated_sample_resets_release_finished_qt_jobs(qtbot, tmp_path, monkeypatch):
+    from shiboken6 import isValid
+
+    stage = tmp_path / "stage"
+    (stage / "out").mkdir(parents=True)
+    (stage / "out" / "history.txt").write_text("MASKED", encoding="utf-8")
+    result = PreviewResult(
+        BatchReport(Profile.CONTRIBUTOR, (FileResult(1, FileState.VALIDATED, "history.txt", 1),)),
+        staging_dir=stage,
+    )
+    jobs = []
+
+    def start(paths, options, parent):
+        job = DeferredJob(result)
+        jobs.append(job)
+        return job
+
+    monkeypatch.setattr("fpdb_3_legacy.hh_sample_dialog.QtBatchJob.start_preview", start)
+    dialog = SampleDialog()
+    qtbot.addWidget(dialog)
+    for _ in range(20):
+        dialog._reset()
+        jobs[-1].finished.emit()
+    qtbot.waitUntil(lambda: all(not isValid(job) for job in jobs))
+    assert not dialog._jobs and dialog.preview.toPlainText() == "MASKED"

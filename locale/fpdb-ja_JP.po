@@ -63,7 +63,8 @@ msgstr ""
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Close"
 msgstr "閉じる"
 
@@ -3664,11 +3665,6 @@ msgstr "件数"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid "Current version"
-msgstr "FPDB バージョン"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
 msgid "Decision ID"
 msgstr "判断"
 
@@ -3794,6 +3790,11 @@ msgstr "パネルのルールをエクスポート"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export preflop opportunities…"
+msgstr "エクスポート…"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "FPDB リプレイヤー"
 
@@ -3850,11 +3851,6 @@ msgstr "それらの判断のうち、指標がカウントした数。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
-msgid "Invalid version"
-msgstr "FPDB バージョン"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
 msgid "JSON lines (*.jsonl)"
 msgstr "ハンドレビュー (*.json)"
 
@@ -3895,11 +3891,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "NLHE opener fold to 3-bet (explained)"
 msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Newer version"
-msgstr "FPDB バージョン"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -3948,11 +3939,6 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
 msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Older version"
-msgstr "FPDB バージョン"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -4041,6 +4027,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Preflop export"
+msgstr "プリフロップレイズ"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Query cancelled."
 msgstr "クエリをキャンセルしました。"
 
@@ -4082,6 +4073,10 @@ msgid "Reason"
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Remove the historical cutoff before exporting."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
 msgid "Remove this breakdown"
 msgstr "この分割を削除"
@@ -4110,10 +4105,6 @@ msgstr ""
 #, fuzzy
 msgid "Rule version"
 msgstr "FPDB バージョン"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Run a query to inspect stored counter versions."
-msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
@@ -4183,21 +4174,6 @@ msgstr "直面したベットサイズ"
 msgid "State"
 msgstr "統計"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Stored counter versions"
-msgstr "通貨"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-msgid "Stored counter versions are unavailable."
-msgstr "通貨"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid "Stored {recorded}, supported {expected}"
-msgstr ""
-
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 #, fuzzy
 msgid "Street"
@@ -4258,13 +4234,6 @@ msgstr ""
 "タベースメニューから再構築してから、質問を実行してください。"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"These versions describe stored historical counters across the database. "
-"Research queries based on action events use their own rules. Unknown or "
-"different versions cannot certify stored counters as current."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "This measure cannot be limited to the hands before the replayed one."
 msgstr ""
 
@@ -4298,12 +4267,6 @@ msgstr "不明なポーカーサイト"
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "不明なグループ化ディメンション: {names}。既知のもの: {known}。"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, fuzzy
-#| msgid "Unknown Site"
-msgid "Unknown version"
-msgstr "不明なポーカーサイト"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/gui_import_origin.py
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
@@ -8933,7 +8896,7 @@ msgstr ""
 msgid "EV cashout"
 msgstr "EV キャッシュアウト"
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 #, fuzzy
 msgid "Export preview"
 msgstr "HUD プレビュー"
@@ -9268,7 +9231,7 @@ msgstr "ハンド履歴ファイルのパス"
 msgid "Back to preview"
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 #, fuzzy
 msgid "Build preview"
 msgstr "ハンドレビューを保存"
@@ -14263,7 +14226,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 20:35+0100\n"
+"POT-Creation-Date: 2026-12-31 20:22+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -16532,6 +16495,101 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Build a preview to review counts, disclosures and limitations."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Building preview…"
+msgstr "ハンドレビューを保存"
+
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Cancel preview"
+msgstr "ハンドレビューを保存"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Choose a simple new folder name."
+msgstr "ハンドを選択…"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Choose the parent folder"
+msgstr "ハンドを選択…"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid ""
+"Eligible hands: {hands} · Eligible decisions: {decisions} · Exported: "
+"{exported} · Unavailable hands: {unavailable}"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy, python-brace-format
+msgid "Export failed: {error}"
+msgstr "エクスポートに失敗しました"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Export preflop opportunities"
+msgstr "パネルのルールをエクスポート"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+#| msgid "Player name"
+msgid "Folder name"
+msgstr "プレイヤー名"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "New export folder"
+msgstr "エクスポートに失敗しました"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Post-session export of all eligible decisions in the current filters. The "
+"scope is PLO4 pot-limit cash, six-max. No live HUD or upload is used."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires PLO4 pot-limit filters."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires cash hands."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires the hero's decisions."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preview cancelled. Nothing was written."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Save reviewed export…"
+msgstr "プリセットを保存"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy, python-brace-format
+#| msgid "Save HUD Layout"
+msgid "Saved locally to {path}"
+msgstr "HUD配置を保存する"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Selection, exclusions and disclosures"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Uses the hero stored in each hand. All eligible decisions are exported. The "
+"default export includes hero cards and local hand IDs."
+msgstr ""
+
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid " · Small sample"
@@ -17715,11 +17773,6 @@ msgstr "{value} BB"
 #, fuzzy
 msgid "Add filter"
 msgstr "このフィルターを追加"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-msgid "Cancel preview"
-msgstr "ハンドレビューを保存"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy, python-format
@@ -19785,10 +19838,6 @@ msgstr ""
 #~ msgid "Curr."
 #~ msgstr "通貨"
 
-#, fuzzy
-#~ msgid "Current"
-#~ msgstr "通貨"
-
 #~ msgid "DEALT"
 #~ msgstr "DEALT"
 
@@ -20370,10 +20419,6 @@ msgstr ""
 
 #~ msgid "Number of threads:"
 #~ msgstr "スレッド数:"
-
-#, fuzzy
-#~ msgid "Older"
-#~ msgstr "フォルダー"
 
 #~ msgid "Operating System"
 #~ msgstr "OS"
@@ -21188,3 +21233,55 @@ msgstr ""
 #, fuzzy
 #~ msgid "↓ Down"
 #~ msgstr "↓ 下へ"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Current version"
+msgstr "FPDB バージョン"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Invalid version"
+msgstr "FPDB バージョン"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Newer version"
+msgstr "FPDB バージョン"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Older version"
+msgstr "FPDB バージョン"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions"
+msgstr "通貨"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions are unavailable."
+msgstr "通貨"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown version"
+msgstr "不明なポーカーサイト"

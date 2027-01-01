@@ -6,6 +6,7 @@ from dataclasses import replace
 import pytest
 
 from fpdb_3_legacy import pack_gallery, study_layout_gallery
+from fpdb_3_legacy.mixed_game_studies import study_explorer_registry
 from fpdb_3_legacy.research_studies import StudyRegistry, builtin_studies
 from fpdb_3_legacy.research_study_dashboard import StudyDashboardModel
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
@@ -59,6 +60,26 @@ def test_study_and_stat_pack_install_offline_and_uninstall(tmp_path):
     pack_gallery.uninstall_entry("example.study", config_doc=None, record=record, packs_dir=packs)
     assert not study_layout_gallery.installed_layouts(packs)
     assert "example.stats" in pack_gallery.installed_versions(record, packs)
+
+
+def test_shipped_mixed_game_study_uses_explorer_catalogue_in_gallery(tmp_path):
+    registry = study_explorer_registry()
+    study = next(s for s in registry.studies if s.pack == "mixed-games")
+    selection = StudyExplorerModel(registry).open_study(study.id, remember=False)
+    layout = layout_from_model(StudyDashboardModel(selection), "Mixed study")
+    submission = study_layout_gallery.write_submission(
+        tmp_path, layout, pack_id="example.mixed", version="1.0.0",
+        author="Example", license_name="AGPL-3.0-or-later", registry=registry,
+    )
+    index = json.loads((submission / "index-entry.json").read_text(encoding="utf-8"))
+    entry = pack_gallery.parse_index(json.dumps({
+        "schema": pack_gallery.INDEX_SCHEMA, "version": 1, "packs": [index],
+    })).entries[0]
+    package = submission / index["file"]
+    assert not pack_gallery.package_problems_for(entry, package.read_bytes())
+    packs, record = tmp_path / "packs", tmp_path / "record.json"
+    pack_gallery.install_entry(entry, package, config_doc=None, record=record, packs_dir=packs)
+    assert study_layout_gallery.installed_layouts(packs) == (("example.mixed", layout),)
 
 
 def test_invalid_or_failed_gallery_update_keeps_previous_package(tmp_path, monkeypatch):

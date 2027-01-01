@@ -65,7 +65,8 @@ msgstr "Choisir l'une des mains récentes de cette table à mettre en favori"
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Close"
 msgstr "Fermer"
 
@@ -3396,10 +3397,6 @@ msgid "Count"
 msgstr "Nombre"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Current version"
-msgstr "Version actuelle"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Decision ID"
 msgstr "ID de décision"
 
@@ -3522,6 +3519,10 @@ msgstr "Exporter toutes les paires"
 msgid "Export all rows"
 msgstr "Exporter toutes les lignes"
 
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Export preflop opportunities…"
+msgstr "Exporter les opportunités préflop…"
+
 # --- Vague 2: replayer, auto-notes workbench, HUD popups ---
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "FPDB Replayer"
@@ -3571,10 +3572,6 @@ msgid "How many of those decisions the metric counted."
 msgstr "Combien de ces décisions la mesure a comptées."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Invalid version"
-msgstr "Version invalide"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "JSON lines (*.jsonl)"
 msgstr "Lignes JSON (*.jsonl)"
 
@@ -3612,10 +3609,6 @@ msgstr "4-bet de l’ouvreur en NLHE (détails)"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "NLHE opener fold to 3-bet (explained)"
 msgstr "Fold de l’ouvreur face au 3-bet en NLHE (détails)"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Newer version"
-msgstr "Version plus récente"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Next draw"
@@ -3665,10 +3658,6 @@ msgstr "Numérateur"
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Observed fold %"
 msgstr "Couches observées (%)"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Older version"
-msgstr "Version antérieure"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
@@ -3750,6 +3739,10 @@ msgstr ""
 "Les noms techniques montrent les champs et valeurs du moteur d'analyse."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Preflop export"
+msgstr "Export préflop"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Query cancelled."
 msgstr "Requête annulée."
 
@@ -3790,6 +3783,10 @@ msgid "Reason"
 msgstr "Raison"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Remove the historical cutoff before exporting."
+msgstr "Retirez la limite historique avant l’export."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Remove this breakdown"
 msgstr "Retirer cette ventilation"
 
@@ -3814,11 +3811,6 @@ msgstr "Tirage"
 #: fpdb_3_legacy/research_decision_dialog.py
 msgid "Rule version"
 msgstr "Version des règles"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Run a query to inspect stored counter versions."
-msgstr ""
-"Exécutez une requête pour consulter les versions des compteurs enregistrés."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Run the same question twice -- yours and the field's -- side by side."
@@ -3881,19 +3873,6 @@ msgstr "Taille affrontée"
 msgid "State"
 msgstr "État"
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Stored counter versions"
-msgstr "Versions des compteurs enregistrés"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Stored counter versions are unavailable."
-msgstr "Les versions des compteurs enregistrés sont indisponibles."
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid "Stored {recorded}, supported {expected}"
-msgstr "Version enregistrée {recorded}, prise en charge {expected}"
-
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_labels.py
 msgid "Street"
 msgstr "Street"
@@ -3954,17 +3933,6 @@ msgstr ""
 "données, puis lancez une question."
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"These versions describe stored historical counters across the database. "
-"Research queries based on action events use their own rules. Unknown or "
-"different versions cannot certify stored counters as current."
-msgstr ""
-"Ces versions décrivent les compteurs historiques enregistrés dans la base. "
-"Les requêtes Research fondées sur les actions utilisent leurs propres "
-"règles. Une version inconnue ou différente ne permet pas de certifier les "
-"compteurs enregistrés comme actuels."
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "This measure cannot be limited to the hands before the replayed one."
 msgstr ""
 "Cette mesure ne peut pas être limitée aux mains antérieures à la main "
@@ -3997,10 +3965,6 @@ msgstr "inconnu"
 #, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Dimension(s) de regroupement inconnue(s) : {names}. Connues : {known}."
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Unknown version"
-msgstr "Version inconnue"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/gui_import_origin.py
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
@@ -4256,16 +4220,12 @@ msgid "Choose a manual tag"
 msgstr "Choisir un tag manuel"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
-#| msgid "Confirm repairing the blind opportunities"
 msgid "Compare exact matched opportunities"
-msgstr "Confirmer la réparation des occasions des blinds"
+msgstr "Comparer les opportunités appariées exactes"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
-#| msgid "Compare with…"
 msgid "Compare matched strategy…"
-msgstr "Comparer avec…"
+msgstr "Comparer la stratégie appariée…"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Decision threshold not applied to hand counts."
@@ -4299,10 +4259,8 @@ msgid "Low sample: {count} decisions (recommended minimum {minimum})."
 msgstr "Faible effectif : {count} décisions (minimum recommandé {minimum})."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
-#| msgid "Period comparison"
 msgid "Matched comparison"
-msgstr "Comparaison des périodes"
+msgstr "Comparaison appariée"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -4391,10 +4349,8 @@ msgid "Selected population"
 msgstr "Population sélectionnée"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
-#| msgid "Source action"
 msgid "Source decision"
-msgstr "Action source"
+msgstr "Décision source"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Study layouts"
@@ -4402,10 +4358,8 @@ msgstr "Dispositions d’étude"
 
 # --- Vague 2: fpdb-3 UI (menus & database panel) ---
 #: fpdb_3_legacy/GuiStudyDashboard.py
-#, fuzzy
-#| msgid "The database file is unavailable."
 msgid "The exact source decision is unavailable."
-msgstr "Le fichier de base de données est indisponible."
+msgstr "La décision source exacte est indisponible."
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -8319,7 +8273,7 @@ msgstr "Export de la décision non inclus : %s"
 msgid "EV cashout"
 msgstr "Cashout EV"
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 msgid "Export preview"
 msgstr "Aperçu de l’export"
 
@@ -8633,7 +8587,7 @@ msgstr "Anonymiser les historiques de mains"
 msgid "Back to preview"
 msgstr "Retour à l’aperçu"
 
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 msgid "Build preview"
 msgstr "Créer l’aperçu"
 
@@ -9699,10 +9653,8 @@ msgid "seats"
 msgstr "sièges"
 
 #: fpdb_3_legacy/longitudinal_summary.py
-#, fuzzy
-#| msgid "All-in EV"
 msgid "All-in adjusted EV"
-msgstr "EV all-in"
+msgstr "EV all-in ajustée"
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Hands with a big blind"
@@ -9734,7 +9686,7 @@ msgstr "bb/100 réalisés"
 
 #: fpdb_3_legacy/longitudinal_summary.py
 msgid "Rewards / rakeback"
-msgstr ""
+msgstr "Récompenses / rakeback"
 
 #: fpdb_3_legacy/longitudinal_summary.py fpdb_3_legacy/nav_sidebar.py
 msgid "Sessions"
@@ -13319,7 +13271,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 20:35+0100\n"
+"POT-Creation-Date: 2026-12-31 20:22+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -13387,7 +13339,7 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Draws (may overlap; ignores declared dead cards): "
-msgstr ""
+msgstr "Tirages (chevauchements possibles, cartes mortes déclarées ignorées) : "
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each opponent range must have a distinct seat"
@@ -13432,10 +13384,8 @@ msgid "Exhaustive"
 msgstr "Exhaustif"
 
 #: fpdb_3_legacy/replay_range_dialog.py
-#, fuzzy
-#| msgid "Sample unavailable."
 msgid "Hand features unavailable."
-msgstr "Échantillon indisponible."
+msgstr "Caractéristiques de la main indisponibles."
 
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
@@ -13461,14 +13411,12 @@ msgid "Legal: %(legal)s · Blocked: %(blocked)s · Zero weight: %(zero)s"
 msgstr "Valides : %(legal)s · Bloquées : %(blocked)s · Poids nul : %(zero)s"
 
 #: fpdb_3_legacy/replay_range_dialog.py
-#, fuzzy
-#| msgid "Made hand rank"
 msgid "Made hand / draws"
-msgstr "Rang de la main faite"
+msgstr "Main faite / tirages"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Made hands (remaining weight): "
-msgstr ""
+msgstr "Mains faites (poids restant) : "
 
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
@@ -15425,6 +15373,101 @@ msgstr "la première main de l'échantillon"
 msgid "the last hand in the sample"
 msgstr "la dernière main de l'échantillon"
 
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Build a preview to review counts, disclosures and limitations."
+msgstr ""
+"Créez un aperçu pour vérifier les décomptes, les données incluses et les "
+"limites."
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Building preview…"
+msgstr "Création de l’aperçu…"
+
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+msgid "Cancel preview"
+msgstr "Annuler l’aperçu"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Choose a simple new folder name."
+msgstr "Choisissez un nom simple pour le nouveau dossier."
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Choose the parent folder"
+msgstr "Choisir le dossier parent"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid ""
+"Eligible hands: {hands} · Eligible decisions: {decisions} · Exported: "
+"{exported} · Unavailable hands: {unavailable}"
+msgstr ""
+"Mains admissibles : {hands} · Décisions admissibles : {decisions} · "
+"Exportées : {exported} · Mains indisponibles : {unavailable}"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid "Export failed: {error}"
+msgstr "Échec de l’export : {error}"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Export preflop opportunities"
+msgstr "Exporter les opportunités préflop"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Folder name"
+msgstr "Nom du dossier"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "New export folder"
+msgstr "Nouveau dossier d’export"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Post-session export of all eligible decisions in the current filters. The "
+"scope is PLO4 pot-limit cash, six-max. No live HUD or upload is used."
+msgstr ""
+"Export après session de toutes les décisions admissibles selon les filtres "
+"actuels. Périmètre PLO4 pot-limit en cash game six-max. Aucun HUD en direct "
+"ni envoi de données."
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires PLO4 pot-limit filters."
+msgstr "L’export préflop exige des filtres PLO4 pot-limit."
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires cash hands."
+msgstr "L’export préflop exige des mains en cash game."
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires the hero's decisions."
+msgstr "L’export préflop exige les décisions du héros."
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preview cancelled. Nothing was written."
+msgstr "Aperçu annulé. Aucun fichier écrit."
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Save reviewed export…"
+msgstr "Enregistrer l’export vérifié…"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid "Saved locally to {path}"
+msgstr "Enregistré localement dans {path}"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Selection, exclusions and disclosures"
+msgstr "Sélection, exclusions et données incluses"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Uses the hero stored in each hand. All eligible decisions are exported. The "
+"default export includes hero cards and local hand IDs."
+msgstr ""
+"Le héros enregistré dans chaque main est utilisé. Toutes les décisions "
+"admissibles sont exportées. Par défaut, les cartes du héros et les "
+"identifiants locaux sont inclus."
+
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid " · Small sample"
 msgstr " · Petit échantillon"
@@ -16497,10 +16540,6 @@ msgstr "{value} BB"
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Add filter"
 msgstr "Ajouter un filtre"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-msgid "Cancel preview"
-msgstr "Annuler l’aperçu"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, python-format
@@ -18695,11 +18734,6 @@ msgstr ""
 #~ msgid "Creating index %s %s"
 #~ msgstr "Creation de l'index %s %s"
 
-#, fuzzy
-#~| msgid "Currency"
-#~ msgid "Current"
-#~ msgstr "Devise"
-
 #~ msgid "DB Name"
 #~ msgstr "Nom de BDD"
 
@@ -19401,11 +19435,6 @@ msgstr ""
 #~ msgid "Neither HHC nor DB+handID provided"
 #~ msgstr "HoldemOmahaHand.__init__:Ni HHC ni BDD+Id de main fournis"
 
-#, fuzzy
-#~| msgid "fewer"
-#~ msgid "Newer"
-#~ msgstr "moins"
-
 #~ msgid "No %s found, cannot fall back. Exiting."
 #~ msgstr "Pas de %s trouvé, pas de contournement. Fin de l'exécution"
 
@@ -19527,11 +19556,6 @@ msgstr ""
 
 #~ msgid "Offsuit connectors"
 #~ msgstr "Connecteurs dépareillés"
-
-#, fuzzy
-#~| msgid "Folder"
-#~ msgid "Older"
-#~ msgstr "Dossier"
 
 #~ msgid "Only heads-up No Limit Hold’em cash is supported"
 #~ msgstr ""
@@ -20671,3 +20695,52 @@ msgstr ""
 
 #~ msgid "↓ Down"
 #~ msgstr "↓ Descendre"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Current version"
+msgstr "Version actuelle"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Invalid version"
+msgstr "Version invalide"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Newer version"
+msgstr "Version plus récente"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Older version"
+msgstr "Version antérieure"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+"Exécutez une requête pour consulter les versions des compteurs enregistrés."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Stored counter versions"
+msgstr "Versions des compteurs enregistrés"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Stored counter versions are unavailable."
+msgstr "Les versions des compteurs enregistrés sont indisponibles."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr "Version enregistrée {recorded}, prise en charge {expected}"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+"Ces versions décrivent les compteurs historiques enregistrés dans la base. "
+"Les requêtes Research fondées sur les actions utilisent leurs propres "
+"règles. Une version inconnue ou différente ne permet pas de certifier les "
+"compteurs enregistrés comme actuels."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Unknown version"
+msgstr "Version inconnue"

@@ -666,7 +666,7 @@ class PokerStars(HandHistoryConverter):
         re.MULTILINE,
     )
     re_collect_pot3 = re.compile(
-        r"{PLYR} cashed out the hand for {CUR}(?P<POT>[,.\d]+) \| Cash Out Fee {CUR}(?P<FEE>[,.\d]+)".format(
+        r"{PLYR} cashed out the hand for {CUR}(?P<POT>[,.\d]+)(?: \| Cash Out Fee {CUR}(?P<FEE>[,.\d]+))?[ \t\r]*$".format(
             **substitutions
         ),
         re.MULTILINE,
@@ -2297,6 +2297,32 @@ class PokerStars(HandHistoryConverter):
         mg = m.groupdict()
         log.debug("type mg: %s, value: %s", type(mg), mg)
         hand.addStreets(m)
+        if hand.gametype["base"] == "hold" and not hand.gametype["split"]:
+            self._read_sequential_boards(hand)
+
+    def _read_sequential_boards(self, hand: Hand) -> None:
+        """Recover numbered streets when each run is printed in full in order."""
+        pattern = re.compile(
+            r"(?ms)^\*\*\* (FIRST|SECOND) (FLOP|TURN|RIVER) \*\*\*([^\n]*)(\n.*?)(?=^\*\*\*|\Z)"
+        )
+        sections = list(pattern.finditer(hand.handText))
+        runs = [m[1] for m in sections]
+        if set(runs) != {"FIRST", "SECOND"} or runs != sorted(runs):
+            return
+        # A second board followed by betting can describe a shared double
+        # board. Leave that layout to the existing split-hand parser.
+        if any(self.re_action.search(m[4]) or self.re_uncalled.search(m[4]) for m in sections if m[1] == "SECOND"):
+            return
+        for section in sections:
+            # Street captures used by readCommunityCards begin with the newly
+            # dealt cards, followed by that street's actions.
+            cards = re.findall(r"\[([^\]]+)\]", section[3])
+            if not cards:
+                continue
+            street = section[2]
+            run = "1" if section[1] == "FIRST" else "2"
+            hand.streets[street] = ""
+            hand.streets[street + run] = f" [{cards[-1]}]{section[4]}"
 
     def readCommunityCards(
         self,
@@ -3059,14 +3085,15 @@ class PokerStars(HandHistoryConverter):
         for m in self.re_collect_pot3.finditer(pre):
             player = m.group("PNAME")
             pot_amount = Decimal(m.group("POT").replace(",", ""))
-            fee_amount = Decimal(m.group("FEE").replace(",", ""))
+            fee_amount = Decimal(m.group("FEE").replace(",", "")) if m.group("FEE") is not None else None
             log.info("Found cash out collection: %s -> %s (fee: %s)", player, pot_amount, fee_amount)
 
             # Store cash out fee information for statistics/logging
             # Fee is not added to collected pot as it's taken by the site
             if not hasattr(hand, "cashOutFees"):
                 hand.cashOutFees = {}
-            hand.cashOutFees[player] = fee_amount
+            if fee_amount is not None:
+                hand.cashOutFees[player] = fee_amount
 
             if not processed_cashout_matches:
                 self._addCashOutPotWithAdjustment(hand, m, adjustments)
