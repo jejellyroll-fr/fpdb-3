@@ -1,5 +1,18 @@
 # Windows x64 candidate evidence
 
+## Latest acceptance run for the December 30 candidate
+
+[Run 52856635405](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52856635405)
+passed on Windows build 10.0.26100.0 for the pinned source and archive in
+`windows-x64-candidate-20261230.json`. The [sanitized evidence](windows-x64-evidence-52856635405.json)
+records recovery, duplicate import, report cache, replay actions, restart,
+double restore, tournament restoration and the single-board HUD probe. The
+single-board paint was offscreen. The endurance run covered 24 tables and
+100,000 prefilled hands with 1,670 submissions and no reported errors.
+
+Interactive launches and physical display scaling at 100%, 125% and 150%
+remain unverified. Neither executable provided a file version resource.
+
 For #1751, use one PyInstaller onedir archive for every Windows test. The
 candidate record identifies the source checkout, workflow run, archive and
 dependency lock. It does not certify the executable or establish archive
@@ -41,11 +54,9 @@ The [pinned candidate](windows-x64-candidate-20261230.json) uses source
 which contains the financial fixes for #1747, #1748 and #1749. The Windows
 build and Windows tests passed. The run has an unrelated database integration
 failure, so overall CI is not green. The archive and both executable hashes
-were independently computed from the downloaded artifact. The Windows
-acceptance workflow must run against these exact bytes before any native
-result is recorded. Earlier native results apply only to the December 29
-candidate. Interactive launches, display scaling and the offline single-board
-control remain unverified.
+were independently computed from the downloaded artifact. The acceptance
+results for those bytes are recorded above. Earlier native results apply only
+to the December 29 candidate.
 
 Use a disposable Windows profile and database with no live poker client.
 Follow the [SQLite recovery guide](../sqlite-backup-and-recovery.md) and
@@ -62,9 +73,9 @@ usability timings separate and share only sanitized evidence.
 
 ### Acceptance status for the December 30 candidate
 
-[Native Windows acceptance run](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52659526602)
+[Native Windows acceptance run](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/52856635405)
 passed on Windows build 10.0.26100.0. Its
-[sanitized evidence](windows-x64-evidence-20261230.json) identifies the
+[sanitized evidence](windows-x64-evidence-52856635405.json) identifies the
 same source SHA, artifact and archive hash as the pinned manifest.
 The executable file versions were unavailable.
 
@@ -76,11 +87,11 @@ The executable file versions were unavailable.
 | Report and hand review | Passed headless | Profit and HUD cache comparison, hand reconstruction |
 | Replay and restart | Passed headless | Ordered actions, board and fresh-process replay fingerprint |
 | Display scaling at 100%, 125% and 150% | Unverified | Physical display checks remain |
-| Offline single-board control | Unverified | Separate #1339 control remains |
+| Offline single-board control | Passed headless | Five cards and offscreen HUD paint |
 | Multi-table endurance | Passed | 24 tables, 100,000 prefilled hands, 1,670 submitted, 3 backups, no errors |
 | Tournament restore | Passed | 2 tournaments, 5 player links, 2 hands |
 
-The two restores and integrity comparisons took 0.074 seconds in this run.
+The two restores and integrity comparisons took 0.072 seconds in this run.
 The endurance measurements are synthetic and do not establish interactive
 usability timings. The candidate build's unrelated database integration
 failure remains recorded above.
