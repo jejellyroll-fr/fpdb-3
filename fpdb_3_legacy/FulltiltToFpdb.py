@@ -22,6 +22,7 @@ import re
 from decimal import Decimal
 
 from fpdb_3_legacy import L10n
+from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
 from fpdb_3_legacy.en_datetime import parse_en_datetime
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter, log
 
@@ -864,6 +865,8 @@ class Fulltilt(HandHistoryConverter):
                 discarded = action.group("BET")
                 if hand.gametype["category"] == "irish":
                     street, discarded = "TURN", "2"
+                elif hand.gametype.get("base") == "draw":
+                    self._validate_draw_discard(hand, street, action.group("PNAME"), discarded, action.group("CARDS"))
                 hand.addDiscard(street, action.group("PNAME"), discarded, action.group("CARDS"))
             elif action.group("ATYPE") == " completes it to":
                 hand.addComplete(street, action.group("PNAME"), action.group("BET"))
@@ -875,6 +878,23 @@ class Fulltilt(HandHistoryConverter):
                     + " "
                     + _("Unimplemented %s: '%s' '%s'") % ("readAction", action.group("PNAME"), action.group("ATYPE"))
                 )
+
+    @staticmethod
+    def _validate_draw_discard(hand, street, player, count, cards):
+        """Check explicit Full Tilt discard evidence before recording the action."""
+        try:
+            if count is None or not count.isdigit():
+                raise ValueError("invalid_draw_count")
+            visible = tuple(cards.split()) if cards else ()
+            if visible and len(visible) != int(count):
+                raise ValueError("draw_count_mismatch")
+            reconstruct_exchange(
+                DrawExchangeKey(str(hand.handid), hand.gametype["category"], player, street),
+                count=int(count), hand_size=4 if hand.gametype["category"] == "badugi" else 5,
+                discarded=visible,
+            )
+        except ValueError as exc:
+            raise FpdbHandPartial("Conflicting Full Tilt draw discard") from exc
 
     def readShowdownActions(self, hand):
         for shows in self.re_ShowdownAction.finditer(hand.handText):
