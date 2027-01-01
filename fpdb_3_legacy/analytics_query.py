@@ -41,7 +41,7 @@ from .action_lines import BETTING_ACTIONS
 from .action_lines import action_line as resolve_action_line
 from .board_features import FLAG_BITS
 from .bubble_factor_buckets import bubble_factor_bucket_expression
-from .hand_provenance import STATISTICS_ELIGIBILITY_H, statistics_eligibility_sql
+from .hand_provenance import statistics_eligibility_predicate, statistics_eligibility_sql
 from .hand_state import BLOCKER_BITS, DRAW_BITS
 from .holdem_classes import class_ids as holdem_class_ids
 from .holdem_classes import holdem_class_expression
@@ -50,6 +50,10 @@ from .player_situations import BOARD_STREET_INDEX
 from .sizing_buckets import bucket_case_expression
 from .spr_buckets import spr_bucket_expression
 from .stack_depth_buckets import stack_bucket_expression
+
+# The source registry declares Hands as uppercase H. Table aliases can be
+# case-sensitive on MySQL and MariaDB, so retain that spelling in every query.
+_HAND_ELIGIBILITY = statistics_eligibility_predicate("H")
 
 # ---------------------------------------------------------------------------
 # Sources: the tables a query can join, and how.
@@ -1572,8 +1576,8 @@ def for_database(db: Any, compiled: CompiledQuery) -> CompiledQuery:
         return compiled
     return replace(
         compiled,
-        sql=compiled.sql.replace(STATISTICS_ELIGIBILITY_H, "1=1"),
-        player_sql=compiled.player_sql.replace(STATISTICS_ELIGIBILITY_H, "1=1") if compiled.player_sql else None,
+        sql=compiled.sql.replace(_HAND_ELIGIBILITY, "1=1"),
+        player_sql=compiled.player_sql.replace(_HAND_ELIGIBILITY, "1=1") if compiled.player_sql else None,
     )
 
 
@@ -1599,7 +1603,7 @@ def compile_query(
         _expression, dimension_aliases = _dimension(dimension)
         aliases.update(dimension_aliases)
     _apply_cutoff(query, where, where_params, aliases, placeholder)
-    where.append(STATISTICS_ELIGIBILITY_H)
+    where.append(_HAND_ELIGIBILITY)
 
     from_clause = _from_clause(_expand_sources(aliases | {"A", "H"}))
 
@@ -1734,7 +1738,7 @@ def compile_hand_ids(
     # drilled into through a query that never joins it.
     aliases.update(_spec.aliases)
     _apply_cutoff(query, where, where_params, aliases, placeholder)
-    where.append(STATISTICS_ELIGIBILITY_H)
+    where.append(_HAND_ELIGIBILITY)
     needed = _expand_sources(aliases | {"A", "H"})
     sql_parts = [
         "SELECT DISTINCT A.handId AS handId",
@@ -1783,7 +1787,7 @@ def compile_decision_ids(
     where, params, aliases = compile_filters(filters, placeholder, backend)
     aliases.update(set(spec.aliases) | {"P"})
     _apply_cutoff(query, where, params, aliases, placeholder)
-    where.append(STATISTICS_ELIGIBILITY_H)
+    where.append(_HAND_ELIGIBILITY)
     needed = _expand_sources(aliases | {"A", "H"})
     sql_parts = [
         "SELECT DISTINCT A.handId AS handId, P.name AS playerName, A.actionNo AS actionNo",
