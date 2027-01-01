@@ -781,6 +781,7 @@ def test_an_orphaned_worker_steps_out_of_its_job_before_removing_it(monkeypatch)
 
 
 def test_orphan_cleanup_waits_for_active_work_and_requests_cancellation(tmp_path, monkeypatch):
+    monkeypatch.setattr(worker, "sys", types.SimpleNamespace(platform="linux"))
     job = tmp_path / "job-0123456789abcdef"
     job.mkdir()
     staging.lock_path(job).touch()
