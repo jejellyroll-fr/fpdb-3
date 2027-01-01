@@ -14,7 +14,7 @@ class UnmatchedEvidence:
 
 
 @dataclass(frozen=True)
-class SidePotComparison:
+class SidePotComparison:  # pylint: disable=too-many-instance-attributes  # one field per ledger fact
     """Amounts use the caller's integer units. No stored ledger is changed."""
 
     status: str
@@ -30,6 +30,17 @@ class SidePotComparison:
     source: str = ""
 
 
+def _invalid_amounts(committed, awards, side_awards, returned, rake) -> SidePotComparison | None:
+    values = [*committed.values(), *awards.values(), *side_awards.values(), *returned.values(), rake]
+    if any(not isinstance(value, int) or isinstance(value, bool) or value < 0 for value in values):
+        return SidePotComparison("invalid_amount", reason="Amounts must be nonnegative integers.")
+    if (set(awards) | set(side_awards) | set(returned)) - set(committed):
+        return SidePotComparison("unknown_seat", reason="An award or return has no matching commitment.")
+    if any(amount > awards.get(seat, 0) for seat, amount in side_awards.items()):
+        return SidePotComparison("invalid_side_award", reason="Side awards exceed total awards.")
+    return None
+
+
 def compare_side_pot_self_money(
     committed: Mapping[str, int],
     awards: Mapping[str, int],
@@ -40,13 +51,9 @@ def compare_side_pot_self_money(
     evidence: UnmatchedEvidence | None = None,
 ) -> SidePotComparison:
     """Compare gross debits and awards. A side label alone cannot prove a return."""
-    values = [*committed.values(), *awards.values(), *side_awards.values(), *returned.values(), rake]
-    if any(not isinstance(value, int) or isinstance(value, bool) or value < 0 for value in values):
-        return SidePotComparison("invalid_amount", reason="Amounts must be nonnegative integers.")
-    if (set(awards) | set(side_awards) | set(returned)) - set(committed):
-        return SidePotComparison("unknown_seat", reason="An award or return has no matching commitment.")
-    if any(amount > awards.get(seat, 0) for seat, amount in side_awards.items()):
-        return SidePotComparison("invalid_side_award", reason="Side awards exceed total awards.")
+    invalid = _invalid_amounts(committed, awards, side_awards, returned, rake)
+    if invalid is not None:
+        return invalid
     gross, paid, refunds = sum(committed.values()), sum(awards.values()), sum(returned.values())
     residual = gross - paid - refunds - rake
     totals = SidePotComparison("unchanged", recorded_awards=paid, proposed_awards=paid,
