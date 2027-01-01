@@ -7,6 +7,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+MAX_EVIDENCE_LINE_BYTES = 65536
+
 
 class AuditError(Exception):
     """A safe, path-free diagnostic."""
@@ -140,9 +142,22 @@ def _checks(db, tables):
     return checks
 
 
+def _unique_evidence_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError
+        result[key] = value
+    return result
+
+
+def _invalid_json_constant(value):
+    raise ValueError
+
+
 def _evidence_record(line, seen):
     try:
-        item = json.loads(line)
+        item = json.loads(line, object_pairs_hook=_unique_evidence_keys, parse_constant=_invalid_json_constant)
         hand_id = item["hand_id"]
         if not isinstance(hand_id, int) or isinstance(hand_id, bool) or not -(2**63) <= hand_id < 2**63 or hand_id in seen:
             raise ValueError
@@ -185,6 +200,22 @@ def _room_key(value):
     return value.strip().casefold() or None
 
 
+def _evidence_lines(evidence_path):
+    path = Path(evidence_path)
+    if not path.is_file():
+        raise AuditError("Evidence must be a regular file")
+    with path.open("rb") as evidence:
+        for raw in iter(lambda: evidence.readline(MAX_EVIDENCE_LINE_BYTES + 1), b""):
+            if len(raw) > MAX_EVIDENCE_LINE_BYTES:
+                raise AuditError("Invalid or repeated evidence record")
+            try:
+                line = raw.decode("utf-8")
+            except UnicodeError:
+                raise AuditError("Invalid or repeated evidence record") from None
+            if line.strip():
+                yield line
+
+
 def _evidence(db, tables, evidence_path):
     def counters():
         return {"matched": 0, "unverifiable": 0, "room_conflicts": 0, "id_mismatches": 0}
@@ -210,35 +241,32 @@ def _evidence(db, tables, evidence_path):
         tables, {"hands": "gametypeid", "gametypes": "id siteid", "sites": "id name"}
     )
     seen = set()
-    with Path(evidence_path).open(encoding="utf-8") as evidence:
-        for line in evidence:
-            if not line.strip():
-                continue
-            hand_id, room, confidence, expected = _evidence_record(line, seen)
-            counts = result["by_confidence"][confidence]
-            stored = _lookup_evidence(db, hand_id, can_compare_room, can_compare_id)
-            if stored is None:
-                result["unverifiable"] += 1
-                counts["unverifiable"] += 1
-                continue
-            actual_room, actual_id = stored
-            room_key, actual_room_key = _room_key(room), _room_key(actual_room)
-            comparable_room = room_key is not None and actual_room_key is not None
-            comparable_id = expected is not None and actual_id is not None
-            if comparable_room or comparable_id:
-                result["matched"] += 1
-                counts["matched"] += 1
-            else:
-                result["unverifiable"] += 1
-                counts["unverifiable"] += 1
-            if comparable_room and room_key != actual_room_key:
-                counts["room_conflicts"] += 1
-                key = "explicit_room_conflicts" if confidence == "explicit" else "room_candidates"
-                result[key] += 1
-            if comparable_id and str(expected) != str(actual_id):
-                counts["id_mismatches"] += 1
-                key = "possible_id_mismatches" if confidence == "explicit" else "id_mismatch_candidates"
-                result[key] += 1
+    for line in _evidence_lines(evidence_path):
+        hand_id, room, confidence, expected = _evidence_record(line, seen)
+        counts = result["by_confidence"][confidence]
+        stored = _lookup_evidence(db, hand_id, can_compare_room, can_compare_id)
+        if stored is None:
+            result["unverifiable"] += 1
+            counts["unverifiable"] += 1
+            continue
+        actual_room, actual_id = stored
+        room_key, actual_room_key = _room_key(room), _room_key(actual_room)
+        comparable_room = room_key is not None and actual_room_key is not None
+        comparable_id = expected is not None and actual_id is not None
+        if comparable_room or comparable_id:
+            result["matched"] += 1
+            counts["matched"] += 1
+        else:
+            result["unverifiable"] += 1
+            counts["unverifiable"] += 1
+        if comparable_room and room_key != actual_room_key:
+            counts["room_conflicts"] += 1
+            key = "explicit_room_conflicts" if confidence == "explicit" else "room_candidates"
+            result[key] += 1
+        if comparable_id and str(expected) != str(actual_id):
+            counts["id_mismatches"] += 1
+            key = "possible_id_mismatches" if confidence == "explicit" else "id_mismatch_candidates"
+            result[key] += 1
     return result
 
 
