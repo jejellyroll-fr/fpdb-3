@@ -132,7 +132,7 @@ def test_large_catalog_resize_and_keyboard_use_stable_items(qtbot, monkeypatch):
     qtbot.waitUntil(listing.hasFocus)
     for width in (380, 600):
         widget.resize(width, 400)
-        qtbot.waitUntil(lambda: widget.width() == width)
+        qtbot.waitUntil(lambda width=width: widget.width() == width)
         assert listing.currentItem() is selected
         assert listing.itemAt(QPoint(1, 1)) is anchor
         assert listing.hasFocus()
