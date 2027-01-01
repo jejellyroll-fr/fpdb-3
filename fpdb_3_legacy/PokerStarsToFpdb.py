@@ -2634,6 +2634,14 @@ class PokerStars(HandHistoryConverter):
             )
         except ValueError as exc:
             raise FpdbHandPartial("Conflicting PokerStars draw cards") from exc
+        from fpdb_3_legacy.draw_replacement_storage import STREETS
+
+        if street in STREETS:
+            key = (street, player)
+            previous = hand.drawReplacementEvidence.get(key)
+            if previous is not None and previous != exchange.replacements:
+                raise FpdbHandPartial("Conflicting PokerStars draw replacements")
+            hand.drawReplacementEvidence[key] = exchange.replacements
         return list(exchange.kept), list(exchange.replacements)
 
     def _addStudStreetCards(self, hand, street, player, newcards, cumulative_cards) -> bool:

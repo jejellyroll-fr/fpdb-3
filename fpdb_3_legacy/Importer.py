@@ -2105,6 +2105,9 @@ class Importer:
                         hand.insertHandsCashout(self.database, doinsert)
 
                     store_hand_provenance(self.database, ihands)
+                    from fpdb_3_legacy.draw_replacement_storage import store_replacements
+
+                    store_replacements(self.database, ihands)
 
                     if filter_name == "Winamax":
                         from fpdb_3_legacy.winamax_stud_evidence_store import (
