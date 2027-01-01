@@ -98,3 +98,19 @@ def test_concurrent_sqlite_workers_advance_distinct_batches(tmp_path):
     with ThreadPoolExecutor(max_workers=2) as workers:
         futures = [workers.submit(advance) for _ in range(2)]
         assert sorted(future.result(timeout=15) for future in futures) == [1, 2]
+
+
+def test_late_lower_id_requires_full_audit(tmp_path):
+    with connection_for("sqlite", tmp_path) as (connection, _):
+        seed(connection, "sqlite")
+        connection.execute("DELETE FROM Hands WHERE id IN (1, 6)")
+        connection.commit()
+        store = ExternalIdentityStore(connection, "sqlite")
+        migration.install_phenom_checkpoint_table(store)
+        args = dict(site_id=1, limit=10, public_db=True)
+        assert migration.advance_phenom_checkpoint(store, **args).done
+        connection.execute("INSERT INTO Hands VALUES (1, '171', 2, 1)")
+        connection.commit()
+        assert migration.advance_phenom_checkpoint(store, **args).done
+        audit = migration.audit_phenom_cash_batch(store, after_id=0, **args)
+        assert audit.done and audit.issues == ((1, "missing_mapping"),)

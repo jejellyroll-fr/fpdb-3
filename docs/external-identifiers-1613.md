@@ -127,9 +127,13 @@ Invalid source IDs and ownership conflicts require investigation before retry.
 The caller must supply the actual database mode and verify that the selected
 legacy rows have the documented Phenom format.
 
-The cursor follows increasing internal IDs. New higher IDs can be processed
-by calling again, but restored or inserted lower IDs require a separate
-read-only audit. Use a stable snapshot for rollout verification. Retain the
+The cursor follows increasing internal IDs. A server transaction can allocate
+a lower ID and commit after a higher ID has been checkpointed. Consequently
+`done` only means the current scan is exhausted. Stop imports and require a
+complete read-only audit from ID zero on the stable database, with no issues,
+before declaring the backfill complete. Investigate and repair any missing
+mappings before rollout. New higher IDs can be processed by calling again.
+Retain the
 mapping and checkpoint tables during application rollback. No startup or import
 path invokes these operations automatically.
 

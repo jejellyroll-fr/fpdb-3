@@ -14,6 +14,8 @@ from fpdb_3_legacy.phenom_hand_id import phenom_hand_id_from_legacy
 
 @dataclass(frozen=True)
 class PhenomBackfillBatch:
+    """`done` means the current ID scan ended. Completion requires a quiescent full audit."""
+
     last_hand_id: int
     count: int
     done: bool
@@ -80,6 +82,8 @@ def advance_phenom_checkpoint(
 
     The caller must establish provenance and back up the database first.
     Failed batches roll back. A retry resumes from the last committed hand.
+    Before declaring completion, stop imports and run the full read-only audit
+    from ID zero against a stable database. IDs can commit out of order.
     """
     if not _integer(site_id) or not 0 < site_id < 2**31 or not isinstance(public_db, bool):
         raise ValueError("Invalid migration identity or checkpoint")
