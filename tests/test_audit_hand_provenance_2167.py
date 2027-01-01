@@ -145,6 +145,21 @@ def test_partial_schema_still_compares_room(tmp_path):
     assert audit_snapshot(path, evidence)["independent_evidence"]["explicit_room_conflicts"] == 1
 
 
+def test_room_name_comparison_ignores_case_and_outer_whitespace_only(tmp_path):
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    evidence = tmp_path / "evidence.jsonl"
+    evidence.write_text("\n".join(json.dumps(record) for record in (
+        {"hand_id": 1, "room": "  rOoM a  ", "confidence": "explicit"},
+        {"hand_id": 2, "room": "Room A", "confidence": "explicit"},
+        {"hand_id": 3, "room": "Room A FR", "confidence": "candidate"},
+    )))
+    report = audit_snapshot(path, evidence)["independent_evidence"]
+    assert report["matched"] == 3
+    assert report["explicit_room_conflicts"] == 1
+    assert report["room_candidates"] == 1
+
+
 @pytest.mark.parametrize("record", [
     '{"hand_id":1,"room":"  ","confidence":"explicit"}',
     '[' * 2000 + '0' + ']' * 2000,

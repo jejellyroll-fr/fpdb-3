@@ -177,6 +177,14 @@ def _lookup_evidence(db, hand_id, can_compare_room, can_compare_id):
     return room, identifier
 
 
+def _room_key(value):
+    # Match the case-insensitive room identifiers used by provenance resolution.
+    # Keep distinct skins and generic format names separate.
+    if not isinstance(value, str):
+        return None
+    return value.strip().casefold() or None
+
+
 def _evidence(db, tables, evidence_path):
     def counters():
         return {"matched": 0, "unverifiable": 0, "room_conflicts": 0, "id_mismatches": 0}
@@ -214,7 +222,8 @@ def _evidence(db, tables, evidence_path):
                 counts["unverifiable"] += 1
                 continue
             actual_room, actual_id = stored
-            comparable_room = room is not None and actual_room is not None
+            room_key, actual_room_key = _room_key(room), _room_key(actual_room)
+            comparable_room = room_key is not None and actual_room_key is not None
             comparable_id = expected is not None and actual_id is not None
             if comparable_room or comparable_id:
                 result["matched"] += 1
@@ -222,7 +231,7 @@ def _evidence(db, tables, evidence_path):
             else:
                 result["unverifiable"] += 1
                 counts["unverifiable"] += 1
-            if comparable_room and room != actual_room:
+            if comparable_room and room_key != actual_room_key:
                 counts["room_conflicts"] += 1
                 key = "explicit_room_conflicts" if confidence == "explicit" else "room_candidates"
                 result[key] += 1
