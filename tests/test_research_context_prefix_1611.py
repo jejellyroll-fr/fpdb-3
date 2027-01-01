@@ -7,7 +7,7 @@ import pytest
 
 from fpdb_3_legacy import player_situations as model
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-from fpdb_3_legacy.research_action_index import PrefixView
+from fpdb_3_legacy.research_action_index import PrefixView, ResearchActionIndex
 from tests.helpers import analytics_golden as golden
 
 FIXTURES = Path(__file__).parent / "fixtures/hands/pokerstars"
@@ -88,3 +88,31 @@ def test_later_fold_does_not_change_earlier_active_opponents():
     assert [(c.action_no, c.active_opponents) for c in contexts] == [
         (1, ("B", "C")), (2, ("A", "C")), (3, ("A",)), (4, ("C",)),
     ]
+
+
+@pytest.mark.parametrize("fixture", [
+    "draw/triple_draw.txt",
+    "stud/7stud.txt",
+    "stud/razz.txt",
+    "holdem/cash_nl_6max.txt",
+    "review/plo_bu_unopened_6max.txt",
+])
+def test_real_family_index_matches_linear_prefixes(tmp_path, fixture):
+    config = golden.build_config(tmp_path, config_file=Path(__file__).resolve().parents[1] / "HUD_config.xml.example")
+    hand, = PokerStars(config=config, in_path=str(FIXTURES / fixture), autostart=True).getProcessedHands()
+    hand.stats.getStats(hand)
+    rows = hand.stats.getNormalizedActionRows()
+    contexts = model.decision_contexts(hand, hand.stats.getHandsPlayers(), hand.stats.getHandsActions(),
+                                      normalized_rows=rows)
+    assert contexts
+    index = ResearchActionIndex(contexts[0].hand_id, rows)
+    for context in contexts:
+        positions = [i for i, row in enumerate(rows) if row.get("_sourceActionNo") == context.action_no]
+        assert len(positions) == 1
+        earlier = rows[:positions[0]]
+        street_earlier = [row for row in earlier if row["street"] == context.street]
+        hand_prefix = index.before_hand(context.decision_key)
+        street_prefix = index.before_street(context.decision_key)
+        assert hand_prefix is not None and street_prefix is not None
+        assert [event.source for event in hand_prefix] == list(earlier)
+        assert [event.source for event in street_prefix] == street_earlier
