@@ -60,6 +60,15 @@ def _fit_menu_button(button: QToolButton) -> None:
     button.setMinimumWidth(button.fontMetrics().horizontalAdvance(button.text()) + 2 * indicator + 12)
 
 
+class _MenuToolButton(QToolButton):
+    """Keep the arrow clear when Qt changes the font or style at runtime."""
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
+            _fit_menu_button(self)
+
+
 class HandHistoryBatchDialog(QDialog):
     """Review staged copies before explicitly publishing them to a new folder."""
 
@@ -254,7 +263,7 @@ class HandHistoryBatchDialog(QDialog):
         self._build_export()
 
     def _build_settings(self):
-        add = QToolButton()
+        add = _MenuToolButton()
         add.setText(_("Add"))
         add.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         _fit_menu_button(add)
@@ -347,7 +356,7 @@ class HandHistoryBatchDialog(QDialog):
         heading = QLabel(_("Choose hand histories"))
         heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
         empty_layout.addWidget(heading)
-        empty_add = QToolButton()
+        empty_add = _MenuToolButton()
         empty_add.setText(_("Add files or folders"))
         empty_add.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         _fit_menu_button(empty_add)
