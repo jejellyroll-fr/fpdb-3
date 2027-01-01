@@ -6,7 +6,7 @@ import pytest
 
 from fpdb_3_legacy.native_everest_push import capture_everest_push
 from fpdb_3_legacy.PartyPokerToFpdb import PartyPoker
-from fpdb_3_legacy.side_pot_classification import compare_side_pot_self_money
+from fpdb_3_legacy.side_pot_classification import UnmatchedEvidence, compare_side_pot_self_money
 from tests.helpers.analytics_golden import build_config
 from tests.test_financial_self_money_1612 import SOURCE
 
@@ -22,12 +22,18 @@ def test_party_poker_labelled_self_money_has_equal_net_under_both_views(tmp_path
         return {seat: int(value * 100) for seat, value in amounts.items()}
 
     committed, awards = cents(hand.pot.committed), cents(hand.collectees)
-    result = compare_side_pot_self_money(committed, awards, {"Hero": 3}, cents(hand.pot.returned), 0)
+    evidence = UnmatchedEvidence("Hero", 3, "PartyPoker short-blind source actions")
+    result = compare_side_pot_self_money(committed, awards, {"Hero": 3}, cents(hand.pot.returned), 0, evidence=evidence)
     assert (result.status, result.refund_seat, result.proposed_refund) == ("candidate", "Hero", 3)
     assert (result.recorded_awards, result.proposed_awards, result.recorded_pot, result.proposed_pot) == (5, 2, 5, 2)
     net = {seat: awards.get(seat, 0) - debit for seat, debit in committed.items()}
     assert {seat: value for seat, value in net.items() if value} == {"Hero": -1, "Player5": 1}
-    assert awards["Hero"] - result.proposed_refund - (committed["Hero"] - result.proposed_refund) == -1
+    assert result.proposed_refund == 3
+    assert awards["Hero"] - result.proposed_refund == 0
+    assert committed["Hero"] - result.proposed_refund == 1
+    unproven = compare_side_pot_self_money(committed, awards, {"Hero": 3}, cents(hand.pot.returned), 0)
+    assert unproven.status == "insufficient" and unproven.proposed_refund == 0
+    assert unproven.residual == 0
 
 
 def test_everest_push_remains_an_explicit_return():

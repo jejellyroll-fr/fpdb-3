@@ -10,8 +10,11 @@ the SQL reload and PHH round trip. Historical counter changes belong to #1457.
 
 The new comparison helper is diagnostic only. It reports a candidate for a
 balanced ledger with no existing return, a unique largest commitment and a
-side award to that seat covering the excess. The caller must establish that
-the inputs include all comparable debits and exclude common or external money.
+side award to that seat covering the excess only when the caller supplies
+independent source-action evidence for that seat and amount. Without it the
+result is insufficient and proposed totals remain unchanged. The caller must
+establish that the inputs include all comparable debits and exclude common or
+external money. The result records the residual, convention and source.
 It does not authorize an automatic rewrite of a hand.
 
 ## Controls
