@@ -158,6 +158,34 @@ def test_rotation_seek_and_reload_have_the_same_initial_state(rotation):
             assert all(len(player.holecards) == 2 for player in initial.players)
 
 
+def test_three_way_exchange_badges_follow_seats_and_clear_on_walk(rotation):
+    rotation.play_hand(1)
+    exchanges = {}
+    for index, step in enumerate(rotation.replay_model.steps):
+        frame = rotation._frame_from_state(rotation.states[index])
+        assert {player.name: player.seat for player in frame.players} == {
+            "alice": 1,
+            "bob": 2,
+            "carol": 4,
+            "dave": 5,
+            "erin": 7,
+            "frank": 9,
+        }
+        badges = {player.name: player.draw_badge for player in frame.players if player.draw_badge}
+        if badges and len(badges) >= len(exchanges.get(step.street, {})):
+            exchanges[step.street] = badges
+    assert exchanges["DRAWONE"] == {"alice": "D1", "dave": "PAT", "erin": "D1"}
+    assert exchanges["DRAWTWO"] == {"alice": "D1", "dave": "D2", "erin": "D1"}
+    assert exchanges["DRAWTHREE"] == {"alice": "PAT", "dave": "PAT"}
+
+    rotation.play_hand(4)
+    walk = rotation._frame_from_state(rotation.states[0])
+    assert not any(player.draw_badge for player in walk.players)
+    assert not rotation._discard_anim and not rotation._fold_anim
+    rotation.play_hand(1)
+    assert not any(player.draw_badge for player in rotation._frame_from_state(rotation.states[0]).players)
+
+
 def test_stud_showdown_downcards_are_not_visible_before_showdown(rotation):
     rotation.play_hand(3)
     for index, state in enumerate(rotation.states[:-1]):
