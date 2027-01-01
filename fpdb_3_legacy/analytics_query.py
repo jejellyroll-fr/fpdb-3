@@ -1824,6 +1824,7 @@ class QueryRow:
     value: float | None
     unit: str
     frequency_bp: int | None = None
+    frequency_reason: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = dict(self.group)
@@ -1833,6 +1834,12 @@ class QueryRow:
         out["unit"] = self.unit
         if self.frequency_bp is not None:
             out["frequency_bp"] = self.frequency_bp
+        if self.frequency_reason is not None:
+            out["frequency_reason"] = self.frequency_reason
+        if self.frequency_reason == "missing_denominator":
+            out["opportunities"] = None
+        if self.frequency_reason == "missing_numerator":
+            out["actions"] = None
         return out
 
 
@@ -1867,6 +1874,19 @@ def _placeholder(db: Any) -> str:
         return str(db.sql.query["placeholder"])
     except (AttributeError, KeyError):
         return "%s"
+
+
+def binary_frequency(actions: int | None, opportunities: int | None) -> tuple[int | None, str | None]:
+    """Return basis points and an unavailable reason for a binary rate."""
+    if opportunities is None:
+        return None, "missing_denominator"
+    if actions is None:
+        return None, "missing_numerator"
+    if actions < 0 or opportunities < 0 or actions > opportunities:
+        raise ValueError("Invalid binary frequency counts")
+    if opportunities == 0:
+        return None, "no_opportunity"
+    return actions * 10000 // opportunities, None
 
 
 def run_query(db: Any, query: Query) -> QueryResult:
@@ -1905,7 +1925,19 @@ def run_query(db: Any, query: Query) -> QueryResult:
             value = actions
         else:
             value = row.get("value")
-        frequency_bp = actions * 10000 // opportunities if spec.frequency and opportunities else None
+        frequency_bp = frequency_reason = None
+        if spec.frequency:
+            raw_actions = row.get("actions")
+            raw_opportunities = row.get("opportunities")
+            # SUM over an empty population may be NULL while COUNT is zero.
+            if raw_actions is None and raw_opportunities == 0:
+                raw_actions = 0
+            frequency_bp, frequency_reason = binary_frequency(
+                int(raw_actions) if raw_actions is not None else None,
+                int(raw_opportunities) if raw_opportunities is not None else None,
+            )
+            if frequency_reason is not None:
+                value = None
         result_rows.append(
             QueryRow(
                 group=group,
@@ -1914,6 +1946,7 @@ def run_query(db: Any, query: Query) -> QueryResult:
                 value=value,
                 unit=spec.unit,
                 frequency_bp=frequency_bp,
+                frequency_reason=frequency_reason,
             ),
         )
     return QueryResult(rows=result_rows, compiled=compiled)
