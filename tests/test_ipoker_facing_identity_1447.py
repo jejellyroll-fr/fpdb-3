@@ -1,5 +1,6 @@
 """Verify iPoker NLHE decision identities against the ordered native XML."""
 
+import re
 from collections import Counter
 from decimal import Decimal
 from pathlib import Path
@@ -32,11 +33,11 @@ def _source_decisions(game):
         if street >= 2:
             paid = dict.fromkeys(seats, Decimal(0))
             price, aggressor, aggression_no = Decimal(0), None, None
-        for action in round_node.findall("action"):
+        for action in sorted(round_node.findall("action"), key=lambda node: int(node.attrib["no"])):
             number = int(action.attrib["no"])
             player = action.attrib["player"]
             kind = int(action.attrib["type"])
-            amount = Decimal(action.attrib["sum"].removeprefix("€").replace(",", "."))
+            amount = Decimal(action.attrib["sum"].removeprefix("€").removeprefix("$").replace(",", "."))
             if street == 0:
                 assert kind in (1, 2)
                 paid[player] += amount
@@ -152,19 +153,23 @@ def test_native_ipoker_decision_and_facing_identity(tmp_path):
         "river": 5,
     }
 
+    _check_persistence(path, config, expected, check_swap=True)
+
+
+def _check_persistence(path, config, expected, *, check_swap=False):
     db = Database(config)
     db.recreate_tables()
     db.close_connection()
     importer = Importer(None, {"testData": False, "threads": 1}, config)
     try:
         importer.addImportFile(str(path), "iPoker")
-        assert importer.runImport()[:3] == (3, 0, 0)
+        assert importer.runImport()[:3] == (len(expected), 0, 0)
     finally:
         importer.close()
     retry = Importer(None, {"testData": False, "threads": 1}, config)
     try:
         retry.addImportFile(str(path), "iPoker")
-        assert retry.runImport()[:3] == (0, 3, 0)
+        assert retry.runImport()[:3] == (0, len(expected), 0)
     finally:
         retry.close()
     db = Database(config)
@@ -180,6 +185,34 @@ def test_native_ipoker_decision_and_facing_identity(tmp_path):
                 assert restored is not None
                 assert _parsed_decisions(restored) == expected[str(source_id)]
 
-        _check_fold_swap(db, expected)
+        if check_swap:
+            _check_fold_swap(db, expected)
     finally:
         db.close_connection()
+
+
+def test_native_ipoker_xml_action_numbers_determine_order(tmp_path):
+    source_path = SOURCE.parent / "NLHE-USD-0.02-0.04-201111.txt"
+    session = source_path.read_bytes().decode("cp1252")
+    match = re.search(r'<game gamecode="3051043497".*?</game>', session, re.S)
+    assert match is not None
+    source = session[: session.index("<game ")] + match[0] + "</session>"
+    [game] = ElementTree.fromstring(source).findall("game")
+    preflop = game.find("./round[@no='1']")
+    assert preflop is not None
+    raw_numbers = [int(action.attrib["no"]) for action in preflop.findall("action")]
+    assert raw_numbers != sorted(raw_numbers)
+    expected = {"3051043497": _source_decisions(game)}
+    assert Counter(row[3] for row in expected["3051043497"] if row[4] is not None) == {
+        "preflop": 9,
+        "flop": 1,
+        "turn": 1,
+    }
+    path = tmp_path / "session.xml"
+    path.write_text(source, encoding="utf-8")
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    parser = iPoker(config, in_path=str(path), autostart=False)
+    [raw] = parser.allHandsAsList()
+    hand = parser.processHand(raw)
+    assert _parsed_decisions(hand) == expected[str(hand.handid)]
+    _check_persistence(path, config, expected)
