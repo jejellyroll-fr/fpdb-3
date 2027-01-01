@@ -34,7 +34,6 @@ class SampleDialog(QDialog):
         self._generation = 0
         self._local: Path | None = None
         self._jobs: dict[QtBatchJob, tuple[int, tempfile.TemporaryDirectory | None]] = {}
-        self._retired: list[QtBatchJob] = []
         self._closing = False
         self._started = False
         self.examples = QComboBox()
@@ -179,7 +178,8 @@ class SampleDialog(QDialog):
             job.finished.disconnect()
             job.failed.disconnect()
             job.discard()
-            self._retired.append(job)
+            # Defer destruction until the current Qt signal handler returns.
+            job.deleteLater()
             if temporary is not None:
                 temporary.cleanup()
         if self._closing and not self._jobs:
