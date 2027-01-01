@@ -430,9 +430,9 @@ def _archive_case(command, env, case, boundary, staging):
     child_env = dict(env, FPDB_HH_SMOKE_ARCHIVE=str(case), FPDB_HH_SMOKE_BOUNDARY=boundary)
 
     def run():
-        return subprocess.run(command, cwd=case, env=child_env, timeout=120, check=False,
+        return subprocess.run(command, cwd=case, env=child_env, timeout=120, check=False,  # nosec B603  # nosemgrep
                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                              stderr=subprocess.DEVNULL)  # nosec B603  # nosemgrep
+                              stderr=subprocess.DEVNULL)
 
     if run().returncode != 77:
         raise AssertionError("archive interruption was not reached")
