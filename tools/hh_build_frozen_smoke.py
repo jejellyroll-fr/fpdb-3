@@ -29,9 +29,9 @@ def build_command(root: Path, output: Path) -> list[str]:
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix="fpdb-hh-build-") as directory:
         output = Path(directory)
-        subprocess.run(build_command(ROOT, output), cwd=ROOT, check=True)  # noqa: S603  # nosec B603
+        subprocess.run(build_command(ROOT, output), cwd=ROOT, check=True)  # noqa: S603  # nosec B603  # nosemgrep - fixed Python executable and build arguments
         bundle = output / "dist" / ("fpdb.app" if sys.platform == "darwin" else "fpdb")
-        return subprocess.run(  # noqa: S603  # nosec B603
+        return subprocess.run(  # noqa: S603  # nosec B603  # nosemgrep - fixed Python executable and build arguments
             [sys.executable, "-m", "tools.hh_wave3_frozen_smoke", "--bundle", str(bundle)], cwd=ROOT, check=False
         ).returncode
 
