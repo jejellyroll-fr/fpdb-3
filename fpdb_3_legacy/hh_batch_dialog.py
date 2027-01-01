@@ -63,7 +63,7 @@ def _fit_menu_button(button: QToolButton) -> None:
 class _MenuToolButton(QToolButton):
     """Keep the arrow clear when Qt changes the font or style at runtime."""
 
-    def changeEvent(self, event):
+    def changeEvent(self, event):  # pylint: disable=invalid-name  # Qt override
         super().changeEvent(event)
         if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
             _fit_menu_button(self)
