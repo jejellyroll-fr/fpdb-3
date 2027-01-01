@@ -33,3 +33,14 @@ Upstream proposals [#156](https://github.com/PokeitCo/fpdb-chaz/pull/156) and
 No summary-free variant was accepted in this sample. A broader recovery rule
 would need an independently verifiable completion signal and format-specific
 tests before enabling it.
+
+## WPN cash jackpot fees
+
+The modern cash and PLO8 controls include a separate `JP Fee` in the summary.
+The displayed total may be net of charges. The cash check reconciles the
+action ledger with independently reported awards, rake and jackpot fee.
+Removing or changing the fee by a cent rejects the hand. A subsequent complete
+copy imports once and a duplicate creates no additional payout.
+
+`tests/test_wpn_jackpot_evidence_1754.py` checks both parser and SQLite
+persistence paths. Summary-free copies remain rejected.
