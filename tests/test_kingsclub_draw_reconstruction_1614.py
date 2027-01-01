@@ -54,8 +54,9 @@ def test_known_kingsclub_exchange_and_conflict(importer, fresh_db, legacy_config
     "Hero discards [Ac] draws [8c] [Qs]",
     "Hero discards [Th] draws [8c] [Qs 4c]",
 ])
+@pytest.mark.usefixtures("fresh_db")
 def test_run_twice_rejects_conflicting_discard_or_count(
-    importer, fresh_db, legacy_config, tmp_path, monkeypatch, replacement
+    importer, legacy_config, tmp_path, monkeypatch, replacement
 ):
     source = SOURCE.parent / "NL-2-7-SD-USD-25-50-202108.2.RIT.txt"
     raw = source.read_bytes()
