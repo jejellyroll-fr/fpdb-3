@@ -82,11 +82,13 @@ def _import_population(db, legacy_config, tmp_path):
 
 
 def _assert_population(db, cursor):
-    mark = "?" if db.backend == 4 else "%s"
+    provisional = _provisional_update(db)
+    clear = ("UPDATE Hands SET sourceResolved=NULL, sourceProvenance=NULL WHERE id=?" if db.backend == 4
+             else "UPDATE Hands SET sourceResolved=NULL, sourceProvenance=NULL WHERE id=%s")
     cursor.execute("SELECT id FROM Hands ORDER BY siteHandNo")
     ids = [row[0] for row in cursor.fetchall()]
-    cursor.execute(f"UPDATE Hands SET sourceResolved=FALSE, sourceProvenance='provisional' WHERE id={mark}", (ids[3],))
-    cursor.execute(f"UPDATE Hands SET sourceResolved=NULL, sourceProvenance=NULL WHERE id={mark}", (ids[4],))
+    cursor.execute(provisional, (ids[3],))
+    cursor.execute(clear, (ids[4],))
     db.commit()
     eligible = [*ids[:3], ids[4]]
     cursor.execute(
@@ -121,11 +123,16 @@ def _assert_population(db, cursor):
     return ids, eligible, decisions
 
 
+def _provisional_update(db):
+    if db.backend == 4:
+        return "UPDATE Hands SET sourceResolved=FALSE, sourceProvenance='provisional' WHERE id=?"
+    return "UPDATE Hands SET sourceResolved=FALSE, sourceProvenance='provisional' WHERE id=%s"
+
+
 def test_exact_population_hud_and_mutations(alias_db, legacy_config, tmp_path, monkeypatch):
     from fpdb_3_legacy.analytics_definitions import DefinitionRegistry, parse_definition
 
     db = alias_db
-    mark = "?" if db.backend == 4 else "%s"
     cursor = db.get_cursor()
     if db.backend == 2:
         cursor.execute("SELECT VERSION(), @@lower_case_table_names")
@@ -165,7 +172,7 @@ def test_exact_population_hud_and_mutations(alias_db, legacy_config, tmp_path, m
         assert analytics.run_hand_ids(db, query) == ids
     assert analytics.run_hand_ids(db, query) == eligible
 
-    cursor.execute(f"UPDATE Hands SET sourceResolved=FALSE, sourceProvenance='provisional' WHERE id={mark}", (ids[0],))
+    cursor.execute(_provisional_update(db), (ids[0],))
     db.commit()
     assert provider.compute(db, binding, scope) == cold
     assert provider.invalidate("synthetic provenance change") == 1
