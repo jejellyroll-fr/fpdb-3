@@ -22,6 +22,7 @@ import contextlib
 from decimal import Decimal
 from functools import partial
 from io import StringIO
+from types import SimpleNamespace
 from typing import Any
 
 from PySide6.QtCore import QCoreApplication, QSortFilterProxyModel, Qt, QTimer
@@ -30,9 +31,11 @@ from PySide6.QtWidgets import (
     QApplication,
     QFrame,
     QHBoxLayout,
+    QLabel,
     QMenu,
     QMessageBox,
     QProgressDialog,
+    QPushButton,
     QScrollArea,
     QSizePolicy,
     QSplitter,
@@ -64,8 +67,9 @@ from fpdb_3_legacy.hand_review_dialog import add_review_action
 from fpdb_3_legacy.hand_review_filter import FILTER_ALL, ReviewFilterDraft
 from fpdb_3_legacy.hand_share_dialog import add_share_actions
 from fpdb_3_legacy.hand_viewer_annotations import AnnotationsColumn
+from fpdb_3_legacy.hand_viewer_paging import HandCache, cache_limit
 from fpdb_3_legacy.hand_viewer_selection import HandViewerSelectionDelegate, apply_hand_viewer_selection_style
-from fpdb_3_legacy.hand_viewer_sort import position_rank
+from fpdb_3_legacy.hand_viewer_sort import SORTABLE, build_sort_keys, fetch_sort_rows, position_rank, sorted_hand_ids
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_number
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -118,8 +122,17 @@ class TourHandViewer(QSplitter):
         self.main_window = mainwin
         self.sql = querylist
         self.replayer: Any = None
+        self.all_handids: list[int] = []
+        self._base_handids: list[int] = []
+        self.hands = HandCache()
+        self.page = 0
+        self.page_size = 100
+        self._loading_page = False
+        self._sort_column = None
+        self._sort_descending = False
         self.chip_graph_window: ChipGraphWindow | None = None
         self._chip_tourney: tuple[Any, Any] | None = None  # (site, tournament) of the curves on screen
+        self._chip_hands: frozenset[int] = frozenset()
 
         self.db = Database.Database(self.config, sql=self.sql)
 
@@ -291,13 +304,30 @@ class TourHandViewer(QSplitter):
         self._columns.restore()
         self._columns.fit()
         install_copy_shortcut(self.view)
-        self.view.setSortingEnabled(True)
+        self.view.setSortingEnabled(False)
+        header = self.view.horizontalHeader()
+        header.setSectionsClickable(True)
+        header.setSortIndicatorShown(True)
+        header.setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+        header.sectionClicked.connect(self._sort_page_population)
         from fpdb_3_legacy.hand_preview import HandListPane
 
         self.hand_list_pane = HandListPane(self)
         self.report_layout.set_results(self.hand_list_pane)
         self.handsVBox.removeWidget(quick_filters)
         self.handsVBox.addWidget(quick_filters)
+        pager = QHBoxLayout()
+        self.prev_page_button = QPushButton(_("◀ Prev"))
+        self.next_page_button = QPushButton(_("Next ▶"))
+        self.page_label = QLabel()
+        self.prev_page_button.clicked.connect(lambda: self._show_tourney_page(self.page - 1))
+        self.next_page_button.clicked.connect(lambda: self._show_tourney_page(self.page + 1))
+        pager.addWidget(self.prev_page_button)
+        pager.addWidget(self.next_page_button)
+        pager.addWidget(self.page_label)
+        pager.addStretch()
+        self.handsVBox.addLayout(pager)
+        self._update_tourney_pager()
 
     def close_owned_database(self) -> None:
         """Release the connection created for this tab."""
@@ -399,43 +429,174 @@ class TourHandViewer(QSplitter):
         return 0
 
     def reload_hands(self, handids) -> bool:
-        """Show ``handids``; False when the user aborted, leaving them partially read (#1087)."""
-        self.hands = {}
-        self._close_chip_graph()  # it plots hands that are no longer loaded
-        self.model.removeRows(0, self.model.rowCount())
+        """Load the population and reconstruct only its first page."""
+        if self._loading_page:
+            return False
+        base_ids = self._ordered_tourney_ids(list(dict.fromkeys(handids)))
+        handids = self._filter_tourney_cards(base_ids)
+        if handids is None:
+            return False
         if len(handids) == 0:
-            gui_empty_state.show_no_data(
-                self,
-                context="Tournament hand viewer",
-                db=self.db,
-                tables=("Hands", "Tourneys"),
-            )
+            self._base_handids = base_ids
+            self.all_handids, self.hands, self.page = [], HandCache(), 0
+            self.model.removeRows(0, self.model.rowCount())
+            self._close_chip_graph()
+            self._update_tourney_pager()
+            if not base_ids:
+                gui_empty_state.show_no_data(
+                    self,
+                    context="Tournament hand viewer",
+                    db=self.db,
+                    tables=("Hands", "Tourneys"),
+                )
             return True  # an empty population is an answer about these filters
-        # Two statements for the whole population, read before its rows are built: no
-        # cell queries, and the star, tags, note mark and review tick are there from
-        # the first paint (#976).
-        self.annotation_column.load(list(handids))
-        self._say_what_the_targets_carry()
+        loaded = self._show_tourney_page(0, handids=handids, cache=HandCache())
+        if loaded:
+            self._base_handids = base_ids
+        return loaded
+
+    def _filter_tourney_cards(self, handids: list[int]) -> list[int] | None:
+        """Apply the starting-card selection to the whole population before paging."""
+        selected = self.filters.getCards()
+        if not selected or not handids:
+            return handids
+        sql = self.db.sql.query
+        cursor = self.db.get_cursor()
+        try:
+            rows = fetch_sort_rows(cursor, sql["handViewerStartingCardRows"], sql.get("placeholder", "%s"), handids)
+            result = []
+            for handid in handids:
+                seats = rows.get(handid, [])
+                if not seats:
+                    continue
+                category, site = seats[0][1:3]
+                hand = SimpleNamespace(sitename=site, players=[[None, row[3]] for row in seats])
+                hero = self.filters.get_hero_for_site(site, hand)
+                mine = next((row for row in seats if row[3] == hero), None)
+                if mine is None:
+                    continue
+                if category not in ("holdem", "omahahi", "omahahilo") or not mine[4] or not mine[5]:
+                    result.append(handid)
+                    continue
+                first, second = (Card.valueSuitFromCard(int(value)) for value in mine[4:6])
+                if not first or not second:
+                    result.append(handid)
+                    continue
+                index = Card.twoStartCards(Card.card_map[first[0]], first[1], Card.card_map[second[0]], second[1])
+                if selected.get(Card.twoStartCardString(index), False):
+                    result.append(handid)
+            return result
+        except Exception:  # noqa: BLE001 - retain the displayed population on read failure
+            log.exception("Tournament Hand Viewer could not filter starting cards")
+            return None
+        finally:
+            cursor.close()
+            with contextlib.suppress(Exception):
+                self.db.rollback()
+
+    def _show_tourney_page(self, page: int, *, handids=None, cache=None) -> bool:
+        """Keep the previous page intact until the requested page is ready."""
+        ids = self.all_handids if handids is None else handids
+        if self._loading_page or page < 0 or page * self.page_size >= len(ids):
+            return False
+        cache = self.hands if cache is None else cache
+        page_ids = ids[page * self.page_size : (page + 1) * self.page_size]
         aborted = False
-        progress = QProgressDialog("Loading hands", "Abort", 0, len(handids), self)
+        loaded = []
+        progress = QProgressDialog(_("Loading hands"), _("Abort"), 0, len(page_ids), self)
         progress.setValue(0)
         progress.show()
+        self._loading_page = True
         try:
-            for idx, handid in enumerate(handids):
+            for idx, handid in enumerate(page_ids):
                 if progress.wasCanceled():
                     aborted = True
                     break
-                self.hands[handid] = self.importhand(handid)
-                self.addHandRow(handid, self.hands[handid])
-
+                if handid not in cache:
+                    cache[handid] = self.importhand(handid)
+                else:
+                    cache.touch(handid)
+                loaded.append((handid, cache[handid]))
                 progress.setValue(idx + 1)
                 if idx % 10 == 0:
                     QCoreApplication.processEvents()
-                    self._fit_columns()
+            aborted = aborted or progress.wasCanceled()
         finally:
+            self._loading_page = False
             progress.close()
+        if aborted:
+            cache.trim(cache_limit(self.page_size), keep=self.displayed_hand_ids())
+            return False
+        if handids is not None:
+            self._close_chip_graph()
+        if self._sort_column is not None and self._sort_column not in SORTABLE:
+            self._sort_column, self._sort_descending = None, False
+            self.view.horizontalHeader().setSortIndicator(-1, Qt.SortOrder.AscendingOrder)
+        self.all_handids, self.hands, self.page = ids, cache, page
+        cache.trim(cache_limit(self.page_size), keep=page_ids)
+        self.filterModel.sort(-1)
+        self.model.removeRows(0, self.model.rowCount())
+        self.annotation_column.load(page_ids)
+        self._say_what_the_targets_carry()
+        for handid, hand in loaded:
+            self.addHandRow(handid, hand)
         self._fit_columns()
-        return not aborted
+        self._update_tourney_pager()
+        return True
+
+    def _update_tourney_pager(self) -> None:
+        pages = max(1, (len(self.all_handids) + self.page_size - 1) // self.page_size)
+        page_label = _("Page")
+        self.page_label.setText(f"{page_label} {self.page + 1}/{pages} · {len(self.all_handids)}")
+        self.prev_page_button.setEnabled(self.page > 0)
+        self.next_page_button.setEnabled(self.page + 1 < pages)
+
+    def _ordered_tourney_ids(self, handids: list[int]) -> list[int]:
+        column = self._sort_column
+        if column not in SORTABLE or not handids:
+            return handids
+        if column == "HandId":
+            return sorted(handids, reverse=self._sort_descending)
+        sql = self.db.sql.query
+        cursor = self.db.get_cursor()
+        try:
+            rows = fetch_sort_rows(cursor, sql["handViewerSortRows"], sql.get("placeholder", "%s"), handids)
+            keys = build_sort_keys(rows, lambda _id, hand: self.filters.get_hero_for_site(hand.sitename, hand))
+        except Exception:  # noqa: BLE001 - retain the original population if sorting fails
+            log.exception("Tournament Hand Viewer could not read sort values")
+            return handids
+        finally:
+            cursor.close()
+            with contextlib.suppress(Exception):
+                self.db.rollback()
+        return sorted_hand_ids(handids, keys, column, self._sort_descending)
+
+    def _sort_page_population(self, index: int) -> None:
+        column = next((name for name, value in self.colnum.items() if value == index), None)
+        if column is None or not self.all_handids:
+            return
+        if column not in SORTABLE:
+            descending = self._sort_column == column and not self._sort_descending
+            self._sort_column, self._sort_descending = column, descending
+            order = Qt.SortOrder.DescendingOrder if descending else Qt.SortOrder.AscendingOrder
+            self.filterModel.sort(index, order)
+            self.view.horizontalHeader().setSortIndicator(index, order)
+            self.page_label.setText(self.page_label.text() + " · " + _("Current page sorted"))
+            return
+        selected = self.view.currentIndex().siblingAtColumn(self.colnum["HandId"]).data()
+        self._sort_descending = self._sort_column == column and not self._sort_descending
+        self._sort_column = column
+        base_ids = self._ordered_tourney_ids(list(self._base_handids))
+        ids = self._filter_tourney_cards(base_ids)
+        if not ids:
+            return
+        page = ids.index(int(selected)) // self.page_size if selected and int(selected) in ids else 0
+        if self._show_tourney_page(page, handids=ids, cache=self.hands):
+            self._base_handids = base_ids
+            order = Qt.SortOrder.DescendingOrder if self._sort_descending else Qt.SortOrder.AscendingOrder
+            self.view.horizontalHeader().setSortIndicator(index, order)
+            if selected:
+                self._select_hand_row(int(selected))
 
     def _quick_filters(self) -> QScrollArea:
         """The review filter and the tag pickers, in a row that scrolls when it cannot fit.
@@ -700,7 +861,9 @@ class TourHandViewer(QSplitter):
         m.exec(event.globalPos())
 
     def filter_cards_cb(self, card) -> None:
-        if hasattr(self, "hands"):
+        if getattr(self, "_base_handids", None):
+            self.reload_hands(self._base_handids)
+        elif hasattr(self, "filterModel"):
             self.filterModel.invalidateFilter()
 
     def is_row_in_card_filter(self, rownum):
@@ -736,7 +899,7 @@ class TourHandViewer(QSplitter):
         try:
             hand_id = int(index.sibling(index.row(), self.colnum["HandId"]).data())
             # The rows as the table shows them: its sort and card filter, like the Hand Viewer (#941).
-            handlist = self.displayed_hand_ids()
+            handlist = self._replay_population()
             hand_index = handlist.index(hand_id)
 
             if getattr(self, "replayer", None) is not None and self.replayer.isVisible():
@@ -786,7 +949,8 @@ class TourHandViewer(QSplitter):
         if active is None:
             return None
         self._chip_tourney = (active.sitename, active.tourneyId)
-        shown = set(self.displayed_hand_ids())
+        shown = frozenset(self.displayed_hand_ids())
+        self._chip_hands = shown
         same = {
             hid: hand
             for hid, hand in self.hands.items()
@@ -839,10 +1003,11 @@ class TourHandViewer(QSplitter):
             self.chip_graph_window = None
 
     def _follow_chip_graph(self, hand_id: int) -> None:
-        """Follow the replayer: new curves when it crosses into another tournament, then the cursor."""
+        """Follow the replayer across tournaments and page boundaries."""
         hand = self.hands.get(hand_id)
         if self.replayer is not None and hand is not None:
-            if (hand.sitename, hand.tourneyId) != self._chip_tourney:
+            if ((hand.sitename, hand.tourneyId) != self._chip_tourney
+                    or frozenset(self.displayed_hand_ids()) != self._chip_hands):
                 self._show_chip_series(self._chip_series(hand_id))
         if self.chip_graph_window is not None:
             self.chip_graph_window.set_active_hand(hand_id)
@@ -857,11 +1022,23 @@ class TourHandViewer(QSplitter):
         replayer = self.replayer
         if replayer is None:
             return
-        displayed = self.displayed_hand_ids()
+        displayed = self._replay_population()
         if hand_id not in displayed:
             return
         replayer.handlist = displayed
         replayer.play_hand(displayed.index(hand_id))
+
+    def _replay_population(self) -> list[int]:
+        """Follow the globally filtered order, including hands on other pages."""
+        displayed = self.displayed_hand_ids()
+        if not self.all_handids:
+            return displayed
+        ids = list(self.all_handids)
+        start = self.page * self.page_size
+        end = min(start + self.page_size, len(ids))
+        if set(displayed) == set(ids[start:end]):
+            ids[start:end] = displayed
+        return ids
 
     def displayed_hand_ids(self) -> list[int]:
         """The ids of the rows on screen, in the order shown."""
@@ -1052,6 +1229,10 @@ class TourHandViewer(QSplitter):
 
     def _select_hand_row(self, hand_id: int) -> None:
         """Follow the replayer: select and show the row of the hand it is playing."""
+        if hand_id in self.all_handids:
+            page = self.all_handids.index(hand_id) // self.page_size
+            if page != self.page and not self._show_tourney_page(page):
+                return
         for row in range(self.filterModel.rowCount()):
             index = self.filterModel.index(row, self.colnum["HandId"])
             if index.data() == str(hand_id):

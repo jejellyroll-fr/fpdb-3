@@ -28,3 +28,9 @@ This preserves resources already detached from the tab, including the owned
 HUD pipe. The regression test
 `test_repeated_auto_shutdown_keeps_first_detached_resources` exercises two
 shutdown requests before worker completion and checks a single cleanup.
+
+`test_maintenance_lock_lifecycle` exercises all seven desktop maintenance
+dialogs with a real, uniquely named lock. A busy import retains its owner
+note and no database method runs. Cancellation performs no writes. Confirmed
+operations hold the lock during the write and release it for an independent
+contender afterward. The dialogs and database writes use test doubles.

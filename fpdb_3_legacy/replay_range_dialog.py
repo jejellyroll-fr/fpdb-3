@@ -96,7 +96,7 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         self._finished = False
         self._blocker_effects: BlockerEffects | None = None
         self.setWindowTitle(_("Weighted range equity"))
-        self.resize(540, 520)
+        self.resize(720, 640)
         layout = QVBoxLayout(self)
         self.frame_label = QLabel()
         self.frame_label.setWordWrap(True)

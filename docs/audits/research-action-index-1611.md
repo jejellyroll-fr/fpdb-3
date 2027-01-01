@@ -172,3 +172,36 @@ establish a dedicated-runner latency budget.
 ```sh
 python -m tools.benchmark_research_index_pipeline --hands 1000 2000 --runs 1 --memory
 ```
+
+## Server comparison with 128 synthetic hands
+
+The disposable SQL comparison imports the same declared synthetic fixture into
+each engine and checks the complete report digest and coverage against SQLite.
+It also checks the number of indexes and records SQL, normalization counts,
+CPU, elapsed time and traced allocations. Configure the isolated servers with
+`FPDB_W2_SQL_CONFIG` as described by `tests/helpers/disposable_repair_sql.py`,
+then run the following command.
+
+```sh
+FPDB_REQUIRE_REPAIR_SQL=1 FPDB_1611_PROFILE_HANDS=128 \
+  FPDB_1611_PROFILE_RUNS=3 FPDB_1611_PROFILE_MEMORY=1 \
+  python -m pytest -q -s tests/test_research_pipeline_sql_1611.py
+```
+
+One local macOS ARM64 run measured 896 decisions per engine. CPU and elapsed
+times are medians of three uninstrumented runs. Peak allocations come from a
+separate traced run. SQL counts include statements issued through the database
+cursor during the instrumented pass.
+
+| Engine | SELECTs | Indexes | CPU ms | Elapsed ms | Peak traced bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SQLite | 10 | 128 | 470.829 | 472.181 | 22,627,089 |
+| PostgreSQL | 10 | 128 | 444.758 | 453.708 | 23,340,717 |
+| MySQL 8.4 | 10 | 128 | 469.732 | 488.321 | 23,348,276 |
+| MariaDB | 10 | 128 | 465.403 | 475.247 | 23,348,148 |
+
+All four engines produced report SHA-256
+`94476600d8878247f4f78f5fd260704c20ca5862d4d6c832955d3d14d7c172da`.
+Each pass performed 384 normalizations and built 128 indexes. CPU measures
+the Python process and excludes database server CPU. These local repeated-fixture
+results do not establish production latency or diverse-corpus throughput.

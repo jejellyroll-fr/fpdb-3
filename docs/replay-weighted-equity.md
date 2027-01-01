@@ -105,3 +105,23 @@ native evaluator builds remain unverified.
 python -m pytest -q tests/test_replay_weighted_oracle_1689.py \
   tests/test_replay_weighted_equity.py tests/test_replay_range_prefix_1689.py
 ~~~
+
+## Native Replayer check for the joint flop
+
+The Qt test imports a synthetic hand with the oracle's Hero cards and flop,
+opens the range editor at a three-player call, and enters the two weighted
+opponent ranges. With seed 89 and 40,000 samples, the dialog displayed 22.50%
+Hero equity, three legal assignments and one conflict. The independent exact
+share is 599/2664, approximately 22.48%. The test also checks that seeking
+closes the frame-scoped dialog and that multiway call EV is withheld.
+
+The native Cocoa run on macOS ARM64 with Python 3.12.14 and pypoker-eval 1.3.6
+passed seven Replayer dialog tests. Windows and Linux native UI remain unverified.
+
+~~~sh
+QT_QPA_PLATFORM=cocoa python -m pytest -q \
+  tests/qt/test_replay_joint_oracle_1911.py tests/qt/test_replay_range_dialog.py
+~~~
+
+[Synthetic Replayer frame](images/replay-joint-frame-1911.png) ·
+[Weighted result dialog](images/replay-joint-result-1911.png)
