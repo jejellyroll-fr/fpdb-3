@@ -48,6 +48,17 @@ def _state(expected_revision, evidence):
     return evidence.outcome
 
 
+def _valid_evidence(item, names, source_revisions, indexed):
+    key = (item.key.rule, item.key.hand_id)
+    if key in indexed or key[0] not in names or key[1] not in source_revisions or isinstance(key[1], bool):
+        return False
+    if not isinstance(item.key.version, int) or isinstance(item.key.version, bool) or item.key.version < 1:
+        return False
+    if item.outcome not in {"calculated", "pending", "failed", "excluded"}:
+        return False
+    return item.outcome != "excluded" or bool(item.exclusion_reason)
+
+
 def statistical_readiness(rules: Iterable[str], source_revisions: Mapping[int, str | None],
                           evidence: Iterable[WorkEvidence]) -> tuple[WorkStatus, ...]:
     """Classify each requested work item once without publishing or modifying it.
@@ -63,11 +74,7 @@ def statistical_readiness(rules: Iterable[str], source_revisions: Mapping[int, s
     indexed = {}
     for item in evidence:
         key = (item.key.rule, item.key.hand_id)
-        if (key in indexed or key[0] not in names or key[1] not in source_revisions
-                or isinstance(key[1], bool) or not isinstance(item.key.version, int)
-                or isinstance(item.key.version, bool) or item.key.version < 1
-                or item.outcome not in {"calculated", "pending", "failed", "excluded"}
-                or (item.outcome == "excluded" and not item.exclusion_reason)):
+        if not _valid_evidence(item, names, source_revisions, indexed):
             raise ValueError("Invalid or duplicate statistical work evidence")
         indexed[key] = item
     return tuple(
