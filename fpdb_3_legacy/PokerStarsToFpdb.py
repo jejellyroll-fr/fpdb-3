@@ -2035,6 +2035,8 @@ class PokerStars(HandHistoryConverter):
         tablesplit = re.split(" ", info["TABLE"])
         if info["TOURNO"] is not None and info["HIVETABLE"] is not None:
             hand.tablename = info["HIVETABLE"]
+        elif info["TOURNO"] is not None and info["TABLE"].startswith(f"{info['TOURNO']} "):
+            hand.tablename = info["TABLE"].split(" ", 1)[1]
         elif hand.tourNo is not None and len(tablesplit) > 1:
             hand.tablename = tablesplit[1]
         else:
