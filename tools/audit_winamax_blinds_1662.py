@@ -125,8 +125,15 @@ def reconcile_cache(result: dict) -> dict | None:
             findings[seat] = {"outcome": "unresolved", "rows": len(rows)}
             continue
         metrics = player["metrics"]
+        raw_position = metrics.get("position")
+        if isinstance(raw_position, str) and raw_position in "0123456789" and len(raw_position) == 1:
+            raw_position = int(raw_position)
+        position = {"B": "B", "S": "S", 0: "D", 1: "C", 2: "M", 3: "M", 4: "M",
+                    5: "E", 6: "E", 7: "E", 8: "E", 9: "E"}.get(raw_position)
         differences = {key: [metrics[key], value] for key, value in rows[0]["metrics"].items()
                        if key in metrics and metrics[key] != value}
+        if position is None or rows[0].get("position") != position:
+            differences["cache_position"] = [position, rows[0].get("position")]
         findings[seat] = {"outcome": "different" if differences else "unchanged", "differences": differences}
     return findings
 
@@ -135,11 +142,20 @@ def worker_options() -> dict:
     options = json.loads(os.environ.get("FPDB_1662_WORKER_OPTIONS", "{}"))
     if options.get("site", "Winamax") not in CONTROL_CONVERTERS:
         raise ValueError("Unsupported audit control site")
-    server = options.get("database", {})
-    if server and (server.get("db-host") != "127.0.0.1" or
-                   not re.fullmatch(r"w9_[0-9a-f]{16}", server.get("db-user", "")) or
-                   server.get("db-databaseName") not in ("postgres", server.get("db-user"))):
-        raise ValueError("Only disposable local parity servers are allowed")
+    if set(options) - {"site", "database", "save_actions", "repeat", "rebuild"}:
+        raise ValueError("Unsupported audit options")
+    server = options.get("database")
+    if server is not None:
+        required = {"db-server", "db-backend", "db-host", "db-port", "db-user", "db-password", "db-databaseName"}
+        if not isinstance(server, dict) or set(server) != required:
+            raise ValueError("Incomplete audit server configuration")
+        if (server["db-host"] != "127.0.0.1"
+                or type(server["db-port"]) is not int or not 1 <= server["db-port"] <= 65535
+                or not re.fullmatch(r"w9_[0-9a-f]{16}", str(server["db-user"]))
+                or server["db-databaseName"] != server["db-user"]
+                or not isinstance(server["db-password"], str) or not server["db-password"]
+                or (server["db-server"], server["db-backend"]) not in (("postgresql", 3), ("mysql", 2))):
+            raise ValueError("Only disposable local parity servers are allowed")
     return options
 
 
@@ -167,9 +183,13 @@ def worker(directory: Path) -> None:
     converter = CONTROL_CONVERTERS[options.get("site", "Winamax")]
     config.hhcs = {name: hhc for name, hhc in config.hhcs.items() if hhc.converter == converter}
     params = config.get_db_parameters()
-    params.update({"db-server": "sqlite", "db-backend": Database.SQLITE,
-                   "db-databaseName": str(directory / "audit.sqlite3"), "db-path": ""})
-    params.update(options.get("database", {}))
+    if "database" in options:
+        params = dict(options["database"])
+        params.update({"db-path": "", "db-explicit-endpoint": True})
+    else:
+        params = {"db-server": "sqlite", "db-backend": Database.SQLITE,
+                  "db-databaseName": str(directory / "audit.sqlite3"), "db-path": "",
+                  "db-host": "localhost", "db-port": 0, "db-user": "", "db-password": ""}
     config.get_db_parameters = lambda: params
     settings = config.get_import_parameters()
     settings.update({"cacheSessions": True, "callFpdbHud": True, "saveActions": options.get("save_actions", True),
@@ -224,9 +244,8 @@ def snapshot(db, config, result):
         cursor.execute("SELECT * FROM HandsPlayers WHERE 1=0")
         available = {column[0].lower() for column in cursor.description}
         fields = [name for name in METRICS if name.lower() in available]
-        placeholder = "?" if db.backend == 4 else "%s"
         cursor.execute("SELECT hp.*,p.name AS audit_player_name FROM HandsPlayers hp "
-                       "JOIN Players p ON p.id=hp.playerId WHERE hp.handId=" + placeholder + " ORDER BY hp.seatNo", (hand_id,))
+                       "JOIN Players p ON p.id=hp.playerId WHERE hp.handId=(SELECT id FROM Hands) ORDER BY hp.seatNo")
         columns = [column[0].lower() for column in cursor.description]
         players = {}
         for row in cursor.fetchall():
@@ -234,21 +253,21 @@ def snapshot(db, config, result):
             # Identity is verified across runs without publishing names.
             players[str(seat)] = {"identity": hashlib.sha256(name.encode()).hexdigest(),
                                   "metrics": {field: row[columns.index(field.lower())] for field in fields}}
-        cursor.execute(("SELECT hp.seatNo,ha.street,ha.actionNo,a.name,ha.amount,ha.raiseTo,ha.amountCalled "
+        cursor.execute("SELECT hp.seatNo,ha.street,ha.actionNo,a.name,ha.amount,ha.raiseTo,ha.amountCalled "
                        "FROM HandsActions ha "
                        "JOIN HandsPlayers hp ON hp.handId=ha.handId AND hp.playerId=ha.playerId "
-                       "JOIN Actions a ON a.id=ha.actionId WHERE ha.handId=" + placeholder + " "
-                       "ORDER BY ha.actionNo"), (hand_id,))
+                       "JOIN Actions a ON a.id=ha.actionId WHERE ha.handId=(SELECT id FROM Hands) "
+                       "ORDER BY ha.actionNo")
         actions = [list(row) for row in cursor.fetchall()]
         cursor.execute("SELECT hc.*,hp.seatNo AS audit_seat FROM HudCache hc "
                        "JOIN HandsPlayers hp ON hp.playerId=hc.playerId "
                        "JOIN Hands h ON h.id=hp.handId AND h.gametypeId=hc.gametypeId "
-                       "WHERE hp.handId=" + placeholder, (hand_id,))
+                       "WHERE hp.handId=(SELECT id FROM Hands)")
         cache_columns = [column[0].lower() for column in cursor.description]
         cache = []
         for row in cursor.fetchall():
             record = dict(zip(cache_columns, row, strict=True))
-            cache.append({"seat": str(record["audit_seat"]), "style": record["stylekey"], "n": record["n"],
+            cache.append({"seat": str(record["audit_seat"]), "style": record["stylekey"], "position": record["position"], "n": record["n"],
                           "metrics": {field: record[field.lower()] for field in fields
                                       if field != "position" and field.lower() in record}})
         cache.sort(key=lambda item: (item["seat"], item["style"]))

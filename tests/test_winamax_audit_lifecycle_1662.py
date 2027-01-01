@@ -1,5 +1,6 @@
 """Exercise Winamax audit imports across reconnect and duplicate boundaries."""
 
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -32,7 +33,17 @@ def test_duplicate_and_reconnect_preserve_stored_seats(engine, save_actions):
         with _server(engine, directory) as params:
             options = {"save_actions": save_actions, "repeat": True, "rebuild": True}
             if engine != "sqlite":
-                options["database"] = params
+                if engine == "postgresql":
+                    import psycopg
+                    from psycopg import sql
+
+                    with psycopg.connect(host=params["db-host"], port=params["db-port"], user=params["db-user"],
+                                         password=params["db-password"], dbname="postgres", autocommit=True) as conn:
+                        conn.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(params["db-user"])))
+                    params["db-databaseName"] = params["db-user"]
+                options["database"] = {key: params[key] for key in
+                                       ("db-server", "db-backend", "db-host", "db-port", "db-user",
+                                        "db-password", "db-databaseName")}
             result = run_worker(ROOT, directory / "worker", raw, options=options)
     assert result.get("first_counts") == [1, 0, 0, 0, 0], result
     assert result["repeat_counts"] == [0, 1, 0, 0, 0]
@@ -71,3 +82,40 @@ def test_other_room_negative_control(tmp_path):
     assert result["category"] == "holdem"
     assert len(result["players"]) == 6
     assert result["actions"]
+
+def test_rejects_mismatched_server_options(monkeypatch):
+    from tools.audit_winamax_blinds_1662 import worker_options
+
+    monkeypatch.setenv("FPDB_1662_WORKER_OPTIONS", json.dumps({"database": {"db-backend": 4}}))
+    with pytest.raises(ValueError):
+        worker_options()
+
+
+def test_reconcile_detects_wrong_position():
+    result = {"outcome": "imported", "players": {"1": {"metrics": {"position": 0}}},
+              "hud_cache": [{"seat": "1", "position": "M", "n": 1, "metrics": {}}]}
+    assert reconcile_cache(result)["1"]["outcome"] == "different"
+
+
+def test_explicit_postgres_endpoint_never_uses_peer(monkeypatch):
+    import sys
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.database_connection import DatabaseConnectionMixin
+
+    calls = []
+
+    def connect(**kwargs):
+        calls.append(kwargs)
+        return object()
+
+    monkeypatch.setitem(sys.modules, "psycopg", SimpleNamespace(connect=connect, OperationalError=OSError))
+    db = DatabaseConnectionMixin()
+    db.host = "127.0.0.1"
+    db._explicit_database_endpoint = True
+    db.is_connected = lambda: getattr(db, "_Database__connected", False)
+    db._connect_postgresql(db.host, 54321, "test_user", "secret", "test_db")
+    assert len(calls) == 1
+    assert {key: calls[0][key] for key in ("host", "port", "user", "password", "dbname")} == {
+        "host": db.host, "port": 54321, "user": "test_user", "password": "secret", "dbname": "test_db"
+    }
