@@ -1,0 +1,30 @@
+[
+  {
+    "path": "regression-test-files/cash/KingsClub/Draw/A5-3-Draw-Limit-USD-44-88-202010.txt",
+    "room": "KingsClub",
+    "variant": "a5_3draw",
+    "format": "text",
+    "effective_dates": null,
+    "export_version": null,
+    "permitted_use": "repository fixture",
+    "sha256": "4d273633337489bb4d243793509499bbcd0ca2918fb679eb33a8bbf2967fd77d",
+    "bare_pat_markers": 3,
+    "xml_draw_counts": [],
+    "cause": "unknown",
+    "missing_evidence": "Final manual or automatic choice marker and export version"
+  },
+  {
+    "path": "regression-test-files/cash/Merge/Draw/A5-3-Draw-Limit-USD-0.50-1-201105.Sample.txt",
+    "room": "Merge",
+    "variant": "a5_3draw",
+    "format": "xml",
+    "effective_dates": null,
+    "export_version": null,
+    "permitted_use": "repository fixture",
+    "sha256": "fbb2d1b34c9a67d544544785d001d7fc9133dc48d79bd1b8e4adc2c02ead92be",
+    "bare_pat_markers": 0,
+    "xml_draw_counts": [1, 2, 1, 1, 0, 1],
+    "cause": "unknown",
+    "missing_evidence": "Draw-specific cause field and matching export and rule versions"
+  }
+]
