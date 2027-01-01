@@ -79,7 +79,7 @@ def test_review_install_and_explicit_registration(qtbot, tmp_path, monkeypatch):
         def moveToTrash(path):  # pylint: disable=invalid-name
             moved.append(path)
             Path(path).rename(tmp_path / "fake-trash.zip")
-            return True, "trash"
+            return True
 
     monkeypatch.setattr(archive_dialog, "QFile", Trash)
     dialog._trash()
@@ -119,7 +119,7 @@ def test_trash_cancelled_or_unavailable_keeps_archive(tmp_path, monkeypatch):
     class UnavailableTrash:
         @staticmethod
         def moveToTrash(_path):  # pylint: disable=invalid-name
-            return False, ""
+            return False
 
     monkeypatch.setattr(archive_dialog, "QFile", UnavailableTrash)
     with pytest.raises(ValueError, match="cancelled"):
@@ -181,7 +181,7 @@ def test_recovery_keeps_both_files_if_original_path_is_taken(tmp_path, monkeypat
     class UnavailableTrash:
         @staticmethod
         def moveToTrash(_path):  # pylint: disable=invalid-name
-            return False, ""
+            return False
 
     monkeypatch.setattr(archive_dialog.archive_install, "_publish", occupy_after_claim)
     monkeypatch.setattr(archive_dialog, "QFile", UnavailableTrash)

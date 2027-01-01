@@ -72,7 +72,7 @@ def _trash_reviewed_archive(path: Path, checksum: str, identity: ArchiveIdentity
         verify(staged, claimed=True)
         if cancelled():
             raise ValueError("Cleanup cancelled. The archive was kept.")
-        moved, _location = QFile.moveToTrash(str(staged))
+        moved = QFile.moveToTrash(str(staged))
         if not moved:
             raise OSError("The system trash is unavailable. The archive was kept.")
     finally:
