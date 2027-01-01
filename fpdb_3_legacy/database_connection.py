@@ -342,6 +342,7 @@ class DatabaseConnectionMixin:
             raise FpdbError(msg)
 
         db = c.get_db_parameters()
+        self._explicit_database_endpoint = db.get("db-explicit-endpoint", False)
         try:
             self.connect(
                 backend=db["db-backend"],
@@ -422,7 +423,7 @@ class DatabaseConnectionMixin:
         # keepalive settings on a local Unix socket, so the peer connection
         # below is unaffected.
         self._Database__connected = False
-        if self.host in ("localhost", "127.0.0.1"):
+        if self.host in ("localhost", "127.0.0.1") and not getattr(self, "_explicit_database_endpoint", False):
             try:
                 self.connection = psycopg.connect(dbname=database, **PG_NETWORK_KWARGS)
                 self._Database__connected = True

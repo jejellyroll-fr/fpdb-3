@@ -30,6 +30,8 @@ FIXTURES = (
     "5-Card-PLO-6max-EUR-2.00-4.00-201611.raiseTo.txt",
     "PLO-5max-EUR-1.00-2.00-201611.post.both.txt",
 )
+NEGATIVE_CONTROL = "2025-NL-uncalled-bet.txt"
+CONTROL_CONVERTERS = {"Winamax": "WinamaxToFpdb", "PokerStars": "PokerStarsToFpdb"}
 METRICS = (
     "position", "common", "committed", "winnings", "totalProfit",
     "street0VPIChance", "street0VPI", "street0AggrChance", "street0Aggr",
@@ -109,6 +111,65 @@ def player_summary(result: dict, big_blind_cents: int) -> dict | None:
     return summary
 
 
+def reconcile_cache(result: dict) -> dict | None:
+    """Compare a single imported hand with its incremental HUD rows."""
+    if result.get("outcome") != "imported" or "hud_cache" not in result:
+        return None
+    by_seat = {}
+    for row in result["hud_cache"]:
+        by_seat.setdefault(row["seat"], []).append(row)
+    findings = {}
+    for seat, player in result["players"].items():
+        rows = by_seat.get(seat, [])
+        if len(rows) != 1 or rows[0]["n"] != 1:
+            findings[seat] = {"outcome": "unresolved", "rows": len(rows)}
+            continue
+        metrics = player["metrics"]
+        raw_position = metrics.get("position")
+        if isinstance(raw_position, str) and raw_position in "0123456789" and len(raw_position) == 1:
+            raw_position = int(raw_position)
+        position = {"B": "B", "S": "S", 0: "D", 1: "C", 2: "M", 3: "M", 4: "M",
+                    5: "E", 6: "E", 7: "E", 8: "E", 9: "E"}.get(raw_position)
+        differences = {key: [metrics[key], value] for key, value in rows[0]["metrics"].items()
+                       if key in metrics and metrics[key] != value}
+        if position is None or rows[0].get("position") != position:
+            differences["cache_position"] = [position, rows[0].get("position")]
+        findings[seat] = {"outcome": "different" if differences else "unchanged", "differences": differences}
+    return findings
+
+
+def worker_options() -> dict:
+    options = json.loads(os.environ.get("FPDB_1662_WORKER_OPTIONS", "{}"))
+    if options.get("site", "Winamax") not in CONTROL_CONVERTERS:
+        raise ValueError("Unsupported audit control site")
+    if set(options) - {"site", "database", "save_actions", "repeat", "rebuild"}:
+        raise ValueError("Unsupported audit options")
+    server = options.get("database")
+    if server is not None:
+        required = {"db-server", "db-backend", "db-host", "db-port", "db-user", "db-password", "db-databaseName"}
+        if not isinstance(server, dict) or set(server) != required:
+            raise ValueError("Incomplete audit server configuration")
+        port = server["db-port"]
+        endpoint_valid = server["db-host"] == "127.0.0.1" and isinstance(port, int) and not isinstance(port, bool)
+        identity_valid = (bool(re.fullmatch(r"w9_[0-9a-f]{16}", str(server["db-user"])))
+                          and server["db-databaseName"] == server["db-user"])
+        credentials_valid = isinstance(server["db-password"], str) and bool(server["db-password"])
+        backend_valid = (server["db-server"], server["db-backend"]) in (("postgresql", 3), ("mysql", 2))
+        if not (endpoint_valid and 1 <= port <= 65535 and identity_valid and credentials_valid and backend_valid):
+            raise ValueError("Only disposable local parity servers are allowed")
+    return options
+
+
+def rebuild_cache(config) -> None:
+    from fpdb_3_legacy.Database import Database
+
+    db = Database(config)
+    try:
+        db.rebuild_cache(None, None, "HudCache")
+    finally:
+        db.disconnect()
+
+
 def worker(directory: Path) -> None:
     """Run only inside the child, whose data directory is set before imports."""
     if not (directory / ".fpdb-audit-worker").is_file() or (directory / "audit.sqlite3").exists():
@@ -119,33 +180,53 @@ def worker(directory: Path) -> None:
 
     config = Config(file=str(directory / "HUD_config.xml"))
     # IdentifySite uses the built-in converter list, even for disabled sites.
-    config.hhcs = {name: hhc for name, hhc in config.hhcs.items()
-                   if hhc.converter == "WinamaxToFpdb"}
+    options = worker_options()
+    converter = CONTROL_CONVERTERS[options.get("site", "Winamax")]
+    config.hhcs = {name: hhc for name, hhc in config.hhcs.items() if hhc.converter == converter}
     params = config.get_db_parameters()
-    params.update({"db-server": "sqlite", "db-backend": Database.SQLITE,
-                   "db-databaseName": str(directory / "audit.sqlite3"), "db-path": ""})
+    if "database" in options:
+        params = dict(options["database"])
+        params.update({"db-path": "", "db-explicit-endpoint": True})
+    else:
+        params = {"db-server": "sqlite", "db-backend": Database.SQLITE,
+                  "db-databaseName": str(directory / "audit.sqlite3"), "db-path": "",
+                  "db-host": "localhost", "db-port": 0, "db-user": "", "db-password": ""}
     config.get_db_parameters = lambda: params
     settings = config.get_import_parameters()
-    settings.update({"cacheSessions": True, "callFpdbHud": False, "saveActions": True})
+    settings.update({"cacheSessions": True, "callFpdbHud": True, "saveActions": options.get("save_actions", True),
+                     "dropHudCache": "don't drop", "dropIndexes": "don't drop"})
     config.get_import_parameters = lambda: settings
     db = Database(config)
     try:
         db.recreate_tables()
     finally:
         db.disconnect()
-    importer = Importer(None, {"testData": False, "threads": 1}, config, sql=None)
-    importer.setCallHud(False)
-    importer.set_progress_callbacks(lambda _: None, lambda _path, _count: None, lambda: None)
-    importer.addImportFile(str(directory / "hand.txt"), "auto")
-    try:
-        result = importer.runImport()
-    finally:
-        importer.close()
-    db = Database(config)
-    try:
-        output = snapshot(db, config, result)
-    finally:
-        db.disconnect()
+    def import_once():
+        importer = Importer(None, {"testData": False, "threads": 1}, config, sql=None)
+        importer.setCallHud(False)
+        importer.set_progress_callbacks(lambda _: None, lambda _path, _count: None, lambda: None)
+        importer.addImportFile(str(directory / "hand.txt"), "auto")
+        try:
+            return importer.runImport()
+        finally:
+            importer.close()
+
+    def read_back(result):
+        db = Database(config)
+        try:
+            return snapshot(db, config, result)
+        finally:
+            db.disconnect()
+
+    result = import_once()
+    output = read_back(result)
+    if options.get("repeat"):
+        repeated = import_once()
+        output = {"first": output, "reconnected": read_back(repeated),
+                  "first_counts": list(result[:5]), "repeat_counts": list(repeated[:5])}
+        if options.get("rebuild"):
+            rebuild_cache(config)
+            output["rebuilt"] = read_back(repeated)
     (directory / "result.json").write_text(json.dumps(output), encoding="utf8")
 
 
@@ -161,11 +242,11 @@ def snapshot(db, config, result):
         output = {"outcome": "missing_or_duplicate", "rows": len(hands), "import": list(result[:2])}
     else:
         hand_id, native_id, site, category = hands[0]
-        cursor.execute("PRAGMA table_info(HandsPlayers)")
-        available = {row[1].lower() for row in cursor.fetchall()}
+        cursor.execute("SELECT * FROM HandsPlayers WHERE 1=0")
+        available = {column[0].lower() for column in cursor.description}
         fields = [name for name in METRICS if name.lower() in available]
         cursor.execute("SELECT hp.*,p.name AS audit_player_name FROM HandsPlayers hp "
-                       "JOIN Players p ON p.id=hp.playerId WHERE hp.handId=? ORDER BY hp.seatNo", (hand_id,))
+                       "JOIN Players p ON p.id=hp.playerId WHERE hp.handId=(SELECT id FROM Hands) ORDER BY hp.seatNo")
         columns = [column[0].lower() for column in cursor.description]
         players = {}
         for row in cursor.fetchall():
@@ -176,19 +257,33 @@ def snapshot(db, config, result):
         cursor.execute("SELECT hp.seatNo,ha.street,ha.actionNo,a.name,ha.amount,ha.raiseTo,ha.amountCalled "
                        "FROM HandsActions ha "
                        "JOIN HandsPlayers hp ON hp.handId=ha.handId AND hp.playerId=ha.playerId "
-                       "JOIN Actions a ON a.id=ha.actionId WHERE ha.handId=? "
-                       "ORDER BY ha.actionNo", (hand_id,))
+                       "JOIN Actions a ON a.id=ha.actionId WHERE ha.handId=(SELECT id FROM Hands) "
+                       "ORDER BY ha.actionNo")
         actions = [list(row) for row in cursor.fetchall()]
-        hand = Hand.hand_factory(hand_id, config, db)
-        model = build_replay_model(hand, info="")
-        forced = [i for i, step in enumerate(model.steps) if step.action_street == "BLINDSANTES"]
+        cursor.execute("SELECT hc.*,hp.seatNo AS audit_seat FROM HudCache hc "
+                       "JOIN HandsPlayers hp ON hp.playerId=hc.playerId "
+                       "JOIN Hands h ON h.id=hp.handId AND h.gametypeId=hc.gametypeId "
+                       "WHERE hp.handId=(SELECT id FROM Hands)")
+        cache_columns = [column[0].lower() for column in cursor.description]
+        cache = []
+        for row in cursor.fetchall():
+            record = dict(zip(cache_columns, row, strict=True))
+            cache.append({"seat": str(record["audit_seat"]), "style": record["stylekey"], "position": record["position"], "n": record["n"],
+                          "metrics": {field: record[field.lower()] for field in fields
+                                      if field != "position" and field.lower() in record}})
+        cache.sort(key=lambda item: (item["seat"], item["style"]))
         replay = None
-        if forced:
-            before, after = model.states[0], model.states[forced[-1]]
-            replay = {str(seat): str(before.players[name].stack - after.players[name].stack)
-                      for seat, name, *_ in hand.players if name in before.players and name in after.players}
+        if actions:
+            hand = Hand.hand_factory(hand_id, config, db)
+            model = build_replay_model(hand, info="")
+            forced = [i for i, step in enumerate(model.steps) if step.action_street == "BLINDSANTES"]
+            if forced:
+                before, after = model.states[0], model.states[forced[-1]]
+                replay = {str(seat): str(before.players[name].stack - after.players[name].stack)
+                          for seat, name, *_ in hand.players if name in before.players and name in after.players}
         output = {"outcome": "imported", "site": site, "native_id": native_id,
-                  "category": category, "players": players, "actions": actions, "replay_forced": replay}
+                  "category": category, "players": players, "actions": actions, "replay_forced": replay,
+                  "hud_cache": cache}
     return output
 
 
@@ -215,7 +310,7 @@ def compare(old: dict, new: dict) -> dict:
             "replay_forced": [old["replay_forced"], new["replay_forced"]]}
 
 
-def run_worker(source: Path, directory: Path, text: str) -> dict:
+def run_worker(source: Path, directory: Path, text: str, *, options: dict | None = None) -> dict:
     from tools.make_demo_db import write_config
 
     directory.mkdir()
@@ -226,14 +321,15 @@ def run_worker(source: Path, directory: Path, text: str) -> dict:
     if sites is None:
         raise RuntimeError("Missing supported_sites in configuration template")
     # The older revision must not see parsers introduced later.
+    site_name = (options or {}).get("site", "Winamax")
     for site in list(sites):
-        if site.get("site_name") != "Winamax":
+        if site.get("site_name") != site_name:
             sites.remove(site)
     tree.write(config_path, encoding="utf-8", xml_declaration=True)
     (directory / "hand.txt").write_text(text, encoding="utf8")
     env = os.environ.copy()
     env.update({"PYTHONPATH": str(source), "FPDB_DATA_DIR": str(directory / "data"),
-                "QT_QPA_PLATFORM": "offscreen"})
+                "QT_QPA_PLATFORM": "offscreen", "FPDB_1662_WORKER_OPTIONS": json.dumps(options or {})})
     process = subprocess.run(  # nosec B603  # nosemgrep
         [sys.executable, str(Path(__file__).resolve()), "--worker", str(directory)],  # nosemgrep
         cwd=directory, env=env, capture_output=True, check=False,
@@ -324,11 +420,21 @@ def main() -> None:
                         "baseline_parser_on_current": player_summary(parser_only, big_blind_cents),
                         "current": player_summary(current, big_blind_cents),
                     },
+                    "hud_cache_reconciliation": {
+                        "baseline_parser_on_current": reconcile_cache(parser_only),
+                        "current": reconcile_cache(current),
+                    },
                 })
+        control = (ROOT / "regression-test-files/cash/Stars/Flop" / NEGATIVE_CONTROL).read_text(encoding="utf8")
+        control = control.split("\n\n")[0] + "\n"
+        control_current = run_worker(sources[1], root / "stars-current", control, options={"site": "PokerStars"})
+        control_hybrid = run_worker(hybrid, root / "stars-hybrid", control, options={"site": "PokerStars"})
+        report["negative_control"] = {"fixture": NEGATIVE_CONTROL, "input_sha256": hashlib.sha256(control.encode()).hexdigest(),
+                                      "parser_only_comparison": compare(control_hybrid, control_current)}
     report["counts"] = comparison_counts(report["cases"], "parser_only_comparison")
     report["revision_counts"] = comparison_counts(report["cases"], "revisions_comparison")
     print(json.dumps(report, indent=2, sort_keys=True))
-    if not audit_complete(report["cases"]):
+    if not audit_complete(report["cases"]) or report["negative_control"]["parser_only_comparison"]["outcome"] != "unchanged":
         raise SystemExit(1)
 
 
