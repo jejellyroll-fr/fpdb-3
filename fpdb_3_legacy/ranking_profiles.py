@@ -61,7 +61,8 @@ def _supports_rule(engine: str, rules: Collection[str], rule_id: str) -> bool:
 
 
 def validate_registry(registry: Mapping[str, Any]) -> None:
-    if registry.get("schema_version") != SCHEMA_VERSION or not isinstance(registry.get("rules"), list):
+    if (not isinstance(registry, Mapping) or type(registry.get("schema_version")) is not int
+            or registry.get("schema_version") != SCHEMA_VERSION or not isinstance(registry.get("rules"), list)):
         raise ValueError("Unsupported ranking registry schema")
     ids = set()
     for entry in registry["rules"]:
@@ -80,17 +81,32 @@ def validate_registry(registry: Mapping[str, Any]) -> None:
             "qualifier",
             "native_evidence",
         }
-        if not required <= entry.keys() or not entry["id"] or entry["id"] in ids:
+        if not isinstance(entry, Mapping) or not required <= entry.keys():
+            raise ValueError("Missing or duplicate ranking profile")
+        text_fields = ("id", "network", "variant", "format", "rule_id", "status", "source", "qualifier")
+        if not all(isinstance(entry[field], str) and entry[field].strip() for field in text_fields):
+            raise ValueError("Invalid ranking profile")
+        if entry["id"] in ids:
             raise ValueError("Missing or duplicate ranking profile")
         ids.add(entry["id"])
-        valid_identity = all(entry[field] for field in ("source", "qualifier", "network", "variant", "format"))
         aliases = entry["aliases"]
         valid_aliases = isinstance(aliases, list) and bool(aliases) and all(
             isinstance(alias, str) and alias.strip() for alias in aliases
         )
         valid_rule = entry["rule_id"] in RULE_IDS and entry["status"] in {"documented", "verified"}
-        if not (valid_identity and valid_aliases and valid_rule and isinstance(entry["native_evidence"], list)):
+        evidence = entry["native_evidence"]
+        if not (valid_aliases and valid_rule and isinstance(evidence, list)
+                and all(isinstance(item, str) and item.strip() for item in evidence)):
             raise ValueError("Invalid ranking profile")
+        for field in ("valid_from", "valid_until", "source_date"):
+            value = entry[field]
+            if value is not None:
+                try:
+                    valid_date = isinstance(value, str) and date.fromisoformat(value).isoformat() == value
+                except ValueError:
+                    valid_date = False
+                if not valid_date:
+                    raise ValueError("Invalid ranking profile date")
         start, end = _date(entry["valid_from"]), _date(entry["valid_until"])
         _date(entry["source_date"])
         if start and end and end < start:
