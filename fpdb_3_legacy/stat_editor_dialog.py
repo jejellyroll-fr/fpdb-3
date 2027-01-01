@@ -172,6 +172,9 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.registry = definitions.load_default_registry(packs_dir=self.root)
         self.editing_slug: str | None = None
         self.worker: PreviewWorker | None = None
+        self._revision = 0
+        self._preview_revision = 0
+        self._preview_displayed = False
         self.last_data: dict[str, Any] = {}
         self.translations: dict[str, dict[str, str]] = {"label": {}, "description": {}}
         self.current_language = "en"
@@ -336,6 +339,12 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         for editor in (self.population, self.numerator):
             editor.changed.connect(self.update_formula)
         self.groups.itemChanged.connect(self.update_formula)
+        self.scope.changed.connect(self._invalidate_preview)
+        self.compare_scope.toggled.connect(self._invalidate_preview)
+        self.legal_metric.currentIndexChanged.connect(self._invalidate_preview)
+        self.minimum.valueChanged.connect(self._invalidate_preview)
+        self.fmt.currentIndexChanged.connect(self._invalidate_preview)
+        self.precision.valueChanged.connect(self._invalidate_preview)
         self.update_formula()
 
     def _section_changed(self, index: int) -> None:
@@ -366,6 +375,7 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.formula.setMaximumHeight(70 if short else 110)
 
     def update_formula(self, *_args: Any) -> None:
+        self._invalidate_preview()
         try:
             population = self.population.filters()
             numerator = self.numerator.filters()
@@ -387,7 +397,19 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
              "numerator": json.dumps(effective_numerator, ensure_ascii=False, sort_keys=True)}
         )
 
+    def _invalidate_preview(self, *_args: Any) -> None:
+        """Discard results when the statistic or reference population changes."""
+        self._revision += 1
+        if self._preview_displayed:
+            self._preview_displayed = False
+            self.preview_rows = []
+            self.results.setRowCount(0)
+            self.previous_page.setEnabled(False)
+            self.next_page.setEnabled(False)
+            self.status.setText(_("Statistic changed. Run the preview again."))
+
     def load_source(self) -> None:
+        self._invalidate_preview()
         name = self.source.currentData()
         data: dict[str, Any]
         if name is None:
@@ -504,11 +526,17 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
             QMessageBox.warning(self, _("Cannot preview statistic"), str(exc))
             return
         self.status.setText(_("Loading preview…"))
+        self._preview_displayed = False
+        self.preview_rows = []
+        self.results.setRowCount(0)
+        self.previous_page.setEnabled(False)
+        self.next_page.setEnabled(False)
         self.tabs.setCurrentIndex(self.tabs.count() - 1)
         self.preview_button.setEnabled(False)
         self.legal_button.setEnabled(False)
         self.cancel_button.setEnabled(True)
         self.worker = PreviewWorker(self.db, definition, scope, self.legal_metric.currentData() if legal else None)
+        self._preview_revision = self._revision
         self.worker.signals.finished.connect(self.preview_finished)
         self.worker.signals.failed.connect(self.preview_failed)
         QThreadPool.globalInstance().start(self.worker)
@@ -523,13 +551,22 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         super().reject()
 
     def preview_failed(self, message: str) -> None:
-        self.status.setText(message)
+        self.status.setText(message if self._preview_revision == self._revision
+                            else _("Statistic changed. Run the preview again."))
         self.worker = None
         self.preview_button.setEnabled(True)
         self.legal_button.setEnabled(True)
         self.cancel_button.setEnabled(False)
 
     def preview_finished(self, result: dict[str, Any]) -> None:
+        if self._preview_revision != self._revision:
+            self.status.setText(_("Statistic changed. Run the preview again."))
+            self.worker = None
+            self.preview_button.setEnabled(True)
+            self.legal_button.setEnabled(True)
+            self.cancel_button.setEnabled(False)
+            return
+        self._preview_displayed = True
         if "unknown" in result:
             self.status.setText(
                 _("NLHE legal comparison · Candidates: %(candidates)s · Eligible: %(eligible)s · "

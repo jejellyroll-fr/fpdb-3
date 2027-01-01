@@ -16705,6 +16705,10 @@ msgid "Loading preview…"
 msgstr "Chargement de l’aperçu…"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Statistic changed. Run the preview again."
+msgstr "La statistique a changé. Relancez l’aperçu."
+
+#: fpdb_3_legacy/stat_editor_dialog.py
 msgid ""
 "Metric results use the full statistic population. Reference counts use the "
 "preview filters."

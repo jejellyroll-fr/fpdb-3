@@ -15791,6 +15791,10 @@ msgid "Loading preview…"
 msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Statistic changed. Run the preview again."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
 #, python-format
 msgid ""
 "NLHE legal comparison · Candidates: %(candidates)s · Eligible: "
