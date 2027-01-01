@@ -86,7 +86,7 @@ def test_stars_explicit_draw_uses_the_same_validation():
         gametype = {"base": "draw", "category": "27_3draw"}
 
         def __init__(self):
-            self.drawReplacementEvidence = {}
+            self.drawReplacementEvidence = {}  # pylint: disable=invalid-name
 
     assert PokerStars._draw_cards(Hand(), "DRAWONE", "Aster", ["2c", "4d", "7h"], ["Ac", "Kd"]) == (
         ["2c", "4d", "7h"],
