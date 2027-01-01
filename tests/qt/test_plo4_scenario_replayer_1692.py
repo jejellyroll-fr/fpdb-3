@@ -12,8 +12,8 @@ import pytest
 from fpdb_3_legacy import plo4_scenario_dialog as dialog
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiReplayer import GuiReplayer
-from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED
+from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.plo4_closing_prefix import extract_closing_prefix
 from tests.helpers import analytics_golden as golden
 from tests.test_plo4_closing_prefix_1282 import FIXTURES, KEY
@@ -95,3 +95,34 @@ def test_review_backend_names_are_validated():
     for invalid in ("myql", "mysql,mysql"):
         with pytest.raises(pytest.UsageError):
             _engines(invalid)
+
+
+def test_confirmed_finding_refuses_a_stale_note_on_another_connection(review_database):
+    from fpdb_3_legacy.hand_bookmarks import BookmarkError, HandBookmarkRepository
+
+    config, database, importer = review_database
+    importer.addImportFile(str(FIXTURES / "review/plo4_closing_1282.txt"), "PokerStars")
+    assert importer.runImport()[0] == 1
+    cursor = database.get_cursor()
+    try:
+        cursor.execute("SELECT id FROM Hands")
+        (hand_id,) = cursor.fetchone()
+    finally:
+        cursor.close()
+    first = HandBookmarkRepository(database)
+    first.mark(hand_id)
+    first.set_note_and_status(hand_id, "Original note", REVIEW_REVIEWED)
+    first.set_tags(hand_id, ["Study"])
+    other_db = Database(config)
+    try:
+        other = HandBookmarkRepository(other_db)
+        expected = other.get(hand_id).note
+        first.set_note(hand_id, "Edited elsewhere")
+        with pytest.raises(BookmarkError, match="changed"):
+            other.append_note_if_unchanged(hand_id, expected, "Stale finding")
+        saved = first.get(hand_id)
+        assert saved.note == "Edited elsewhere"
+        assert saved.review_status == REVIEW_REVIEWED
+        assert saved.tags == ("Study",)
+    finally:
+        other_db.disconnect()
