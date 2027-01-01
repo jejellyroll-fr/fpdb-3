@@ -2,6 +2,7 @@
 """Audit an explicitly supplied SQLite snapshot without opening it for writing."""
 
 import argparse
+import errno
 import json
 import sqlite3
 import sys
@@ -275,6 +276,10 @@ def audit_snapshot(database, evidence=None):
         path = Path(database).resolve(strict=True)
     except RuntimeError:
         raise AuditError("Snapshot path contains a symlink loop") from None
+    except OSError as exc:
+        if exc.errno == errno.ELOOP:
+            raise AuditError("Snapshot path contains a symlink loop") from None
+        raise
     if not path.is_file():
         raise AuditError("An explicit SQLite snapshot file is required")
     before = _snapshot_state(path)
