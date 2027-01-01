@@ -20759,3 +20759,24 @@ msgstr ""
 
 #~ msgid "↓ Down"
 #~ msgstr "↓ Descendre"
+
+msgid "Find a screen…"
+msgstr "Trouver un écran…"
+
+msgid "Search screens"
+msgstr "Rechercher un écran"
+
+msgid "Screens"
+msgstr "Écrans"
+
+msgid "Choose a screen and press Enter."
+msgstr "Choisissez un écran et appuyez sur Entrée."
+
+msgid "Screen unavailable"
+msgstr "Écran indisponible"
+
+msgid "No available screens match."
+msgstr "Aucun écran disponible ne correspond."
+
+msgid "This screen is unavailable."
+msgstr "Cet écran est indisponible."

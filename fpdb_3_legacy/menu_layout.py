@@ -313,6 +313,7 @@ def menu_layout() -> tuple[Menu, ...]:
             (
                 MenuItem(N_("Themes"), THEMES_SUBMENU),
                 MenuItem(N_("Navigation layout…"), "choose_navigation_layout"),
+                MenuItem(N_("Find a screen…"), "open_navigation_palette"),
                 MenuItem(N_("Text size"), TEXT_SIZE_SUBMENU),
                 MenuItem(N_("Filter density"), FILTER_DENSITY_SUBMENU),
                 MenuItem(N_("Language"), LANGUAGE_SUBMENU),
