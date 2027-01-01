@@ -126,3 +126,36 @@ def test_mixed_draw_linear_seek_and_hand_navigation_agree(mixed_rotation):
     widget.prev_hand_clicked()
     assert widget.handidx == 0
     assert widget._frame_on_screen() == 0
+
+
+def test_draw_speed_and_seek_during_playback(mixed_rotation):
+    """Speed changes and jumps must not leave a draw animation on another hand."""
+    widget = mixed_rotation
+    widget.play_hand(1)
+    discard = next(
+        index
+        for index, step in enumerate(widget.replay_model.steps)
+        if step.kind == "action" and step.action == "discards"
+    )
+    widget.select_frame(discard - 1)
+    widget.stateSlider.setValue(discard - 1)
+    widget.play_clicked(False)
+    try:
+        assert widget.playing and widget.playTimer.isActive()
+        for speed in (0.5, 4.0, 2.0):
+            widget.set_speed(speed)
+            assert widget.playTimer.interval() == int(widget.ACTION_DELAY_MS / speed)
+            assert widget.playing
+        widget.increment_state()
+        assert widget._frame_on_screen() == discard
+        assert widget._discard_anim
+        widget.select_frame(0)
+        assert widget.playing and not widget._discard_anim
+        widget.play_hand(2)
+        assert widget.playing and widget._frame_on_screen() == 0
+        assert not widget._discard_anim and not widget._fold_anim
+        assert not any(player.draw_badge for player in widget._frame_from_state(widget.states[0]).players)
+    finally:
+        if widget.playing:
+            widget.play_clicked(False)
+    assert not widget.playTimer.isActive()
