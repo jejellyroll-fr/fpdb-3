@@ -91,10 +91,9 @@ def _assert_tournament_binding(db, backend):
     cursor.execute("SELECT MIN(id) FROM Sites")
     site = int(cursor.fetchone()[0])
     marker = db.sql.query["placeholder"]
-    cursor.execute(
-        "INSERT INTO TourneyTypes(id,siteId,category,limitType) VALUES (701," + marker + ",'holdem','nl')",
-        (site,),
-    )
+    insert_type = {"?": "INSERT INTO TourneyTypes(id,siteId,category,limitType) VALUES (701,?,'holdem','nl')",
+                   "%s": "INSERT INTO TourneyTypes(id,siteId,category,limitType) VALUES (701,%s,'holdem','nl')"}
+    cursor.execute(insert_type[marker], (site,))
     cursor.execute("INSERT INTO Tourneys(id,tourneyTypeId,siteTourneyNo) VALUES (731,701,80001)")
     db.commit()
     store = ExternalIdentityStore(db.connection, "mysql" if backend == "mysql84" else backend)
@@ -150,7 +149,8 @@ def test_identity_bootstrap(tmp_path):
         cursor.execute("UPDATE Settings SET version=-1")
         db.commit()
         _assert_unready(cfg)
-        cursor.execute("UPDATE Settings SET version=" + db.sql.query["placeholder"], (DB_VERSION,))
+        update_version = {"?": "UPDATE Settings SET version=?", "%s": "UPDATE Settings SET version=%s"}
+        cursor.execute(update_version[db.sql.query["placeholder"]], (DB_VERSION,))
         db.commit()
         _assert_current(cfg)
         _assert_tournament_binding(db, ENGINE)
