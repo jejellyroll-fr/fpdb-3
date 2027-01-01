@@ -421,7 +421,8 @@ def _schedule_posix_reaper(job_dir: Path) -> None:
     """Arrange cleanup after process exit using an inherited pipe for lifetime."""
     read_end, write_end = os.pipe()
     try:
-        child = subprocess.Popen(  # nosec B603  # nosemgrep
+        # The reaper must outlive this process and wait for the pipe to close.
+        child = subprocess.Popen(  # nosec B603  # nosemgrep  # pylint: disable=consider-using-with
             python_module_command(MODULE, "--reap-fd", str(read_end)),
             stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             pass_fds=(read_end,), cwd=job_dir.parent,
