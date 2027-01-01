@@ -1,13 +1,16 @@
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from fpdb_3_legacy.import_recovery_journal import RecoveryJournal, capture_record
 from tests.test_import_recovery_snapshot_2585 import _copy
 from tests.test_stars_room_boundaries_2163 import history
 from tools.preview_import_recovery import main
 
 
-def test_list_preview_details_and_clear_are_explicit(tmp_path, legacy_config, fresh_db, capsys):
+@pytest.mark.usefixtures("fresh_db")
+def test_list_preview_details_and_clear_are_explicit(tmp_path, legacy_config, capsys):
     profile = tmp_path / "profile"
     profile.mkdir()
     source = tmp_path / "private.txt"
@@ -30,7 +33,7 @@ def test_list_preview_details_and_clear_are_explicit(tmp_path, legacy_config, fr
     assert main([*preview, "--show-details"]) == 0
     assert json.loads(capsys.readouterr().out)["new"]["external_id"] == "1002"
     assert main([*base, "--clear"]) == 0
-    assert journal.records() == () and source.read_bytes() == data
+    assert not journal.records() and source.read_bytes() == data
 
 
 def test_preview_requires_explicit_snapshot_and_room(tmp_path, capsys):
@@ -56,7 +59,8 @@ def test_import_cli_requires_paired_explicit_recovery_options(tmp_path):
         def enable_recovery_journal(self, path):
             calls.append(path)
 
-        def addImportFile(self, path, *, site, source_declaration):
+        def addImportFile(self, path, *, site, source_declaration):  # pylint: disable=invalid-name
+            assert path == str(source) and site == "auto"
             calls.append(source_declaration)
             return True
 
