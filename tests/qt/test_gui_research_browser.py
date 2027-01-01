@@ -25,6 +25,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiDrillDown import _CardImagesDelegate
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -1153,7 +1154,7 @@ def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fre
     browser.db = fresh_db
     fixtures = Path(__file__).parents[1] / "fixtures/hands/pokerstars/draw"
     for path in (fixtures / "triple_draw.txt", fixtures / "badugi.txt"):
-        importer.addImportFile(str(path), "PokerStars")
+        importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
     importer.runImport()
     report = run_draw_advantage_research(fresh_db, {})
     candidates = (report.decision_ledger if route == "ledger" else

@@ -57,7 +57,40 @@ def test_tournament_rejects_unreconciled_summary(legacy_config, summary):
         parser.processHand(source)
 
 
-def test_tournament_bulk_import(tmp_path):
+def table_line_tournament(stakes="5/10/1"):
+    return (
+        tournament("(5/10 ante 1 play)")
+        .replace(
+            "Tournament #123456, ₮5+₮0.50 Synthetic Hold'em No Limit (5/10 ante 1 play) -",
+            f"NLH ({stakes}) -",
+        )
+        .replace("Table 'Synthetic'", "Tournament '₮100 Synthetic' '123456'")
+        .replace("Total pot 22 | Rake 0", "Total pot 22")
+    )
+
+
+@pytest.mark.parametrize("stakes", ["5/10", "5/10/1"])
+def test_tournament_id_on_table_line(legacy_config, stakes):
+    parser = CoinPoker(legacy_config, in_path="synthetic.txt", autostart=False)
+    hand = parser.processHand(table_line_tournament(stakes))
+    assert (hand.gametype["type"], hand.gametype["currency"]) == ("tour", "T$")
+    assert (hand.tourNo, hand.buttonpos, hand.maxseats) == ("123456", 1, 2)
+    assert hand.tourneyName == "₮100 Synthetic"
+    assert hand.buyin is None  # The title may describe a guarantee.
+    assert hand.totalpot == Decimal(22)
+    assert hand.collectees == {"Alpha": Decimal(22)}
+
+
+@pytest.mark.parametrize("summary", ["Total pot 23", "Total pot 22 | CC 0", ""])
+def test_table_line_tournament_rejects_bad_summary(legacy_config, summary):
+    parser = CoinPoker(legacy_config, in_path="synthetic.txt", autostart=False)
+    source = table_line_tournament().replace("Total pot 22", summary)
+    with pytest.raises(FpdbHandPartial):
+        parser.processHand(source)
+
+
+@pytest.mark.parametrize("table_line", [False, True])
+def test_tournament_bulk_import(tmp_path, table_line):
     import sqlite3
     from pathlib import Path
 
@@ -67,7 +100,7 @@ def test_tournament_bulk_import(tmp_path):
 
     root = Path(__file__).resolve().parents[1]
     source = tmp_path / "tournament.txt"
-    first = tournament("(5/10 ante 1 play)")
+    first = table_line_tournament() if table_line else tournament("(5/10 ante 1 play)")
     source.write_text(first + "\n" + first.replace("92003001", "92003002"), encoding="utf-8")
     config = build_config(tmp_path, config_file=root / "HUD_config.xml.example")
     db = Database(config)

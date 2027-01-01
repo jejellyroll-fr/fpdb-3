@@ -63,7 +63,8 @@ msgstr ""
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Close"
 msgstr "閉じる"
 
@@ -588,7 +589,8 @@ msgid "Non-Showdown Winnings"
 msgstr "非ショーダウン勝利:"
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
-#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/tag_picker.py
+#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/tag_picker.py
 msgid "None"
 msgstr "すべて解除"
 
@@ -920,6 +922,28 @@ msgstr "自動インポートの準備ができました。\n"
 #, fuzzy
 msgid "Auto Import Running..."
 msgstr "自動インポート実行中..."
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import is stopping. New hands may be delayed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database damaged. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database unreachable. New hands may be delayed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, fuzzy, python-brace-format
+#| msgid "prepare import took %s seconds"
+msgid "Auto Import running · Polling every {seconds} seconds."
+msgstr "インポート準備に %s 秒かかりました"
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import stopped · New hands will not arrive."
+msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "Clear all declarations"
@@ -3766,6 +3790,11 @@ msgstr "パネルのルールをエクスポート"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Export preflop opportunities…"
+msgstr "エクスポート…"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "FPDB Replayer"
 msgstr "FPDB リプレイヤー"
 
@@ -3998,6 +4027,11 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy
+msgid "Preflop export"
+msgstr "プリフロップレイズ"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
 msgid "Query cancelled."
 msgstr "クエリをキャンセルしました。"
 
@@ -4036,6 +4070,10 @@ msgstr ""
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/parser_debugger_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
 msgid "Reason"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Remove the historical cutoff before exporting."
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
@@ -4497,6 +4535,15 @@ msgid "Choose a manual tag"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Compare exact matched opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Compare matched strategy…"
+msgstr "フィールドと比較"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Decision threshold not applied to hand counts."
 msgstr ""
 
@@ -4528,6 +4575,11 @@ msgstr ""
 #, python-brace-format
 msgid "Low sample: {count} decisions (recommended minimum {minimum})."
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Matched comparison"
+msgstr "このハンド以降"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -4620,11 +4672,21 @@ msgstr "HUD配置を保存する"
 msgid "Selected population"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "Source decision"
+msgstr "あなたのアクション"
+
 #: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyLayouts.py
 #, fuzzy
 #| msgid "Save HUD Layout"
 msgid "Study layouts"
 msgstr "HUD配置を保存する"
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+#, fuzzy
+msgid "The exact source decision is unavailable."
+msgstr "データベース名が必要です。"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "This manually selected cohort may be biased by how it was chosen."
@@ -8834,7 +8896,7 @@ msgstr ""
 msgid "EV cashout"
 msgstr "EV キャッシュアウト"
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 #, fuzzy
 msgid "Export preview"
 msgstr "HUD プレビュー"
@@ -9169,7 +9231,7 @@ msgstr "ハンド履歴ファイルのパス"
 msgid "Back to preview"
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 #, fuzzy
 msgid "Build preview"
 msgstr "ハンドレビューを保存"
@@ -9370,6 +9432,11 @@ msgid "New output folder"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Next change on page"
+msgstr "次のアクション"
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Optional offer for manual review"
 msgstr ""
 
@@ -9419,6 +9486,11 @@ msgstr ""
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Preview ready for review."
 msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+#, fuzzy
+msgid "Previous change on page"
+msgstr "前のアクション"
 
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/player_scatter_dialog.py
 #: fpdb_3_legacy/research_decision_dialog.py
@@ -13636,6 +13708,13 @@ msgstr ""
 "%s"
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
+#, fuzzy
+msgid "The finding was saved, but the review could not be refreshed."
+msgstr ""
+"このハンドを表示できませんでした:\n"
+"%s"
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
 msgid "The scenario could not be matched or saved. Review it again."
 msgstr ""
 
@@ -14147,7 +14226,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 17:12+0100\n"
+"POT-Creation-Date: 2026-12-31 20:22+0100\n"
 "PO-Revision-Date: 2014-06-15 03:46+0900\n"
 "Last-Translator: TAKAHASHI Kaoru <kaoru@kaisei.org>\n"
 "Language-Team: Fpdb\n"
@@ -14209,6 +14288,10 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+msgid "Draws (may overlap; ignores declared dead cards): "
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Each opponent range must have a distinct seat"
 msgstr ""
 
@@ -14247,6 +14330,11 @@ msgid "Exhaustive"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Hand features unavailable."
+msgstr "プレビューを更新"
+
+#: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Hero: %(hero)s · Board: %(board)s"
 msgstr ""
@@ -14265,6 +14353,15 @@ msgstr ""
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Legal: %(legal)s · Blocked: %(blocked)s · Zero weight: %(zero)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy
+msgid "Made hand / draws"
+msgstr "完成役のランク"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Made hands (remaining weight): "
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -16398,6 +16495,101 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Build a preview to review counts, disclosures and limitations."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Building preview…"
+msgstr "ハンドレビューを保存"
+
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Cancel preview"
+msgstr "ハンドレビューを保存"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Choose a simple new folder name."
+msgstr "ハンドを選択…"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Choose the parent folder"
+msgstr "ハンドを選択…"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid ""
+"Eligible hands: {hands} · Eligible decisions: {decisions} · Exported: "
+"{exported} · Unavailable hands: {unavailable}"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy, python-brace-format
+msgid "Export failed: {error}"
+msgstr "エクスポートに失敗しました"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Export preflop opportunities"
+msgstr "パネルのルールをエクスポート"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+#| msgid "Player name"
+msgid "Folder name"
+msgstr "プレイヤー名"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "New export folder"
+msgstr "エクスポートに失敗しました"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Post-session export of all eligible decisions in the current filters. The "
+"scope is PLO4 pot-limit cash, six-max. No live HUD or upload is used."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires PLO4 pot-limit filters."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires cash hands."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires the hero's decisions."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preview cancelled. Nothing was written."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy
+msgid "Save reviewed export…"
+msgstr "プリセットを保存"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, fuzzy, python-brace-format
+#| msgid "Save HUD Layout"
+msgid "Saved locally to {path}"
+msgstr "HUD配置を保存する"
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Selection, exclusions and disclosures"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Uses the hero stored in each hand. All eligible decisions are exported. The "
+"default export includes hero cards and local hand IDs."
+msgstr ""
+
 #: fpdb_3_legacy/research_shared_dialog.py
 #, fuzzy
 msgid " · Small sample"
@@ -17581,11 +17773,6 @@ msgstr "{value} BB"
 #, fuzzy
 msgid "Add filter"
 msgstr "このフィルターを追加"
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-#, fuzzy
-msgid "Cancel preview"
-msgstr "ハンドレビューを保存"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, fuzzy, python-format

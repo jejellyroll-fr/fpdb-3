@@ -55,6 +55,7 @@ from typing import TYPE_CHECKING, Any, Final
 
 if TYPE_CHECKING:
     from fpdb_3_legacy.player_scatter_dialog import PlayerScatterDialog
+    from fpdb_3_legacy.research_preflop_dialog import PreflopExportDialog
     from fpdb_3_legacy.research_shared_dialog import SharedHistoryDialog
 
 from PySide6.QtCore import Qt, QThread, Signal
@@ -874,6 +875,7 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         self._explanation_dialog: ResearchExplanationDialog | None = None
         self._scatter_dialog: PlayerScatterDialog | None = None
         self._shared_history_dialog: SharedHistoryDialog | None = None
+        self._preflop_export_dialog: PreflopExportDialog | None = None
         self._explained_running_serial: int | None = None
         self._draw_pair_cursor: Any = None
         self._filter_rows: list[_FilterRow] = []
@@ -1030,7 +1032,31 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         self.scatter_button = QPushButton(_("Player scatter plot…"))
         self.scatter_button.clicked.connect(self.open_player_scatter)
         filters_layout.addWidget(self.scatter_button)
+        self.preflop_export_button = QPushButton(_("Export preflop opportunities…"))
+        self.preflop_export_button.clicked.connect(self._open_preflop_export)
+        filters_layout.addWidget(self.preflop_export_button)
         self.view_combo.currentIndexChanged.connect(self.on_view_changed)
+
+    def _open_preflop_export(self) -> None:
+        """Review a local export of the current filter population."""
+        from .research_preflop_dialog import PreflopExportDialog
+
+        if self._preflop_export_dialog is not None:
+            self._preflop_export_dialog.raise_()
+            self._preflop_export_dialog.activateWindow()
+            return
+        preset = self.current_preset()
+        if "cutoff" in preset:
+            QMessageBox.information(self, _("Preflop export"), _("Remove the historical cutoff before exporting."))
+            return
+        try:
+            dialog = PreflopExportDialog(self, self.db, preset["filters"], _QueryWorker, self._retire_worker)
+        except ValueError as exc:
+            QMessageBox.information(self, _("Preflop export"), str(exc))
+            return
+        self._preflop_export_dialog = dialog
+        dialog.destroyed.connect(lambda: setattr(self, "_preflop_export_dialog", None))
+        dialog.show()
 
     def open_player_scatter(self) -> None:
         """Open a post-session view without replacing the current Research query."""
@@ -3175,6 +3201,9 @@ texture*. The label already existed; nothing called it. Technical names
             # done() retires the dialog worker into the browser shutdown list.
             self._shared_history_dialog.done(0)
             self._shared_history_dialog = None
+        if self._preflop_export_dialog is not None:
+            self._preflop_export_dialog.done(0)
+            self._preflop_export_dialog = None
         workers = live_workers(
             [*self._retired_workers, *([self._worker] if self._worker is not None else []),
              *([self._drill_worker] if self._drill_worker is not None else [])],

@@ -16,14 +16,13 @@ from fpdb_3_legacy import db_migrate, dialects, hud_day, session_rebuild
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.database_schema import COLUMN_COLLATION_SQL, DatabaseSchemaMixin
 from fpdb_3_legacy.database_tournaments import DatabaseTournamentsMixin
+from fpdb_3_legacy.hand_provenance import statistics_eligibility_sql
 from fpdb_3_legacy.phh_import import import_file as import_phh_file
 from fpdb_3_legacy.SQL import Sql
 from fpdb_3_legacy.sql_queries_cache_rebuild import (
     SESSION_REBUILD_ANY_SESSION,
     SESSION_REBUILD_CLEAR,
-    SESSION_REBUILD_FIRST_HANDS,
     SESSION_REBUILD_HAND_SESSION,
-    SESSION_REBUILD_NEXT_HANDS,
     SESSION_REBUILD_ORPHAN_PERIODS,
 )
 from tests.helpers.native_wave2_sql import _server_settings, certify_native_tournament_sql_roundtrip
@@ -468,6 +467,39 @@ REBUILD_WHERE = {
 }
 
 
+def _live_rebuild_host(connection: Any, backend: str) -> Database:
+    """Use the live schema when resolving provenance-dependent rebuild SQL."""
+    host = Database.__new__(Database)
+    host.backend = dialects.dialect_for_server(backend).backend_id
+    host.sql = Sql(db_server=backend)
+    host.connection = connection
+    host.build_full_hudcache = True
+    host.day_start = 0.0
+    return host
+
+
+@pytest.mark.integration
+def test_missing_settings_probe_leaves_postgresql_connection_usable() -> None:
+    if "postgresql" not in _enabled_backends():
+        pytest.skip("live postgresql service not requested")
+    with _connection("postgresql") as connection:
+        with connection.cursor() as cursor:
+            # Hide application tables without modifying the live schema.
+            cursor.execute("SET search_path TO pg_catalog")
+        connection.commit()
+        host = _live_rebuild_host(connection, "postgresql")
+        host._in_transaction = 0
+        host.cursor = connection.cursor()
+        try:
+            host.check_version(database="scratch", create=False)
+            assert host.wrongDbVersion
+            host.cursor.execute("SELECT 1")
+            assert host.cursor.fetchone() == (1,)
+        finally:
+            host.cursor.close()
+            connection.rollback()
+
+
 @pytest.mark.integration
 @pytest.mark.parametrize("backend", ["postgresql", "mysql"])
 @pytest.mark.parametrize("table", ["HudCache", "CardsCache", "PositionsCache"])
@@ -477,15 +509,10 @@ def test_the_generated_cache_rebuild_runs_on_the_live_schema(backend: str, table
     if backend not in _enabled_backends():
         pytest.skip(f"live {backend} service not requested")
 
-    host = Database.__new__(Database)
-    host.backend = dialects.dialect_for_server(backend).backend_id
-    host.sql = Sql(db_server=backend)
-    host.build_full_hudcache = True
-    host.day_start = 0.0
-    query = host.rebuild_sql(game_type, table, REBUILD_WHERE[game_type])
-
     with _connection(backend) as connection:
         _create_schema(connection, backend)
+        host = _live_rebuild_host(connection, backend)
+        query = host.rebuild_sql(game_type, table, REBUILD_WHERE[game_type])
         with connection.cursor() as cursor:
             cursor.execute(query)
         connection.rollback()
@@ -502,12 +529,14 @@ def test_the_session_rebuild_statements_run_on_the_live_schema(backend: str) -> 
 
     with _connection(backend) as connection:
         _create_schema(connection, backend)
+        host = _live_rebuild_host(connection, backend)
+        assert "sourceResolved" in statistics_eligibility_sql(host)
+        assert not session_rebuild._first_hands(host, 500)
+        assert not session_rebuild._next_hands(host, (1, "2026-01-01 00:00:00"), 500)
         with connection.cursor() as cursor:
             cursor.execute(SESSION_REBUILD_ANY_SESSION)
             for statement in SESSION_REBUILD_CLEAR:
                 cursor.execute(statement)
-            cursor.execute(SESSION_REBUILD_FIRST_HANDS, (500,))
-            cursor.execute(SESSION_REBUILD_NEXT_HANDS, ("2026-01-01 00:00:00", "2026-01-01 00:00:00", 1, 500))
             cursor.execute(players, (1, 2))
             assert len(cursor.description) == 4 + len(session_rebuild.STORED_KEYS)
             cursor.execute(SESSION_REBUILD_HAND_SESSION, (1, 1))

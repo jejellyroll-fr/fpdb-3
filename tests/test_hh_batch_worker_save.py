@@ -422,6 +422,43 @@ def test_changed_mapping_withdraws_unchanged_published_directory(tmp_path, revie
     assert not destination.exists()
 
 
+def test_concurrent_publications_preserve_the_first_private_mapping(tmp_path, reviewed):
+    preview, source, output, mapping = reviewed
+    second_job = staging.create_job()
+    try:
+        (second_job.stage / "out").mkdir()
+        (second_job.stage / "out" / output.name).write_bytes(output.read_bytes())
+        staging.record_inputs(second_job.stage, [source])
+        previews = [
+            replace(preview, mapping={"names": {"New": "bob"}}),
+            replace(preview, staging_dir=second_job.stage, mapping={"names": {"New": "carol"}}),
+        ]
+        destinations = [tmp_path / "first", tmp_path / "second"]
+        start = threading.Barrier(2)
+
+        def publish(index):
+            start.wait(timeout=5)
+            try:
+                staging.commit(previews[index], destinations[index])
+            except BatchError as error:
+                return error.code
+            return "saved"
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            results = list(workers.map(publish, range(2)))
+        assert sorted(results) == ["save.mapping_conflict", "saved"]
+        winner = results.index("saved")
+        assert (destinations[winner] / output.name).read_bytes() == b"masked output"
+        assert not destinations[1 - winner].exists()
+        assert json.loads(mapping.read_bytes())["names"] == {
+            "Synthetic": "alice", "New": ("bob", "carol")[winner],
+        }
+        assert source.read_bytes() == b"synthetic source"
+        assert output.read_bytes() == b"masked output"
+    finally:
+        second_job.release()
+
+
 def test_mapping_replaced_between_check_and_move_is_restored(tmp_path, reviewed, monkeypatch):
     preview, _source, _output, mapping = reviewed
     destination = tmp_path / "saved"

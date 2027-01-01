@@ -115,3 +115,38 @@ after. Median CPU was 182.151 ms and 177.919 ms respectively, with traced
 peaks of 7,439,901 B and 6,987,645 B. Both runs issued 10 SELECTs and built
 40 indexes. The pipeline still performs 120 normalizations, so this does
 not establish a single normalization per hand or a production latency budget.
+## Longer persisted workload
+
+At `7260909c1cf05bd6ad1fcc0b637fa08400baa7f5`, run on Apple M5,
+16 GiB RAM, macOS 27.0.1 ARM64, Python 3.11.16 and SQLite 3.55.0:
+
+```sh
+python -m tools.benchmark_research_index_pipeline --hands 1 40 128 500 --runs 3 --memory
+python -m tools.benchmark_research_action_index --sizes 30 1500 5000 --runs 5
+```
+
+The persisted run uses the repository Triple Draw fixture with distinct
+synthetic IDs and an explicit test policy. Each hand has 26 source actions.
+The instrumented pass counts SELECTs and index construction. CPU and elapsed
+times are medians of three uninstrumented runs. Peak traced allocations are
+measured in a separate pass. All passes require the same report digest.
+
+| Hands | Decisions | SELECTs | Indexes | CPU ms | Elapsed ms | Peak traced bytes |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 7 | 10 | 1 | 5.116 | 5.114 | 347,196 |
+| 40 | 280 | 10 | 40 | 195.052 | 195.019 | 7,186,573 |
+| 128 | 896 | 10 | 128 | 634.917 | 635.257 | 22,578,453 |
+| 500 | 3,500 | 37 | 500 | 2,652.850 | 2,656.025 | 82,918,693 |
+
+Report SHA-256 values by hand count:
+
+- 1: `f387dd70d7ba5341026cba34b703816f308c8c8fe9361dbc5a97279c0efc04ee`
+- 40: `de0fb112e7641474b4a27295fb560dcd2c692e168749cbf4deb244e4aa08666d`
+- 128: `ca61f1b7e1e8d01f2589f90e25f79320c2f03a9878f4452a75165d49b854cad7`
+- 500: `664dd50cdc2466b692f3fe2019581a68dcb78c169d5ac9df12850c11700a92da`
+
+The larger run builds one index and performs three normalizations per hand.
+The batch loader increases SELECTs at 500 hands. Both CPU and traced memory
+grow with the number of hands in this repeated-fixture workload. These results
+do not establish a diverse-corpus or client/server budget. The separate
+synthetic prefix benchmark above covers unusually long individual histories.

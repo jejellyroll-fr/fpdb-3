@@ -2,8 +2,11 @@
 
 import os
 import sqlite3
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
+from pathlib import Path
 from threading import Barrier, Thread
 
 import pytest
@@ -212,6 +215,90 @@ def test_bind_handles_insert_between_lookups(tmp_path):
         with pytest.raises(ExternalIdentityConflict, match="different comparison"):
             store.bind(replace(identity, comparison="second"), 1)
         assert connection.execute("SELECT COUNT(*) FROM HandExternalIds").fetchone()[0] == 1
+
+
+def _install_race_schema(connection, backend):
+    with connection.cursor() as cursor:
+        if backend in ("mysql", "mariadb"):
+            cursor.execute("CREATE TABLE Hands (id BIGINT UNSIGNED PRIMARY KEY)")
+            cursor.execute("CREATE TABLE Tourneys (id INT UNSIGNED PRIMARY KEY)")
+        else:
+            cursor.execute("CREATE TABLE Hands (id BIGINT PRIMARY KEY)")
+            cursor.execute("CREATE TABLE Tourneys (id INTEGER PRIMARY KEY)")
+        for statement in schema_statements(backend):
+            cursor.execute(statement)
+        cursor.execute("INSERT INTO Hands VALUES (1), (2)")
+    connection.commit()
+
+
+@pytest.mark.parametrize("backend", [engine for engine in ENGINES if engine != "sqlite"])
+def test_server_concurrent_bind_retries_after_unique_conflict(backend):
+    from tools.wave9_database_parity import _server
+
+    # Keep socket paths short and use a separate disposable server per test.
+    with tempfile.TemporaryDirectory(prefix="fpdb-id-", dir="/tmp" if os.name == "posix" else None) as temporary:
+        with _server(backend, Path(temporary), os.environ.get("FPDB_EXTERNAL_ID_MYSQL_BINARY")) as config:
+            kwargs = {"host": config["db-host"], "port": config["db-port"],
+                      "user": config["db-user"], "password": config["db-password"]}
+            if backend == "postgresql":
+                import psycopg as driver
+
+                kwargs["dbname"] = config["db-name"]
+            else:
+                import pymysql as driver
+
+                kwargs["database"] = config["db-name"]
+
+            connection = driver.connect(**kwargs)
+            try:
+                _install_race_schema(connection, backend)
+
+                barrier = Barrier(2, timeout=15)
+                identity = ExternalIdentity("hand", 1, "test", "same")
+
+                class RacingStore(ExternalIdentityStore):
+                    def _query(self, sql, values):
+                        found = super()._query(sql, values)
+                        if "AND sourceToken=?" in sql:
+                            barrier.wait()
+                        return found
+
+                def bind():
+                    worker = driver.connect(**kwargs)
+                    try:
+                        try:
+                            RacingStore(worker, backend).bind(identity, 1)
+                            worker.commit()
+                            return "inserted"
+                        except driver.Error as error:
+                            # MariaDB can report a changed record rather than a
+                            # duplicate key under repeatable-read isolation.
+                            retryable = isinstance(error, driver.IntegrityError) and (
+                                getattr(error, "sqlstate", None) == "23505" if backend == "postgresql"
+                                else error.args[0] == 1062
+                            )
+                            retryable |= backend in ("mysql", "mariadb") and error.args[0] in (1020, 1213)
+                            if not retryable:
+                                raise
+                            worker.rollback()
+                            store = ExternalIdentityStore(worker, backend)
+                            store.bind(identity, 1)
+                            with pytest.raises(ExternalIdentityConflict, match="different record"):
+                                store.bind(identity, 2)
+                            worker.commit()
+                            return "retried"
+                    finally:
+                        worker.close()
+
+                with ThreadPoolExecutor(max_workers=2) as executor:
+                    results = list(executor.map(lambda _: bind(), range(2)))
+                assert sorted(results) == ["inserted", "retried"]
+                cursor = connection.cursor()
+                cursor.execute("SELECT handId FROM HandExternalIds")
+                assert list(cursor.fetchall()) == [(1,)]
+                cursor.close()
+            finally:
+                connection.close()
 
 
 def test_concurrent_bind_is_idempotent_or_retries_after_unique_conflict(tmp_path):

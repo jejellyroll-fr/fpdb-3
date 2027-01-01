@@ -30,3 +30,23 @@ Qt scale factors on native backends do not certify operating-system display
 scaling. Real Windows display scaling and Snap layouts, and equivalent desktop
 scaling checks on macOS and Linux, still require separate evidence on those
 systems. Xvfb does not supply a desktop window manager for Snap checks.
+
+## macOS keyboard traversal
+
+On macOS ARM64 27.0.1 with Qt 6.12.1, the Cocoa keyboard traversal test
+initially failed because the terminal-launched process was not active and
+the default tab behavior skipped combo boxes. The test now establishes Qt
+window activation when needed and enables all-controls tab navigation for
+the test, restoring the previous setting afterward. This exercises Qt
+keyboard focus traversal on Cocoa. It does not certify OS-level activation
+or change the system keyboard settings.
+
+~~~sh
+QT_QPA_PLATFORM=cocoa FPDB_STUDY_QA_EXPECT_PLATFORM=cocoa   python -m pytest -o addopts= -q -rs tests/qt/test_study_keyboard_host_1731.py
+QT_QPA_PLATFORM=offscreen   python -m pytest -o addopts= -q tests/qt/test_study_keyboard_host_1731.py
+~~~
+
+Both runs passed all three requested sizes. The keyboard test does not
+assert exact native client geometry. Cocoa emits a deprecation warning for
+Qt’s test-only explicit activation call. Windows, Linux, Snap and other
+display scaling remain pending.

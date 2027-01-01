@@ -24,7 +24,30 @@ class ExportError(ValueError):
     """The input cannot be represented faithfully in the supported text subset."""
 
 
-_CATEGORIES = {"holdem", "omahahi", "omahahilo", "5_omahahi", "5_omaha8"}
+_CATEGORIES = {"holdem", "omahahi", "omahahilo", "5_omahahi", "5_omaha8", "6_omahahi"}
+_BOARD_STREETS = ("FLOP", "TURN", "RIVER")
+
+
+def _boards(hand):
+    """Compare shared cards and numbered runs independently of parser layout."""
+    split_at = next((i for i, street in enumerate(_BOARD_STREETS) if hand.board.get(street + "2")), 3)
+    runs = []
+    for run in range(1, 3 if split_at < 3 else 2):
+        runs.append(tuple(
+            tuple(hand.board.get(street + str(run)) or (hand.board.get(street) if run == 1 or i < split_at else ()) or ())
+            for i, street in enumerate(_BOARD_STREETS)
+        ))
+    return tuple(runs)
+
+
+def _actions(hand):
+    result: dict[str, list[tuple]] = {}
+    for street, actions in hand.actions.items():
+        if not actions:
+            continue
+        key = street[:-1] if street in {s + "1" for s in _BOARD_STREETS} else street
+        result.setdefault(key, []).extend((a[0], a[1], *(_action_value(v) for v in a[2:])) for a in actions)
+    return result
 
 
 def _action_value(value):
@@ -54,14 +77,13 @@ def _facts(hand):
         "game": tuple(game.get(key) for key in ("type", "base", "category", "limitType", "currency", "fast")),
         "stakes": tuple(Decimal(str(game[key])) for key in ("sb", "bb")),
         "players": sorted((p[0], p[1], Decimal(str(p[2]))) for p in hand.players),
-        "board": {street: list(cards) for street, cards in hand.board.items() if cards},
-        "actions": {
-            street: [(a[0], a[1], *(_action_value(v) for v in a[2:])) for a in actions]
-            for street, actions in hand.actions.items() if actions
-        },
+        "board": _boards(hand),
+        "actions": _actions(hand),
         "holes": holes,
         "shown": set(hand.shown),
         "collected": {p: Decimal(str(v)) for p, v in hand.collectees.items()},
+        "cash_out": dict(hand.cashOutAmounts),
+        "cash_out_fees": dict(hand.cashOutFees),
         "returned": {p: Decimal(str(v)) for p, v in hand.pot.returned.items() if v},
         "pot": Decimal(str(hand.totalpot)),
         "rake": Decimal(str(hand.rake)),
@@ -76,7 +98,12 @@ def _supported_hand(hand) -> bool:
         return False
     if game.get("limitType") not in {"nl", "pl", "fl"}:
         return False
-    if any(hand.board.get(s) for s in hand.board if s not in {"FLOP", "TURN", "RIVER"}):
+    allowed = set(_BOARD_STREETS) | {s + str(run) for s in _BOARD_STREETS for run in (1, 2)}
+    if any(cards for street, cards in hand.board.items() if street not in allowed):
+        return False
+    # The writer can represent shared betting and two runs. Independent
+    # betting on the second board needs a different text representation.
+    if any(hand.actions.get(street + "2") for street in _BOARD_STREETS):
         return False
     if not str(hand.handid).isascii() or not str(hand.handid).isdecimal():
         return False
@@ -108,8 +135,6 @@ def export_hand(hand, config) -> str:
         lines[0] = lines[0].rsplit(" - ", 1)[0] + " - " + eastern.strftime("%Y/%m/%d %H:%M:%S ET")
         if game.get("fast"):
             lines[0] = lines[0].replace("PokerStars Game #", "PokerStars Zoom Hand #", 1)
-        # The legacy writer logs seats instead of writing them.
-        lines[2:2] = [f"Seat {p[0]}: {p[1]} ({hand.sym}{p[2]} in chips)" for p in hand.players]
         text = "\n".join(lines) + "\n"
         try:
             parsed = PokerStars(config, in_path="export.txt", autostart=False).processHand(text)

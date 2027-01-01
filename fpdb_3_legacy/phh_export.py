@@ -765,7 +765,9 @@ def _hand_actions(hand: Any, names: list[str], player_id: Mapping[str, str], bli
     alive = [name for name in names if name not in folded]
     if len(alive) >= 2:
         for name in alive:
-            if name in getattr(hand, "mucked", set()):
+            # A cardless PHH sm forfeits the pot. Native reloads can mark a
+            # paid player as mucked when their cards were not shown.
+            if name in getattr(hand, "mucked", set()) and not hand.collectees.get(name, 0):
                 result.append(f"{player_id[name]} sm")
             elif name in getattr(hand, "shown", set()):
                 result.append(f"{player_id[name]} sm -")
@@ -1007,7 +1009,12 @@ def _native_semantics(hand: Any) -> dict[str, Any]:
     alive = [str(player[1]) for player in hand.players if str(player[1]) not in folded]
     if len(alive) >= 2:
         semantics["shown"] = sorted(name for name in semantics["shown"] if name not in folded)
-        semantics["mucked"] = sorted(name for name in semantics["mucked"] if name not in folded)
+        # A native reload can mark an unshown winner as mucked. PHH's
+        # cardless sm forfeits the pot, so leave a paid player's show status
+        # unspecified rather than inventing a show or losing the award.
+        semantics["mucked"] = sorted(
+            name for name in semantics["mucked"] if name not in folded and name not in semantics["collectees"]
+        )
     else:
         del semantics["shown"]
         del semantics["mucked"]

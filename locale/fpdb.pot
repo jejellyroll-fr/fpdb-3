@@ -89,7 +89,8 @@ msgstr ""
 #: fpdb_3_legacy/help_search_ui.py fpdb_3_legacy/hh_batch_dialog.py
 #: fpdb_3_legacy/hh_sample_dialog.py fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/modern_hud_preferences/preview_widgets.py
-#: fpdb_3_legacy/replay_range_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
 msgid "Close"
 msgstr ""
 
@@ -435,7 +436,8 @@ msgid "All"
 msgstr ""
 
 #: fpdb_3_legacy/Filters.py fpdb_3_legacy/filter_presentation.py
-#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/tag_picker.py
+#: fpdb_3_legacy/filter_presets.py fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/tag_picker.py
 msgid "None"
 msgstr ""
 
@@ -967,6 +969,27 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
 msgid "HUD running"
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import is stopping. New hands may be delayed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import stopped · New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database damaged. New hands will not arrive."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+msgid "Auto Import paused · Database unreachable. New hands may be delayed."
+msgstr ""
+
+#: fpdb_3_legacy/GuiAutoImport.py
+#, python-brace-format
+msgid "Auto Import running · Polling every {seconds} seconds."
 msgstr ""
 
 #: fpdb_3_legacy/GuiAutoImport.py
@@ -3279,6 +3302,18 @@ msgstr ""
 msgid "Player scatter plot…"
 msgstr ""
 
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Export preflop opportunities…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Preflop export"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Remove the historical cutoff before exporting."
+msgstr ""
+
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/research_shared_dialog.py
 msgid "Shared history · Reverse HUD"
 msgstr ""
@@ -3921,6 +3956,14 @@ msgid "Choose Hero only to open a manually selected review cohort."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Compare matched strategy…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Compare exact matched opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Save layout…"
 msgstr ""
 
@@ -3930,6 +3973,18 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Sample and coverage"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Source decision"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "The exact source decision is unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyDashboard.py
+msgid "Matched comparison"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
@@ -7785,7 +7840,7 @@ msgstr ""
 msgid "Include"
 msgstr ""
 
-#: fpdb_3_legacy/hand_share_dialog.py
+#: fpdb_3_legacy/hand_share_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 msgid "Export preview"
 msgstr ""
 
@@ -8035,6 +8090,14 @@ msgid "Highlight masked fields"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Previous change on page"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Next change on page"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "New output folder"
 msgstr ""
 
@@ -8042,7 +8105,7 @@ msgstr ""
 msgid "Choose parent folder…"
 msgstr ""
 
-#: fpdb_3_legacy/hh_batch_dialog.py
+#: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_preflop_dialog.py
 msgid "Build preview"
 msgstr ""
 
@@ -11957,11 +12020,15 @@ msgid "Choose the local export key"
 msgstr ""
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
-msgid "Finish the current review draft first."
+msgid "PLO4 scenario"
 msgstr ""
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
-msgid "PLO4 scenario"
+msgid "The finding was saved, but the review could not be refreshed."
+msgstr ""
+
+#: fpdb_3_legacy/plo4_scenario_dialog.py
+msgid "Finish the current review draft first."
 msgstr ""
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
@@ -11978,10 +12045,6 @@ msgstr ""
 
 #: fpdb_3_legacy/plo4_scenario_dialog.py
 msgid "The finding could not be saved."
-msgstr ""
-
-#: fpdb_3_legacy/plo4_scenario_dialog.py
-msgid "The finding was saved, but the review could not be refreshed."
 msgstr ""
 
 #: fpdb_3_legacy/pt4hud_dialogs.py
@@ -12498,6 +12561,10 @@ msgid "Enter an explicit range to calculate equity."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+msgid "Made hand / draws"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Weight"
 msgstr ""
 
@@ -12584,7 +12651,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 17:36+0100\n"
+"POT-Creation-Date: 2026-12-31 20:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12627,6 +12694,18 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Zero weight (excluded)"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Hand features unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Made hands (remaining weight): "
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+msgid "Draws (may overlap; ignores declared dead cards): "
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -14390,6 +14469,91 @@ msgstr ""
 msgid "the last hand in the sample"
 msgstr ""
 
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires PLO4 pot-limit filters."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires cash hands."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preflop export requires the hero's decisions."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Export preflop opportunities"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Post-session export of all eligible decisions in the current filters. The "
+"scope is PLO4 pot-limit cash, six-max. No live HUD or upload is used."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid ""
+"Uses the hero stored in each hand. All eligible decisions are exported. The "
+"default export includes hero cards and local hand IDs."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py fpdb_3_legacy/stat_editor_dialog.py
+msgid "Cancel preview"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Save reviewed export…"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Build a preview to review counts, disclosures and limitations."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Building preview…"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Preview cancelled. Nothing was written."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid ""
+"Eligible hands: {hands} · Eligible decisions: {decisions} · Exported: "
+"{exported} · Unavailable hands: {unavailable}"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Selection, exclusions and disclosures"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Choose the parent folder"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Folder name"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "New export folder"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+msgid "Choose a simple new folder name."
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid "Export failed: {error}"
+msgstr ""
+
+#: fpdb_3_legacy/research_preflop_dialog.py
+#, python-brace-format
+msgid "Saved locally to {path}"
+msgstr ""
+
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Shared history requires cash NLHE filters."
 msgstr ""
@@ -15515,10 +15679,6 @@ msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Preview results"
-msgstr ""
-
-#: fpdb_3_legacy/stat_editor_dialog.py
-msgid "Cancel preview"
 msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/stat_packs_dialog.py
@@ -16831,33 +16991,4 @@ msgstr ""
 
 #: fpdb_3_legacy/update_notice.py
 msgid "GitHub could not be reached. Check your connection and try again later."
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Previous change on page"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Next change on page"
-msgstr ""
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Auto Import is stopping. New hands may be delayed."
-msgstr ""
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Auto Import stopped · New hands will not arrive."
-msgstr ""
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Auto Import paused · Database damaged. New hands will not arrive."
-msgstr ""
-
-#: fpdb_3_legacy/GuiAutoImport.py
-msgid "Auto Import paused · Database unreachable. New hands may be delayed."
-msgstr ""
-
-#: fpdb_3_legacy/GuiAutoImport.py
-#, python-brace-format
-msgid "Auto Import running · Polling every {seconds} seconds."
 msgstr ""

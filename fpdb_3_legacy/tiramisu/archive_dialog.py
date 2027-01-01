@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 from collections.abc import Callable
 from pathlib import Path
 from threading import Event
@@ -25,24 +26,34 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy.tiramisu import archive_install, installs
-from fpdb_3_legacy.tiramisu.archive_plan import ArchivePlan, archive_digest, plan_archive
+from fpdb_3_legacy.tiramisu.archive_plan import (
+    ArchiveIdentity,
+    ArchivePlan,
+    archive_digest,
+    archive_identity,
+    plan_archive,
+)
 
 ArchiveKey = tuple[str, int, int]
 
 
-def _trash_reviewed_archive(path: Path, checksum: str, cancelled: Callable[[], bool]) -> None:
+def _trash_reviewed_archive(path: Path, checksum: str, identity: ArchiveIdentity | None,
+                            cancelled: Callable[[], bool]) -> None:
     """Move only the unchanged reviewed archive to the system trash."""
-    if path.is_symlink() or not path.is_file():
-        raise ValueError("The original archive is no longer a regular file.")
-    before = path.stat()
-    with path.open("rb") as stream:
+    def check(info: os.stat_result) -> None:
+        if not stat.S_ISREG(info.st_mode) or identity is None or not identity[1] or archive_identity(info) != identity:
+            raise ValueError("The archive changed since review. It was kept.")
+
+    check(path.lstat())
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        check(os.fstat(stream.fileno()))
         if archive_digest(stream) != checksum:
             raise ValueError("The archive changed since review. It was kept.")
-    after = path.stat()
-    if not os.path.samestat(before, after) or before.st_mtime_ns != after.st_mtime_ns or before.st_size != after.st_size:
-        raise ValueError("The archive changed since review. It was kept.")
+        check(os.fstat(stream.fileno()))
     if cancelled():
         raise ValueError("Cleanup cancelled. The archive was kept.")
+    check(path.lstat())
     moved, _location = QFile.moveToTrash(str(path))
     if not moved:
         raise OSError("The system trash is unavailable. The archive was kept.")
@@ -361,8 +372,8 @@ class ArchiveDialog(QDialog):  # pylint: disable=too-many-instance-attributes
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No, QMessageBox.StandardButton.No,
         )
         if answer == QMessageBox.StandardButton.Yes:
-            archive, checksum = self.archive, self.plan.sha256
-            self._start("Trash", lambda: _trash_reviewed_archive(archive, checksum, self._cancel.is_set))
+            archive, plan = self.archive, self.plan
+            self._start("Trash", lambda: _trash_reviewed_archive(archive, plan.sha256, plan.identity, self._cancel.is_set))
 
     def reject(self) -> None:
         if self._task is not None:

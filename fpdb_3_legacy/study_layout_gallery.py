@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from . import stat_packs
-from .research_studies import StudyRegistry, builtin_studies
+from .research_studies import StudyRegistry
 from .research_study_layouts import MAX_LAYOUT_BYTES, StudyLayout, decode_layout, encode_layout
 
 PACKAGE_SUFFIX = ".fpdbstudypack"
@@ -17,7 +17,13 @@ PACKAGE_VERSION = 1
 
 
 def _registry(registry: StudyRegistry | None) -> StudyRegistry:
-    return registry if registry is not None else builtin_studies()
+    if registry is not None:
+        return registry
+    # Gallery validation must see the same shipped studies as Study Explorer,
+    # including the mixed-game catalogue.
+    from .mixed_game_studies import study_explorer_registry  # noqa: PLC0415
+
+    return study_explorer_registry()
 
 
 def read_package(data: bytes, *, registry: StudyRegistry | None = None) -> tuple[str, str, StudyLayout]:

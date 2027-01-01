@@ -8,6 +8,7 @@ The Tiramisu launcher and System Build Manager concept credits Beezus Fuffoon.
 from __future__ import annotations
 
 import hashlib
+import os
 import stat
 import struct
 import tarfile as tar_module
@@ -23,6 +24,7 @@ MAX_EXPANDED_BYTES = 4 * 1024**3
 MAX_METADATA_BYTES = 16 * 1024**2
 MAX_PATH_NODES = 250_000
 _RESERVED = {"con", "prn", "aux", "nul", *(f"{p}{i}" for p in ("com", "lpt") for i in "123456789¹²³")}
+ArchiveIdentity = tuple[int, int, int, int, int]
 
 
 class ArchivePlanError(ValueError):
@@ -38,6 +40,12 @@ class ArchivePlan:
     expanded_bytes: int
     sha256: str = ""
     entries: tuple[str, ...] = ()
+    identity: ArchiveIdentity | None = None
+
+
+def archive_identity(info: os.stat_result) -> ArchiveIdentity:
+    """Identify the reviewed file as well as its content metadata."""
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
 def _parts(name: str) -> tuple[str, ...]:
@@ -274,6 +282,7 @@ def plan_archive(path: str | Path, *, max_entries: int = MAX_ENTRIES,
     path = Path(path)
     try:
         with path.open("rb") as stream:
+            identity = archive_identity(os.fstat(stream.fileno()))
             checksum = archive_digest(stream)
             if path.name.lower().endswith(".zip"):
                 _check_zip_directory(stream, max_entries)
@@ -284,6 +293,8 @@ def plan_archive(path: str | Path, *, max_entries: int = MAX_ENTRIES,
                     result = _plan(_tar_entries(archive), max_entries, max_bytes)
             else:
                 raise ArchivePlanError("Expected a ZIP or tar.gz archive")
-            return ArchivePlan(result.roots, result.entry_count, result.expanded_bytes, checksum, result.entries)
+            if archive_identity(os.fstat(stream.fileno())) != identity:
+                raise ArchivePlanError("Archive changed during review")
+            return ArchivePlan(result.roots, result.entry_count, result.expanded_bytes, checksum, result.entries, identity)
     except (OSError, EOFError, tar_module.TarError, zipfile.BadZipFile, UnicodeError, NotImplementedError) as exc:
         raise ArchivePlanError("Unreadable or malformed archive") from exc
