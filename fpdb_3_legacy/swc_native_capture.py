@@ -253,6 +253,19 @@ _STUD_STREETS = ["BLINDSANTES", "THIRD", "FOURTH", "FIFTH", "SIXTH", "SEVENTH"]
 _SINGLE_DRAW_STREETS = ["BLINDSANTES", "DEAL", "DRAWONE"]
 _TRIPLE_DRAW_STREETS = ["BLINDSANTES", "DEAL", "DRAWONE", "DRAWTWO", "DRAWTHREE"]
 
+_NATIVE_DRAW_CATEGORIES = frozenset({"27_1draw", "27_3draw", "badugi", "badeucey", "badacey"})
+_DRAW_STREETS = ("DRAWONE", "DRAWTWO", "DRAWTHREE")
+
+
+def _native_draw_street(category: str, round_number: int) -> str:
+    """Even draw rounds can still carry the preceding betting action."""
+    rounds = _SINGLE_DRAW_ROUND_STREETS if category == "27_1draw" else _TRIPLE_DRAW_ROUND_STREETS
+    showdown_round = 4 if category == "27_1draw" else 8
+    if round_number in range(2, showdown_round + 1, 2):
+        return "DEAL" if round_number == 2 else _DRAW_STREETS[(round_number - 4) // 2]
+    return rounds.get(round_number, "UNKNOWN")
+
+
 _CATEGORY_ROUND_STREETS = {
     "studhi": _STUD_ROUND_STREETS,
     "studhilo": _STUD_ROUND_STREETS,
@@ -310,6 +323,8 @@ def native_action_street(
     action before later deal/transition events; native round 6 actions are the
     seventh-street betting round, not showdown actions.
     """
+    if category in _NATIVE_DRAW_CATEGORIES:
+        return _native_draw_street(category, round_number)
     board_game = family in {"holdem", "omaha", "drawmaha"}
     board_transition = (round_number in {2, 3, 4} and 2 in event_types) or (round_number == 5 and 3 in event_types)
     action_round = round_number - 1 if board_game and board_transition else round_number
@@ -1332,7 +1347,7 @@ _NATIVE_CANONICAL_ACTION_TYPES = {
 
 
 def build_native_canonical_actions(
-    action_evidence: list[dict], returned: list[dict], *, stud: bool = False
+    action_evidence: list[dict], returned: list[dict], *, stud: bool = False, draw: bool = False
 ) -> list[dict]:
     """Convert exact native increments to Hand.py action semantics.
 
@@ -1361,7 +1376,7 @@ def build_native_canonical_actions(
         player = evidence["player"]
         street = evidence["street"]
         amount = evidence["amount_native"]
-        contribution_street = "PREFLOP" if native_type in {"small_blind", "big_blind"} else street
+        contribution_street = ("DEAL" if draw else "PREFLOP") if native_type in {"small_blind", "big_blind"} else street
         key = (contribution_street, player)
         contributed[key] = contributed.get(key, 0) + amount
         action = {"type": action_type, "player": player, "street": street, "amount": amount}
@@ -1383,6 +1398,194 @@ def build_native_canonical_actions(
             return []
         actions.append({"type": "uncalled", "player": player, "street": street, "amount": amount})
     return actions
+
+
+def _native_draw_actions(  # noqa: C901 - validate ordered wire and dealer events together
+    category: str,
+    steps: list[dict],
+    draws: list[dict],
+    evidence: list[dict],
+) -> list[dict] | None:
+    """Match dealer draw counts to seat-labelled native draw events.
+
+    The wire identifies the seat and whether cards were drawn. Only the
+    dealer identifies the count. Unknown type-9 events or unmatched dealer
+    messages prevent reconstruction.
+    """
+    streets = (
+        {"final": "DRAWONE"}
+        if category == "27_1draw"
+        else {"first": "DRAWONE", "second": "DRAWTWO", "final": "DRAWTHREE"}
+    )
+    rounds = (
+        {2: "final", 3: "final"}
+        if category == "27_1draw"
+        else {2: "first", 3: "first", 4: "second", 5: "second", 6: "final", 7: "final"}
+    )
+    terminal = 4 if category == "27_1draw" else 8
+    pending = list(draws)
+    by_event = {(a["step_num"], a["event_index"]): a for a in evidence}
+    participants = {a["player"] for a in evidence}
+    folded: set[str] = set()
+    expected: dict[str, set[str]] = {}
+    drawn: dict[str, set[str]] = {}
+    ordered = []
+    for step in steps:
+        for event in step["native_events"]:
+            if event["type_code"] != 9:
+                continue
+            code = event["action_code"]
+            key = (step["step_num"], event["event_index"])
+            if code in _NATIVE_ACTION_LABELS:
+                if key not in by_event:
+                    return None
+                action = by_event[key]
+                if action["street"] in _DRAW_STREETS:
+                    expected.setdefault(action["street"], participants - folded)
+                ordered.append({"bet": action})
+                if action["action"] == "fold":
+                    folded.add(action["player"])
+            elif code in (18, 19):
+                ordinal = rounds.get(step["native_round"])
+                player = event.get("player_name_evidence")
+                matches = [
+                    i
+                    for i, draw in enumerate(pending)
+                    if draw["draw"] == ordinal
+                    and draw["player"] == player
+                    and 0 <= draw["cards_drawn"] <= (4 if category == "badugi" else 5)
+                    and (draw["cards_drawn"] == 0) == (code == 19)
+                ]
+                if len(matches) != 1 or event["funds"] != 0:
+                    return None
+                draw = pending.pop(matches[0])
+                street = streets[ordinal]
+                expected.setdefault(street, participants - folded)
+                if player not in expected[street] or player in drawn.setdefault(street, set()):
+                    return None
+                drawn[street].add(player)
+                ordered.append(
+                    {
+                        "draw": {
+                            "type": "stands pat" if not draw["cards_drawn"] else "discards",
+                            "player": player,
+                            "street": streets[ordinal],
+                            "num": draw["cards_drawn"],
+                        }
+                    }
+                )
+            elif (
+                code not in (10, 11, 16)
+                or step["native_round"] < terminal
+                or event["funds"] != 0
+                or "player_name_evidence" not in event
+            ):
+                return None
+    if pending or any(drawn.get(street, set()) != players for street, players in expected.items()):
+        return None
+    return ordered
+
+
+def _native_draw_ante(
+    evidence: list[dict],
+    seats: dict[int, NativePlayerIdentity],
+    opening: list[NativeGameStateSnapshot],
+    previous: dict[str, int],
+    collections: list[dict],
+    returned: list[dict],
+) -> list[dict]:
+    """Prove a uniform unannounced ante from consecutive seat balances.
+
+    Only the immediately preceding completed hand supplies the opening
+    baseline. The caller still requires the current hand's per-seat ledger
+    and total settlement to close.
+    """
+    if not opening or not previous or not evidence:
+        return []
+    participants = {a["player"] for a in evidence} | {c["player"] for c in collections}
+    first = {p.name: p.stack_units for p in opening[0].players}
+    paid = Counter()
+    for action in evidence:
+        if action["step_num"] == 1 and action["action"] in _NATIVE_MONETARY_ACTIONS:
+            paid[action["player"]] += action["funds_byte"]
+    if any(n not in previous or first.get(n) is None for n in participants):
+        return []
+    differences = {previous[n] - first[n] - paid[n] for n in participants}
+    if len(differences) != 1 or (ante := differences.pop()) <= 0:
+        return []
+    if not participants <= {p.name for p in seats.values()}:
+        return []
+    paid_total = sum(a["funds_byte"] for a in evidence if a["action"] in _NATIVE_MONETARY_ACTIONS)
+    settlement = sum(c["amount_native"] for c in (*collections, *returned))
+    if paid_total + ante * len(participants) != settlement:
+        return []
+    return [
+        {
+            "sequence": 0,
+            "step_num": 1,
+            "event_index": -1,
+            "street": "BLINDSANTES",
+            "player": name,
+            "action": "ante",
+            "native_index": seat,
+            "funds_byte": ante,
+            "source": "consecutive_closed_seat_balances",
+        }
+        for seat, player in sorted(seats.items())
+        if (name := player.name) in participants
+    ]
+
+
+def _merge_native_draw_actions(ordered: list[dict], evidence: list[dict], returned: list[dict]) -> list[dict]:
+    """Interleave verified draw decisions with betting actions on each street."""
+    canonical = build_native_canonical_actions(evidence, returned, draw=True)
+    if not canonical:
+        return []
+    antes = sum(a["action"] == "ante" for a in evidence)
+    result = canonical[:antes]
+    betting = iter(canonical[antes : len(evidence)])
+    for entry in ordered:
+        result.append(next(betting) if "bet" in entry else entry["draw"])
+    result.extend(canonical[len(evidence) :])
+    return result
+
+
+def _native_draw_visible_cards(
+    snapshots: list[NativeGameStateSnapshot], steps: list[dict], category: str, login: str | None
+) -> tuple:
+    """Keep only complete observed holdings, with their actual street."""
+    count = 4 if category == "badugi" else 5
+    initial = {}
+    final = {}
+    showdown_round = 4 if category == "27_1draw" else 8
+    shown_seats = {
+        event["native_index"]
+        for step in steps
+        if step["native_round"] >= showdown_round
+        for event in step["native_events"]
+        if event["type_code"] == 9 and event["action_code"] == 10
+    }
+    for snap in snapshots:
+        for player in snap.players:
+            cards = native_seat_cards(player.state_block)
+            if not cards or len(cards) != count or len(set(cards)) != count or max(cards) > 51:
+                continue
+            row = [card_id_to_str(card) for card in cards]
+            if snap.round_number == 1:
+                initial.setdefault(player.name, row)
+            elif snap.round_number >= showdown_round and player.seat_idx in shown_seats:
+                final[player.name] = row
+    # A single visible initial holding identifies the local player before
+    # showdown. A login, when present, takes precedence.
+    hero = login if login in initial else next(iter(initial)) if login is None and len(initial) == 1 else None
+    rows = [
+        {"player": name, "street": "DEAL", "cards": cards, "dealt": name == hero}
+        for name, cards in initial.items()
+        if name == hero
+    ]
+    last_street = "DRAWONE" if category == "27_1draw" else "DRAWTHREE"
+    rows.extend({"player": name, "street": last_street, "cards": cards, "shown": True} for name, cards in final.items())
+    return hero, rows
 
 
 def extract_native_hero_hole_cards(
@@ -3341,6 +3544,70 @@ def promote_native_stud_importability(hands: list[dict]) -> None:
         audit.update(importable=True, status="importable", reasons=[])
 
 
+def promote_native_draw_importability(hands: list[dict]) -> None:  # noqa: C901 - conservative import gates
+    """Enable only reconciled draw hands with proven seats and draw counts."""
+    for hand in hands:
+        game, audit = hand["game"], hand["metadata"]["importability"]
+        if game["base"] != "draw" or game["category"] not in _NATIVE_DRAW_CATEGORIES:
+            continue
+        ledger = hand.get("native_seat_ledger") or {}
+        actions = hand.get("actions") or []
+        if not (
+            actions
+            and ledger.get("closed")
+            and audit["complete_action_players"]
+            and audit["settlement_conservation_complete"]
+            and audit["has_small_blind"]
+            and audit["has_big_blind"]
+            and audit["has_collection"]
+            and audit["dealer_hand_started"]
+            and audit["dealer_hand_complete"]
+            and hand["metadata"].get("draw_private_cards_complete")
+            and hand["gametype"]["limitType"] in {"nl", "pl", "fl"}
+            and hand["gametype"]["sb"] > 0
+            and hand["gametype"]["bb"] > 0
+            and (hand["gametype"]["type"] != "tour" or hand.get("tournament_id") is not None)
+        ):
+            if not ledger.get("closed"):
+                audit["reasons"].append("per-seat draw ledger does not close")
+            if not actions:
+                audit["reasons"].append("draw decisions or betting actions are incomplete")
+            if not audit["dealer_hand_started"] or not audit["dealer_hand_complete"]:
+                audit["reasons"].append("dealer did not confirm both hand boundaries")
+            continue
+        seats = {p["name"]: p["seat_idx"] for p in hand["players"] if isinstance(p.get("seat_idx"), int)}
+        participants = _native_hand_participants(hand)
+        small = next((a["player"] for a in actions if a["type"] == "small blind"), None)
+        big = next((a["player"] for a in actions if a["type"] == "big blind"), None)
+        if not participants <= seats.keys() or small not in seats or big not in seats:
+            audit["reasons"].append("draw participant or blind seat is not proven")
+            continue
+        capacity = hand["gametype"]["maxSeats"]
+        if not isinstance(capacity, int) or capacity < 2:
+            continue
+        # Accept heads-up or an occupied seat immediately before the small
+        # blind. A gap could be a dead button, so it remains capture-only.
+        if len(participants) == 2:
+            button = seats[small]
+        else:
+            button = (seats[small] - 1) % capacity
+            if button not in {seats[n] for n in participants}:
+                audit["reasons"].append("button seat cannot be proven from blind order")
+                continue
+        next_after_small = min(
+            (n for n in participants if n != small),
+            key=lambda n: (seats[n] - seats[small]) % capacity,
+            default=None,
+        )
+        if next_after_small != big:
+            audit["reasons"].append("blind seat order is inconsistent")
+            continue
+        hand["buttonpos"] = button
+        hand["metadata"]["button_source"] = "verified_blind_seat_order"
+        game["fpdb_supported"] = True
+        audit.update(importable=True, status="importable", reasons=[])
+
+
 def _native_bomb_pot_amount(action_evidence: list[dict]) -> int:
     """The ante money that seeded a bomb pot, in cents, or 0 if this is not one.
 
@@ -3538,7 +3805,7 @@ def native_hand_is_publicly_importable(hand: dict) -> bool:
     """
     base = (hand.get("game") or {}).get("base")
     audit = (hand.get("metadata") or {}).get("importability") or {}
-    if base == "stud":
+    if base == "stud" or (base == "draw" and hand["game"].get("category") in _NATIVE_DRAW_CATEGORIES):
         # Stud has no blinds for the flags below to find; its own promoter
         # checks seats, amounts and the closed ledger, and only it raises the flag.
         return audit.get("importable") is True and bool(hand.get("actions"))
@@ -3588,7 +3855,7 @@ def _native_envelope_rank(hand: dict) -> tuple:
     )
 
 
-def _normalize_native_hands_one_source(  # noqa: PLR0915 - protocol normalization is intentionally linear
+def _normalize_native_hands_one_source(  # noqa: C901, PLR0912, PLR0915 - linear protocol normalization
     messages: list[NativeProtocolMessage], *, raw_ref: str
 ) -> list[dict]:
     """Normalize the messages of a single capture source."""
@@ -3625,6 +3892,7 @@ def _normalize_native_hands_one_source(  # noqa: PLR0915 - protocol normalizatio
     )
 
     hands = []
+    previous_balances: dict[int, dict[str, int]] = {}
     for (table_id, hand_id), snapshots in grouped.items():
         table = table_infos[table_id]
         native_game = game_changes_by_hand.get((table_id, hand_id))
@@ -3639,8 +3907,9 @@ def _normalize_native_hands_one_source(  # noqa: PLR0915 - protocol normalizatio
         hand_seats = _native_hand_seat_map(snapshots)
         # Stud reads each action's player straight off the seat array: the
         # type-9 index is the seat, and the snapshot names who sits there.
-        # Hold'em and draw keep their own seat evidence for now.
-        action_seats = hand_seats if family == "stud" else {}
+        # Supported draw games use the same physical seat evidence.
+        supported_draw = family == "draw" and category in _NATIVE_DRAW_CATEGORIES
+        action_seats = hand_seats if family == "stud" or supported_draw else {}
         steps = []
         previous_step = None
         for step_num, snapshot in enumerate(snapshots, 1):
@@ -3805,11 +4074,25 @@ def _normalize_native_hands_one_source(  # noqa: PLR0915 - protocol normalizatio
             steps, family
         )
         returned = dealer_returns_by_hand.get((table_id, hand_id), [])
-        native_funds_byte_conserved = family in {
-            "holdem",
-            "omaha",
-            "stud",
-        } and add_native_funds_byte_amounts_if_conserved(action_evidence, collections, returned)
+        if supported_draw:
+            antes = _native_draw_ante(
+                action_evidence, hand_seats, snapshots, previous_balances.get(table_id, {}), collections, returned
+            )
+            action_evidence = antes + action_evidence
+        draw_order = _native_draw_actions(category, steps, native_draws, action_evidence) if supported_draw else None
+        native_funds_byte_conserved = (
+            (not supported_draw or draw_order is not None)
+            and (
+                family
+                in {
+                    "holdem",
+                    "omaha",
+                    "stud",
+                }
+                or supported_draw
+            )
+            and add_native_funds_byte_amounts_if_conserved(action_evidence, collections, returned)
+        )
         native_blinds = _native_hand_stakes(
             family,
             native_stud_betting_structure,
@@ -3817,10 +4100,18 @@ def _normalize_native_hands_one_source(  # noqa: PLR0915 - protocol normalizatio
             action_evidence,
             tournament=table.tournament_id is not None,
         )
+        if supported_draw:
+            native_blinds["ante"] = next((a["funds_byte"] for a in action_evidence if a["action"] == "ante"), 0)
+            if limit_type == "fl" and native_game:
+                small_bet = int(native_game["small_bet"])
+                native_blinds.update(sb=small_bet / 2, bb=small_bet)
         native_stud_accounting = (
             audit_native_stud_accounting(action_evidence, native_stud_forced_bets, collections, returned)
             if family == "stud"
             else None
+        )
+        draw_hero, draw_cards = (
+            _native_draw_visible_cards(snapshots, steps, category, local_player) if supported_draw else (None, [])
         )
         native_hero_hole_cards = (
             extract_native_hero_hole_cards(snapshots, local_player, 4) if family == "omaha" else None
@@ -3830,6 +4121,8 @@ def _normalize_native_hands_one_source(  # noqa: PLR0915 - protocol normalizatio
             if native_funds_byte_conserved
             else []
         )
+        if supported_draw and native_funds_byte_conserved and draw_order is not None:
+            canonical_actions = _merge_native_draw_actions(draw_order, action_evidence, returned)
         # Every amount is exact once settlement conserves, so each player's
         # stack can be read off the seat funds and checked against the hand.
         native_seat_ledger = (
@@ -3843,7 +4136,16 @@ def _normalize_native_hands_one_source(  # noqa: PLR0915 - protocol normalizatio
             action_evidence=action_evidence,
             stud_accounting=native_stud_accounting,
             settlement_conservation_complete=native_funds_byte_conserved,
-            private_cards_complete=native_hero_hole_cards is not None,
+            initial_stacks_complete=bool(supported_draw and native_seat_ledger and native_seat_ledger["closed"]),
+            private_cards_complete=(
+                (
+                    local_player is None
+                    or local_player not in {a["player"] for a in action_evidence}
+                    or any(c["player"] == local_player and c["street"] == "DEAL" for c in draw_cards)
+                )
+                if supported_draw
+                else native_hero_hole_cards is not None
+            ),
             dealer_hand_started=any(event["text"] == "New hand started" for event in dealer_events),
             dealer_hand_complete=any(event["text"] == "Hand complete" for event in dealer_events),
         )
@@ -3859,7 +4161,7 @@ def _normalize_native_hands_one_source(  # noqa: PLR0915 - protocol normalizatio
                 "player_id": player.player_id,
                 "name": player.name,
                 "seat_idx": seat_by_player.get(player.player_id)
-                if family == "stud"
+                if family == "stud" or supported_draw
                 else next(
                     (
                         seat_idx
@@ -3929,7 +4231,10 @@ def _normalize_native_hands_one_source(  # noqa: PLR0915 - protocol normalizatio
                 "players": native_players,
                 "steps": steps,
                 **board_output,
-                "holecards": _native_envelope_holecards(
+                **({"hero": draw_hero} if supported_draw and draw_hero else {}),
+                "holecards": draw_cards
+                if supported_draw
+                else _native_envelope_holecards(
                     family, native_stud_cards, native_hero_hole_cards, canonical_actions, collections
                 ),
                 "action_evidence": action_evidence,
@@ -3957,6 +4262,17 @@ def _normalize_native_hands_one_source(  # noqa: PLR0915 - protocol normalizatio
                 "raw_refs": [raw_ref],
                 "metadata": {
                     "adapter": "swc_native",
+                    **(
+                        {
+                            "draw_private_cards_complete": (
+                                local_player is None
+                                or local_player not in {a["player"] for a in action_evidence}
+                                or any(c["player"] == local_player and c["street"] == "DEAL" for c in draw_cards)
+                            )
+                        }
+                        if supported_draw
+                        else {}
+                    ),
                     "state_model": "snapshot",
                     "money_unit": "room_native_integer",
                     "player_funds_field": "native_seat_funds_amount",
@@ -3968,9 +4284,18 @@ def _normalize_native_hands_one_source(  # noqa: PLR0915 - protocol normalizatio
                 },
             }
         )
+        # A completed preceding hand can provide a balance baseline for an
+        # unannounced ante in the next hand at this table.
+        if any(event["text"] == "Hand complete" for event in dealer_events):
+            previous_balances[table_id] = {
+                p.name: p.stack_units for p in snapshots[-1].players if p.stack_units is not None
+            }
+        else:
+            previous_balances.pop(table_id, None)
     add_native_starting_stacks(hands, messages)
     promote_native_omaha_importability(hands)
     promote_native_stud_importability(hands)
+    promote_native_draw_importability(hands)
     return hands
 
 
