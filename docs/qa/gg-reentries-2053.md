@@ -46,3 +46,21 @@ FPDB_2053_SQL_CERT=1 FPDB_WAVE2_SQL_CERT=1 FPDB_TEST_DATABASES=mysql \
 
 Set the loopback `FPDB_MYSQL_*` connection variables as described above.
 This additional run does not establish MySQL 8.4 or PostgreSQL parity.
+
+## MySQL 8.4 verification
+
+Revision `30dc9bf93069167083772c2c571b6075df9b2247` passed the
+MySQL server test on macOS ARM64 with MySQL 8.4.13. The server was initialized
+in a temporary directory, bound to loopback, and stopped after the test. The
+test used a new empty `fpdb_cert` database and an account restricted to it.
+The result was 1 passed with 149 warnings.
+
+```sh
+FPDB_2053_SQL_CERT=1 FPDB_WAVE2_SQL_CERT=1 FPDB_TEST_DATABASES=mysql \
+  python -m pytest -q -o addopts= --disable-warnings \
+  'tests/test_gg_reentries_2053.py::test_paid_reentries_on_disposable_server[mysql]'
+```
+
+Set the loopback `FPDB_MYSQL_*` connection variables as described above.
+Historical impact remains unknown without authorized copies and reviewed
+source summaries.
