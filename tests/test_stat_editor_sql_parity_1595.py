@@ -53,7 +53,7 @@ def _snapshot(config, db, folder, monkeypatch):
         partitions = []
         timeline = explanations.hand_decision_timeline
         for state in ("unknown", "unsupported"):
-            def incomplete(hand):
+            def incomplete(hand, state=state):
                 result = timeline(hand)
                 if state == "unsupported":
                     return HandDecisionTimeline(None, "unsupported_betting_structure")
