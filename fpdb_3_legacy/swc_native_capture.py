@@ -2622,6 +2622,37 @@ def _native_board_candidate(payload: bytes, count_offset: int, table_offset: int
     return (first_board, second_board) if second_board else (first_board,)
 
 
+def _native_unannounced_game_evidence(snapshots: list[NativeGameStateSnapshot], steps: list[dict]) -> dict:
+    """Report observed board and shown-card shapes without assigning game rules.
+
+    A generic table name or a later rotation cannot establish the game for an
+    earlier hand. Only a show event plus a non-overlapping board is counted.
+    """
+    board_sizes: set[int] = set()
+    shown_counts: set[int] = set()
+    shown_seats = {
+        event["native_index"]
+        for step in steps
+        for event in step["native_events"]
+        if event["type_code"] == 9 and event["action_code"] == 10
+    }
+    for snapshot in snapshots:
+        boards = extract_native_boards(snapshot, "omaha")
+        if len(boards) != 1 or len(boards[0]) not in {3, 4, 5}:
+            continue
+        board = set(boards[0])
+        board_sizes.add(len(board))
+        for player in snapshot.players:
+            if player.seat_idx not in shown_seats:
+                continue
+            cards = native_seat_cards(player.state_block)
+            if not cards or not 2 <= len(cards) <= 6 or len(set(cards)) != len(cards) or any(c > 51 for c in cards):
+                continue
+            if not board.intersection(card_id_to_str(c) for c in cards):
+                shown_counts.add(len(cards))
+    return {"board_candidate_sizes": sorted(board_sizes), "shown_card_counts": sorted(shown_counts)}
+
+
 def extract_native_boards(snapshot: NativeGameStateSnapshot, family: str) -> tuple[tuple[str, ...], ...]:
     """Extract confirmed Hold'em/Omaha board(s) stored before the table footer.
 
@@ -4359,6 +4390,11 @@ def _normalize_native_hands_one_source(  # noqa: C901, PLR0912, PLR0915 - linear
                 "metadata": {
                     "adapter": "swc_native",
                     **(
+                        {"unannounced_game_evidence": _native_unannounced_game_evidence(snapshots, steps)}
+                        if base == "unknown"
+                        else {}
+                    ),
+                    **(
                         {
                             "board_private_cards_complete": (
                                 local_player is None
@@ -4649,6 +4685,39 @@ def print_normalized_hands(path: Path) -> int:
         messages = list(iter_protocol_messages(iter_capture_records(stream), include_outbound=True))
     hands = normalize_native_hands(messages, raw_ref=str(path.expanduser().resolve()))
     print(json.dumps(hands, indent=2, sort_keys=True))
+    return len(hands)
+
+
+def summarize_native_game_evidence(hands: list[dict]) -> dict:
+    """Aggregate capture readiness without player, table or hand identifiers."""
+    games: dict[str, Counter] = {}
+    for hand in hands:
+        category = hand["game"]["category"]
+        counts = games.setdefault(category, Counter())
+        audit = hand["metadata"].get("importability") or {}
+        counts["hands"] += 1
+        counts["importable"] += int(native_hand_is_publicly_importable(hand))
+        counts["dealer_complete"] += int(bool(audit.get("dealer_hand_complete")))
+        counts["draw_announcements"] += len(hand.get("native_draws") or ())
+        counts["multiple_recipients"] += int(len({c["player"] for c in hand.get("collections") or ()}) > 1)
+        if "hybrid_board_candidates" in hand:
+            counts["full_board_candidates"] += int(any(len(b) == 5 for b in hand["hybrid_board_candidates"]))
+        evidence = hand["metadata"].get("unannounced_game_evidence") or {}
+        for size in evidence.get("shown_card_counts", ()):
+            counts[f"shown_{size}_card_hands"] += 1
+        if evidence.get("board_candidate_sizes"):
+            counts["board_candidate_hands"] += 1
+    return {category: dict(sorted(counts.items())) for category, counts in sorted(games.items())}
+
+
+def print_native_game_evidence(path: Path) -> int:
+    """Print aggregate evidence, including from an archive still being written."""
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    records, _ = read_records_since(path, 0)
+    messages = NativeProtocolStream().feed(records)
+    hands = normalize_native_hands(messages, raw_ref="local")
+    print(json.dumps(summarize_native_game_evidence(hands), indent=2, sort_keys=True))
     return len(hands)
 
 
