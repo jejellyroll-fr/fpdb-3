@@ -2,14 +2,15 @@
 
 import os
 from dataclasses import replace
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QMessageBox, QPushButton
+from PySide6.QtWidgets import QMessageBox, QPushButton, QTabWidget
 
 from fpdb_3_legacy.equity_async import EquitySubmission
 from fpdb_3_legacy.replay_range_dialog import ReplayRangeDialog
-from fpdb_3_legacy.replay_weighted_equity import evaluate_replay_range
+from fpdb_3_legacy.replay_weighted_equity import ReplayRangeResult, evaluate_replay_range
 from tests.qt import test_replayer_frame_selection
 from tests.test_replay_weighted_equity import FixedShare
 from tests.test_replay_weighted_equity import request as range_request
@@ -164,6 +165,50 @@ def test_real_plo4_multiway_ranges_are_bound_to_seats(qtbot, request):
     assert "Equity:" in dialog.summary.text() and "Joint assignments:" in dialog.summary.text()
     assert "Call EV" not in dialog.summary.text()
     dialog.reject()
+
+
+def test_multiway_edit_and_seek_discard_pending_results(qtbot, request, monkeypatch):
+    analysis = QueuedAnalysis()
+    monkeypatch.setattr("fpdb_3_legacy.replay_range_dialog.AsyncReplayRange", lambda: analysis)
+    replayer = request.getfixturevalue("make_replayer")("review/plo4_closing_1282.txt")
+    candidates = [
+        index for index, state in enumerate(replayer.states)
+        if (req := replayer._weighted_range_request(index, replayer._frame_from_state(state))) is not None
+        and len([s for s in req.context.seats if s.status in {"actor", "in_hand", "all_in"}]) > 2
+    ]
+    assert candidates
+    replayer.show()
+    replayer.select_frame(candidates[0])
+    replayer.weighted_range_clicked()
+    dialog = replayer._range_dialog
+    assert dialog is not None
+    tabs = dialog.findChild(QTabWidget)
+    assert tabs is not None and tabs.count() == 2
+    names = tuple(dialog.range_inputs)
+    assert tuple(tabs.tabText(i) for i in range(2)) == names
+    known = set(dialog.request.hero_cards) | {c for _, cards in dialog.request.context.board for c in cards}
+    deck = [rank + suit for rank in "23456789TJQKA" for suit in "cdhs" if rank + suit not in known]
+    for i, editor in enumerate(dialog.range_inputs.values()):
+        tabs.setCurrentIndex(i)
+        editor.setPlainText(f"{' '.join(deck[i * 4:i * 4 + 4])} 1")
+    dialog.calculate_button.click()
+    old_generation, old_request, notify = analysis.pending
+    assert tuple(name for name, _ in old_request.opponent_ranges) == names
+    tabs.setCurrentIndex(1)
+    dialog.range_inputs[names[1]].setPlainText(f"{' '.join(deck[8:12])} 2")
+    notify(old_generation, ReplayRangeResult(reason="stale result"))
+    assert "stale result" not in dialog.summary.text() and dialog.combinations.rowCount() == 0
+    dialog.calculate_button.click()
+    generation, new_request, notify = analysis.pending
+    assert new_request.opponent_ranges[0] == old_request.opponent_ranges[0]
+    assert new_request.opponent_ranges[1] != old_request.opponent_ranges[1]
+    result = ReplayRangeResult(equity=Decimal("0.25"), joint_seats=names,
+                               joint_holdings=(((tuple(deck[:4]), tuple(deck[8:12])), Decimal(1)),))
+    notify(generation, result)
+    assert "25.00%" in dialog.summary.text() and dialog.combinations.rowCount() == 1
+    replayer.select_frame(0 if candidates[0] else 1)
+    assert replayer._range_dialog is None and analysis.closed
+    assert not analysis.is_current(generation)
 
 def test_real_hilo_replayer_routes_to_split_pot_evaluator(qtbot, request, tmp_path):
     source = (test_replayer_frame_selection.FIXTURES / "holdem/omaha_hilo.txt").read_text(encoding="utf-8")
