@@ -20,6 +20,8 @@ def test_ipoker_rsd_round_trips_without_changing_currency() -> None:
     hand = parser.getProcessedHands()[0]
     output = StringIO()
     hand.writeHand(output)
+    assert hand.gametype["currency"] == "RSD"
+    assert "(РСД1/РСД2)" in output.getvalue().splitlines()[0]
     restored = PokerStars(config=config, autostart=False).processHand(output.getvalue())
     assert restored.gametype["currency"] == "RSD"
     assert restored.actions == hand.actions
