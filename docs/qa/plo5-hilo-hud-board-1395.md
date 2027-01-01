@@ -70,6 +70,12 @@ are confirmed. Timeout and diagnostic event behavior are covered separately by
 the HUD diagnostics tests for #1339; this test does not claim an end-to-end
 timeout certification.
 
+The hand-scoped timeout regression also exercises replacing a visible board,
+delivering a retired timer event, moving to a hand without a showdown, and
+destroying an overlay before its timer registry is initialized. This is a
+synthetic Qt lifecycle check. The original room/build, runout types and HUD
+trace remain unverified until the reporter's sanitized evidence is available.
+
 Commands used:
 
 ```bash

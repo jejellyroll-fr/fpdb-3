@@ -66,6 +66,10 @@ def test_previous_hand_timeout_cannot_hide_new_board(qapp, qtbot):
         overlay.update_gui(4)
         assert not common.isVisible()
         assert not overlay._trace_timer_keys
+        overlay.timerEvent(QTimerEvent(999999))
+        del overlay._trace_timer_keys  # A partially initialized overlay can be destroyed.
+        overlay.destroy()
+        assert not overlay.m_windows
     finally:
         overlay.destroy()
         qapp.processEvents()

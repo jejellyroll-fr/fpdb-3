@@ -645,19 +645,23 @@ class Flop_Mucked(Aux_Base.AuxSeats, QObject):
 
     def _cancel_muck_timers(self) -> None:
         """Retire previous hand timers before showing or destroying windows."""
-        for timer_id in self._trace_timer_keys:
+        timer_keys = getattr(self, "_trace_timer_keys", {})
+        for timer_id in timer_keys:
             self.killTimer(timer_id)
-        self._trace_timer_keys.clear()
+        timer_keys.clear()
         self.timer_on = False
 
     def destroy(self) -> None:
-        self._cancel_muck_timers()
-        super().destroy()
+        try:
+            self._cancel_muck_timers()
+        finally:
+            super().destroy()
 
     def timerEvent(self, event) -> None:
         timer_id = event.timerId()
-        hand_key = self._trace_timer_keys.pop(timer_id, None)
+        hand_key = getattr(self, "_trace_timer_keys", {}).pop(timer_id, None)
         if hand_key is None:
+            QObject.timerEvent(self, event)
             return
         self.killTimer(timer_id)
         if self.timer_on:
