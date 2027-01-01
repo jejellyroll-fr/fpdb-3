@@ -365,6 +365,10 @@ def package_problems_for(entry: GalleryEntry, data: bytes, *, fpdb_version: str 
         return _study_package_problems(entry, data, packs_dir)
     if entry.kind == "hud":
         return _hud_package_problems(data)
+    return _stat_package_problems(entry, data, fpdb_version)
+
+
+def _stat_package_problems(entry: GalleryEntry, data: bytes, fpdb_version: str | None) -> list[str]:
     with tempfile.TemporaryDirectory(prefix="fpdb-pack-") as folder:
         archive = Path(folder) / entry.filename
         archive.write_bytes(data)
