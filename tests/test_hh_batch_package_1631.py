@@ -3,7 +3,9 @@
 import json
 import os
 import stat
+import threading
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -320,3 +322,49 @@ def test_publication_uses_the_verified_snapshot(reviewed, tmp_path, monkeypatch)
         monkeypatch.setattr(staging, "publish_file", replace_worker_path)
         job.result(30)
     assert target.read_bytes() == original
+
+
+def test_concurrent_packages_cannot_replace_the_winner(reviewed, tmp_path, monkeypatch):
+    from fpdb_3_legacy.hh_batch import staging
+    from fpdb_3_legacy.hh_batch.client import BatchJob
+
+    source, preview = reviewed
+    original = source.read_bytes()
+    staged = staging.read_validated_outputs(preview)
+    target = tmp_path / "private.zip"
+    publish = staging._publish_directory
+    barrier = threading.Barrier(2, timeout=30)
+
+    def publish_together(verified, destination):
+        if destination == target:
+            barrier.wait()
+        publish(verified, destination)
+
+    def collect(job):
+        try:
+            return job.result(30)
+        except BatchError as error:
+            return error
+
+    monkeypatch.setattr(staging, "_publish_directory", publish_together)
+    with (
+        BatchJob.start_package(preview, [Selection(1, (1, 2), "M02")], target) as first,
+        BatchJob.start_package(preview, [Selection(1, (1, 2), "S01")], target) as second,
+        ThreadPoolExecutor(max_workers=2) as executor,
+    ):
+        results = list(executor.map(collect, (first, second)))
+
+    failures = [result for result in results if isinstance(result, BatchError)]
+    winners = [result for result in results if not isinstance(result, BatchError)]
+    assert len(failures) == len(winners) == 1, [
+        result.code if isinstance(result, BatchError) else "published" for result in results
+    ]
+    assert failures[0].code == "save.destination_exists"
+    with zipfile.ZipFile(target) as archive:
+        report = json.loads(archive.read("privacy-report.json"))
+        case = report["files"][0]["case"]
+        assert case == ("S01" if isinstance(results[0], BatchError) else "M02")
+        assert report["selected_hands"] == 2
+    assert source.read_bytes() == original
+    assert staging.read_validated_outputs(preview) == staged
+    assert not list(tmp_path.glob(".fpdb-verified-*"))
