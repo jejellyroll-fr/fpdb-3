@@ -276,11 +276,12 @@ def test_concurrent_packages_cannot_replace_the_winner(reviewed, tmp_path, monke
     original = source.read_bytes()
     staged = staging.read_validated_outputs(preview)
     target = tmp_path / "private.zip"
-    publish = staging.publish_file
+    publish = staging._publish_directory
     barrier = threading.Barrier(2, timeout=30)
 
     def publish_together(verified, destination):
-        barrier.wait()
+        if destination == target:
+            barrier.wait()
         publish(verified, destination)
 
     def collect(job):
@@ -289,7 +290,7 @@ def test_concurrent_packages_cannot_replace_the_winner(reviewed, tmp_path, monke
         except BatchError as error:
             return error
 
-    monkeypatch.setattr(staging, "publish_file", publish_together)
+    monkeypatch.setattr(staging, "_publish_directory", publish_together)
     with (
         BatchJob.start_package(preview, [Selection(1, (1, 2), "M02")], target) as first,
         BatchJob.start_package(preview, [Selection(1, (1, 2), "S01")], target) as second,
@@ -299,7 +300,9 @@ def test_concurrent_packages_cannot_replace_the_winner(reviewed, tmp_path, monke
 
     failures = [result for result in results if isinstance(result, BatchError)]
     winners = [result for result in results if not isinstance(result, BatchError)]
-    assert len(failures) == len(winners) == 1
+    assert len(failures) == len(winners) == 1, [
+        result.code if isinstance(result, BatchError) else "published" for result in results
+    ]
     assert failures[0].code == "save.destination_exists"
     with zipfile.ZipFile(target) as archive:
         report = json.loads(archive.read("privacy-report.json"))
