@@ -18,7 +18,7 @@ def test_list_preview_details_and_clear_are_explicit(tmp_path, legacy_config, ca
     source.write_bytes(data)
     journal = RecoveryJournal(profile, enabled=True)
     record_id = journal.add(capture_record(source, "stars-com", 0, len(data), "utf-8",
-                                           "PokerStars", "1", "parse_error", "rejected"))
+                                           "PokerStars", "stars-r0", "parse_error", "rejected"))
     snapshot = tmp_path / "snapshot.sqlite"
     _copy(legacy_config, snapshot)
     base = ["--profile", str(profile)]

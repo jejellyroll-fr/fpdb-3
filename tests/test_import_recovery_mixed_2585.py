@@ -28,7 +28,7 @@ def test_mixed_batch_reopens_and_never_writes_business_rows(tmp_path, importer, 
     journal = RecoveryJournal(profile, enabled=True)
     for index, status in ((2, "rejected"), (3, "partial")):
         journal.add(capture_record(source, "stars-com", sum(map(len, samples[:index])), len(samples[index]),
-                                   "utf-8", "PokerStars", "1", status, status))
+                                   "utf-8", "PokerStars", "stars-r0", status, status))
 
     before_edit = tmp_path / "before-edit.sqlite"
     _copy(legacy_config, before_edit)
@@ -51,7 +51,7 @@ def test_mixed_batch_reopens_and_never_writes_business_rows(tmp_path, importer, 
     parser = stars_recovery_parser(legacy_config, declaration)
     with recovery_snapshot(snapshot, legacy_config, namespace="stars-com", room="PokerStars.COM") as lookup:
         for _ in range(2):
-            results = [preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="2",
+            results = [preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="stars-r1",
                                         expected_revision=saved.revision) for record in records]
             assert [result.status for result in results] == ["conflicting", "recoverable"]
         assert lookup("stars-com", "1101", 1) and lookup("stars-com", "1102", 1)

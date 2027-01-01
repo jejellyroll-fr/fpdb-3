@@ -80,7 +80,7 @@ class ImportRecoveryRecorder:
         self.unavailable = False
 
     def add_failure(self, record, encoding):
-        from fpdb_3_legacy import __version__
+        from fpdb_3_legacy.recovery_parser_versions import parser_version
 
         if (self.unavailable or self.declaration is None or self.declaration.kind != SourceKind.NATIVE
                 or not self.declaration.id_namespace or record.get("shared_header", "").strip()):
@@ -93,7 +93,8 @@ class ImportRecoveryRecorder:
                 return
             item = self.capture.record(
                 record["raw_text"], encoding, namespace=self.declaration.id_namespace,
-                parser=self.parser, parser_version=__version__, partial=record["failure_type"] == "partial",
+                parser=self.parser, parser_version=parser_version(self.parser),
+                partial=record["failure_type"] == "partial",
             )
             if item is not None:
                 self.journal.add(item)
