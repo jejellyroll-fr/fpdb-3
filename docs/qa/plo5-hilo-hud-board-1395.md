@@ -1,5 +1,18 @@
 # PLO5 Hi/Lo HUD board investigation (#1395)
 
+## Overlay lifecycle regression
+
+The production `Flop_Mucked` window can retain a timer from a previous
+showdown when the next hand arrives before its timeout. That timer could hide
+the new board prematurely. Updates and destruction now cancel the previous
+hand's timers, and late events for retired timers are ignored.
+
+`tests/qt/test_muck_timeout_1395.py` creates the actual seat and common windows
+with a synthetic HUD anchor. It exercises two consecutive five-card Omaha
+Hi/Lo showdowns, delivery of the retired timeout, the current timeout and a
+following hand with insufficient shown seats. The original report has not
+been reproduced, and this lifecycle defect does not establish its cause.
+
 ## Native Qt control
 
 The sanitized Stars 5_omaha8 fixture already used by the board-import
