@@ -337,6 +337,14 @@ def _study_package_problems(entry: GalleryEntry, data: bytes, packs_dir: Path | 
     return []
 
 
+def _hud_package_problems(data: bytes) -> list[str]:
+    try:
+        root = cx.root(cx.parse_string(data))
+    except Exception as exc:  # noqa: BLE001 - expat, defusedxml and decoding errors alike
+        return [f"is not a readable HUD package: {exc}"]
+    return package_problems(root)
+
+
 def package_problems_for(entry: GalleryEntry, data: bytes, *, fpdb_version: str | None = None,
                          packs_dir: Path | None = None) -> list[str]:
     """Why *data* is not the package *entry* promises, or ``[]``.
@@ -356,11 +364,7 @@ def package_problems_for(entry: GalleryEntry, data: bytes, *, fpdb_version: str 
     if entry.kind == "study":
         return _study_package_problems(entry, data, packs_dir)
     if entry.kind == "hud":
-        try:
-            root = cx.root(cx.parse_string(data))
-        except Exception as exc:  # noqa: BLE001 - expat, defusedxml and decoding errors alike
-            return [f"is not a readable HUD package: {exc}"]
-        return package_problems(root)
+        return _hud_package_problems(data)
     with tempfile.TemporaryDirectory(prefix="fpdb-pack-") as folder:
         archive = Path(folder) / entry.filename
         archive.write_bytes(data)
