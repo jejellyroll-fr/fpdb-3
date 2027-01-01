@@ -7,7 +7,7 @@ from pathlib import Path
 _results = {}
 
 
-def pytest_sessionstart(session):
+def pytest_sessionstart():
     _results.clear()
 
 
@@ -20,7 +20,7 @@ def pytest_runtest_logreport(report):
         row["skip_reason"] = str(report.longrepr[-1]) if isinstance(report.longrepr, tuple) else "skipped"
 
 
-def pytest_sessionfinish(session, exitstatus):
+def pytest_sessionfinish(exitstatus):
     if not (destination := os.environ.get("FPDB_STUDY_QA_RESULTS")):
         return
     rows = sorted(_results.values(), key=lambda row: row["nodeid"])
