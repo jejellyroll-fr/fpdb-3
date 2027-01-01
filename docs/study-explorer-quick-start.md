@@ -294,3 +294,14 @@ The script records failed state checks and rejects mismatched previews and
 SQLite connections. Wide layouts have no return measurement. Use the database benchmark above for completed
 panel timing and decision identity reconciliation. Neither benchmark measures
 human task completion or native window rendering.
+
+## Studies from installed stat packs
+
+Enabled stat packs appear in Browse as individual studies. Packs with several
+compatible statistics also appear as a dashboard with one panel per statistic.
+Each panel keeps the filters and numerator of its source definition, including
+resolved fragments. Saved layouts reference the installed pack and its query
+fingerprint. Install the matching stat pack in the receiving profile before
+opening the shared layout. A missing, disabled or changed dependency prevents
+opening until the matching definition is available. Layouts with personal
+population filters cannot be shared.

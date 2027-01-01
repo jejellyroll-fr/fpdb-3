@@ -322,9 +322,14 @@ def updates(index: PackIndex, installed: Mapping[str, str]) -> list[tuple[Galler
 # ---------------------------------------------------------------------------
 
 
-def _study_package_problems(entry: GalleryEntry, data: bytes) -> list[str]:
+def _study_package_problems(entry: GalleryEntry, data: bytes, packs_dir: Path | None = None) -> list[str]:
     try:
-        pack_id, version, _layout = study_layout_gallery.read_package(data)
+        registry = None
+        if packs_dir is not None:
+            from .mixed_game_studies import study_explorer_registry  # noqa: PLC0415
+
+            registry = study_explorer_registry(packs_dir=packs_dir)
+        pack_id, version, _layout = study_layout_gallery.read_package(data, registry=registry)
     except (ValueError, UnicodeError) as exc:
         return [str(exc)]
     if (pack_id, version) != (entry.id, entry.version):
@@ -332,7 +337,8 @@ def _study_package_problems(entry: GalleryEntry, data: bytes) -> list[str]:
     return []
 
 
-def package_problems_for(entry: GalleryEntry, data: bytes, *, fpdb_version: str | None = None) -> list[str]:
+def package_problems_for(entry: GalleryEntry, data: bytes, *, fpdb_version: str | None = None,
+                         packs_dir: Path | None = None) -> list[str]:
     """Why *data* is not the package *entry* promises, or ``[]``.
 
     The bytes are checked against the index first, then against the index's
@@ -348,7 +354,7 @@ def package_problems_for(entry: GalleryEntry, data: bytes, *, fpdb_version: str 
     if too_new:
         return [too_new]
     if entry.kind == "study":
-        return _study_package_problems(entry, data)
+        return _study_package_problems(entry, data, packs_dir)
     if entry.kind == "hud":
         try:
             root = cx.root(cx.parse_string(data))
@@ -581,7 +587,7 @@ def _committed(
 def _install_study(entry: GalleryEntry, package: Path, record: Path, packs_dir: Path | None, replace: bool,
                    installed: dict[str, dict[str, Any]]) -> bool:
     data = package.read_bytes()
-    problems = package_problems_for(entry, data)
+    problems = package_problems_for(entry, data, packs_dir=packs_dir)
     if problems:
         raise GalleryError(problems, entry.id)
     target = study_layout_gallery.package_path(entry.id, packs_dir)
