@@ -75,9 +75,11 @@ def _check_native_evidence(source, expected):
     assert expected["3858162748"][2] == (5, 0, -5)
     # Do not certify the ambiguous seat until the room's raise convention is
     # established. All other seats remain independently comparable.
-    unresolved = {("3858162748", 2)}
-
-    return unresolved
+    verdicts = {
+        ("3858162748", 2): ("insufficient", "Declared 5 cents; blind 1 and raise-to 4 cents"),
+    }
+    assert verdicts[("3858162748", 2)][0] == "insufficient"
+    return verdicts
 
 
 def _import_twice(database, config, tmp_path, source):
@@ -96,11 +98,28 @@ def _import_twice(database, config, tmp_path, source):
             importer.close()
 
 
+def _check_cache(database, source, expected, verdicts):
+    profits = {}
+    for game in ElementTree.fromstring(source).findall("game"):
+        hand_id = game.attrib["gamecode"]
+        for player in game.findall("./general/players/player"):
+            seat, name = int(player.attrib["seat"]), player.attrib["name"]
+            profit = -4 if (hand_id, seat) in verdicts else expected[hand_id][seat][2]
+            count, total = profits.get(name, (0, 0))
+            profits[name] = (count + 1, total + profit)
+    cached = _rows(
+        database,
+        "SELECT p.name, SUM(hc.n), SUM(hc.totalProfit) FROM HudCache hc "
+        "JOIN Players p ON p.id=hc.playerId GROUP BY p.name",
+    )
+    assert {name: (count, profit) for name, count, profit in cached} == profits
+
+
 @pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mysql"])
 def test_ipoker_nlhe_native_seat_settlement(tmp_path, backend):
     source = SOURCE.read_bytes().decode("cp1252")
     expected = _native_ledger(source)
-    unresolved = _check_native_evidence(source, expected)
+    verdicts = _check_native_evidence(source, expected)
     if backend == "sqlite":
         config = build_config(tmp_path, config_file="HUD_config.xml.example")
     else:
@@ -118,6 +137,7 @@ def test_ipoker_nlhe_native_seat_settlement(tmp_path, backend):
         for rebuilt in (False, True):
             if rebuilt:
                 database.rebuild_cache(None, None, "HudCache")
+            _check_cache(database, source, expected, verdicts)
             hands = _rows(database, "SELECT id, siteHandNo FROM Hands")
             assert {str(source_id) for _, source_id in hands} == set(expected)
             for hand_id, source_id in hands:
@@ -137,7 +157,15 @@ def test_ipoker_nlhe_native_seat_settlement(tmp_path, backend):
                 for seat, (bet, won, profit) in actual.items():
                     assert profit == won - bet
                     assert won == expected[source_id][seat][1]
-                    if (source_id, seat) not in unresolved:
+                    if (source_id, seat) in verdicts:
+                        assert verdicts[(source_id, seat)] == (
+                            "insufficient",
+                            "Declared 5 cents; blind 1 and raise-to 4 cents",
+                        )
+                        # Characterize the current raise-to interpretation without
+                        # certifying it as the native declared commitment.
+                        assert (bet, won, profit) == (4, 0, -4)
+                    else:
                         assert (bet, won, profit) == expected[source_id][seat]
                 names = {name: seat for seat, name, *_ in restored.players}
                 assert {names[name]: row["totalProfit"] for name, row in restored.handsplayers.items()} == {
