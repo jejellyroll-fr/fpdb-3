@@ -8,6 +8,7 @@ import pytest
 
 from tools.audit_winamax_blinds_1662 import (
     FIXTURES,
+    NEGATIVE_CONTROL,
     ROOT,
     compare,
     expected_posts,
@@ -47,3 +48,26 @@ def test_duplicate_and_reconnect_preserve_stored_seats(engine, save_actions):
         assert row["n"] == 1
         metrics = first["players"][row["seat"]]["metrics"]
         assert all(value == metrics[key] for key, value in row["metrics"].items())
+
+
+@pytest.mark.parametrize("fixture", [
+    "NLHE-2max-EUR-2-4-201704.go.fast.txt",
+    "NLHE-5max-EUR-1-2-201201.Hero.Sitting.Out.txt",
+])
+def test_native_holdem_controls(fixture, tmp_path):
+    raw = (ROOT / "regression-test-files/cash/Winamax/Flop" / fixture).read_text(encoding="utf8")
+    raw = raw.split("\n\n")[0] + "\n"
+    result = run_worker(ROOT, tmp_path / "worker", raw)
+    assert result["outcome"] == "imported"
+    assert result["category"] == "holdem"
+    assert replay_matches(expected_posts(raw), result) is True
+    assert all(f["outcome"] == "unchanged" for f in reconcile_cache(result).values())
+
+
+def test_other_room_negative_control(tmp_path):
+    raw = (ROOT / "regression-test-files/cash/Stars/Flop" / NEGATIVE_CONTROL).read_text(encoding="utf8")
+    result = run_worker(ROOT, tmp_path / "worker", raw.split("\n\n")[0] + "\n", options={"site": "PokerStars"})
+    assert result["outcome"] == "imported"
+    assert result["category"] == "holdem"
+    assert len(result["players"]) == 6
+    assert result["actions"]

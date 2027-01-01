@@ -30,6 +30,8 @@ FIXTURES = (
     "5-Card-PLO-6max-EUR-2.00-4.00-201611.raiseTo.txt",
     "PLO-5max-EUR-1.00-2.00-201611.post.both.txt",
 )
+NEGATIVE_CONTROL = "2025-NL-uncalled-bet.txt"
+CONTROL_CONVERTERS = {"Winamax": "WinamaxToFpdb", "PokerStars": "PokerStarsToFpdb"}
 METRICS = (
     "position", "common", "committed", "winnings", "totalProfit",
     "street0VPIChance", "street0VPI", "street0AggrChance", "street0Aggr",
@@ -131,6 +133,8 @@ def reconcile_cache(result: dict) -> dict | None:
 
 def worker_options() -> dict:
     options = json.loads(os.environ.get("FPDB_1662_WORKER_OPTIONS", "{}"))
+    if options.get("site", "Winamax") not in CONTROL_CONVERTERS:
+        raise ValueError("Unsupported audit control site")
     server = options.get("database", {})
     if server and (server.get("db-host") != "127.0.0.1" or
                    not re.fullmatch(r"w9_[0-9a-f]{16}", server.get("db-user", "")) or
@@ -159,9 +163,9 @@ def worker(directory: Path) -> None:
 
     config = Config(file=str(directory / "HUD_config.xml"))
     # IdentifySite uses the built-in converter list, even for disabled sites.
-    config.hhcs = {name: hhc for name, hhc in config.hhcs.items()
-                   if hhc.converter == "WinamaxToFpdb"}
     options = worker_options()
+    converter = CONTROL_CONVERTERS[options.get("site", "Winamax")]
+    config.hhcs = {name: hhc for name, hhc in config.hhcs.items() if hhc.converter == converter}
     params = config.get_db_parameters()
     params.update({"db-server": "sqlite", "db-backend": Database.SQLITE,
                    "db-databaseName": str(directory / "audit.sqlite3"), "db-path": ""})
@@ -297,8 +301,9 @@ def run_worker(source: Path, directory: Path, text: str, *, options: dict | None
     if sites is None:
         raise RuntimeError("Missing supported_sites in configuration template")
     # The older revision must not see parsers introduced later.
+    site_name = (options or {}).get("site", "Winamax")
     for site in list(sites):
-        if site.get("site_name") != "Winamax":
+        if site.get("site_name") != site_name:
             sites.remove(site)
     tree.write(config_path, encoding="utf-8", xml_declaration=True)
     (directory / "hand.txt").write_text(text, encoding="utf8")
@@ -400,10 +405,16 @@ def main() -> None:
                         "current": reconcile_cache(current),
                     },
                 })
+        control = (ROOT / "regression-test-files/cash/Stars/Flop" / NEGATIVE_CONTROL).read_text(encoding="utf8")
+        control = control.split("\n\n")[0] + "\n"
+        control_current = run_worker(sources[1], root / "stars-current", control, options={"site": "PokerStars"})
+        control_hybrid = run_worker(hybrid, root / "stars-hybrid", control, options={"site": "PokerStars"})
+        report["negative_control"] = {"fixture": NEGATIVE_CONTROL, "input_sha256": hashlib.sha256(control.encode()).hexdigest(),
+                                      "parser_only_comparison": compare(control_hybrid, control_current)}
     report["counts"] = comparison_counts(report["cases"], "parser_only_comparison")
     report["revision_counts"] = comparison_counts(report["cases"], "revisions_comparison")
     print(json.dumps(report, indent=2, sort_keys=True))
-    if not audit_complete(report["cases"]):
+    if not audit_complete(report["cases"]) or report["negative_control"]["parser_only_comparison"]["outcome"] != "unchanged":
         raise SystemExit(1)
 
 

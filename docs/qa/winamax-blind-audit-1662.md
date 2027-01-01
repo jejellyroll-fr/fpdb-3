@@ -36,6 +36,11 @@ case; the current parser matched it. These are three generated cases,
 with zero confirmed native failures in this selected sample. They cannot
 establish historical prevalence.
 
+A PokerStars hand is also imported with both Winamax parser versions on the
+same current codebase. Its stored results and actions were unchanged. Separate
+native Winamax Hold'em controls cover a heads-up Go Fast hand and a sitting-out
+seat. These controls do not establish coverage of all blind configurations.
+
 The synthetic differences include committed amounts, profit and position.
 Some also change steal and blind-defence opportunities or outcomes.
 The JSON retains per-seat counters and denominators, including undefined
@@ -62,6 +67,5 @@ each backend, not the historical differential on every backend.
 ## Remaining coverage
 
 The differential remains SQLite-only. MySQL 8.4, historical differential
-coverage on servers, the non-Winamax negative control and additional ordinary,
-short-post and missing-blind cohorts remain to be tested. No source database
-was inspected or repaired.
+coverage on servers, and additional short-post and missing-blind cohorts remain
+to be tested. No source database was inspected or repaired.
