@@ -112,11 +112,12 @@ def test_hands_at_a_local_year_boundary_use_the_local_year() -> None:
     ]
 
 
+@pytest.mark.usefixtures("new_york")
 def test_vpip_and_pfr_rates_sum_opportunities_instead_of_averaging_rates() -> None:
     rows = [
-        (1, datetime(2026, 1, 1), 10, 10, False, 10, "USD", None, 1, 1, 1, 1),
-        (2, datetime(2026, 1, 2), 10, 10, False, 10, "USD", None, 9, 0, 1, 0),
-        (3, datetime(2026, 1, 3), 10, 10, False, 10, "USD", None, 0, 0, 0, 0),
+        (1, datetime(2026, 1, 1, 12), 10, 10, False, 10, "USD", None, 1, 1, 1, 1),
+        (2, datetime(2026, 1, 2, 12), 10, 10, False, 10, "USD", None, 9, 0, 1, 0),
+        (3, datetime(2026, 1, 3, 12), 10, 10, False, 10, "USD", None, 0, 0, 0, 0),
     ]
     results = pr.build_results(rows)
 
