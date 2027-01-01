@@ -59,3 +59,27 @@ def test_audit_reports_corrupted_source_without_exposing_token(tmp_path):
         audit = audit_phenom_cash_batch(store, site_id=1, after_id=0, limit=1, public_db=True)
         assert audit.issues == ((1, "source_conflict"),)
         assert "corrupted" not in repr(audit)
+
+
+def test_audit_ignores_unrelated_malformed_identity_for_same_owner(tmp_path):
+    with connection_for("sqlite", tmp_path) as (connection, _):
+        seed(connection, "sqlite")
+        store = ExternalIdentityStore(connection, "sqlite")
+        backfill_phenom_cash_batch(store, site_id=1, after_id=0, limit=1, public_db=True)
+        store.bind(ExternalIdentity("hand", 1, "other-format", "other"), 1)
+        connection.execute("UPDATE HandExternalIds SET sourceToken=? WHERE formatKey=?",
+                           (b"\xff", b"other-format"))
+        connection.commit()
+        audit = audit_phenom_cash_batch(store, site_id=1, after_id=0, limit=1, public_db=True)
+        assert (audit.derived, audit.observed, audit.issues) == (1, 0, ())
+
+
+def test_audit_rejects_invalid_provenance(tmp_path):
+    with connection_for("sqlite", tmp_path) as (connection, _):
+        seed(connection, "sqlite")
+        store = ExternalIdentityStore(connection, "sqlite")
+        backfill_phenom_cash_batch(store, site_id=1, after_id=0, limit=1, public_db=True)
+        connection.execute("UPDATE HandExternalIds SET sourceDerived=2 WHERE handId=1")
+        connection.commit()
+        audit = audit_phenom_cash_batch(store, site_id=1, after_id=0, limit=1, public_db=True)
+        assert audit.issues == ((1, "source_conflict"),)

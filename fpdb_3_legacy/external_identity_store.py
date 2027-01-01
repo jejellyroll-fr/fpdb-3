@@ -117,8 +117,8 @@ def schema_statements(backend: str) -> tuple[str, ...]:
 
 
 _LOOKUP = {
-    "hand": "SELECT handId, sourceToken FROM HandExternalIds WHERE siteId=? AND formatKey=? AND scopeKey=? AND comparisonKey=? AND heroSeat=?",
-    "tournament": "SELECT tourneyId, sourceToken FROM TourneyExternalIds WHERE siteId=? AND formatKey=? AND scopeKey=? AND comparisonKey=? AND heroSeat=?",
+    "hand": "SELECT handId, sourceToken, sourceDerived FROM HandExternalIds WHERE siteId=? AND formatKey=? AND scopeKey=? AND comparisonKey=? AND heroSeat=?",
+    "tournament": "SELECT tourneyId, sourceToken, sourceDerived FROM TourneyExternalIds WHERE siteId=? AND formatKey=? AND scopeKey=? AND comparisonKey=? AND heroSeat=?",
 }
 _RAW_LOOKUP = {
     "hand": "SELECT handId, comparisonKey FROM HandExternalIds WHERE siteId=? AND formatKey=? AND scopeKey=? AND sourceToken=? AND heroSeat=?",
@@ -155,16 +155,23 @@ class ExternalIdentityStore:
             cursor.close()
 
     def lookup(self, identity: ExternalIdentity) -> int | None:
+        match = self.lookup_with_provenance(identity)
+        return None if match is None else match[0]
+
+    def lookup_with_provenance(self, identity: ExternalIdentity) -> tuple[int, bool] | None:
+        """Return the owner and provenance for this exact source key only."""
         key = identity.key()
         rows = self._query(_LOOKUP[identity.kind], key)
         if not rows:
             return None
-        owner, raw = rows[0]
+        owner, raw, derived = rows[0]
         stored = bytes(raw)
         supplied = identity.token.encode("utf-8")
         if stored != supplied and not (identity.format_name == "phenom-hex12" and stored.lower() == supplied.lower()):
             raise ExternalIdentityConflict("External comparison key has a different source token")
-        return int(owner)
+        if derived not in (0, 1):
+            raise ExternalIdentityConflict("External source has invalid provenance")
+        return int(owner), bool(derived)
 
     def for_owner(self, kind: IdentityKind, owner_id: int) -> tuple[ExternalIdentity, ...]:
         """Return source tokens and their provenance for export."""

@@ -3,7 +3,11 @@
 from dataclasses import dataclass
 
 from fpdb_3_legacy.external_identity_store import (
-    ExternalIdentity, ExternalIdentityConflict, ExternalIdentityStore, LegacyPhenomHand, backfill_phenom_hands,
+    ExternalIdentity,
+    ExternalIdentityConflict,
+    ExternalIdentityStore,
+    LegacyPhenomHand,
+    backfill_phenom_hands,
 )
 from fpdb_3_legacy.phenom_hand_id import phenom_hand_id_from_legacy
 
@@ -98,20 +102,16 @@ def audit_phenom_cash_batch(
             continue
         identity = ExternalIdentity("hand", site_id, "phenom-hex12", token, hero_seat=seat if public_db else None)
         try:
-            owner = store.lookup(identity)
+            match = store.lookup_with_provenance(identity)
         except ExternalIdentityConflict:
             issues.append((int(hand_id), "source_conflict"))
             continue
-        if owner is None:
+        if match is None:
             issues.append((int(hand_id), "missing_mapping"))
-        elif owner != hand_id:
+        elif match[0] != hand_id:
             issues.append((int(hand_id), "wrong_owner"))
+        elif match[1]:
+            derived += 1
         else:
-            matches = [item for item in store.for_owner("hand", owner) if item.key() == identity.key()]
-            if len(matches) != 1:
-                issues.append((int(hand_id), "invalid_mapping"))
-            elif matches[0].derived:
-                derived += 1
-            else:
-                observed += 1
+            observed += 1
     return PhenomIdentityAudit(int(batch[-1][0]) if batch else after_id, len(batch), derived, observed, tuple(issues), done)
