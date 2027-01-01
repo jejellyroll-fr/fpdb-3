@@ -460,13 +460,21 @@ class LocalFirstSync:
             return None
         cursor = server.connection.cursor()
         try:
-            cursor.execute(
-                "SELECT t.id, t.tourneyTypeId FROM Tourneys t "
-                "JOIN TourneyTypes tt ON tt.id = t.tourneyTypeId "
-                "WHERE t.siteTourneyNo = ? AND tt.siteId = "
-                "(SELECT siteId FROM TourneyTypes WHERE id = ?)".replace("?", sph),
-                (record["siteTourneyNo"], record["tourneyTypeId"]),
-            )
+            queries = {
+                "?": (
+                    "SELECT t.id, t.tourneyTypeId FROM Tourneys t "
+                    "JOIN TourneyTypes tt ON tt.id = t.tourneyTypeId "
+                    "WHERE t.siteTourneyNo = ? AND tt.siteId = "
+                    "(SELECT siteId FROM TourneyTypes WHERE id = ?)"
+                ),
+                "%s": (
+                    "SELECT t.id, t.tourneyTypeId FROM Tourneys t "
+                    "JOIN TourneyTypes tt ON tt.id = t.tourneyTypeId "
+                    "WHERE t.siteTourneyNo = %s AND tt.siteId = "
+                    "(SELECT siteId FROM TourneyTypes WHERE id = %s)"
+                ),
+            }
+            cursor.execute(queries[sph], (record["siteTourneyNo"], record["tourneyTypeId"]))
             matches = cursor.fetchall()
         finally:
             cursor.close()
