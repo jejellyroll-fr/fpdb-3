@@ -76,7 +76,7 @@ def test_facing_price_hud_matches_source_after_reload(legacy_config, backend, pi
         cursor = fresh.get_cursor()
         try:
             mark = "?" if fresh.backend == 4 else "%s"
-            cursor.execute(f"UPDATE HandsActions SET toCall=0 WHERE actionNo={mark}", (action,))
+            cursor.execute("UPDATE HandsActions SET toCall=0 WHERE actionNo=?".replace("?", mark), (action,))
             assert cursor.rowcount == 1
             refreshed = AnalyticsStatProvider(registry, use_aggregate_cache=False).compute(fresh, binding, scope)
             assert refreshed.state == STATE_NO_DATA
