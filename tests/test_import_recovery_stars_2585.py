@@ -48,3 +48,9 @@ def test_real_adapter_rejects_incomplete_or_invalid_settlement(legacy_config):
     )
     assert parse(missing, "utf-8").status != "accepted"
     assert parse(data.replace(b"$10.00 in chips", b"$1.2.3 in chips"), "utf-8").status == "rejected"
+
+
+def test_real_adapter_accepts_leading_byte_order_mark(legacy_config):
+    data = ("\ufeff" + history("PokerStars", 1001)).encode("utf-16-be")
+    declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE, id_namespace="PokerStars")
+    assert stars_recovery_parser(legacy_config, declaration)(data, "utf-16-be").status == "accepted"

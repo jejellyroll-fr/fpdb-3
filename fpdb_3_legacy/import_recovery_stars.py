@@ -60,7 +60,7 @@ def stars_recovery_parser(config, declaration):
         if declaration is None or declaration.kind != SourceKind.NATIVE or not declaration.id_namespace:
             return ParsedRecovery("unsupported")
         try:
-            text = data.decode(encoding, errors="strict")
+            text = data.decode(encoding, errors="strict").removeprefix("\ufeff")
             if len(_HEADER.findall(text)) != 1 or len(_ANY_HEADER.findall(text)) != 1:
                 return ParsedRecovery("unsupported")
             stacks = _STACKS.findall(text)
