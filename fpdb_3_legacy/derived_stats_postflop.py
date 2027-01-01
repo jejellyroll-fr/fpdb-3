@@ -37,6 +37,7 @@ from fpdb_3_legacy.raise_eligibility import (
     _decision_source_context,
     classify_raise_eligibility,
     hand_decision_timeline,
+    resolve_pot_limit_policy,
 )
 
 log = get_logger("derived_stats")
@@ -436,6 +437,8 @@ class DerivedStatsPostflopMixin(DerivedStatsBase):
         if not hasattr(self, "handsplayers"):
             return
 
+        if pot_limit_policy is None:
+            pot_limit_policy = resolve_pot_limit_policy(hand)
         if pot_limit_policy is None and reopening_policy is None:
             decision_timeline = hand_decision_timeline(hand)
         else:

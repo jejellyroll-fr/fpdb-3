@@ -192,6 +192,46 @@ class PotLimitPolicy:
         return live_price + pot_before + to_call
 
 
+def resolve_pot_limit_policy(hand: Any) -> PotLimitPolicy | None:
+    """Resolve only ordinary, declared native PokerStars.COM cash PLO4 hands.
+
+    The published pot-limit sizing rule covers the active pot, table bets and
+    the call. Special posts and ambiguous blind amounts remain unsupported.
+    Reopening is still evaluated with the unverified policy.
+    """
+    from fpdb_3_legacy.hand_provenance import SourceKind
+
+    source = getattr(hand, "source_provenance", None)
+    game = getattr(hand, "gametype", None)
+    if (source is None or not source.resolved or source.kind != SourceKind.NATIVE
+            or source.room != "PokerStars.COM" or source.text_format != "PokerStars"
+            or not isinstance(game, dict) or game.get("type") != "ring"
+            or game.get("base") != "hold" or game.get("category") != "omahahi"
+            or game.get("limitType") != "pl" or game.get("fast") or game.get("homeGame")
+            or game.get("mix") != "none" or game.get("split")):
+        return None
+    streets = getattr(hand, "actionStreets", ())
+    actions = getattr(hand, "actions", {})
+    if not streets or not isinstance(actions, dict):
+        return None
+    posts = actions.get(streets[0], ())
+    if len(posts) != 2 or any(not isinstance(post, (list, tuple)) or len(post) < 3 for post in posts):
+        return None
+    try:
+        sb, bb = Decimal(str(game["sb"])), Decimal(str(game["bb"]))
+        amounts = {str(post[1]).strip().lower(): Decimal(str(post[2])) for post in posts}
+    except (InvalidOperation, KeyError, TypeError, ValueError):
+        return None
+    if (not sb.is_finite() or not bb.is_finite() or sb <= 0 or bb <= 0 or sb > bb
+            or amounts != {"small blind": sb, "big blind": bb}
+            or posts[0][0] == posts[1][0] or any(_is_all_in(post) for post in posts)):
+        return None
+    return PotLimitPolicy(
+        "pokerstars-com-cash-plo4-standard-blinds", "1",
+        "https://www.pokerstars.com/poker/games/omaha/",
+    )
+
+
 class PreActionBettingState:  # pylint: disable=too-many-instance-attributes
     """Incremental no-limit decision facts, evaluated before each action.
 
