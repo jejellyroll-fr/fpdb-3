@@ -62,6 +62,13 @@ def run_partition(start, count, seed, reference=True, stages=False, runs=1, warm
             return _measure_partition(Path(temp), start, count, seed, reference, stages, setup, runs, warmups)
 
 
+def _check_population_coverage(result, count):
+    coverage = result["coverage"]
+    if (coverage["selected_hands"] != count or coverage["selected_action_ids"] < count
+            or coverage["decision_contexts"] < count):
+        raise RuntimeError("benchmark population was not selected and analyzed in full")
+
+
 def _measure_partition(temp, start, count, seed, reference, stages, setup, runs=1, warmups=0):
     db, manifest = import_population(temp / "db", count, seed, start=start)
     try:
@@ -73,6 +80,7 @@ def _measure_partition(temp, start, count, seed, reference, stages, setup, runs=
         for iteration in range(warmups + runs):
             db._gameinfo_cache.clear()
             result = measure(db, "bounded", "automatic")
+            _check_population_coverage(result, count)
             if digest is None:
                 digest = result["digest"]
             elif result["digest"] != digest:
@@ -83,7 +91,10 @@ def _measure_partition(temp, start, count, seed, reference, stages, setup, runs=
                 samples.append({metric: result[metric] for metric in TIMING_METRICS})
         reference_digest = None
         if reference:
-            reference_digest = measure(db, "materialized", "automatic")["digest"]
+            reference = measure(db, "materialized", "automatic")
+            if reference["coverage"] != bounded["coverage"]:
+                raise RuntimeError("bounded and materialized report coverage differs")
+            reference_digest = reference["digest"]
             if reference_digest != bounded["digest"]:
                 raise RuntimeError("bounded and materialized report digests differ")
         output = {"start": start, "count": count, "identity_sha256": identity["sha256"], "manifest": manifest,
