@@ -340,7 +340,10 @@ def place_in_bounds(
         for y in range(ceil(bounds.top() + size.height() / 2), int(bounds.bottom() - size.height() / 2) + 1, step)
     )
     available = (rect for rect in candidates if bounds.contains(rect) and _clear_of(rect, obstacles, 0))
-    return min(available, key=lambda rect: (rect.center() - preferred).manhattanLength(), default=None)
+    def distance(rect: QRectF) -> float:
+        return (rect.center() - preferred).manhattanLength()
+
+    return min(available, key=distance, default=None)
 
 
 def place_row(  # pylint: disable=too-many-arguments  # rectangles and their surroundings
@@ -445,7 +448,7 @@ def place_marker(  # pylint: disable=too-many-arguments  # a marker and its surr
                 return square(center)
     fallback = place_nearest_on_felt(
         QSizeF(size, size), preferred, felt, obstacles, clearance=clearance,
-        accept=(lambda rect: bounds.contains(rect)) if bounds is not None else None,
+        accept=bounds.contains if bounds is not None else None,
     )
     if fallback is not None:
         return fallback
