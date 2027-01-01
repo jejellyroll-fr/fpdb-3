@@ -26,6 +26,7 @@ from decimal import Decimal
 from typing import Any
 
 from fpdb_3_legacy import Card
+from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -1310,22 +1311,31 @@ class KingsClub(HandHistoryConverter):
                         ),
                     )
             elif action.group("ATYPE") == " discards":
-                hand.addDiscard(
-                    street,
-                    action.group("PNAME"),
-                    len(action.group("CARDS").split(" ")),
-                    action.group("CARDS"),
-                )
+                player = action.group("PNAME")
+                discards = action.group("CARDS").split(" ")
                 if action.group("DRAWS1") is not None:
-                    player = action.group("PNAME")
-                    newcards = [x for x in action.group("DRAWS1").split(" ") if x != "X"]
-                    discards = action.group("CARDS").split(" ")
+                    drawn = action.group("DRAWS1").split(" ")
+                    if action.group("DRAWS2") is None and len(drawn) != len(discards):
+                        raise FpdbHandPartial("Conflicting KingsClub draw count")
+                    newcards = [x for x in drawn if x != "X"]
                     laststreet = hand.allStreets[hand.allStreets.index(street) - 1]
                     oldcards = hand.join_holecards(player, True, laststreet)
-                    for discarded in discards:
-                        slot = "0x" if discarded == "X" else discarded
-                        if slot in oldcards:
-                            oldcards.remove(slot)
+                    if (len(oldcards) in (4, 5) and "0x" not in oldcards and "X" not in discards
+                            and len(newcards) == len(discards) and action.group("DRAWS2") is None):
+                        try:
+                            exchange = reconstruct_exchange(
+                                DrawExchangeKey(str(hand.handid), hand.gametype["category"], player, street),
+                                count=len(discards), hand_size=len(oldcards), previous=tuple(oldcards),
+                                discarded=tuple(discards), replacements=tuple(newcards),
+                            )
+                        except ValueError as exc:
+                            raise FpdbHandPartial("Conflicting KingsClub draw cards") from exc
+                        oldcards = list(exchange.kept)
+                    else:
+                        for discarded in discards:
+                            slot = "0x" if discarded == "X" else discarded
+                            if slot in oldcards:
+                                oldcards.remove(slot)
                     hand.addHoleCards(
                         street,
                         player,
@@ -1335,6 +1345,7 @@ class KingsClub(HandHistoryConverter):
                         mucked=False,
                         dealt=False,
                     )
+                hand.addDiscard(street, player, len(discards), action.group("CARDS"))
             elif action.group("ATYPE") == " draws":
                 hand.addDiscard(
                     street,
