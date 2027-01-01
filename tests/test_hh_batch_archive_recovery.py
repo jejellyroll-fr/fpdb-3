@@ -51,7 +51,7 @@ def test_killed_archive_publisher_reclaims_both_copies(tmp_path, boundary):
     destination = tmp_path / "handoff.zip"
     keep = tmp_path / "unrelated.txt"
     keep.write_bytes(b"keep")
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603  # nosemgrep - fixed Python script, no shell
         [sys.executable, "-c", SCRIPT, str(destination), boundary],
         cwd=ROOT,
         capture_output=True,
@@ -76,7 +76,7 @@ def test_killed_archive_publisher_reclaims_both_copies(tmp_path, boundary):
     if boundary == "after_publish":
         assert hashlib.sha256(destination.read_bytes()).digest() == hashlib.sha256(published).digest()
     else:
-        retry = subprocess.run(
+        retry = subprocess.run(  # nosec B603  # nosemgrep - fixed Python script, no shell
             [sys.executable, "-c", SCRIPT, str(destination), "complete"],
             cwd=ROOT,
             capture_output=True,
