@@ -127,7 +127,7 @@ def test_room_permutations_split_rejections_and_restart(tmp_path, backend, group
         # every mixed or split batch. IDs and tournament numbers differ only
         # to keep each case in the same disposable database.
         references = {letter: 10000 + index for index, letter in enumerate(group)}
-        isolated = [write(f"isolated-{letter}", [_sample(letter, number, number + 50000)])
+        isolated = [write(f"isolated-{letter}", [_sample(letter, number, number + 500000)])
                     for letter, number in references.items()]
         native = history("PokerStars", 10010)
         invalid = history("888Poker", 90000).replace("Hold'em No Limit", "Unknown No Limit")
