@@ -17,6 +17,7 @@ from fpdb_3_legacy.GuiReplayer import GuiReplayer
 from fpdb_3_legacy.hand_bookmarks import REVIEW_REVIEWED
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.plo4_closing_prefix import extract_closing_prefix
+from fpdb_3_legacy.plo4_scenario_review import canonical_digest
 from tests.helpers import analytics_golden as golden
 from tests.test_plo4_closing_prefix_1282 import FIXTURES, KEY
 from tests.test_plo4_scenario_native_1692 import evaluate_bundle
@@ -98,6 +99,74 @@ def test_review_backend_names_are_validated():
     for invalid in ("myql", "mysql,mysql"):
         with pytest.raises(pytest.UsageError):
             _engines(invalid)
+
+
+def test_synthetic_scenarios_preview_both_signs_and_refuse_changed_bundle(  # noqa: PLR0915
+    qtbot, review_database, tmp_path, monkeypatch,
+):
+    config, database, importer = review_database
+    importer.addImportFile(str(FIXTURES / "review/plo4_closing_1282.txt"), "PokerStars")
+    assert importer.runImport()[0] == 1
+    cursor = database.get_cursor()
+    cursor.execute("SELECT id FROM Hands")
+    (hand_id,) = cursor.fetchone()
+    cursor.close()
+    replay = GuiReplayer(config, database.sql, MagicMock(), [hand_id], db=database)
+    qtbot.addWidget(replay)
+    replay.show()
+    replay.play_hand(0)
+    repo = replay.review_pane.repo
+    repo.mark(hand_id)
+    repo.set_note_and_status(hand_id, "Existing note", REVIEW_REVIEWED)
+    repo.set_tags(hand_id, ["Study"])
+    public = extract_closing_prefix(replay.shared_hand, hero=replay.Heroes, key=KEY).public
+    bundle, key = tmp_path / "bundle.json", tmp_path / "key"
+    key.write_bytes(KEY)
+    warnings, previews = [], []
+    monkeypatch.setattr(dialog.QMessageBox, "warning", lambda *_args: warnings.append(True))
+
+    for sign in (1, -1):
+        document = bundle_for(public)
+        if sign < 0:
+            document["model"]["revision"] = "synthetic/negative"
+            document["model"]["joint_deals"][0]["live"][1] = "KcKdAdTd"
+            digest = canonical_digest(document["model"])
+            document["trace"]["model_sha256"] = digest
+            document["trace"]["model_revision"] = "synthetic/negative"
+            document["result"]["model_sha256"] = digest
+            document["result"]["local_result"].update(actor_equity=0.1, call_ev_bb=-7.22)
+        bundle.write_text(json.dumps(document))
+        paths = iter((str(bundle), str(key)))
+        monkeypatch.setattr(dialog.QFileDialog, "getOpenFileName", lambda *_a, paths=paths: (next(paths), ""))
+
+        def respond(sign=sign):
+            box = QApplication.activeModalWidget()
+            if not isinstance(box, dialog.QMessageBox):
+                warnings.append(True)
+                return
+            previews.append(box.text())
+            if sign < 0:
+                document = json.loads(bundle.read_text())
+                document["trace"]["status"] = "abstained"
+                bundle.write_text(json.dumps(document))
+            box.button(dialog.QMessageBox.StandardButton.Yes if sign < 0 else dialog.QMessageBox.StandardButton.No).click()
+
+        watchdog = QTimer()
+        watchdog.setSingleShot(True)
+        watchdog.timeout.connect(lambda: QApplication.activeModalWidget().reject() if QApplication.activeModalWidget() else None)
+        watchdog.start(10000)
+        QTimer.singleShot(0, respond)
+        try:
+            dialog.review_scenario(replay)
+        finally:
+            watchdog.stop()
+        assert repo.get(hand_id).note == "Existing note"
+    assert len(previews) == 2
+    assert "Incremental call vs fold: +" in previews[0]
+    assert "Incremental call vs fold: -" in previews[1]
+    assert warnings == [True]
+    assert repo.get(hand_id).review_status == REVIEW_REVIEWED
+    assert repo.get(hand_id).tags == ("Study",)
 
 
 def test_native_scenarios_preview_opposite_values_before_saving(  # noqa: PLR0915 - complete review lifecycle
