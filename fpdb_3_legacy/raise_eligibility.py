@@ -192,6 +192,32 @@ class PotLimitPolicy:
         return live_price + pot_before + to_call
 
 
+def _verified_plo_game(hand: Any) -> bool:
+    source = getattr(hand, "source_provenance", None)
+    game = getattr(hand, "gametype", None)
+    return all((
+        source is not None,
+        isinstance(game, dict),
+        _native_plo_source(source),
+        _standard_plo_game(game),
+    ))
+
+
+def _native_plo_source(source: Any) -> bool:
+    from fpdb_3_legacy.hand_provenance import SourceKind
+
+    return bool(source and source.resolved and source.kind == SourceKind.NATIVE
+                and source.room == "PokerStars.COM" and source.text_format == "PokerStars")
+
+
+def _standard_plo_game(game: Any) -> bool:
+    return isinstance(game, dict) and all((
+        game.get("type") == "ring", game.get("base") == "hold",
+        game.get("category") == "omahahi", game.get("limitType") == "pl",
+        not game.get("fast"), not game.get("homeGame"), game.get("mix") == "none", not game.get("split"),
+    ))
+
+
 def resolve_pot_limit_policy(hand: Any) -> PotLimitPolicy | None:
     """Resolve only ordinary, declared native PokerStars.COM cash PLO4 hands.
 
@@ -199,19 +225,8 @@ def resolve_pot_limit_policy(hand: Any) -> PotLimitPolicy | None:
     the call. Special posts and ambiguous blind amounts remain unsupported.
     Reopening is still evaluated with the unverified policy.
     """
-    from fpdb_3_legacy.hand_provenance import SourceKind
-
-    source = getattr(hand, "source_provenance", None)
     game = getattr(hand, "gametype", None)
-    if source is None or not source.resolved or source.kind != SourceKind.NATIVE:
-        return None
-    if source.room != "PokerStars.COM" or source.text_format != "PokerStars":
-        return None
-    if not isinstance(game, dict) or game.get("type") != "ring" or game.get("base") != "hold":
-        return None
-    if game.get("category") != "omahahi" or game.get("limitType") != "pl":
-        return None
-    if game.get("fast") or game.get("homeGame") or game.get("mix") != "none" or game.get("split"):
+    if not isinstance(game, dict) or not _verified_plo_game(hand):
         return None
     streets = getattr(hand, "actionStreets", ())
     actions = getattr(hand, "actions", {})
@@ -225,9 +240,12 @@ def resolve_pot_limit_policy(hand: Any) -> PotLimitPolicy | None:
         amounts = {str(post[1]).strip().lower(): Decimal(str(post[2])) for post in posts}
     except (InvalidOperation, KeyError, TypeError, ValueError):
         return None
-    if (not sb.is_finite() or not bb.is_finite() or sb <= 0 or bb <= 0 or sb > bb
-            or amounts != {"small blind": sb, "big blind": bb}
-            or posts[0][0] == posts[1][0] or any(_is_all_in(post) for post in posts)):
+    valid_amounts = all((sb.is_finite(), bb.is_finite()))
+    if not valid_amounts:
+        return None
+    valid_posts = all((0 < sb <= bb, amounts == {"small blind": sb, "big blind": bb},
+                       posts[0][0] != posts[1][0], not any(_is_all_in(post) for post in posts)))
+    if not valid_posts:
         return None
     return PotLimitPolicy(
         "pokerstars-com-cash-plo4-standard-blinds", "1",
