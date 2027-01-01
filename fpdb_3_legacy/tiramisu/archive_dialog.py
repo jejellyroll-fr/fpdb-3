@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 import stat
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from threading import Event
@@ -40,23 +41,47 @@ ArchiveKey = tuple[str, int, int]
 def _trash_reviewed_archive(path: Path, checksum: str, identity: ArchiveIdentity | None,
                             cancelled: Callable[[], bool]) -> None:
     """Move only the unchanged reviewed archive to the system trash."""
-    def check(info: os.stat_result) -> None:
-        if not stat.S_ISREG(info.st_mode) or identity is None or not identity[1] or archive_identity(info) != identity:
+    def check(info: os.stat_result, claimed: bool = False) -> None:
+        actual = archive_identity(info)
+        # Renaming may update ctime. The file identity and content must match.
+        matches = identity is not None and (actual[:4] == identity[:4] if claimed else actual == identity)
+        if not stat.S_ISREG(info.st_mode) or not matches or not identity[1]:
             raise ValueError("The archive changed since review. It was kept.")
 
-    check(path.lstat())
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-    with os.fdopen(os.open(path, flags), "rb") as stream:
-        check(os.fstat(stream.fileno()))
-        if archive_digest(stream) != checksum:
-            raise ValueError("The archive changed since review. It was kept.")
-        check(os.fstat(stream.fileno()))
+    def verify(candidate: Path, claimed: bool = False) -> None:
+        check(candidate.lstat(), claimed)
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        with os.fdopen(os.open(candidate, flags), "rb") as stream:
+            before = os.fstat(stream.fileno())
+            check(before, claimed)
+            if archive_digest(stream) != checksum:
+                raise ValueError("The archive changed since review. It was kept.")
+            if archive_identity(os.fstat(stream.fileno())) != archive_identity(before):
+                raise ValueError("The archive changed since review. It was kept.")
+
+    verify(path)
     if cancelled():
         raise ValueError("Cleanup cancelled. The archive was kept.")
     check(path.lstat())
-    moved, _location = QFile.moveToTrash(str(path))
-    if not moved:
-        raise OSError("The system trash is unavailable. The archive was kept.")
+    # Claim the pathname before passing it to Qt. A replacement racing the
+    # rename is verified in staging and returned without overwriting anything.
+    directory = Path(tempfile.mkdtemp(prefix=".fpdb-trash-", dir=path.parent))
+    staged = directory / path.name
+    try:
+        archive_install._publish(path, staged, lambda: False)
+        verify(staged, claimed=True)
+        if cancelled():
+            raise ValueError("Cleanup cancelled. The archive was kept.")
+        moved, _location = QFile.moveToTrash(str(staged))
+        if not moved:
+            raise OSError("The system trash is unavailable. The archive was kept.")
+    finally:
+        if os.path.lexists(staged):
+            try:
+                archive_install._publish(staged, path, lambda: False)
+            except OSError as exc:
+                raise OSError(f"The archive was kept at {staged}; its original path is unavailable.") from exc
+        directory.rmdir()
 
 
 def folder_tree(entries: tuple[str, ...], root: str, limit: int = 200) -> str:
