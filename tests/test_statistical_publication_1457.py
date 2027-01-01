@@ -13,6 +13,7 @@ from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.statistical_repair import SQLiteMaintenanceLock, preview
 from tests.helpers import statistical_repair_harness as harness
 from tests.helpers.analytics_golden import build_config
+from tests.helpers.disposable_repair_sql import enable_card_caches
 from tests.test_stars_room_boundaries_2163 import history
 from tests.test_statistical_repair_clean_import import _DisposableServerLock
 
@@ -38,8 +39,8 @@ def _published(db):
 def _cache_contents(db):
     cursor = db.get_cursor()
     result = []
-    for table in ("HudCache", "CardsCache", "PositionsCache"):
-        cursor.execute(f"SELECT * FROM {table}")  # nosec B608  # nosemgrep
+    for query in ("SELECT * FROM HudCache", "SELECT * FROM CardsCache", "SELECT * FROM PositionsCache"):
+        cursor.execute(query)
         indexes = [i for i, column in enumerate(cursor.description) if column[0].lower() != "id"]
         result.append(sorted((tuple(row[i] for i in indexes) for row in cursor.fetchall()), key=repr))
     return result
@@ -47,14 +48,16 @@ def _cache_contents(db):
 
 def _assess(view, hand_id, _rule):
     cur = view.get_cursor()
-    cur.execute("SELECT street0_SqueezeChance FROM HandsPlayers WHERE handId="
-                + view.sql.query["placeholder"] + " AND seatNo=1", (hand_id,))
+    query = {"?": "SELECT street0_SqueezeChance FROM HandsPlayers WHERE handId=? AND seatNo=1",
+             "%s": "SELECT street0_SqueezeChance FROM HandsPlayers WHERE handId=%s AND seatNo=1"}
+    cur.execute(query[view.sql.query["placeholder"]], (hand_id,))
     return "repairable" if cur.fetchone()[0] else "unchanged"
 
 
 def _apply(view, hand_id, _rule):
-    view.get_cursor().execute("UPDATE HandsPlayers SET street0_SqueezeChance=FALSE WHERE handId="
-                              + view.sql.query["placeholder"] + " AND seatNo=1", (hand_id,))
+    query = {"?": "UPDATE HandsPlayers SET street0_SqueezeChance=FALSE WHERE handId=? AND seatNo=1",
+             "%s": "UPDATE HandsPlayers SET street0_SqueezeChance=FALSE WHERE handId=%s AND seatNo=1"}
+    view.get_cursor().execute(query[view.sql.query["placeholder"]], (hand_id,))
 
 
 def _options(db, backend, clean_caches):
@@ -69,10 +72,11 @@ def _config(stack, tmp_path, backend):
     if backend not in {"sqlite", "postgresql", "mariadb", "mysql"}:
         pytest.fail("Unsupported disposable backend")
     config = build_config(tmp_path, config_file=ROOT / "HUD_config.xml.example")
+    enable_card_caches(config)
     if backend != "sqlite":
         from tools.wave9_database_parity import _server
 
-        folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-publish-", dir="/tmp"))
+        folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-publish-", dir="/tmp"))  # pylint: disable=consider-using-with
         params = stack.enter_context(_server(backend, Path(folder), os.environ.get("FPDB_ADMISSION_MYSQL_BINARY")))
         config.get_db_parameters().update(params)
     return config
@@ -94,6 +98,7 @@ def test_interrupted_publication_rolls_back_then_retries_once(tmp_path, backend,
         assert importer.addImportFile(str(source), source_declaration=declaration)
         assert importer.runImport()[0] == 1
         clean_caches = _cache_contents(db)
+        assert all(clean_caches)
         cursor = db.get_cursor()
         cursor.execute("SELECT id FROM Hands")
         (hand,) = cursor.fetchone()
