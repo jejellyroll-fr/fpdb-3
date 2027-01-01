@@ -493,7 +493,8 @@ def _recover_for_purge(job_dir: Path, stage: Path) -> bool:
     return True
 
 
-def _clear_partials(stage: Path) -> bool:
+def clear_partials(stage: Path) -> bool:
+    """Remove only journaled temporary paths whose identities still match."""
     try:
         journaled = (stage / _JOURNAL).read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -520,7 +521,7 @@ def _clear_partials(stage: Path) -> bool:
 
 def _purge(job_dir: Path) -> bool:
     stage = job_dir / "stage"
-    if not _recover_for_purge(job_dir, stage) or not _clear_partials(stage):
+    if not _recover_for_purge(job_dir, stage) or not clear_partials(stage):
         return False
     try:
         if job_dir.exists():

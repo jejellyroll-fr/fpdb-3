@@ -19,7 +19,6 @@ import os
 import stat
 import subprocess  # nosec B404
 import sys
-import tempfile
 import threading
 from collections import deque
 from collections.abc import Iterable, Iterator, Sequence
@@ -254,6 +253,15 @@ class Session:  # pylint: disable=too-many-instance-attributes
         return self._collect_archive(data)
 
     def _collect_archive(self, data: bytes) -> PackageResult:
+        try:
+            return self._publish_archive(data)
+        finally:
+            # The worker has exited. Reclaim both journaled copies immediately,
+            # even if validation or publication failed.
+            if not staging.clear_partials(self.job.stage):
+                raise BatchError("worker.cleanup_failed")
+
+    def _publish_archive(self, data: bytes) -> PackageResult:
         assert self._archive is not None  # nosec B101
         assert self._partial_archive is not None  # nosec B101
         result = worker.package_from_json(json.loads(data))
@@ -275,10 +283,12 @@ class Session:  # pylint: disable=too-many-instance-attributes
         # Publish only the bytes whose digest was checked. The worker's path
         # may be replaced after it has been read.
         try:
-            with tempfile.TemporaryDirectory(prefix=".fpdb-verified-", dir=self._archive.parent) as directory:
-                verified = Path(directory) / "archive.zip"
-                staging.write_private(verified, snapshot)
-                staging.publish_file(verified, self._archive)
+            # Journal the verified copy as well as the worker's archive, so
+            # an interrupted publication can reclaim both private directories.
+            directory = staging.make_partial_dir(self.job.stage, self._archive)
+            verified = directory / "archive.zip"
+            staging.write_private(verified, snapshot)
+            staging.publish_file(verified, self._archive)
         except OSError:
             raise BatchError("save.write_failed") from None
         return replace(result, path=self._archive)
