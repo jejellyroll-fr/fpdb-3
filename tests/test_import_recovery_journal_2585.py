@@ -64,6 +64,20 @@ def test_byte_offsets_and_namespaces_are_preserved(tmp_path):
     assert record.record_digest != record.source_digest
 
 
+@pytest.mark.parametrize(("encoding", "codec"), [
+    ("utf-16", "utf-16-be"), ("utf-16", "utf-16-le"),
+    ("utf-32", "utf-32-be"), ("utf-32", "utf-32-le"),
+])
+def test_bom_resolves_byte_order_for_noninitial_records(tmp_path, encoding, codec):
+    source = tmp_path / "source.txt"
+    prefix = "\ufefffirst".encode(codec)
+    data = "Øhand".encode(codec)
+    source.write_bytes(prefix + data)
+    record = capture(source, offset=len(prefix), length=len(data), encoding=encoding)
+    assert record.encoding == codec
+    assert verify_record(record)[2].decode(record.encoding) == "Øhand"
+
+
 @pytest.mark.parametrize("changes", [
     {"offset": -1}, {"length": 0}, {"length": 100}, {"namespace": ""},
     {"parser_version": "private path/name"}, {"prior_status": "accepted"}, {"reason": "raw history here"},

@@ -50,6 +50,8 @@ def _read_record(path: Path, offset: int, length: int):
         before = _fingerprint(os.fstat(stream.fileno()))
         if offset + length > before[2]:
             raise ValueError("Byte range exceeds source")
+        prefix = stream.read(4)
+        stream.seek(0)
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
         stream.seek(offset)
@@ -57,7 +59,25 @@ def _read_record(path: Path, offset: int, length: int):
         after = _fingerprint(os.fstat(stream.fileno()))
     if before != after or after != _fingerprint(path.stat()) or len(data) != length:
         raise ValueError("Source changed during verification")
-    return digest.hexdigest(), hashlib.sha256(data).hexdigest(), data
+    return digest.hexdigest(), hashlib.sha256(data).hexdigest(), data, prefix
+
+
+def _record_encoding(encoding, prefix):
+    """Resolve BOM-dependent codecs against the original file, not a byte slice."""
+    encoding = codecs.lookup(encoding).name
+    if encoding == "utf-16":
+        if prefix.startswith(codecs.BOM_UTF16_LE):
+            return "utf-16-le"
+        if prefix.startswith(codecs.BOM_UTF16_BE):
+            return "utf-16-be"
+        raise ValueError("UTF-16 source requires a byte order mark")
+    if encoding == "utf-32":
+        if prefix.startswith(codecs.BOM_UTF32_LE):
+            return "utf-32-le"
+        if prefix.startswith(codecs.BOM_UTF32_BE):
+            return "utf-32-be"
+        raise ValueError("UTF-32 source requires a byte order mark")
+    return encoding
 
 
 def capture_record(source, namespace, offset, length, encoding, parser, parser_version, reason, prior_status):
@@ -67,9 +87,9 @@ def capture_record(source, namespace, offset, length, encoding, parser, parser_v
         for value in (namespace, parser, parser_version, reason)
     ):
         raise ValueError("Invalid recovery metadata")
-    encoding = codecs.lookup(encoding).name
     path = Path(source).resolve(strict=True)
-    source_digest, record_digest, data = _read_record(path, offset, length)
+    source_digest, record_digest, data, prefix = _read_record(path, offset, length)
+    encoding = _record_encoding(encoding, prefix)
     data.decode(encoding, errors="strict")
     return RecoveryRecord(str(path), namespace, offset, length, source_digest, record_digest,
                           encoding, parser, parser_version, reason, prior_status)
@@ -83,7 +103,7 @@ def verify_record(record: RecoveryRecord, candidates=()):
             if not path.is_file():
                 continue
             found = True
-            source_digest, record_digest, data = _read_record(path, record.offset, record.length)
+            source_digest, record_digest, data, _prefix = _read_record(path, record.offset, record.length)
             if source_digest == record.source_digest and record_digest == record.record_digest:
                 status = "unchanged" if str(path.resolve()) == record.source else "relocated"
                 return status, path, data
