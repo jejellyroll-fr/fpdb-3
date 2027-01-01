@@ -851,12 +851,18 @@ def test_collect_native_game_changes_binds_latest_change_to_hand():
         snapshot(1001),
         _game_change_msg(table_id, "Game changes to NL Hold'em 25/50"),
         snapshot(1002),
+        _game_change_msg(table_id, "Game changes to FL Unrecognized Variant 25/50"),
+        snapshot(1003),
+        _game_change_msg(table_id, "Game changes to FL Razz 25/50"),
+        snapshot(1004),
     ]
 
     changes = _collect_native_game_changes(messages, table_infos)
 
     assert changes[(table_id, 1001)]["game_label"] == "Razz"
     assert changes[(table_id, 1002)]["game_label"] == "Hold'em"
+    assert changes[(table_id, 1003)]["category"] == "unknown"
+    assert changes[(table_id, 1004)]["game_label"] == "Razz"
 
 
 def _stud_seat(player_id, name, cards, seat_idx, funds=1500):
@@ -1345,7 +1351,7 @@ def test_normalize_native_hands_builds_capture_only_snapshot_envelope():
     assert hand["gametype"]["currency"] == "room_native"
     assert hand["players"][0]["starting_stack"] is None
     assert hand["players"][0]["native_opaque_funds_value"] == 584
-    assert hand["players"][0]["seat_idx"] is None
+    assert hand["players"][0]["seat_idx"] == 0
     assert hand["players"][0]["roster_index"] == 0
     assert hand["players"][0]["native_status_values"] == [0]
     assert hand["steps"][1]["stacks"] == {"Player": 580}
