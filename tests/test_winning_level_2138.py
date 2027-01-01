@@ -147,7 +147,7 @@ def test_legacy_level_migration_is_nullable_and_idempotent(tmp_path, backend):
         assert "tourneylevel" in {name.lower() for name in db._get_table_columns("Hands")}
         cursor = db.get_cursor()
         cursor.execute("SELECT id, siteHandNo, finalPot, tourneyLevel FROM Hands")
-        assert cursor.fetchall() == [(*before[0], None)]
+        assert list(cursor.fetchall()) == [(*before[0], None)]
         assert_level_column_type(cursor, backend)
 
 
