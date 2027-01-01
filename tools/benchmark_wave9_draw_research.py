@@ -47,8 +47,6 @@ def _arguments():
 def _database(root: Path, folder: Path, count: int):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
-    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
-    from fpdb_3_legacy.Importer import Importer
 
     folder.mkdir()
     config_path = folder / "HUD_config.xml"
@@ -64,6 +62,16 @@ def _database(root: Path, folder: Path, count: int):
     setattr(config, "get_db_parameters", lambda: params)
     db = Database(config)
     db.recreate_tables()
+    _populate(root, folder, count, config, db)
+    return db
+
+
+def _populate(root: Path, folder: Path, count: int, config, db):
+    """Import declared synthetic fixture copies into an already isolated database."""
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+    from fpdb_3_legacy.Importer import Importer
+
+    folder.mkdir(parents=True, exist_ok=True)
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = db
     source = (root / FIXTURE).read_text(encoding="utf-8")
@@ -83,7 +91,6 @@ def _database(root: Path, folder: Path, count: int):
     if imported != count:
         db.disconnect()
         raise RuntimeError(f"expected {count} hands, imported {imported}")
-    return db
 
 
 def _measure(db, runs: int, warmups: int, memory: bool):

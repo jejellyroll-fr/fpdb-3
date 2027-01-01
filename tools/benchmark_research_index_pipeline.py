@@ -1,4 +1,4 @@
-"""Profile the complete Draw Research pipeline on disposable SQLite databases."""
+"""Profile the complete Draw Research pipeline on disposable databases."""
 
 from __future__ import annotations
 
@@ -9,12 +9,42 @@ import statistics
 import time
 import tracemalloc
 from collections import Counter
+from contextlib import contextmanager
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from tools.benchmark_wave9_draw_research import _database
+
+
+@contextmanager
+def _trace_statements(db, counts):
+    def trace(sql):
+        counts["sql_" + sql.lstrip().split(None, 1)[0].upper()] += 1
+
+    if db.backend == 4:
+        db.connection.set_trace_callback(trace)
+        try:
+            yield
+        finally:
+            db.connection.set_trace_callback(None)
+        return
+
+    class Cursor:
+        def __init__(self, cursor):
+            self.cursor = cursor
+
+        def execute(self, sql, *args, **kwargs):
+            trace(sql)
+            return self.cursor.execute(sql, *args, **kwargs)
+
+        def __getattr__(self, name):
+            return getattr(self.cursor, name)
+
+    get_cursor = db.get_cursor
+    with patch.object(db, "get_cursor", lambda *args, **kwargs: Cursor(get_cursor(*args, **kwargs))):
+        yield
 
 
 def profile(db, runs: int = 3, memory: bool = False) -> dict:
@@ -52,17 +82,10 @@ def profile(db, runs: int = 3, memory: bool = False) -> dict:
         index_sizes.append(len(rows))
         return index_init(index, hand_id, rows)
 
-    def trace(sql):
-        counts["sql_" + sql.lstrip().split(None, 1)[0].upper()] += 1
-
     with patch.object(player_situations, "_ordered_rows", count_order), patch.object(
         ResearchActionIndex, "__init__", count_index,
-    ):
-        db.connection.set_trace_callback(trace)
-        try:
-            report = analyze()
-        finally:
-            db.connection.set_trace_callback(None)
+    ), _trace_statements(db, counts):
+        report = analyze()
     reference = digest(report)
     coverage = dict(report.coverage)
     del report
