@@ -324,7 +324,7 @@ def _rank_five(cards: list[str]) -> tuple:
     return (category, by_count)
 
 
-def best_hand(holecards: list[str], board: list[str], base: str, category: str):
+def best_hand(holecards: list[str], board: list[str], base: str, category: str, *, ranking_rule=None):
     """Return (rank_tuple, frozenset_of_cards) for the best high hand, or
     (None, frozenset()) when it cannot be resolved.
 
@@ -335,6 +335,20 @@ def best_hand(holecards: list[str], board: list[str], base: str, category: str):
     hole = [c for c in holecards if _is_real_card(c)]
     board = [c for c in board if _is_real_card(c)]
     cat = (category or "").lower()
+    if cat == "6_holdem":
+        # A standard Hold'em ranking can reverse Short Deck winners. Require
+        # an explicitly selected rule before highlighting a calculated hand.
+        from fpdb_3_legacy.short_deck_reference import rank_hand
+
+        if ranking_rule is None or len(hole) != 2 or not 3 <= len(board) <= 5:
+            return (None, frozenset())
+        pool = hole + board
+        try:
+            rank_hand(pool, ranking_rule)  # Validate the complete set of cards.
+            return max(((rank_hand(five, ranking_rule), frozenset(five))
+                        for five in itertools.combinations(pool, 5)), key=lambda item: item[0])
+        except ValueError:
+            return (None, frozenset())
     if cat in ("27_razz", "razz"):
         # Lowball needs its own ranking rules.
         return (None, frozenset())
@@ -369,9 +383,9 @@ def best_hand(holecards: list[str], board: list[str], base: str, category: str):
     return best if best else (None, frozenset())
 
 
-def best_hand_cards(holecards: list[str], board: list[str], base: str, category: str) -> frozenset:
+def best_hand_cards(holecards: list[str], board: list[str], base: str, category: str, *, ranking_rule=None) -> frozenset:
     """Return only the cards forming the best high hand (see ``best_hand``)."""
-    return best_hand(holecards, board, base, category)[1]
+    return best_hand(holecards, board, base, category, ranking_rule=ranking_rule)[1]
 
 
 def best_low_hand(holecards: list[str]) -> tuple[tuple[int, ...] | None, frozenset[str]]:
@@ -454,10 +468,15 @@ _CATEGORY_NAMES = {
 }
 
 
-def hand_category_name(rank) -> str:
+def hand_category_name(rank, *, ranking_rule=None) -> str:
     """Human-readable name for a rank tuple returned by ``best_hand``."""
     if not rank:
         return ""
+    if ranking_rule in {"shortdeck_straight_over_trips_v1", "shortdeck_trips_over_straight_v1"}:
+        names = {5: "Full House", 6: "Flush"}
+        if ranking_rule == "shortdeck_trips_over_straight_v1":
+            names.update({3: "Straight", 4: "Three of a Kind"})
+        return names.get(rank[0], _CATEGORY_NAMES.get(rank[0], ""))
     return _CATEGORY_NAMES.get(rank[0], "")
 
 
