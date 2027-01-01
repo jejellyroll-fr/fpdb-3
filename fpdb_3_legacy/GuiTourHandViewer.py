@@ -546,7 +546,8 @@ class TourHandViewer(QSplitter):
 
     def _update_tourney_pager(self) -> None:
         pages = max(1, (len(self.all_handids) + self.page_size - 1) // self.page_size)
-        self.page_label.setText(f"{_('Page')} {self.page + 1}/{pages} · {len(self.all_handids)}")
+        page_label = _("Page")
+        self.page_label.setText(f"{page_label} {self.page + 1}/{pages} · {len(self.all_handids)}")
         self.prev_page_button.setEnabled(self.page > 0)
         self.next_page_button.setEnabled(self.page + 1 < pages)
 

@@ -1976,7 +1976,7 @@ msgid "◀ Previous"
 msgstr ""
 
 #: fpdb_3_legacy/GuiDrillDown.py fpdb_3_legacy/GuiHandViewer.py
-#: fpdb_3_legacy/help_search_ui.py
+#: fpdb_3_legacy/GuiTourHandViewer.py fpdb_3_legacy/help_search_ui.py
 msgid "Next ▶"
 msgstr ""
 
@@ -2149,7 +2149,7 @@ msgstr ""
 msgid "Splash"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 msgid "◀ Prev"
 msgstr ""
 
@@ -2456,11 +2456,11 @@ msgstr ""
 msgid "Analytics data unavailable"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Abort"
 msgstr ""
 
-#: fpdb_3_legacy/GuiHandViewer.py
+#: fpdb_3_legacy/GuiHandViewer.py fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Loading hands"
 msgstr ""
 
@@ -3754,6 +3754,50 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Stored counter versions"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Current version"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Newer version"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Older version"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Invalid version"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Unknown version"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Stored counter versions are unavailable."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
 msgid "Double-click a cell to load the hands behind it."
 msgstr ""
 
@@ -4727,6 +4771,15 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
 msgid "Load Hands"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
+#: fpdb_3_legacy/ring_stats/views/positional_view.py
+msgid "Page"
+msgstr ""
+
+#: fpdb_3_legacy/GuiTourHandViewer.py
+msgid "Current page sorted"
 msgstr ""
 
 #: fpdb_3_legacy/GuiTourHandViewer.py
@@ -8066,6 +8119,10 @@ msgid "Try a sample…"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Privacy profile"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Contributor — masked identifiers"
 msgstr ""
 
@@ -8074,7 +8131,15 @@ msgid "Developer fixture — identifiers retained"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Fixture room"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Choose a time shift"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Time shift in weeks"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8098,6 +8163,10 @@ msgid "Next change on page"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Output folder"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "New output folder"
 msgstr ""
 
@@ -8111,6 +8180,10 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Cancel processing"
+msgstr ""
+
+#: fpdb_3_legacy/hh_batch_dialog.py
+msgid "Processing progress"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8194,15 +8267,7 @@ msgid "Developer fixtures retain IDs and timestamps. Keep them private."
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Fixture room"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
 msgid "History files"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Privacy profile"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -8221,10 +8286,6 @@ msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
 msgid "Proposed output names"
-msgstr ""
-
-#: fpdb_3_legacy/hh_batch_dialog.py
-msgid "Output folder"
 msgstr ""
 
 #: fpdb_3_legacy/hh_batch_dialog.py
@@ -12651,7 +12712,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-31 20:22+0100\n"
+"POT-Creation-Date: 2027-01-01 15:35+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15385,10 +15446,6 @@ msgid ""
 msgstr ""
 
 #: fpdb_3_legacy/ring_stats/views/positional_view.py
-msgid "Page"
-msgstr ""
-
-#: fpdb_3_legacy/ring_stats/views/positional_view.py
 msgid "observations"
 msgstr ""
 
@@ -16991,48 +17048,4 @@ msgstr ""
 
 #: fpdb_3_legacy/update_notice.py
 msgid "GitHub could not be reached. Check your connection and try again later."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Stored counter versions"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Run a query to inspect stored counter versions."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Current version"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Newer version"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Older version"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Invalid version"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Unknown version"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#, python-brace-format
-msgid "Stored {recorded}, supported {expected}"
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid ""
-"These versions describe stored historical counters across the database. "
-"Research queries based on action events use their own rules. Unknown or "
-"different versions cannot certify stored counters as current."
-msgstr ""
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
-msgid "Stored counter versions are unavailable."
 msgstr ""
