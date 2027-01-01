@@ -1,5 +1,33 @@
 # Isolated hand-history batches
 
+## macOS ARM64 packaged verification · 1 January 2027
+
+Built the PyInstaller onedir/windowed application from
+`b397b48ea28b54d53ee1f09c29c382b586d50d27` with Python 3.12.14,
+PySide6 6.11.1 and PyInstaller 6.22.3. The application code is unchanged
+by the test-only commit. The build used the resource and hidden-import
+recipe in the PyInstaller CI job, with output outside the checkout.
+
+```sh
+python -m tools.hh_wave3_frozen_smoke --bundle /path/to/disposable/fpdb.app
+```
+
+The probe ran from a temporary directory with isolated data, home and
+temporary directories and without `PYTHONPATH` or `PYTHONHOME`.
+It returned
+
+```json
+{"cancel":"passed","cleanup":"passed","concurrent_publication":"one_winner_and_private_mapping_preserved","crash_recovery":"owner_killed_and_staging_removed","multifile":"independent_batches_validated_and_saved","parser_probe":"passed","preview":"validated_and_saved","private_mapping":"created_and_reused","publication_guards":"conflict_change_and_retry_passed","status":"passed"}
+```
+
+This was a local build without notarization. Windows and Linux packaged
+execution were not verified in this run.
+
+The source suite covering interruption before and after archive publication,
+package handling and batch isolation passed 126 tests. The archive interruption
+test checks cleanup of both private copies and preservation of the complete
+published archive when the owner dies after publication.
+
 ## Certification scope
 
 The controls below use synthetic histories. Run the Qt controls with
