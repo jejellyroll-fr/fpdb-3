@@ -24,8 +24,12 @@ class Stud8OutcomeEvidence:
         ))
 
 
+def _integer(value: object) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def _site_hand_id(value: int | str | None) -> str | None:
-    if type(value) is int:
+    if _integer(value):
         return str(value) if value > 0 else None
     if isinstance(value, str) and value.strip():
         value = value.strip()
@@ -49,11 +53,11 @@ def stud8_outcome_evidence(hand, database_hand_id: int, *, scale: int, charges: 
                            pots: Sequence[PotSlice]) -> Stud8OutcomeEvidence:
     """Build outcome evidence from the same verified database hand as the ledger."""
     selected = getattr(hand, "handid_selected", None)
-    if type(database_hand_id) is not int or database_hand_id <= 0 or type(selected) is not int or selected != database_hand_id:
+    if not _integer(database_hand_id) or database_hand_id <= 0 or not _integer(selected) or selected != database_hand_id:
         raise ValueError("Stud8 outcome hand identity mismatch")
     seats = {}
     for seat, player, *_ in hand.players:
-        if type(seat) is not int or seat < 0 or not isinstance(player, str) or not player or player in seats:
+        if not _integer(seat) or seat < 0 or not isinstance(player, str) or not player or player in seats:
             raise ValueError("Stud8 outcome seat identity mismatch")
         seats[player] = seat
     if len(set(seats.values())) != len(seats):
@@ -87,7 +91,7 @@ def join_stud8_outcomes(
             rows.append(Stud8DecisionOutcome(decision, "unknown", "hand_identity_conflict"))
             continue
         seats = tuple(item.seats_by_player.values())
-        if (any(type(seat) is not int or seat < 0 for seat in seats)
+        if (any(not _integer(seat) or seat < 0 for seat in seats)
                 or len(set(seats)) != len(seats)):
             rows.append(Stud8DecisionOutcome(decision, "unknown", "seat_identity_conflict"))
             continue
