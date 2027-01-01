@@ -42,3 +42,14 @@ def test_signed_bigint_boundary_round_trips(importer, fresh_db, tmp_path):
         assert cursor.fetchone()[0] == int(token)
     finally:
         cursor.close()
+
+
+def test_converted_chico_oversized_tournament_is_reported(legacy_config):
+    from fpdb_3_legacy.parser_debug import debug_parse_file
+
+    source = Path(__file__).resolve().parents[1] / (
+        "regression-test-files/tour/Stars/Flop/PLO8-6max-USD-11-1-202105.Chico.Converted.txt"
+    )
+    report = debug_parse_file(source, legacy_config, trace_lines=False)
+    assert len(report.hands) == 1
+    assert report.hands[0].error == "Tournament identifier cannot be stored losslessly"
