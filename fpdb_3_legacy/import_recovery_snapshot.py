@@ -48,6 +48,21 @@ def _revision(connection, hand_id):
     cursor.execute("SELECT t.*,tt.* FROM Tourneys t JOIN TourneyTypes tt ON tt.id=t.tourneyTypeId "
                    "JOIN Hands h ON h.tourneyId=t.id WHERE h.id=?", (hand_id,))
     include("Tournament", cursor.fetchall())
+    # These tables are keyed by players or tournaments instead of handId.
+    # Include all cache rows for the hand's players conservatively.
+    indirect = {
+        "TourneysPlayers": "SELECT p.* FROM TourneysPlayers p JOIN Hands h ON h.tourneyId=p.tourneyId WHERE h.id=?",
+        "HudCache": "SELECT c.* FROM HudCache c JOIN HandsPlayers p ON p.playerId=c.playerId WHERE p.handId=?",
+        "CardsCache": "SELECT c.* FROM CardsCache c JOIN HandsPlayers p ON p.playerId=c.playerId WHERE p.handId=?",
+        "PositionsCache": "SELECT c.* FROM PositionsCache c JOIN HandsPlayers p ON p.playerId=c.playerId WHERE p.handId=?",
+        "SessionsCache": "SELECT c.* FROM SessionsCache c JOIN HandsPlayers p ON p.playerId=c.playerId WHERE p.handId=?",
+        "TourneysCache": "SELECT c.* FROM TourneysCache c JOIN HandsPlayers p ON p.playerId=c.playerId WHERE p.handId=?",
+    }
+    available = {table.casefold() for table in tables}
+    for table, query in indirect.items():
+        if table.casefold() in available:
+            cursor.execute(query, (hand_id,))
+            include(table, cursor.fetchall())
     cursor.close()
     return digest.hexdigest()
 

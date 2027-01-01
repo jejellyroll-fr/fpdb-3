@@ -12,9 +12,20 @@ _SEATS = re.compile(r"^Seat \d+:", re.MULTILINE)
 _AMOUNT = re.compile(r"[$€£]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?\Z")
 
 
+def _money(value):
+    """Preserve numeric value while removing insignificant decimal zeroes."""
+    number = Decimal(str(value))
+    if not number.is_finite():
+        raise ValueError("Non-finite monetary value")
+    if not number:
+        return "0"
+    text = format(number, "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
 def _value(value):
     if isinstance(value, Decimal):
-        return ("decimal", format(value, "f"))
+        return ("decimal", _money(value))
     if isinstance(value, (tuple, list)):
         return tuple(_value(item) for item in value)
     if isinstance(value, dict):
@@ -23,14 +34,14 @@ def _value(value):
 
 
 def state_from_hand(hand, namespace, *, stored=False):
-    seats = tuple((int(seat), name, _value(stack)) for seat, name, stack, *_ in hand.players)
+    seats = tuple((int(seat), name, _money(stack)) for seat, name, stack, *_ in hand.players)
     hero_seats = [seat for seat, name, _ in seats if name == hand.hero]
     if len(hero_seats) != 1 or hand.rake is None or (not stored and not getattr(hand, "rake_parsed", False)):
         return None
     actions = tuple((street, _value(hand.actions.get(street, ()))) for street in hand.allStreets)
     return HandState(namespace, str(hand.handid), hero_seats[0], hand.source_provenance.room,
                      str(hand.tourNo) if hand.tourNo is not None else None, seats, actions,
-                     _value(hand.pot.returned), _value(hand.collectees), str(hand.rake),
+                     _value(hand.pot.returned), _value(hand.collectees), _money(hand.rake),
                      str(hand.gametype["currency"]), True)
 
 

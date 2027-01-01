@@ -7,7 +7,7 @@ import pytest
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.import_recovery_journal import capture_record
 from fpdb_3_legacy.import_recovery_preview import preview_recovery
-from fpdb_3_legacy.import_recovery_snapshot import UnverifiableIdentity, recovery_snapshot
+from fpdb_3_legacy.import_recovery_snapshot import UnverifiableIdentity, _revision, recovery_snapshot
 from fpdb_3_legacy.import_recovery_stars import stars_recovery_parser
 from tests.test_stars_room_boundaries_2163 import history
 
@@ -16,6 +16,36 @@ def _copy(config, destination):
     with closing(sqlite3.connect(config.get_db_parameters()["db-databaseName"])) as source:
         with closing(sqlite3.connect(destination)) as target:
             source.backup(target)
+
+
+def test_revision_includes_tournament_results_and_player_caches():
+    with closing(sqlite3.connect(":memory:")) as connection:
+        connection.executescript("""
+            CREATE TABLE Hands (id, gametypeId, tourneyId);
+            CREATE TABLE HandsPlayers (handId, playerId);
+            CREATE TABLE Players (id);
+            CREATE TABLE Gametypes (id, siteId);
+            CREATE TABLE Sites (id, name);
+            CREATE TABLE Tourneys (id, tourneyTypeId);
+            CREATE TABLE TourneyTypes (id);
+            CREATE TABLE TourneysPlayers (tourneyId, playerId, winnings);
+            CREATE TABLE HudCache (playerId, n);
+            INSERT INTO Hands VALUES (1, 2, 3);
+            INSERT INTO HandsPlayers VALUES (1, 4);
+            INSERT INTO Players VALUES (4);
+            INSERT INTO Gametypes VALUES (2, 5);
+            INSERT INTO Sites VALUES (5, 'Stars');
+            INSERT INTO Tourneys VALUES (3, 6);
+            INSERT INTO TourneyTypes VALUES (6);
+            INSERT INTO TourneysPlayers VALUES (3, 4, 100);
+            INSERT INTO HudCache VALUES (4, 1);
+        """)
+        original = _revision(connection, 1)
+        connection.execute("UPDATE TourneysPlayers SET winnings=101")
+        tournament_changed = _revision(connection, 1)
+        assert tournament_changed != original
+        connection.execute("UPDATE HudCache SET n=2")
+        assert _revision(connection, 1) != tournament_changed
 
 
 def test_snapshot_scoped_lookup_and_revision_are_readonly(tmp_path, importer, fresh_db, legacy_config):
@@ -36,7 +66,8 @@ def test_snapshot_scoped_lookup_and_revision_are_readonly(tmp_path, importer, fr
         assert saved.state.room == "PokerStars.COM"
         result = preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="2",
                                   expected_revision=saved.revision)
-        assert result.status in {"unchanged", "recoverable"}
+        assert saved.state == result.new
+        assert result.status == "unchanged"
         assert result.old is not None and result.new is not None
         assert preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="2",
                                 expected_revision="wrong").status == "conflicting"
@@ -48,6 +79,15 @@ def test_snapshot_scoped_lookup_and_revision_are_readonly(tmp_path, importer, fr
     assert hashlib.sha256(snapshot.read_bytes()).digest() == before
     assert not list(tmp_path.glob("snapshot.sqlite-*"))
     cursor = fresh_db.get_cursor()
+    cursor.execute("INSERT INTO HudCache (gametypeId,playerId,styleKey,n) "
+                   "SELECT h.gametypeId,p.playerId,'A000000',1 FROM Hands h "
+                   "JOIN HandsPlayers p ON p.handId=h.id WHERE p.seatNo=1")
+    fresh_db.commit()
+    cache_edited = tmp_path / "cache.sqlite"
+    _copy(legacy_config, cache_edited)
+    with recovery_snapshot(cache_edited, legacy_config, namespace="stars-com", room="PokerStars.COM") as lookup:
+        (changed,) = lookup("stars-com", "1001", 1)
+        assert changed.revision != saved.revision
     cursor.execute("UPDATE HandsPlayers SET totalProfit=totalProfit+1 WHERE seatNo=1")
     fresh_db.commit()
     edited = tmp_path / "edited.sqlite"
