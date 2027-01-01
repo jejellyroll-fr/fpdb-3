@@ -51,6 +51,46 @@ def test_partial_rotation_and_offer_contain_only_approved_data(reviewed, tmp_pat
     assert report["handoff"] == "private-review"
 
 
+def test_same_basename_selections_use_neutral_paths_and_cancel_before_publication(tmp_path, monkeypatch):
+    import socket
+
+    def no_network(*_args, **_kwargs):
+        raise AssertionError("Package creation must remain offline")
+
+    monkeypatch.setattr(socket.socket, "connect", no_network)
+    sources = []
+    for index in range(2):
+        source = tmp_path / f"private-{index}" / "same-name.txt"
+        source.parent.mkdir()
+        text = HORSE_TRANSCRIPT
+        for hand_id in HAND_IDS:
+            text = text.replace(hand_id, str(int(hand_id) + 1000 * (index + 1)))
+        text = archived(text).replace("*** SUMMARY ***", f'Alice said, "PRIVATE_CHAT_{index}"\n*** SUMMARY ***', 1)
+        source.write_text(text, encoding="utf-8")
+        sources.append((source, source.read_bytes()))
+    preview = build_preview([source for source, _ in sources], BatchOptions(), tmp_path / "stage")
+    assert preview.report.ready
+    selections = [Selection(1, (1,), "S01"), Selection(2, (2,), "S02")]
+    cancelled = False
+
+    def progress(event):
+        nonlocal cancelled
+        if event.stage == "validate" and event.file_ordinal == 2:
+            cancelled = True
+
+    target = tmp_path / "private.zip"
+    with pytest.raises(BatchError, match="package.cancelled"):
+        build_package(preview, selections, target, progress=progress, should_cancel=lambda: cancelled)
+    assert not target.exists()
+    result = build_package(preview, selections, target, descriptors={"room": "PokerStars"})
+    with zipfile.ZipFile(target) as archive:
+        assert archive.namelist() == ["history-0001.txt", "history-0002.txt", "privacy-report.json"]
+        content = b"".join(archive.read(name) for name in archive.namelist()).decode()
+    assert "PRIVATE_CHAT" not in content and "same-name" not in content and str(tmp_path) not in content
+    assert "PRIVATE_CHAT" not in result.offer_text
+    assert all(source.read_bytes() == original for source, original in sources)
+
+
 @pytest.mark.parametrize(
     "selection,code",
     [
