@@ -1848,21 +1848,39 @@ class Winning(HandHistoryConverter):
             self._readCollectPot3(hand)
         else:
             self._readCollectPot2(hand)
+        if self.version != 1:
             # For the standard cash summary, the declared rake is independent
             # evidence. Never let a missing or contradictory award become rake.
             if hand.gametype["type"] == "ring":
-                total = re.search(
-                    r"^Total pot \$(?P<pot>\d+(?:,\d{3})*(?:\.\d+)?) \| "
-                    r"Rake \$(?P<rake>\d+(?:,\d{3})*(?:\.\d+)?)[ \t\r]*$",
-                    hand.handText,
-                    re.MULTILINE,
+                summary = hand.handText.partition("*** SUMMARY ***")[2]
+                totals = list(
+                    re.finditer(
+                        r"^Total pot \$(?P<pot>\d+(?:,\d{3})*(?:\.\d+)?) \| "
+                        r"Rake \$(?P<rake>\d+(?:,\d{3})*(?:\.\d+)?)"
+                        r"(?: \| JP Fee \$(?P<jackpot>\d+(?:,\d{3})*(?:\.\d+)?))?[ \t\r]*$",
+                        summary,
+                        re.MULTILINE,
+                    )
                 )
-                if total:
+                total_lines = re.findall(r"^Total pot[^\n]*", summary, re.MULTILINE)
+                if len(totals) > 1 or ("JP Fee" in summary and (len(total_lines) != 1 or not totals)):
+                    raise FpdbHandPartial("WPN cash awards conflict with declared pot and rake")
+                if totals:
+                    total = totals[0]
                     pot = Decimal(total["pot"].replace(",", ""))
                     rake = Decimal(total["rake"].replace(",", ""))
+                    jackpot = Decimal((total["jackpot"] or "0").replace(",", ""))
                     awards = sum(hand.collectees.values(), Decimal(0))
+                    ledger = (
+                        sum(hand.pot.committed.values(), Decimal(0))
+                        + sum(hand.pot.common.values(), Decimal(0))
+                        + hand.pot.stp
+                    )
                     # WPN also emits summaries whose pot is already net of rake.
-                    if pot < rake or awards not in (pot, pot - rake):
+                    # Check charges against the independently parsed action ledger
+                    # even when the displayed pot is already net of fees.
+                    charges = rake + jackpot
+                    if pot < charges or awards not in (pot, pot - charges) or ledger != awards + charges:
                         raise FpdbHandPartial("WPN cash awards conflict with declared pot and rake")
         log.debug("Finished readCollectPot")
 
