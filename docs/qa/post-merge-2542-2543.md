@@ -96,10 +96,11 @@ et [f2dbe05c3](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/53149082575
 Le [run du dernier SHA](https://github.com/jejellyroll-fr/fpdb-3/actions/runs/53149640203)
 était en file au relevé du 1 janvier 2027. Aucun résultat positif n’en est déduit.
 
-GNU gettext et `python tools/update_pot.py --check` signalent encore les
-chaînes Time shift in weeks et Processing progress. Le [suivi #2059](https://github.com/jejellyroll-fr/fpdb-3/issues/2059#issuecomment-8282954263)
-porte la demande au propriétaire du catalogue. Les fichiers de traduction et
-le dialogue restent hors de ce périmètre.
+Au relevé initial, GNU gettext et `python tools/update_pot.py --check` signalaient
+les chaînes Time shift in weeks et Processing progress. La correction du
+catalogue a été intégrée par #2564. Le contrôle gettext local passe sur la
+base intégrée. Le suivi initial figure dans
+[#2059](https://github.com/jejellyroll-fr/fpdb-3/issues/2059#issuecomment-8282954263).
 
 Le lint global local avec Ruff 0.16.0 relève 18 erreurs identiques sur la base
 propre. Mypy 2.5.0 relève également des erreurs identiques à la base propre
