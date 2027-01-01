@@ -80,8 +80,10 @@ def stars_recovery_parser(config, declaration):
                 != ("hold", "holdem", "nl")):
             return ParsedRecovery("unsupported")
         if not _settled(hand):
-            return ParsedRecovery("rejected")
-        state = _state(hand, declaration.id_namespace)
-        return ParsedRecovery("accepted", state) if state else ParsedRecovery("unsupported")
+            result = ParsedRecovery("rejected")
+        else:
+            state = _state(hand, declaration.id_namespace)
+            result = ParsedRecovery("accepted", state) if state else ParsedRecovery("unsupported")
+        return result
 
     return parse
