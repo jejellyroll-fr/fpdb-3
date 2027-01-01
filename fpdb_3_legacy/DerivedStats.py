@@ -65,7 +65,7 @@ from fpdb_3_legacy.derived_stats_postflop import DerivedStatsPostflopMixin
 from fpdb_3_legacy.derived_stats_preflop import DerivedStatsPreflopMixin
 from fpdb_3_legacy.hand_state_store import enumerate_hand_states
 from fpdb_3_legacy.loggingFpdb import get_logger
-from fpdb_3_legacy.player_situations import enumerate_situations
+from fpdb_3_legacy.player_situations import _betting_prefix_rows, _ordered_rows, enumerate_situations
 
 # logging has been set up in fpdb.py or HUD_main.py, use their settings:
 log = get_logger("derived_stats")
@@ -88,6 +88,7 @@ class DerivedStats(
         self.handsplayers: dict[str, dict[str, Any]] = {}
         self.handsactions: dict[Any, Any] = {}
         self.situations: list[Any] = []
+        self.normalized_action_rows: tuple[dict[str, Any], ...] | None = None
         self.hand_states: list[Any] = []
         self.handsstove: list[Any] = []
         self.handspots: list[Any] = []
@@ -158,6 +159,10 @@ class DerivedStats(
         """Get the named decision situations of the hand (issue #294)."""
         return self.situations
 
+    def getNormalizedActionRows(self):
+        """Return the canonical action order for this statistics pass."""
+        return self.normalized_action_rows
+
     def getHandStates(self) -> list:
         """Get the classified postflop decisions of the hand (issue #302)."""
         return self.hand_states
@@ -216,7 +221,10 @@ class DerivedStats(
         # their wager identities. Player seats and stacks are already available.
         self.setPositions(hand)
         self.assembleHandsActions(hand)
-        self.situations = list(enumerate_situations(hand, self.handsplayers, self.handsactions))
+        self.normalized_action_rows = tuple(_betting_prefix_rows(hand, _ordered_rows(self.handsactions)))
+        self.situations = list(enumerate_situations(
+            hand, self.handsplayers, self.handsactions, normalized_rows=self.normalized_action_rows
+        ))
         self.calcCBets(hand)
         self.calcLimpStreet0(hand)
         self._assemblePlayerHoleCards(hand)

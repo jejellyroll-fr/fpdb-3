@@ -627,6 +627,9 @@ class Winning(HandHistoryConverter):
             info["currency"] = self.currencies[mg["CURRENCY"]]
             log.debug(f"Determined currency: {info['currency']}")
 
+        if mg["CURRENCY"] != mg["BB_CURRENCY"]:
+            raise FpdbParseError("Inconsistent currency in blind header")
+
         if mg.get("ANTE") is not None:
             if not (mg["CURRENCY"] == mg["BB_CURRENCY"] == mg["ANTE_CURRENCY"]):
                 raise FpdbParseError("Inconsistent currency in ante header")
@@ -1853,18 +1856,41 @@ class Winning(HandHistoryConverter):
             # evidence. Never let a missing or contradictory award become rake.
             if hand.gametype["type"] == "ring":
                 summary = hand.handText.partition("*** SUMMARY ***")[2]
+                # The blind header determines whether this is a dollar or
+                # play-money hand. Each amount in the summary must use the
+                # same unit, including an independently declared jackpot fee.
+                unit = r"\$" if hand.gametype["currency"] == "USD" else ""
                 totals = list(
                     re.finditer(
-                        r"^Total pot \$(?P<pot>\d+(?:,\d{3})*(?:\.\d+)?) \| "
-                        r"Rake \$(?P<rake>\d+(?:,\d{3})*(?:\.\d+)?)"
-                        r"(?: \| JP Fee \$(?P<jackpot>\d+(?:,\d{3})*(?:\.\d+)?))?[ \t\r]*$",
+                        rf"^Total pot {unit}(?P<pot>\d+(?:,\d{{3}})*(?:\.\d+)?) \| "
+                        rf"Rake {unit}(?P<rake>\d+(?:,\d{{3}})*(?:\.\d+)?)"
+                        rf"(?: \| JP Fee {unit}(?P<jackpot>\d+(?:,\d{{3}})*(?:\.\d+)?))?[ \t\r]*$",
                         summary,
                         re.MULTILINE,
                     )
                 )
                 total_lines = re.findall(r"^Total pot[^\n]*", summary, re.MULTILINE)
-                if len(totals) > 1 or ("JP Fee" in summary and (len(total_lines) != 1 or not totals)):
+                # Some older exports give only the pot, without a rake line.
+                bare_total = (
+                    re.fullmatch(rf"Total pot {unit}(\d+(?:,\d{{3}})*(?:\.\d+)?)[ \t\r]*", total_lines[0])
+                    if total_lines
+                    else None
+                )
+                if (
+                    len(total_lines) > 1
+                    or (total_lines and not totals and not bare_total)
+                    or ("JP Fee" in summary and not totals)
+                ):
                     raise FpdbHandPartial("WPN cash awards conflict with declared pot and rake")
+                if bare_total:
+                    pot = Decimal(bare_total[1].replace(",", ""))
+                    ledger = (
+                        sum(hand.pot.committed.values(), Decimal(0))
+                        + sum(hand.pot.common.values(), Decimal(0))
+                        + hand.pot.stp
+                    )
+                    if pot not in (sum(hand.collectees.values(), Decimal(0)), ledger):
+                        raise FpdbHandPartial("WPN cash awards conflict with declared pot and rake")
                 if totals:
                     total = totals[0]
                     pot = Decimal(total["pot"].replace(",", ""))

@@ -30,23 +30,24 @@ def _dependency(study, registry):
 
 
 def _validate(shortcut):
-    if (not isinstance(shortcut.id, str) or not isinstance(shortcut.dependency, str)
-            or not re.fullmatch(r"[0-9a-f]{32}", shortcut.id) or not re.fullmatch(r"sha256:[0-9a-f]{64}", shortcut.dependency)
-            or not isinstance(shortcut.label, str) or not shortcut.label.strip() or len(shortcut.label) > 80
-            or not isinstance(shortcut.study_id, str) or not shortcut.study_id
-            or shortcut.room is not None and (not isinstance(shortcut.room, str) or not shortcut.room)
-            or shortcut.format not in (None, "cash", "tournament")
-            or shortcut.layout_id is not None and (
-                not isinstance(shortcut.layout_id, str) or not re.fullmatch(r"[0-9a-f]{32}", shortcut.layout_id)
-                or shortcut.room is not None or shortcut.format is not None)):
+    valid_id = isinstance(shortcut.id, str) and re.fullmatch(r"[0-9a-f]{32}", shortcut.id)
+    valid_dependency = isinstance(shortcut.dependency, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", shortcut.dependency)
+    valid_label = isinstance(shortcut.label, str) and bool(shortcut.label.strip()) and len(shortcut.label) <= 80
+    valid_study = isinstance(shortcut.study_id, str) and bool(shortcut.study_id)
+    valid_room = shortcut.room is None or isinstance(shortcut.room, str) and bool(shortcut.room)
+    valid_layout = shortcut.layout_id is None or (
+        isinstance(shortcut.layout_id, str) and bool(re.fullmatch(r"[0-9a-f]{32}", shortcut.layout_id))
+        and shortcut.room is None and shortcut.format is None
+    )
+    if not all((valid_id, valid_dependency, valid_label, valid_study, valid_room, valid_layout, shortcut.format in (None, "cash", "tournament"))):
         raise ValueError("Invalid local study shortcut")
     return shortcut
 
 
-def create_shortcut(registry, study_id, label, *, room=None, format=None):
+def create_shortcut(registry, study_id, label, *, room=None, study_format=None):
     """Capture stable study semantics without opening a database or query."""
     study = registry.get(study_id)
-    return _validate(StudyShortcut(uuid4().hex, label, study.id, _dependency(study, registry), room, format))
+    return _validate(StudyShortcut(uuid4().hex, label, study.id, _dependency(study, registry), room, study_format))
 
 
 def _layout_dependency(layout, registry):

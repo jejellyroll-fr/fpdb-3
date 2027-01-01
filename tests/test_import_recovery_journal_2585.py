@@ -55,6 +55,14 @@ def test_exact_bytes_relocation_rewrite_and_missing(tmp_path):
     assert verify_record(record, [moved]) == ("modified", None, None)
 
 
+def test_record_boundary_is_verified_even_when_source_is_unchanged(tmp_path):
+    source = tmp_path / "source.txt"
+    source.write_bytes(b"head0001tail")
+    record = capture(source)
+    shifted = replace(record, offset=record.offset + 1)
+    assert verify_record(shifted) == ("modified", None, None)
+
+
 def test_byte_offsets_and_namespaces_are_preserved(tmp_path):
     source = tmp_path / "utf16.txt"
     source.write_bytes("é00123fin".encode("utf-16-le"))

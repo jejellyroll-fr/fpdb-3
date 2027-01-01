@@ -25,7 +25,7 @@ _READS = {
     """,
     "playerHand": """
         SELECT hp.handId, hp.seatno, round(hp.winnings / 100.0, 2) AS winnings,
-               hp.committed AS committed_cents, p.name,
+               hp.committed AS committed_cents, hp.common AS common_cents, p.name,
                round(hp.startCash / 100.0, 2) AS chips,
                hp.card1, hp.card2, hp.card3, hp.card4, hp.card5,
                hp.card6, hp.card7, hp.card8, hp.card9, hp.card10,
@@ -33,7 +33,7 @@ _READS = {
                hp.card16, hp.card17, hp.card18, hp.card19, hp.card20,
                hp.position, round(hp.startBounty / 100.0, 2) AS bounty,
                round(hp.endBounty / 100.0, 2) AS endbounty,
-               hp.sitout, hp.isCashOut, hp.drawShowdownStreet
+               hp.sitout, hp.isCashOut, hp.drawShowdownStreet, hp.showed
         FROM HandsPlayers hp JOIN Players p ON p.id = hp.playerId
         WHERE hp.handId IN ({marks})
         ORDER BY hp.handId, hp.seatno

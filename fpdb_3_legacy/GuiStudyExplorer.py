@@ -96,6 +96,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.context_editor = ContextEditor(known_hero_name=next(iter(names.values())) if len(names) == 1 else None)
         self._writing_context = False
         self.opened_selection: StudySelection | None = None
+        self._opened_via_shortcut = False
         self._ink_sites: list[tuple[QLabel, str, str, bool]] = []
         self._compact = False
         self._build_ui()
@@ -690,6 +691,10 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
     def selected_panel_id(self) -> str | None:
         return self.detail.selected_panel_id()
 
+    def opened_panel_id(self) -> str | None:
+        """Use the target study's default panel for shortcuts."""
+        return None if self._opened_via_shortcut else self.selected_panel_id()
+
     def _browse_layouts(self) -> None:
         from .GuiStudyLayouts import browse_layouts  # noqa: PLC0415
 
@@ -707,7 +712,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         fmt = self._tournament()
         try:
             shortcut = create_shortcut(self.model.registry, self._selected.id, label, room=room.strip() or None,
-                                       format=None if fmt is None else "tournament" if fmt else "cash")
+                                       study_format=None if fmt is None else "tournament" if fmt else "cash")
             self.shortcuts.save(shortcut)
         except (ValueError, OSError) as exc:
             QMessageBox.warning(self, _("Study shortcut"), str(exc))
@@ -735,6 +740,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             QMessageBox.warning(self, _("Study shortcuts"), str(exc))
             return
         self.opened_selection = selection
+        self._opened_via_shortcut = True
         self.study_opened.emit(selection)
 
     def _save_layout_shortcut(self) -> None:
@@ -775,6 +781,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             self._refresh_selection()
             return
         self.opened_selection = selection
+        self._opened_via_shortcut = False
         self.study_opened.emit(selection)
         self._refresh_navigation()
         if self._collection == "recent":
