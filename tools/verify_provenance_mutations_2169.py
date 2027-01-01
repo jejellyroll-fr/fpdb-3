@@ -1,0 +1,194 @@
+"""Run synthetic provenance regressions against isolated in-process mutations.
+
+Run with `python -m tools.verify_provenance_mutations_2169`. The pytest
+plugin changes functions in the child process only. No source files are edited.
+"""
+
+import argparse
+import inspect
+import os
+import subprocess
+import sys
+import tempfile
+import textwrap
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+CASES = {
+    "stale-room": "tests/test_stars_room_boundaries_2163.py::test_failed_hand_resets_previous_room_identity",
+    "forced-com": "tests/test_provenance_matrix_2169.py::test_parser_order_and_currency_do_not_change_explicit_room",
+    "currency-dispatch": "tests/test_provenance_matrix_2169.py::test_parser_order_and_currency_do_not_change_explicit_room",
+    "lost-declaration": "tests/test_hand_provenance_2164.py::test_native_declaration_and_conflict",
+    "unknown-resolved": "tests/test_provenance_storage_2164.py::test_format_compatibility_is_not_native_proof_or_statistical_evidence",
+    "ignored-namespace": "tests/test_admission_provenance_identity.py::test_batch_admission_requires_matching_source_evidence",
+    "truncated-id": "tests/test_atomic_hand_admission_2166.py::test_numeric_storage_refuses_lossy_identifiers",
+    "id-only": "tests/test_atomic_hand_admission_2166.py::test_room_and_public_hero_seat_are_part_of_identity",
+    "format-only": "tests/test_atomic_hand_admission_2166.py::test_room_and_public_hero_seat_are_part_of_identity",
+    "early-tournament": "tests/test_atomic_hand_admission_2166.py::test_conflicting_tournament_does_not_create_tournament_rows",
+    "leaked-selection": "tests/test_provenance_matrix_2169.py::test_declared_mixed_file_permutations_and_retry",
+}
+
+
+def _replace_function(owner, name, before, after, *, is_property=False):
+    original = getattr(owner, name)
+    function = original.fget if is_property else original
+    source = textwrap.dedent(inspect.getsource(function))
+    if source.count(before) != 1:
+        raise RuntimeError(f"Mutation anchor changed: {name}")
+    namespace = function.__globals__.copy()
+    exec(compile(source.replace(before, after, 1), inspect.getsourcefile(function), "exec"), namespace)
+    replacement = namespace[function.__name__]
+    setattr(owner, name, property(replacement) if is_property else replacement)
+
+
+def pytest_configure(config):  # noqa: C901
+    """Apply one mutation only when loaded explicitly as a pytest plugin."""
+    mutation = os.environ.get("FPDB_2169_MUTANT")
+    if not mutation:
+        return
+    from fpdb_3_legacy import hand_admission
+    from fpdb_3_legacy.hand_provenance import HandProvenance
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+
+    if mutation == "stale-room":
+        _replace_function(
+            PokerStars,
+            "determineGameType",
+            "self.sitename, initial_site_id = self._initial_site_identity",
+            "initial_site_id = self.site_id",
+        )
+    elif mutation == "forced-com":
+        _replace_function(
+            PokerStars,
+            "_detectSiteType",
+            'if mg["SITE"] == "PokerMaster":',
+            'if True:\n        self.sitename = "PokerStars.COM"\n        self.site_id = SITE_POKERSTARS_COM\n        return\n    if mg["SITE"] == "PokerMaster":',
+        )
+    elif mutation == "currency-dispatch":
+        original = PokerStars._detectSiteType
+
+        def detect(self, mg, hand_text, info):
+            original(self, mg, hand_text, info)
+            if "EUR" in hand_text:
+                self.sitename = "PokerStars.FR"
+                self.site_id = 5
+
+        PokerStars._detectSiteType = detect
+    elif mutation == "lost-declaration":
+        _replace_function(
+            PokerStars, "_resolve_hand_provenance", "declaration = self.source_declaration", "declaration = None"
+        )
+    elif mutation == "unknown-resolved":
+        _replace_function(
+            HandProvenance,
+            "resolved",
+            "return self.reason == SourceReason.DECLARED and self.kind != SourceKind.UNKNOWN",
+            "return True",
+            is_property=True,
+        )
+    elif mutation == "ignored-namespace":
+        _replace_function(
+            hand_admission,
+            "_source_identity",
+            "return (decision.room, decision.network, decision.id_namespace, decision.kind, decision.reason)",
+            "return (decision.room, decision.network, None, decision.kind, decision.reason)",
+        )
+    elif mutation == "truncated-id":
+        _replace_function(
+            hand_admission,
+            "legacy_hand_number",
+            'if len(value) > 19 or (len(value) > 1 and value.startswith("0")):',
+            "if len(value) > 19:",
+        )
+    elif mutation in ("id-only", "format-only"):
+        _replace_function(
+            hand_admission,
+            "classify_hands",
+            "key = (number, hand.siteId, hero_seat(hand) if hand.publicDB else None)",
+            "key = (number,)" if mutation == "id-only" else 'key = ("PokerStars",)',
+        )
+    elif mutation == "early-tournament":
+        from fpdb_3_legacy.Importer import Importer
+
+        _replace_function(
+            Importer,
+            "_import_hh_file",
+            "existing = self.database.stored_hand_identities(handlist)",
+            'for hand in handlist:\n                    hand.prepInsert(self.database, printtest=self.settings["testData"])\n'
+            "                existing = self.database.stored_hand_identities(handlist)",
+        )
+    elif mutation == "leaked-selection":
+        from fpdb_3_legacy.Importer import Importer
+
+        original = Importer.addImportFile
+
+        def add_file(self, *args, **kwargs):
+            if kwargs.get("source_declaration") is not None:
+                self._mutation_last_declaration = kwargs["source_declaration"]
+            else:
+                kwargs["source_declaration"] = getattr(self, "_mutation_last_declaration", None)
+            return original(self, *args, **kwargs)
+
+        Importer.addImportFile = add_file
+    else:
+        raise RuntimeError("Unknown provenance mutation")
+
+
+def _run(nodes, mutation, report):
+    env = os.environ.copy()
+    env.pop("FPDB_2169_MUTANT", None)
+    if mutation:
+        env["FPDB_2169_MUTANT"] = mutation
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    command = [
+        sys.executable,
+        "-m",
+        "pytest",
+        "-q",
+        "-o",
+        "addopts=",
+        "-p",
+        "no:cacheprovider",
+        "-p",
+        "tools.verify_provenance_mutations_2169",
+        "--junitxml",
+        str(report),
+        *nodes,
+    ]
+    process = subprocess.run(command, env=env, capture_output=True, text=True, check=False)
+    if not report.exists():
+        return "invalid", "pytest did not produce a report"
+    root = ET.parse(report).getroot()
+    cases = list(root.iter("testcase"))
+    failures = [case for case in cases if case.find("failure") is not None]
+    errors = [case for case in cases if case.find("error") is not None or case.find("skipped") is not None]
+    if errors or not cases:
+        return "invalid", "test errors or skipped cases"
+    if process.returncode == 0 and not failures:
+        return "passed", ""
+    if process.returncode == 1 and failures:
+        return "killed", failures[0].get("name", "")
+    return "invalid", f"pytest exit {process.returncode}"
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--only", action="append", choices=CASES, default=[])
+    args = parser.parse_args()
+    selected = args.only or list(CASES)
+    with tempfile.TemporaryDirectory(prefix="fpdb-provenance-mutations-") as directory:
+        root = Path(directory)
+        baseline, reason = _run([CASES[name] for name in selected], None, root / "baseline.xml")
+        print(f"baseline: {baseline} {reason}")
+        if baseline != "passed":
+            return 1
+        success = True
+        for name in selected:
+            verdict, reason = _run([CASES[name]], name, root / f"{name}.xml")
+            print(f"{name}: {verdict} {reason}")
+            success &= verdict == "killed"
+        return 0 if success else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
