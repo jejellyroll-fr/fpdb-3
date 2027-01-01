@@ -84,8 +84,14 @@ def phh_export_capability(game_or_hand: Any) -> PHHExportCapability:
             False,
             reason,
         )
-    if hasattr(game_or_hand, "gametype") and (restriction := _hand_capability_restriction(game_or_hand, game, variant)):
-        return PHHExportCapability(variant, False, False, restriction)
+    if hasattr(game_or_hand, "gametype"):
+        restriction = _hand_capability_restriction(game_or_hand, game, variant)
+        if not restriction and game.get("base") == "draw" and not isinstance(
+            getattr(game_or_hand, "_phh_source_data", None), Mapping
+        ):
+            restriction = _draw_evidence_restriction(game_or_hand)
+        if restriction:
+            return PHHExportCapability(variant, False, False, restriction)
     return PHH_EXPORT_CAPABILITIES[variant]
 
 
@@ -117,6 +123,32 @@ def _hand_capability_restriction(hand: Any, game: Mapping[str, Any], variant: st
         if isinstance(preserved, Mapping)
         else _stud_fixed_limit_levels_reason(game) or _unrepresentable_betting_reason(hand, game)
     )
+
+
+def _draw_evidence_restriction(hand: Any) -> str | None:
+    """Refuse to silently lose known cards when their draw provenance was not stored."""
+    previous = {
+        name: list(entry[0]) + list(entry[1])
+        for name, entry in hand.holecards.get("DEAL", {}).items()
+    }
+    for street in ("DRAWONE", "DRAWTWO", "DRAWTHREE"):
+        for action in hand.actions.get(street, []):
+            name, kind = action[:2]
+            if kind not in {"discards", "stands pat"}:
+                continue
+            entry = hand.holecards.get(street, {}).get(name)
+            if not entry:
+                continue
+            drawn, kept = entry
+            before = previous.get(name) or ["0x"] * len(kept)
+            full_discard = kind == "discards" and action[2] == len(before) == len(kept) and len(before) in (4, 5)
+            if kind == "discards" and not full_discard and not drawn and _UNKNOWN_CARDS.intersection(before):
+                known_before = set(before) - _UNKNOWN_CARDS
+                known_after = set(kept) - _UNKNOWN_CARDS
+                if known_after - known_before:
+                    return "drawn cards cannot be distinguished from previously unknown kept cards after storage"
+            previous[name] = list(drawn) + list(kept)
+    return None
 
 
 def _stud_fixed_limit_levels_reason(game: Mapping[str, Any]) -> str | None:
@@ -494,6 +526,13 @@ def _discard_count(action: Any) -> int:
     return int(count)
 
 
+def _discard_cards(action: Any, count: int) -> str:
+    cards = "".join(str(action[3]).split()) if len(action) > 3 and action[3] else ""
+    if len(cards) % 2 or len(cards) > 2 * count:
+        raise PHHImportError(UNSUPPORTED, "discard cards exceed or conflict with the recorded count")
+    return cards.replace("0x", "??") + "??" * (count - len(cards) // 2)
+
+
 def _draw_actions(
     hand: Any,
     street: str,
@@ -515,7 +554,7 @@ def _draw_actions(
         elif kind == "discards":
             count = _discard_count(action)
             counts[name] = count
-            cards = "".join(str(action[3]).split()) if len(action) > 3 and action[3] else "??" * count
+            cards = _discard_cards(action, count)
             result.append(f"{player_id[name]} sd {cards}".rstrip())
     for name in names:
         draw_count = counts.get(name)
