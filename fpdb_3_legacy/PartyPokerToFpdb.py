@@ -36,6 +36,17 @@ PARTYPOKER_BLIND_ERRORS = (AttributeError, KeyError, TypeError, ValueError)
 PARTYPOKER_DECIMAL_ERRORS = (InvalidOperation, TypeError, ValueError)
 
 
+def _party_award_amount(text: str) -> Decimal:
+    """Read an explicit currency amount without guessing ambiguous separators."""
+    if re.fullmatch(r"\d+(?:[.,]\d{1,2})?", text):
+        return Decimal(text.replace(",", "."))
+    if re.fullmatch(r"\d{1,3}(?:,\d{3})+\.\d{2}", text):
+        return Decimal(text.replace(",", ""))
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})+,\d{2}", text):
+        return Decimal(text.replace(".", "").replace(",", "."))
+    raise ValueError("Ambiguous or unsupported tournament award amount")
+
+
 class PartyPoker(HandHistoryConverter):
     compiledPlayers: set[str] = set()
     mixes: dict[str, str]
@@ -1919,10 +1930,10 @@ class PartyPoker(HandHistoryConverter):
         for match in self.re_WinningRankOther.finditer(hand.handText):
             pname = match.group("PNAME")
             rank = int(match.group("RANK"))
-            amt_str = match.group("AMT").replace(",", ".")
+            amt_str = match.group("AMT")
 
             try:
-                amount = Decimal(amt_str)
+                amount = _party_award_amount(amt_str)
             except PARTYPOKER_DECIMAL_ERRORS as e:
                 log.exception(
                     f"Error processing player amount method: PartyPoker:readTourneyResults, player: {pname}, amount_string: {amt_str}, error: {e!s}",
