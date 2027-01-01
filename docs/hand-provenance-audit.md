@@ -15,6 +15,9 @@ may include `room`, `confidence` (`explicit` or `candidate`) and
 `expected_legacy_id`. Use `explicit` only for an independently verified
 original and an authoritative room name. Supply the expected legacy ID only
 when its mapping is independently known. No raw values are included in output.
+Room names are compared without regard to case or surrounding whitespace.
+Different skins and generic format names remain distinct, so use the stored
+canonical room name when supplying verified evidence.
 
 Counts describe relationships and possible attribution risks. Repeated IDs
 across rooms, public database hero seats, summary-only tournaments, and missing
