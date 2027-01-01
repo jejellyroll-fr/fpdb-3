@@ -206,3 +206,25 @@ python -m tools.hh_sample_frozen_smoke --bundle "$build_root/dist/fpdb.app"
 
 Le lanceur ajoute temporairement un module de test au paquet, puis le retire.
 Windows et Linux restent à vérifier avec leurs propres paquets.
+
+## Revalidation de la publication · #1626
+
+Sur macOS ARM64, la révision `436110f074230fea75b623e33ba4097364376a66`
+a été empaquetée avec Python 3.11.16 et PySide6 6.12.1. Les 115 tests
+ci-dessous ont réussi. Ils couvrent notamment les archives modifiées ou
+remplacées pendant la vérification, les écritures interrompues, la reprise et
+la conservation des fichiers existants.
+
+```sh
+QT_QPA_PLATFORM=offscreen python -m pytest -q -o addopts= \
+  tests/test_hh_batch_package_1631.py tests/test_hh_batch_archive_recovery.py \
+  tests/test_hh_batch_staging_creation.py tests/test_hh_batch_worker_save.py \
+  tests/test_subprocess_launch.py tests/test_anonymize_hh.py
+python -m tools.hh_wave3_frozen_smoke --bundle "$build_root/dist/fpdb.app"
+```
+
+Le smoke du paquet reconstruit a validé le parseur, les lots indépendants,
+l’annulation, la création et la réutilisation du mapping privé, la reprise
+après arrêt du propriétaire et la publication concurrente avec un seul
+gagnant. Les sources synthétiques sont restées intactes. Les résultats
+Windows et Linux exigent encore une exécution sur les paquets correspondants.
