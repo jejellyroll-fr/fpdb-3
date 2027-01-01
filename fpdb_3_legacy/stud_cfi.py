@@ -68,9 +68,8 @@ def audit_stud_bring_in(
     def unknown(reason: str) -> StudBringInAudit:
         return StudBringInAudit(observed, None, None, reason, provenance)
 
-    if not _valid_bring_in_policy(policy):
+    if policy is None or not _valid_bring_in_policy(policy):
         return unknown("bring_in_policy_unknown")
-    assert policy is not None
     parsed, error = _parse_doors(doors, policy.ranks)
     if error:
         return unknown(error)
