@@ -34,10 +34,11 @@ def _revision(connection, hand_id):
     cursor.execute("SELECT * FROM Hands WHERE id=?", (hand_id,))
     include("Hands", cursor.fetchall())
     for table in tables:
-        cursor.execute(f'PRAGMA table_info("{table}")')  # nosec B608 - validated identifier
-        columns = {row[1].casefold() for row in cursor.fetchall()}
+        cursor.execute("SELECT name FROM pragma_table_info(?)", (table,))
+        columns = {row[0].casefold() for row in cursor.fetchall()}
         if "handid" in columns:
-            cursor.execute(f'SELECT * FROM "{table}" WHERE handId=?', (hand_id,))  # nosec B608
+            # Identifiers cannot be bound. Names above are restricted to ASCII identifiers.
+            cursor.execute(f'SELECT * FROM "{table}" WHERE handId=?', (hand_id,))  # nosec B608  # nosemgrep
             include(table, cursor.fetchall())
     cursor.execute("SELECT p.* FROM Players p JOIN HandsPlayers hp ON hp.playerId=p.id WHERE hp.handId=?", (hand_id,))
     include("Players", cursor.fetchall())
@@ -107,8 +108,9 @@ class SnapshotLookup:
             matches = []
             for hand_id, seat, resolved, raw in rows:
                 decision = HandProvenance.from_record(json.loads(raw)) if raw else None
-                if (seat != hero_seat or not resolved or not decision or not decision.resolved
-                        or decision.id_namespace != namespace or decision.room != self.room):
+                verified = (decision is not None and decision.resolved and decision.id_namespace == namespace
+                            and decision.room == self.room)
+                if seat != hero_seat or not resolved or not verified:
                     raise UnverifiableIdentity("Stored origin is unresolved")
                 with private_parse_logging():
                     hand = hand_factory(hand_id, self.db.config, self.db)

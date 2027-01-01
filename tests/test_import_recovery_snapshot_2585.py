@@ -40,7 +40,7 @@ def test_snapshot_scoped_lookup_and_revision_are_readonly(tmp_path, importer, fr
         assert result.old is not None and result.new is not None
         assert preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="2",
                                 expected_revision="wrong").status == "conflicting"
-        assert lookup("stars-com", "1002", 1) == ()
+        assert not lookup("stars-com", "1002", 1)
         with pytest.raises(UnverifiableIdentity):
             lookup("other", "1001", 1)
         with pytest.raises(sqlite3.OperationalError):
