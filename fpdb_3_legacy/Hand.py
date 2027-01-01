@@ -240,6 +240,7 @@ class Hand:
         self.cashOutFees: dict[str, Decimal] = {}  # Cash out fees per player
         self.cashOutAmounts: dict[str, Decimal] = {}  # Insurance amounts per player
         self.drawExchanges: list[Any] = []  # Observed source evidence for validated draws
+        self.drawReplacementEvidence: dict[tuple[str, str], tuple[str, ...]] = {}
         self.endTime: datetime.datetime | None = None
         self.pot = Pot()  # Initialize the Pot instance
         self.roundPenny = False
@@ -4149,6 +4150,10 @@ def hand_factory(hand_id, config, db_connection):
     from fpdb_3_legacy.hand_provenance import load_hand_provenance
 
     hand_instance.source_provenance = load_hand_provenance(db_connection, hand_id)
+    if hand_instance.gametype.get("base") == "draw":
+        from fpdb_3_legacy.draw_replacement_storage import load_replacements
+
+        hand_instance.drawReplacementEvidence = load_replacements(db_connection, hand_id)
     if gameinfo["sitename"] == "PokerMavens":
         from fpdb_3_legacy.poker_mavens_identity import restore_mavens_identities
 

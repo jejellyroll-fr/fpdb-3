@@ -127,6 +127,8 @@ def _hand_capability_restriction(hand: Any, game: Mapping[str, Any], variant: st
 
 def _draw_evidence_restriction(hand: Any) -> str | None:
     """Refuse to silently lose known cards when their draw provenance was not stored."""
+    from fpdb_3_legacy.draw_replacement_storage import recorded_replacements
+
     previous = {
         name: list(entry[0]) + list(entry[1])
         for name, entry in hand.holecards.get("DEAL", {}).items()
@@ -142,7 +144,10 @@ def _draw_evidence_restriction(hand: Any) -> str | None:
             drawn, kept = entry
             before = previous.get(name) or ["0x"] * len(kept)
             full_discard = kind == "discards" and action[2] == len(before) == len(kept) and len(before) in (4, 5)
-            if kind == "discards" and not full_discard and not drawn and _UNKNOWN_CARDS.intersection(before):
+            recorded = recorded_replacements(hand, street, name, action[2]) if kind == "discards" else None
+            if kind == "discards" and (street, name) in getattr(hand, "drawReplacementEvidence", {}) and recorded is None:
+                return "stored replacement evidence conflicts with the previous holding or discards"
+            if kind == "discards" and recorded is None and not full_discard and not drawn and _UNKNOWN_CARDS.intersection(before):
                 known_before = set(before) - _UNKNOWN_CARDS
                 known_after = set(kept) - _UNKNOWN_CARDS
                 if known_after - known_before:
@@ -541,6 +546,8 @@ def _draw_actions(
     previous_drawn: dict[str, list[str]],
     result: list[str],
 ) -> None:
+    from fpdb_3_legacy.draw_replacement_storage import recorded_replacements
+
     # PHH orders draw/discard events alongside betting actions on the same street.
     counts: dict[str, int] = {}
     for action in hand.actions.get(street, []):
@@ -561,7 +568,10 @@ def _draw_actions(
         if not draw_count:
             continue
         entry = hand.holecards.get(street, {}).get(name)
-        drawn = _replacement_cards(entry, previous_drawn.get(name, []), draw_count) if entry else []
+        recorded = recorded_replacements(hand, street, name, draw_count)
+        drawn = recorded if recorded is not None else (
+            _replacement_cards(entry, previous_drawn.get(name, []), draw_count) if entry else []
+        )
         if len(drawn) > draw_count:
             raise PHHImportError(UNSUPPORTED, "replacement count exceeds the recorded discard")
         drawn += ["0x"] * (draw_count - len(drawn))

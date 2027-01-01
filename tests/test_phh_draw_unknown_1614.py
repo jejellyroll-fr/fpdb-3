@@ -109,7 +109,7 @@ def test_partially_known_replacements_survive_export_and_reimport(tmp_path):
     assert len(rebuilt.holecards["DRAWONE"]["p3"][1]) == 3
 
 
-def test_sql_reload_refuses_ambiguous_partial_draw_export(tmp_path, importer, fresh_db, legacy_config):
+def test_sql_reload_preserves_explicit_replacements_and_refuses_legacy_ambiguity(tmp_path, importer, fresh_db, legacy_config):
     from fpdb_3_legacy.Hand import hand_factory
 
     path = tmp_path / "source.phh"
@@ -119,6 +119,16 @@ def test_sql_reload_refuses_ambiguous_partial_draw_export(tmp_path, importer, fr
     cursor = fresh_db.get_cursor()
     cursor.execute("SELECT id FROM Hands")
     (hand_id,) = cursor.fetchone()
+    hand = hand_factory(hand_id, legacy_config, fresh_db)
+    assert hand.drawReplacementEvidence["DRAWONE", "p3"] == ("Kh", "0x")
+    assert phh_export_capability(hand).supported
+    exported = export_hand_to_phh(hand)
+    assert '"d dh p3 Kh??"' in exported
+    path.write_text(exported, encoding="utf-8")
+    rebuilt = build_hand(next(item for item in iter_documents(path) if isinstance(item, PHHDocument)))
+    assert rebuilt.drawReplacementEvidence["DRAWONE", "p3"] == ("Kh", "0x")
+    cursor.execute("UPDATE Hands SET drawReplacementEvidence=NULL WHERE id=?", (hand_id,))
+    fresh_db.commit()
     hand = hand_factory(hand_id, legacy_config, fresh_db)
     capability = phh_export_capability(hand)
     assert not capability.supported

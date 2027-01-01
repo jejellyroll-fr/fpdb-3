@@ -740,6 +740,10 @@ def import_fpdb_hand(
         hand.insertHandStates(db, doinsert)
         hand.insertHandsShowdown(db, doinsert)
         hand.insertHandsCashout(db, doinsert)
+        if doinsert and getattr(hand, "drawReplacementEvidence", None):
+            from fpdb_3_legacy.draw_replacement_storage import store_replacements
+
+            store_replacements(db, [hand])
     if doinsert:
         # The hand is made durable on its own, before anything is attempted
         # for its notes. Storing them inside this transaction and letting the

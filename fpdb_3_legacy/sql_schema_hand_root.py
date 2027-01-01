@@ -48,6 +48,7 @@ def root_hand_schema_queries(db_server: str) -> dict[str, str]:
                                     splashPot  BIGINT,                  /* splash pot amount (0 = no splash pot) */
                                     layeredAntes BOOLEAN,               /* trimmed uneven antes booked as contributions (#886) */
                                     sourceProvenance TEXT,
+                                    drawReplacementEvidence TEXT,
                                     sourceResolved BOOLEAN,
                                     comment TEXT,
                                     commentTs DATETIME)
@@ -95,6 +96,7 @@ def root_hand_schema_queries(db_server: str) -> dict[str, str]:
                                     splashPot  BIGINT,                 /* splash pot amount (0 = no splash pot) */
                                     layeredAntes BOOLEAN,              /* trimmed uneven antes booked as contributions (#886) */
                                     sourceProvenance TEXT,
+                                    drawReplacementEvidence TEXT,
                                     sourceResolved BOOLEAN,
                                     comment TEXT,
                                     commentTs timestamp without time zone)"""
@@ -141,6 +143,7 @@ def root_hand_schema_queries(db_server: str) -> dict[str, str]:
                                     splashPot INT,                  /* splash pot amount (0 = no splash pot) */
                                     layeredAntes BOOLEAN,           /* trimmed uneven antes booked as contributions (#886) */
                                     sourceProvenance TEXT,
+                                    drawReplacementEvidence TEXT,
                                     sourceResolved BOOLEAN,
                                     comment TEXT,
                                     commentTs timestamp)"""
