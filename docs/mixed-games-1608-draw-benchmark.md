@@ -443,6 +443,30 @@ The 40-hand modes agree on the evidence digest. The 10k enumeration took
 high-water mark, including import and earlier samples. A separate 40-hand
 traced-allocation run is recorded in `postgres-40-memory.json`.
 
+### PostgreSQL 10,000-hand profile on Python 3.12
+
+The [raw profile](benchmarks/draw-1608/postgresql-10000-bounded-py312.json)
+used clean revision `7032d6b3c6d5f9ad39f4aa67fe188b53b0ce4f05`, macOS arm64,
+Python 3.12.14 and PostgreSQL 16.16. Its SHA-256 is
+`362d16d08439f399c00e2c5d39f9ac5fb7a657764133f729926f26baffb57699`.
+The run used a fresh loopback-only disposable cluster with fsync, full-page
+writes and synchronous commit disabled. These settings are unsuitable for
+durability measurements.
+
+```sh
+python tools/benchmark_draw_server.py --backend postgresql --host 127.0.0.1 --port PORT --user USER --hands 10000 --max-hands 10000 --runs 1 --profile-bounded --disk-budget-mib 4096
+```
+
+The persisted identity check covered 10,000 hands. The summary took
+50,134 ms and enumeration took 61,441 ms, with 863 SELECTs and a
+1,210,580,992-byte spool. The process peak including setup was 178,765,824
+bytes RSS. The separate stage profile recorded 17,996 ms for aggregation and
+spooling and 13,069 ms for decision context. The run logged schema bootstrap
+warnings about missing Players and Sites tables before completing successfully.
+This single sample does not establish a p95 or a 100,000-hand server result.
+The 100,000-hand attempt was stopped at the free-disk threshold before a
+sample was produced. Repeat on a host with sufficient temporary space.
+
 The 100k bounded run at revision `026973e9b36081f2d2afa5cdba74ba0fa6fb4f84`
 was interrupted after about 51 minutes during detail enumeration. The
 supervisor sampled a peak Python RSS of 4,937,039,872 bytes, with a 6 GiB
