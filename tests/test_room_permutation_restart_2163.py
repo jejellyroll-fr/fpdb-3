@@ -12,7 +12,9 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.Importer import Importer
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.helpers.analytics_golden import build_config
 from tests.test_stars_room_boundaries_2163 import history
 
@@ -86,6 +88,19 @@ def _snapshot(config):
         players = tuple(cursor.fetchall())
         cursor.execute("SELECT COUNT(*) FROM Tourneys")
         tournaments = cursor.fetchone()[0]
+        cursor.execute(
+            "SELECT COUNT(*) FROM HandsPlayers hp JOIN Hands h ON h.id=hp.handId "
+            "JOIN Gametypes g ON g.id=h.gametypeId JOIN Players p ON p.id=hp.playerId "
+            "WHERE p.siteId <> g.siteId"
+        )
+        assert cursor.fetchone()[0] == 0, "Player ownership differs from hand ownership"
+        cursor.execute(
+            "SELECT COUNT(*) FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
+            "LEFT JOIN Tourneys t ON t.id=h.tourneyId LEFT JOIN TourneyTypes tt ON tt.id=t.tourneyTypeId "
+            "WHERE h.tourneyId IS NOT NULL AND (tt.id IS NULL OR tt.siteId <> g.siteId)"
+        )
+        assert cursor.fetchone()[0] == 0, "Tournament ownership differs from hand ownership"
+        cursor.close()
         return hands, players, tournaments
     finally:
         db.disconnect()
@@ -99,9 +114,37 @@ def _semantic(snapshot, number):
     )
 
 
+def _permutations(write):
+    jobs, repeat_texts, results, cases = [], [], [], []
+    orders = [*itertools.permutations("ABC"), *itertools.permutations("ABD")]
+    for case, order in enumerate(orders):
+        numbers = {letter: 20000 + 10 * case + index for index, letter in enumerate(order)}
+        texts = [_sample(letter, numbers[letter], 60000 + case) for letter in order]
+        invalid = history("888Poker", 90000 + case).replace("Hold'em No Limit", "Unknown No Limit")
+        texts.insert(case % 4, invalid)
+        split_at = 1 + case % 3
+        batches = [texts[:split_at], texts[split_at:]] if case % 2 else [texts]
+        for index, batch in enumerate(batches):
+            jobs.append(write(f"case-{case}-{index}", batch))
+            results.append([sum(text != invalid for text in batch), 0])
+        repeat_texts.append(texts)
+        cases.append(numbers)
+    return jobs, repeat_texts, results, cases
+
+
+def test_rejection_clears_previous_room_before_next_hand(legacy_config):
+    parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
+    initial = (parser.sitename, parser.site_id)
+    for letter in "ABCD":
+        assert parser.processHand(_sample(letter, 10020, 500020)).sitename == ROOMS[letter]
+        with pytest.raises(FpdbParseError):
+            parser.processHand(history("888Poker", 90020).replace("Hold'em No Limit", "Unknown No Limit"))
+        assert (parser.sitename, parser.site_id) == initial
+        assert parser.processHand(history("PokerStars", 10021)).sitename == "PokerStars.COM"
+
+
 @pytest.mark.parametrize("backend", ENGINES)
-@pytest.mark.parametrize("group", ["ABC", "ABD"])
-def test_room_permutations_split_rejections_and_restart(tmp_path, backend, group):
+def test_room_permutations_split_rejections_and_restart(tmp_path, backend):
     if backend not in {"sqlite", "postgresql", "mariadb", "mysql"}:
         pytest.fail("Unsupported disposable backend")
     with ExitStack() as stack:
@@ -126,50 +169,52 @@ def test_room_permutations_split_rejections_and_restart(tmp_path, backend, group
         # Isolated imports establish the persisted reference independently of
         # every mixed or split batch. IDs and tournament numbers differ only
         # to keep each case in the same disposable database.
-        references = {letter: 10000 + index for index, letter in enumerate(group)}
+        references = {letter: 10000 + index for index, letter in enumerate("ABCD")}
         isolated = [write(f"isolated-{letter}", [_sample(letter, number, number + 500000)])
                     for letter, number in references.items()]
         native = history("PokerStars", 10010)
         invalid = history("888Poker", 90000).replace("Hold'em No Limit", "Unknown No Limit")
         isolated.append(write("native-after-invalid", [invalid, native]))
-        assert _run_process(tmp_path, config.get_db_parameters(), isolated) == [[1, 0]] * 4
+        assert _run_process(tmp_path, config.get_db_parameters(), isolated) == [[1, 0]] * 5
         baseline = _snapshot(config)
         expected = {letter: _semantic(baseline, number) for letter, number in references.items()}
         assert _semantic(baseline, 10010) == (
             (("PokerStars.COM", "holdem", None),), (("Aster", "PokerStars.COM"), ("Beryl", "PokerStars.COM"))
         )
-        for letter in group:
+        for letter in references:
             category = "5_omahahi" if letter == "D" else "holdem"
             tourney_site = ROOMS[letter] if letter == "B" else None
             assert expected[letter] == (((ROOMS[letter], category, tourney_site),),
                                         (("Aster", ROOMS[letter]), ("Beryl", ROOMS[letter])))
         assert baseline[2] == 1
 
-        jobs, repeats, results, cases = [], [], [], []
-        for case, (order, split) in enumerate(itertools.product(itertools.permutations(group), (False, True))):
-            numbers = {letter: 20000 + 10 * case + index for index, letter in enumerate(group)}
-            texts = [_sample(letter, numbers[letter], 60000 + case) for letter in order]
-            invalid = history("888Poker", 90000 + case).replace("Hold'em No Limit", "Unknown No Limit")
-            texts.insert(case % 4, invalid)
-            batches = [texts[:2], texts[2:]] if split else [texts]
-            for index, batch in enumerate(batches):
-                jobs.append(write(f"case-{case}-{index}", batch))
-                results.append([sum(text != invalid for text in batch), 0])
-            repeats.append(write(f"repeat-{case}", list(reversed(texts))))
-            cases.append(numbers)
-
+        jobs, repeat_texts, results, cases = _permutations(write)
         assert _run_process(tmp_path, config.get_db_parameters(), jobs) == results
         before_restart = _snapshot(config)
-        assert len(before_restart[0]) == 4 + 3 * len(cases)
-        assert before_restart[2] == 1 + len(cases)
+        assert len(before_restart[0]) == 41
+        assert before_restart[2] == 13
         for numbers in cases:
             for letter, number in numbers.items():
                 assert _semantic(before_restart, number) == expected[letter]
 
-        # A genuinely new interpreter reopens the same database and imports
-        # reversed batches from new filenames. Every valid hand is a duplicate.
-        assert _run_process(tmp_path, config.get_db_parameters(), repeats) == [[0, 3]] * len(cases)
+        # A genuinely new interpreter reopens the same database. Two new
+        # filenames contain the cases and their hands in reverse order.
+        repeats = [write(f"restart-reverse-{index}", [
+            text for case in reversed(repeat_texts[start:start + 6]) for text in reversed(case)
+        ]) for index, start in enumerate((6, 0))]
+        assert _run_process(tmp_path, config.get_db_parameters(), repeats) == [[0, 18], [0, 18]]
         assert _snapshot(config) == before_restart
+
+        # Reopen once more and put a valid native hand after an unsupported
+        # hand in the same file. The rejection must not poison its identity.
+        invalid = history("888Poker", 90099).replace("Hold'em No Limit", "Unknown No Limit")
+        final = write("native-after-rejection-restart", [invalid, history("PokerStars", 10011)])
+        assert _run_process(tmp_path, config.get_db_parameters(), [final]) == [[1, 0]]
+        after = _snapshot(config)
+        assert (len(after[0]), after[2]) == (42, 13)
+        assert _semantic(after, 10011) == _semantic(before_restart, 10010)
+        assert tuple(row for row in after[0] if int(row[0]) != 10011) == before_restart[0]
+        assert tuple(row for row in after[1] if int(row[0]) != 10011) == before_restart[1]
 
 
 if __name__ == "__main__" and sys.argv[1:] == ["--worker"]:
