@@ -390,3 +390,39 @@ def test_large_skewed_range_bounds_backend_calls():
     result = evaluate_replay_range(replace(req, context=flop, opponent_range=pockets, iterations=20_000), engine)
     assert 0 < engine.calls <= MAX_REPLAY_HOLDING_EVALUATIONS
     assert result.samples == 20_000 and result.exhaustive is False
+
+
+@pytest.mark.skipif(equity_module.load_poker_eval() is None, reason="optional poker evaluator is unavailable")
+@pytest.mark.parametrize(
+    ("board", "hero", "pockets", "expected"),
+    [
+        (
+            (("FLOP", ("9h", "8d", "7c")), ("TURN", ("6s",)), ("RIVER", ("5d",))),
+            ("Th", "2c"),
+            (("Ac", "Kc"), ("Tc", "3d"), ("Td", "Jc"), ("Th", "Kd")),
+            "0.4",
+        ),
+        (
+            (("FLOP", ("Ah", "Kh", "Qh")), ("TURN", ("Jh",)), ("RIVER", ("Th",))),
+            ("2c", "3c"),
+            (("4d", "5d"), ("6s", "7s"), ("8c", "9c"), ("Ah", "8d")),
+            "0.5",
+        ),
+    ],
+)
+def test_native_river_weighted_straight_and_board_ties(board, hero, pockets, expected):
+    # First board gives Hero a ten-high straight. The first pocket loses,
+    # the second ties and the third makes a jack-high straight. On the second
+    # board everyone plays the royal flush. The fourth pocket is blocked.
+    req = request()
+    weights = (Decimal(3), Decimal(2), Decimal(5), Decimal(9))
+    entries = tuple(WeightedPocket(cards, weight) for cards, weight in zip(pockets, weights, strict=True))
+    req = replace(req, context=replace(req.context, board=board), hero_cards=hero, opponent_range=entries)
+    result = evaluate_replay_range(req, EquityEngine())
+    assert result.reason is None
+    assert result.exhaustive
+    assert result.equity == Decimal(expected)
+    assert result.blocked_combinations == 1
+    assert sorted(result.normalized_weights) == [Decimal("0.2"), Decimal("0.3"), Decimal("0.5")]
+    scaled = tuple(replace(entry, weight=entry.weight * 7) for entry in entries)
+    assert evaluate_replay_range(replace(req, opponent_range=scaled), EquityEngine()).equity == result.equity
