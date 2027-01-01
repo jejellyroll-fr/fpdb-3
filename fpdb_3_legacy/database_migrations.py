@@ -54,12 +54,12 @@ _feature_tables_lock = threading.Lock()
 # are all taken would repeat the same explanation for the life of the process.
 _reported_preset_collisions: set[tuple[Any, ...]] = set()
 
-# Width Gametypes.category must have for aof_holdem (10 chars) to fit. The
+# Width needed for game identities including drawmaha_captain. The
 # statements are spelled out rather than formatted from the constant: the
 # quality gate rejects SQL built by string interpolation, whatever the input.
-GAMETYPE_CATEGORY_WIDTH = 10
-WIDEN_GAMETYPE_CATEGORY_MYSQL = "ALTER TABLE Gametypes MODIFY category VARCHAR(10) NOT NULL"
-WIDEN_GAMETYPE_CATEGORY_SQL = "ALTER TABLE Gametypes ALTER COLUMN category TYPE VARCHAR(10)"
+GAMETYPE_CATEGORY_WIDTH = 24
+WIDEN_GAMETYPE_CATEGORY_MYSQL = "ALTER TABLE Gametypes MODIFY category VARCHAR(24) NOT NULL"
+WIDEN_GAMETYPE_CATEGORY_SQL = "ALTER TABLE Gametypes ALTER COLUMN category TYPE VARCHAR(24)"
 
 # Reads a column's declared width. MySQL needs the schema pinned because
 # information_schema.columns spans every database on the server; PostgreSQL's
@@ -911,10 +911,9 @@ class DatabaseMigrationsMixin:
         return None if row is None else row[0]
 
     def _ensure_gametype_category_width(self) -> None:
-        """Widen Gametypes.category to varchar(10) for aof_holdem support.
+        """Widen Gametypes.category for all supported game identities.
 
-        The original schema used varchar(9), which fits aof_omaha (8 chars)
-        but not aof_holdem (10 chars). Avoided on SQLite (TEXT is unbounded)
+        Older schemas used varchar(9) or varchar(10). Avoided on SQLite (TEXT is unbounded)
         and skipped when the column is already wide enough.
 
         That last sentence used to be a claim rather than a check: the only

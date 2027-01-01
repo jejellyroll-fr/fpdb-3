@@ -114,8 +114,8 @@ def test_existing_hands_table_gains_layered_antes_on_migration(tmp_path) -> None
 @pytest.mark.parametrize(
     ("backend", "expected"),
     [
-        (Database.MYSQL_INNODB, "ALTER TABLE Gametypes MODIFY category VARCHAR(10) NOT NULL"),
-        (Database.PGSQL, "ALTER TABLE Gametypes ALTER COLUMN category TYPE VARCHAR(10)"),
+        (Database.MYSQL_INNODB, "ALTER TABLE Gametypes MODIFY category VARCHAR(24) NOT NULL"),
+        (Database.PGSQL, "ALTER TABLE Gametypes ALTER COLUMN category TYPE VARCHAR(24)"),
     ],
 )
 def test_gametype_category_is_widened_for_server_databases(backend: int, expected: str) -> None:
@@ -131,7 +131,7 @@ def test_gametype_category_is_widened_for_server_databases(backend: int, expecte
 def test_gametype_category_already_wide_issues_no_ddl() -> None:
     """The ALTER takes ACCESS EXCLUSIVE on Gametypes, so it must be earned."""
     cursor = RecordingCursor()
-    db, events = migration_db(Database.PGSQL, cursor, width=10)
+    db, events = migration_db(Database.PGSQL, cursor, width=24)
 
     db._ensure_gametype_category_width()
 
