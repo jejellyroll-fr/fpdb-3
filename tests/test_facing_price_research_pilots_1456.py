@@ -67,7 +67,7 @@ def test_facing_price_research_after_independent_imports(pilot_db, legacy_config
             assert run_decision_ids(pilot_db, query) == [(hand_id, actor, action)]
             # A corrupted price must remove this decision from the population.
             mark = "?" if pilot_db.backend == 4 else "%s"
-            cursor.execute(f"UPDATE HandsActions SET toCall=0 WHERE handId={mark} AND actionNo={mark}",
+            cursor.execute("UPDATE HandsActions SET toCall=0 WHERE handId=? AND actionNo=?".replace("?", mark),
                            (hand_id, action))
             assert cursor.rowcount == 1
             assert run_decision_ids(pilot_db, query) == []
