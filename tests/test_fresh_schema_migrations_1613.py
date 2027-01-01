@@ -52,5 +52,5 @@ def test_existing_core_tables_still_migrate(tmp_path, backend):
         db._ensure_players_name_collation()
         assert db.players_name_compares_binary()
         site_id, name, code = SITES_ADDED_LATER[0]
-        cursor.execute(f"SELECT name, code FROM Sites WHERE id = {site_id}")
-        assert tuple(cursor.fetchall()) == ((name, code),)
+        cursor.execute("SELECT id, name, code FROM Sites")
+        assert [(row[1], row[2]) for row in cursor.fetchall() if row[0] == site_id] == [(name, code)]
