@@ -26,5 +26,29 @@ the original source, including original newline encoding. Shared-header,
 ambiguous, changed and oversized records are skipped. Journal failures do not
 interrupt the import.
 
-The recovery review interface still requires a source-specific parser and a
-read-only database lookup. The journal performs no repair or publication.
+## Local command-line review
+
+For a single native PokerStars file with an independently verified ID namespace,
+the existing bulk importer can opt in to capture. The configured database is
+used for the import as usual. Supply an existing private profile directory.
+
+```sh
+python -m fpdb_3_legacy.GuiBulkImport -x -C /path/to/config.xml -f /path/to/history.txt \
+  --declare-native-room PokerStars.COM --recovery-profile /private/profile \
+  --source-namespace stars-com
+python -m tools.preview_import_recovery --profile /private/profile --list
+python -m tools.preview_import_recovery --profile /private/profile --preview 1 \
+  --snapshot /path/to/closed-copy.sqlite --verified-room PokerStars.COM
+```
+
+The preview requires a closed SQLite copy and the independently verified native
+room for the recorded namespace. It supports the PokerStars NLHE parser and
+never applies changes. Use `--source /path/to/relocated.txt` to verify a moved
+source. `--expected-revision` checks a previously reviewed revision. Add
+`--show-details` only when private hand facts may be printed to the terminal.
+The default output omits source paths and hand facts.
+
+To delete all entries in the selected journal, run
+`python -m tools.preview_import_recovery --profile /private/profile --clear`.
+The source files remain untouched. Server database previews and a graphical
+review interface are not available through this command.
