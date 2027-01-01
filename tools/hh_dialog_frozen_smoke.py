@@ -68,8 +68,8 @@ def exercise(folder):
         _wait_job(dialog._active)
         output = folder / "reviewed"
         files = [path for path in output.rglob("*") if path.is_file()]
-        if not files or any(b"SmokeAlice" in path.read_bytes() or b"SmokeBob" in path.read_bytes()
-                            for path in files):
+        if len(files) != 1 or any(b"SmokeAlice" in path.read_bytes() or b"SmokeBob" in path.read_bytes()
+                                  for path in files):
             raise AssertionError("reviewed output missing or unmasked")
     finally:
         dialog.close()

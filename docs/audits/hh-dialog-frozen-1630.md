@@ -21,4 +21,4 @@ The PyInstaller CI matrix runs it on Linux and Windows at double scale.
 Those builds must pass on the PR revision to establish packaged coverage.
 
 This is an offscreen high-DPI check. Native screen-reader interaction and
-physical small displays still require manual verification for #1630.
+physical small displays still require manual verification for [#1630](https://github.com/jejellyroll-fr/fpdb-3/issues/1630).
