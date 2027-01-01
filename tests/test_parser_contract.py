@@ -326,6 +326,30 @@ def test_a_player_cannot_act_after_going_all_in() -> None:
     assert any("after going all-in" in detail for detail in _check(hand, "betting order").details)
 
 
+def test_tournament_raise_uses_the_posted_big_blind() -> None:
+    hand = _hand(
+        gametype={**GAMETYPE, "type": "tour", "bb": "0.05"},
+        actions={
+            "BLINDSANTES": [("bob", "big blind", Decimal("0.02"), False)],
+            "PREFLOP": [("alice", "raises", Decimal("0.02"), Decimal("0.04"), Decimal("0.02"), False)],
+        },
+        actionStreets=["BLINDSANTES", "PREFLOP"],
+    )
+    assert _check(hand, "betting order").status == "pass"
+
+
+def test_short_all_in_blind_does_not_replace_the_nominal_level() -> None:
+    hand = _hand(
+        players=[[1, "alice", "2.00"], [2, "bob", "0.01"]],
+        actions={
+            "BLINDSANTES": [("bob", "big blind", Decimal("0.01"), True)],
+            "PREFLOP": [("alice", "raises", Decimal("0.01"), Decimal("0.03"), Decimal("0.02"), False)],
+        },
+        actionStreets=["BLINDSANTES", "PREFLOP"],
+    )
+    assert any("less than the previous bet" in detail for detail in _check(hand, "betting order").details)
+
+
 @pytest.mark.parametrize("draw_action", [("alice", "discards", Decimal(1)), ("alice", "stands pat")])
 def test_an_all_in_player_can_draw(draw_action) -> None:
     hand = _hand(
