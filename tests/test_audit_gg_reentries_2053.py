@@ -69,6 +69,14 @@ def test_matching_unknown_conflicting_and_missing(snapshot):
         assert finding["profit_delta_minor"] is None
 
 
+def test_equivalent_tournament_ids_are_one_observation(snapshot):
+    with closing(open_snapshot(snapshot)) as connection:
+        report = audit(connection, [evidence(), evidence(tournament="0900000034"), evidence(tournament=900000034)])
+    assert len(report["findings"]) == 1
+    assert report["findings"][0]["outcome"] == "unchanged"
+    assert report["findings"][0]["evidence_records"] == 3
+
+
 @pytest.mark.parametrize("changes", [{"paid_entries": 0}, {"fee": True}, {"standard_entries_only": 1},
                                      {"tournament": "-1"}, {"rank": -1}])
 def test_invalid_evidence_is_rejected(snapshot, changes):
@@ -94,9 +102,10 @@ def test_ambiguous_gap_and_ko_do_not_produce_financial_delta(snapshot):
 def test_cli_and_sidecar_rejection(snapshot, tmp_path):
     source = tmp_path / "evidence.json"
     source.write_text(json.dumps([evidence()]), encoding="utf-8")
-    command = [sys.executable, "-m", "tools.audit_gg_reentries_2053", "--snapshot", str(snapshot),
-               "--evidence", str(source)]
-    report = json.loads(subprocess.check_output(command, text=True))
+    report = json.loads(subprocess.run(
+        [sys.executable, "-m", "tools.audit_gg_reentries_2053", "--snapshot", str(snapshot), "--evidence", str(source)],
+        check=True, capture_output=True, text=True,
+    ).stdout)
     assert report["counts"]["unchanged"] == 1
     Path(str(snapshot) + "-wal").touch()
     with pytest.raises(ValueError, match="sidecars"):

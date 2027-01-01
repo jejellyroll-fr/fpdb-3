@@ -22,7 +22,7 @@ def _validate(item: dict) -> tuple[str, str]:
         raise ValueError("A positive tournament ID is required")
     for field in ("paid_entries", "buyin", "fee", "prize", "rank"):
         value = item.get(field)
-        if value is not None and (type(value) is not int or value < 0):
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value < 0):
             raise ValueError("Amounts and entry counts must be nonnegative integers or null")
     if item.get("paid_entries") == 0:
         raise ValueError("Paid entries must be positive")
@@ -31,9 +31,9 @@ def _validate(item: dict) -> tuple[str, str]:
     for field in ("currency", "prize_currency"):
         if item.get(field) is not None and not isinstance(item[field], str):
             raise ValueError("Invalid currency")
-    if item.get("standard_entries_only") is not None and type(item["standard_entries_only"]) is not bool:
+    if item.get("standard_entries_only") is not None and not isinstance(item["standard_entries_only"], bool):
         raise ValueError("Invalid cost evidence")
-    return tournament, item["player"]
+    return str(int(tournament)), item["player"]
 
 
 def _stored(connection: sqlite3.Connection, tournament: str, player: str) -> list[dict]:
@@ -63,16 +63,17 @@ def _assess(connection, key, evidence):
     tournament, player = key
     identity = {"tournament": tournament, "player_ref": hashlib.sha256(player.encode()).hexdigest()[:16]}
     base = {"identity": identity, "evidence_records": len(evidence)}
-    if len({json.dumps(item, sort_keys=True) for item in evidence}) != 1:
+    canonical = [{**item, "tournament": tournament} for item in evidence]
+    if len({json.dumps(item, sort_keys=True) for item in canonical}) != 1:
         return {**base, "outcome": "unresolved", "reason": "conflicting_evidence"}
-    expected = evidence[0]
+    expected = canonical[0]
     rows = _stored(connection, tournament, player)
     if not rows:
         return {**base, "outcome": "unresolved", "reason": "missing_match"}
     ids = [row["entryId"] for row in rows]
     if len({row["tournament_id"] for row in rows}) != 1 or len(set(ids)) != len(ids) or (
         None in ids and len(ids) != 1
-    ) or any(entry is not None and (type(entry) is not int or entry != index)
+    ) or any(entry is not None and (not isinstance(entry, int) or isinstance(entry, bool) or entry != index)
              for index, entry in enumerate(ids, 1)):
         return {**base, "outcome": "unresolved", "reason": "ambiguous_match"}
     # A legacy unnumbered row is one stored row, not evidence of one actual entry.
