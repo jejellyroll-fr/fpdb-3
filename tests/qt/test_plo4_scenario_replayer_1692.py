@@ -133,7 +133,7 @@ def test_native_scenarios_preview_opposite_values_before_saving(  # noqa: PLR091
         folder.mkdir()
         bundle = evaluate_bundle(public, opponent, folder, root, binary)
         paths = iter((str(bundle), str(key)))
-        monkeypatch.setattr(dialog.QFileDialog, "getOpenFileName", lambda *_args: (next(paths), ""))
+        monkeypatch.setattr(dialog.QFileDialog, "getOpenFileName", lambda *_args, paths=paths: (next(paths), ""))
 
         def respond(answer=answer, folder=folder):
             box = QApplication.activeModalWidget()
