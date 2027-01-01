@@ -34,3 +34,11 @@ dialogs with a real, uniquely named lock. A busy import retains its owner
 note and no database method runs. Cancellation performs no writes. Confirmed
 operations hold the lock during the write and release it for an independent
 contender afterward. The dialogs and database writes use test doubles.
+
+`test_cache_write_failure_releases_lock_and_retry_rebuilds` additionally runs
+the desktop HUD cache maintenance handler against a disposable SQLite database
+with imported synthetic hands and a separate POSIX lock contender process.
+The test checks busy refusal, rollback after an actual cache insert, preserved
+cache rows, and five successful retries with ownership released after each run.
+The confirmation dialog is stubbed. Windows locking and other maintenance
+writers remain outside this particular integration test.
