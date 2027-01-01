@@ -2,7 +2,7 @@
 
 This module does not activate opaque IDs in importers. Schema installation is an
 explicit migration step. Callers own transactions and must roll back and retry
-after a concurrent uniqueness violation.
+after a concurrent uniqueness violation or a retryable transaction conflict.
 """
 
 from __future__ import annotations

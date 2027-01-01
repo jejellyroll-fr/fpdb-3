@@ -63,7 +63,11 @@ are separate. The hand key includes the public hero seat when applicable.
 Phenom hex comparison keys are lowercase. A source token and a comparison key
 can each identify only one owner within their scope.
 The caller owns transactions and must roll back and retry on a concurrent
-uniqueness violation. New databases create the tables with the root schema.
+uniqueness violation or retryable transaction conflict. MariaDB can report
+error 1020 (record changed) or 1213 (deadlock) when two bindings race under
+repeatable-read isolation. Retry from a fresh transaction, then verify the
+owner with `bind` so conflicting ownership remains an error. New databases
+create the tables with the root schema.
 Existing databases install them through the bounded feature migration pass.
 MySQL and MariaDB DDL commits implicitly, so installation runs outside import
 transactions.
