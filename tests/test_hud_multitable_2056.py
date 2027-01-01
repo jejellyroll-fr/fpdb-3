@@ -3,6 +3,7 @@
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
 from PySide6.QtCore import Qt
 
 from fpdb_3_legacy.Database import Database
@@ -11,6 +12,8 @@ from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
 from tests.helpers.declared_history import NATIVE_POKERSTARS
 from tests.helpers.stake_hands import cash_hand
+
+pytestmark = pytest.mark.qt
 
 
 def test_multitable_import_continues_after_hud_exit(qapp, tmp_path):
