@@ -167,7 +167,7 @@ def test_real_plo4_multiway_ranges_are_bound_to_seats(qtbot, request):
     dialog.reject()
 
 
-def test_multiway_edit_and_seek_discard_pending_results(qtbot, request, monkeypatch):
+def test_multiway_edit_and_seek_discard_pending_results(request, monkeypatch):
     analysis = QueuedAnalysis()
     monkeypatch.setattr("fpdb_3_legacy.replay_range_dialog.AsyncReplayRange", lambda: analysis)
     replayer = request.getfixturevalue("make_replayer")("review/plo4_closing_1282.txt")
