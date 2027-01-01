@@ -70,4 +70,3 @@ def run_bundle(bundle: Path, *, probe_source: Path) -> int:
             return 0 if process.returncode == 0 and evidence.get("status") == "passed" else 1
     finally:
         module.unlink(missing_ok=True)
-
