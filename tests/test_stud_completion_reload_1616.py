@@ -6,11 +6,14 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.Configuration import Config
+from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules, fixed_limit_timeline
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.player_situations import decision_contexts
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+from tests.helpers.native_wave2_sql import _config, _server_settings
 
 FIXTURES = Path(__file__).parent / "fixtures" / "hands" / "pokerstars" / "stud"
 
@@ -26,11 +29,18 @@ def _timeline(hand, small, bring_in):
     return fixed_limit_timeline(hand.actions, hand.actionStreets, stacks, sizes, 4, rules_by_street=rules)
 
 
-@pytest.mark.parametrize(("fixture", "small", "bring_in", "expected"), [
+CASES = [
     ("7stud.txt", D("1"), D(".25"), [True, True]),
     ("razz.txt", D(".04"), D(".02"), [True, False]),
-])
+]
+
+
+@pytest.mark.parametrize(("fixture", "small", "bring_in", "expected"), CASES)
 def test_native_completion_rights_survive_reload(importer, fresh_db, fixture, small, bring_in, expected):
+    _check_completion_reload(importer, fresh_db, fixture, small, bring_in, expected)
+
+
+def _check_completion_reload(importer, fresh_db, fixture, small, bring_in, expected):
     path = FIXTURES / fixture
     config = Config(file="HUD_config.xml.example")
     parsed = PokerStars(config=config, in_path="synthetic", autostart=False).processHand(
@@ -55,3 +65,29 @@ def test_native_completion_rights_survive_reload(importer, fresh_db, fixture, sm
         assert reloaded == baseline
         contexts = decision_contexts(loaded, legal_decisions=reloaded)
         assert [c.can_complete for c in contexts if c.street == 0] == expected
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("backend", ["postgresql", "mysql"])
+@pytest.mark.parametrize(("fixture", "small", "bring_in", "expected"), CASES)
+def test_native_completion_rights_on_server_backends(tmp_path, monkeypatch, backend, fixture, small, bring_in, expected):
+    # The shared helper requires an explicitly disposable loopback database.
+    config = _config(tmp_path, backend, cached=False)
+    if backend == "postgresql":
+        host, database, user, password, port = _server_settings(backend)
+        for key, value in {"HOST": host, "PORT": str(port), "USER": user,
+                           "PASSWORD": password, "DATABASE": database}.items():
+            monkeypatch.setenv(f"PG{key}", value)
+    db = Database(config)
+    try:
+        db.recreate_tables()
+        importer = Importer(None, {"testData": False, "threads": 1}, config, sql=None)
+        try:
+            importer.setCallHud(False)
+            importer.set_progress_callbacks(lambda _total: None, lambda _path, _count: None, lambda: None)
+            importer.database = db
+            _check_completion_reload(importer, db, fixture, small, bring_in, expected)
+        finally:
+            importer.close()
+    finally:
+        db.disconnect()
