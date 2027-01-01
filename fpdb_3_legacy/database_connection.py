@@ -342,6 +342,7 @@ class DatabaseConnectionMixin:
             raise FpdbError(msg)
 
         db = c.get_db_parameters()
+        self._explicit_database_endpoint = db.get("db-explicit-endpoint", False)
         try:
             self.connect(
                 backend=db["db-backend"],
@@ -422,7 +423,7 @@ class DatabaseConnectionMixin:
         # keepalive settings on a local Unix socket, so the peer connection
         # below is unaffected.
         self._Database__connected = False
-        if self.host in ("localhost", "127.0.0.1"):
+        if self.host in ("localhost", "127.0.0.1") and not getattr(self, "_explicit_database_endpoint", False):
             try:
                 self.connection = psycopg.connect(dbname=database, **PG_NETWORK_KWARGS)
                 self._Database__connected = True
@@ -533,6 +534,11 @@ class DatabaseConnectionMixin:
                 )
                 self.wrongDbVersion = True
         except Exception as exc:  # intentional broad catch: any read failure is classified below
+            # PostgreSQL leaves the connection in an aborted transaction when
+            # Settings is absent. Subsequent schema inspection must be able to
+            # run before the caller decides how to initialize the database.
+            if self.backend == self.PGSQL:
+                self.rollback()
             if database != ":memory:":
                 if create and self.backend == self.SQLITE:
                     # ``create`` is always True for SQLite (_connect_sqlite), so it cannot

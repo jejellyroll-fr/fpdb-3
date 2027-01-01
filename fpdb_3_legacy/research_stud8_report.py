@@ -17,6 +17,7 @@ from .research_draw_advantage import (
     _selected_database_hand_id,
     _verify_persisted_actions,
 )
+from .research_stud8_outcomes import Stud8DecisionOutcome, Stud8OutcomeEvidence, join_stud8_outcomes
 from .research_stud8_public import (
     Stud8LowSegment,
     Stud8PublicDecision,
@@ -43,6 +44,10 @@ class Stud8ResearchReport:
     def low_segment_decisions(self, segment: Stud8LowSegment) -> tuple[Stud8PublicDecision, ...]:
         """Return matching source decisions, including unresolved and excluded rows."""
         return tuple(row for row in self.ledger if stud8_low_segment(row) == segment)
+
+    def decision_outcomes(self, evidence: Mapping[int, Stud8OutcomeEvidence]) -> tuple[Stud8DecisionOutcome, ...]:
+        """Attach separately reconciled results to the already frozen ledger."""
+        return join_stud8_outcomes(self.ledger, evidence)
 
 
 def run_stud8_research(

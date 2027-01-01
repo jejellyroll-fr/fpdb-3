@@ -449,6 +449,19 @@ def test_the_preview_shows_selection_counts_and_limitations_before_writing(tmp_p
     assert not list(tmp_path.iterdir())
 
 
+def test_export_cancellation_and_new_directory_never_overwrite(tmp_path: Path) -> None:
+    db = FakeDb([1, 2])
+    with pytest.raises(OpportunitySelectionCancelled):
+        build_opportunities_export(db, {}, cancelled=lambda: True)
+    export = built_export()
+    destination = tmp_path / "new"
+    paths = export.write_new(destination)
+    before = {key: path.read_bytes() for key, path in paths.items()}
+    with pytest.raises(FileExistsError):
+        export.write_new(destination)
+    assert {key: path.read_bytes() for key, path in paths.items()} == before
+
+
 def test_cancellation_writes_nothing(tmp_path: Path) -> None:
     export = built_export()
     export.preview()

@@ -5,8 +5,8 @@ from io import StringIO
 from pathlib import Path
 
 from fpdb_3_legacy.Configuration import Config
-from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.parser_debug import _build_converter, detect
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 
 def test_ipoker_fixed_limit_archive_round_trips() -> None:

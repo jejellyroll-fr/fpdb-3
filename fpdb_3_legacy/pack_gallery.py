@@ -601,13 +601,14 @@ def install_entry(
     if entry.kind == "study":
         return _install_study(entry, Path(package), record, packs_dir, replace, installed)
     if entry.kind == "stats":
-        stat_packs.install_pack(package, packs_dir, replace=replace)
-        installed[entry.id] = {"kind": entry.kind, "version": entry.version}
+        # Record first, as on uninstall. A failed record write must leave the
+        # old pack and its enabled state untouched, even during an upgrade.
+        updated = {**installed, entry.id: {"kind": entry.kind, "version": entry.version}}
+        _write_record(record, updated)
         try:
+            stat_packs.install_pack(package, packs_dir, replace=replace)
+        except BaseException:
             _write_record(record, installed)
-        except OSError:
-            if not replace:  # a new pack the record cannot hold is taken back out
-                stat_packs.uninstall_pack(entry.id, packs_dir)
             raise
         return False
     from fpdb_3_legacy.hud_package import install_missing_hud_package, package_popups  # noqa: PLC0415

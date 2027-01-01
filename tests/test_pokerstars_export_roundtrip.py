@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.CoinPokerToFpdb import CoinPoker
-from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.pokerstars_export import export_file, export_hand
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 

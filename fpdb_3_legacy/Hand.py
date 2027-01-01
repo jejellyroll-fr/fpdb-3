@@ -239,6 +239,7 @@ class Hand:
         self.cashedOut = False
         self.cashOutFees: dict[str, Decimal] = {}  # Cash out fees per player
         self.cashOutAmounts: dict[str, Decimal] = {}  # Insurance amounts per player
+        self.drawExchanges: list[Any] = []  # Observed source evidence for validated draws
         self.endTime: datetime.datetime | None = None
         self.pot = Pot()  # Initialize the Pot instance
         self.roundPenny = False
@@ -2914,7 +2915,7 @@ class HoldemOmahaHand(Hand):
         # PokerStars lists each run in order after the last shared street.
         streets = ("FLOP", "TURN", "RIVER")
         split_at = next((i for i, street in enumerate(streets) if self.board.get(f"{street}2")), len(streets))
-        previous = []
+        previous: list[str] = []
         for street in streets[:split_at]:
             cards = self.board.get(street) or self.board.get(street + "1", [])
             if cards:
@@ -2925,13 +2926,20 @@ class HoldemOmahaHand(Hand):
                 fh.write(f"{self.actionString(act)}\n")
         if split_at < len(streets):
             shared = previous.copy()
-            for run, label in ((1, "FIRST"), (2, "SECOND")):
+            runs = sorted({
+                int(key[len(street):])
+                for street in streets for key, cards in self.board.items()
+                if cards and key.startswith(street) and key[len(street):].isdigit()
+            } | {1})
+            for run in runs:
+                label = {1: "FIRST", 2: "SECOND", 3: "THIRD"}.get(run)
                 previous = shared.copy()
                 for street in streets[split_at:]:
                     cards = self.board.get(f"{street}{run}") or (self.board.get(street, []) if run == 1 else [])
                     if cards:
                         prefix = f" [{' '.join(previous)}]" if previous else ""
-                        fh.write(f"*** {label} {street} ***{prefix} [{' '.join(cards)}]\n")
+                        heading = f"{label} {street}" if label else f"{street} {run}"
+                        fh.write(f"*** {heading} ***{prefix} [{' '.join(cards)}]\n")
                         previous.extend(cards)
                     if run == 1:
                         for act in self.actions.get(street) or self.actions.get(street + "1", []):

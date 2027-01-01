@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.Configuration import Config
-from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.parser_debug import _build_converter, detect
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 
 @pytest.mark.parametrize(("relative", "category"), [

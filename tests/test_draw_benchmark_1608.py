@@ -36,6 +36,26 @@ def test_persisted_identity_rejects_changed_or_missing_hands(tmp_path):
         db.disconnect()
 
 
+def test_synthetic_population_is_selected_and_analyzed(tmp_path):
+    db, _ = import_population(tmp_path / "resolved", 8, 920)
+    try:
+        rows = db.connection.execute("SELECT sourceResolved, sourceProvenance FROM Hands").fetchall()
+        import json
+
+        assert len(rows) == 8
+        assert all(resolved == 1 and json.loads(provenance)["producer"] == "synthetic-draw-benchmark"
+                   for resolved, provenance in rows)
+        bounded = measure(db, "bounded", "automatic")
+        reference = measure(db, "materialized", "automatic")
+        assert bounded["coverage"] == reference["coverage"]
+        assert bounded["coverage"]["selected_hands"] == 8
+        assert bounded["coverage"]["selected_action_ids"] > 8
+        assert bounded["coverage"]["decision_contexts"] > 8
+        assert bounded["digest"] == reference["digest"]
+    finally:
+        db.disconnect()
+
+
 def test_identity_preserves_stored_text():
     from tools.draw_benchmark_population import identity_digest
 

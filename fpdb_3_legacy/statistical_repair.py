@@ -217,6 +217,38 @@ class Preview:
     whole_database: bool
 
 
+@dataclass(frozen=True)
+class StoredRuleStatus:
+    name: str
+    expected: int
+    recorded: int | None
+    state: Literal["current", "older", "newer", "unknown", "invalid"]
+
+
+def stored_rule_statuses(db: Any) -> tuple[StoredRuleStatus, ...]:
+    """Read persisted counter versions without creating or changing metadata."""
+    cursor = db.get_cursor()
+    try:
+        cursor.execute("SELECT name, value FROM AnalyticsMeta")
+        values = dict(cursor.fetchall())
+    finally:
+        cursor.close()
+    result = []
+    for name, rule in RULES.items():
+        raw = values.get(f"statistical_rule_{name}")
+        version = None
+        state: Literal["current", "older", "newer", "unknown", "invalid"]
+        if raw is None:
+            state = "unknown"
+        elif len(str(raw)) > 18 or not re.fullmatch(r"[0-9]+", str(raw)):
+            state = "invalid"
+        else:
+            version = int(raw)
+            state = "current" if version == rule.version else "older" if version < rule.version else "newer"
+        result.append(StoredRuleStatus(name, rule.version, version, state))
+    return tuple(result)
+
+
 def _read_versions(db: Any) -> dict[str, int]:
     cursor = db.get_cursor()
     cursor.execute("SELECT name, value FROM AnalyticsMeta")

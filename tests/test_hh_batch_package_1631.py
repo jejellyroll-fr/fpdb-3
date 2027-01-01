@@ -3,7 +3,9 @@
 import json
 import os
 import stat
+import threading
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
@@ -49,6 +51,62 @@ def test_partial_rotation_and_offer_contain_only_approved_data(reviewed, tmp_pat
     report = json.loads(manifest)
     assert report["selected_hands"] == 2 and report["files"][0]["case"] == "M02"
     assert report["handoff"] == "private-review"
+
+
+def test_same_basename_selections_use_neutral_paths_and_cancel_before_publication(tmp_path, monkeypatch):
+    import socket
+
+    from fpdb_3_legacy.hh_batch import package
+
+    def no_network(*_args, **_kwargs):
+        raise AssertionError("Package creation must remain offline")
+
+    monkeypatch.setattr(socket.socket, "connect", no_network)
+    sources = []
+    for index in range(2):
+        source = tmp_path / f"private-{index}" / "same-name.txt"
+        source.parent.mkdir()
+        text = HORSE_TRANSCRIPT
+        for hand_id in HAND_IDS:
+            text = text.replace(hand_id, str(int(hand_id) + 1000 * (index + 1)))
+        text = archived(text).replace("*** SUMMARY ***", f'Alice said, "PRIVATE_CHAT_{index}"\n*** SUMMARY ***', 1)
+        source.write_text(text, encoding="utf-8")
+        sources.append((source, source.read_bytes()))
+    preview = build_preview([source for source, _ in sources], BatchOptions(), tmp_path / "stage")
+    assert preview.report.ready
+    selections = [Selection(1, (1,), "S01"), Selection(2, (2,), "S02")]
+    cancelled = False
+    completed = []
+    revalidate = package._revalidate
+
+    def track_revalidation(data, selection, *args):
+        result = revalidate(data, selection, *args)
+        completed.append(selection.file_ordinal)
+        return result
+
+    monkeypatch.setattr(package, "_revalidate", track_revalidation)
+
+    def progress(event):
+        nonlocal cancelled
+        if event.stage == "validate" and event.file_ordinal == 2:
+            cancelled = True
+
+    target = tmp_path / "private.zip"
+    with pytest.raises(BatchError, match="package.cancelled"):
+        build_package(preview, selections, target, progress=progress, should_cancel=lambda: cancelled)
+    assert completed == [1]
+    assert not target.exists()
+    result = build_package(preview, selections, target, descriptors={"room": "PokerStars"})
+    with zipfile.ZipFile(target) as archive:
+        assert archive.namelist() == ["history-0001.txt", "history-0002.txt", "privacy-report.json"]
+        first = archive.read("history-0001.txt").decode()
+        second = archive.read("history-0002.txt").decode()
+        content = b"".join(archive.read(name) for name in archive.namelist()).decode()
+    assert "7 Card Stud" in first and "Hold'em" not in first
+    assert "Hold'em" in second and "7 Card Stud" not in second
+    for private in ("PRIVATE_CHAT", "same-name", "private-0", "private-1", str(tmp_path)):
+        assert private not in content and private not in result.offer_text
+    assert all(source.read_bytes() == original for source, original in sources)
 
 
 @pytest.mark.parametrize(
@@ -264,3 +322,49 @@ def test_publication_uses_the_verified_snapshot(reviewed, tmp_path, monkeypatch)
         monkeypatch.setattr(staging, "publish_file", replace_worker_path)
         job.result(30)
     assert target.read_bytes() == original
+
+
+def test_concurrent_packages_cannot_replace_the_winner(reviewed, tmp_path, monkeypatch):
+    from fpdb_3_legacy.hh_batch import staging
+    from fpdb_3_legacy.hh_batch.client import BatchJob
+
+    source, preview = reviewed
+    original = source.read_bytes()
+    staged = staging.read_validated_outputs(preview)
+    target = tmp_path / "private.zip"
+    publish = staging._publish_directory
+    barrier = threading.Barrier(2, timeout=30)
+
+    def publish_together(verified, destination):
+        if destination == target:
+            barrier.wait()
+        publish(verified, destination)
+
+    def collect(job):
+        try:
+            return job.result(30)
+        except BatchError as error:
+            return error
+
+    monkeypatch.setattr(staging, "_publish_directory", publish_together)
+    with (
+        BatchJob.start_package(preview, [Selection(1, (1, 2), "M02")], target) as first,
+        BatchJob.start_package(preview, [Selection(1, (1, 2), "S01")], target) as second,
+        ThreadPoolExecutor(max_workers=2) as executor,
+    ):
+        results = list(executor.map(collect, (first, second)))
+
+    failures = [result for result in results if isinstance(result, BatchError)]
+    winners = [result for result in results if not isinstance(result, BatchError)]
+    assert len(failures) == len(winners) == 1, [
+        result.code if isinstance(result, BatchError) else "published" for result in results
+    ]
+    assert failures[0].code == "save.destination_exists"
+    with zipfile.ZipFile(target) as archive:
+        report = json.loads(archive.read("privacy-report.json"))
+        case = report["files"][0]["case"]
+        assert case == ("S01" if isinstance(results[0], BatchError) else "M02")
+        assert report["selected_hands"] == 2
+    assert source.read_bytes() == original
+    assert staging.read_validated_outputs(preview) == staged
+    assert not list(tmp_path.glob(".fpdb-verified-*"))

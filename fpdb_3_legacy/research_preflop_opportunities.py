@@ -279,6 +279,7 @@ def select_opportunities(
     load_hand: Callable[[int], Any] | None = None,
     hero: str | None = None,
     use_batch: bool = True,
+    cancelled: Callable[[], bool] = lambda: False,
 ) -> OpportunitySelection:
     """The qualifying decisions of the population the filters name.
 
@@ -289,8 +290,10 @@ def select_opportunities(
     hands and unmatched decisions are counted, never silently dropped.
     """
     _check_spots(spots)
+    _check_cancelled(cancelled)
     hand_ids = tuple(run_hand_ids(db, Query(metric="opportunities", filters=dict(filters))))
-    return _select_opportunity_ids(db, filters, hand_ids, spots, scope, load_hand, hero, use_batch)
+    _check_cancelled(cancelled)
+    return _select_opportunity_ids(db, filters, hand_ids, spots, scope, load_hand, hero, use_batch, cancelled)
 
 
 def _candidate_page(db: Any, filters: Mapping[str, Any], after: int, limit: int) -> tuple[tuple[int, ...], bool]:
@@ -607,6 +610,7 @@ def build_opportunities_export(
     load_hand: Callable[[int], Any] | None = None,
     hero: str | None = None,
     use_batch: bool = True,
+    cancelled: Callable[[], bool] = lambda: False,
 ) -> OpportunitiesExport:
     """The versioned export of one filtered population's qualifying decisions.
 
@@ -615,7 +619,8 @@ def build_opportunities_export(
     """
     config = config or OpportunityExportConfig()
     selection = select_opportunities(
-        db, filters, spots=spots, scope=scope, load_hand=load_hand, hero=hero, use_batch=use_batch
+        db, filters, spots=spots, scope=scope, load_hand=load_hand, hero=hero, use_batch=use_batch,
+        cancelled=cancelled,
     )
     echoed_filters, filter_redactions = _redact_filters(selection.filters, config)
     decisions_doc: list[dict[str, Any]] = []
@@ -623,6 +628,7 @@ def build_opportunities_export(
     if hero is not None and not config.include_hero_name:
         redactions.append({"field": "selection.hero", "reason": "player names stay out of the export by default"})
     for decision in selection.decisions:
+        _check_cancelled(cancelled)
         review = selection.reviews[decision.hand_id]
         payload = review.with_selected_decision(decision.action_index).to_payload()
         redacted, made = _redact_payload(payload, config)
@@ -635,6 +641,7 @@ def build_opportunities_export(
                 "review": redacted,
             }
         )
+    _check_cancelled(cancelled)
     unique_redactions = sorted({(r["field"], r["reason"]) for r in redactions})
     document: dict[str, Any] = {
         "schema": SCHEMA_ID,
@@ -711,6 +718,28 @@ class OpportunitiesExport:
         for key, payload in (("document", self.document), ("manifest", self.manifest)):
             text = json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=True, default=str) + "\n"
             paths[key].write_bytes(text.encode("utf-8"))
+        return paths
+
+    def write_new(self, directory: str | Path) -> dict[str, Path]:
+        """Publish to a new private directory without overwriting existing files."""
+        target = Path(directory)
+        target.mkdir(mode=0o700, parents=False, exist_ok=False)
+        paths = {"document": target / DOCUMENT_FILE, "manifest": target / MANIFEST_FILE}
+        created = []
+        try:
+            for key, payload in (("document", self.document), ("manifest", self.manifest)):
+                data = (json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=True, default=str) + "\n").encode()
+                with paths[key].open("xb") as stream:
+                    created.append(paths[key])
+                    stream.write(data)
+        except OSError:
+            for path in created:
+                path.unlink(missing_ok=True)
+            try:
+                target.rmdir()
+            except OSError:
+                pass  # Do not remove anything another process added.
+            raise
         return paths
 
 

@@ -136,6 +136,25 @@ def test_verified_requires_effective_date_and_native_evidence(registry):
         validate_registry(registry)
 
 
+@pytest.mark.parametrize("value", [None, [], {"schema_version": True, "rules": []},
+                                   {"schema_version": 1, "rules": [None]}])
+def test_malformed_registry_is_rejected(value):
+    with pytest.raises(ValueError):
+        validate_registry(value)
+
+
+@pytest.mark.parametrize(("field", "value"), [
+    ("id", []), ("network", 12), ("variant", " "), ("rule_id", []),
+    ("status", {}), ("source", True), ("aliases", [None]),
+    ("native_evidence", [None]), ("valid_from", 20200101),
+    ("valid_until", "20221231"), ("source_date", "2022-02-30"),
+])
+def test_invalid_profile_fields_are_rejected_before_selection(registry, field, value):
+    registry["rules"][0][field] = value
+    with pytest.raises(ValueError):
+        select(registry)
+
+
 def test_ranking_categories_and_low_straight():
     straight = "As 6d 7c 8h 9s".split()
     trips = "Kh Kd Kc Ah 9d".split()

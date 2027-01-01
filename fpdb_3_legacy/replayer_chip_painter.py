@@ -205,12 +205,15 @@ def _gap(point: QPointF, rect: QRectF) -> float:
 
 
 def nearest_to(owner: QRectF, others: Sequence[QRectF]) -> Callable[[QRectF], bool]:
-    """Whether an amount is closer to the owner's seat centre than to every other seat."""
+    """Require the amount to be nearer the owner's seat by centre and by edge."""
 
     def accept(rect: QRectF) -> bool:
         centre = rect.center()
         mine = (centre - owner.center()).manhattanLength()
-        return all(mine < (centre - other.center()).manhattanLength() for other in others)
+        edge = _gap(centre, owner)
+        return all(
+            mine < (centre - other.center()).manhattanLength() and edge < _gap(centre, other) for other in others
+        )
 
     return accept
 
@@ -324,6 +327,25 @@ def row_rects(sizes: Sequence[QSizeF], anchor: QPointF, rows: int, gap: float) -
     return rects
 
 
+def place_in_bounds(
+    size: QSizeF, preferred: QPointF, bounds: QRectF, obstacles: Sequence[QRectF]
+) -> QRectF | None:
+    """Find a visible spot when a dense table leaves no room on the felt."""
+    if size.isEmpty() or size.width() > bounds.width() or size.height() > bounds.height():
+        return None
+    step = 8
+    candidates = (
+        centred(QPointF(x, y), size)
+        for x in range(ceil(bounds.left() + size.width() / 2), int(bounds.right() - size.width() / 2) + 1, step)
+        for y in range(ceil(bounds.top() + size.height() / 2), int(bounds.bottom() - size.height() / 2) + 1, step)
+    )
+    available = (rect for rect in candidates if bounds.contains(rect) and _clear_of(rect, obstacles, 0))
+    def distance(rect: QRectF) -> float:
+        return (rect.center() - preferred).manhattanLength()
+
+    return min(available, key=distance, default=None)
+
+
 def place_row(  # pylint: disable=too-many-arguments  # rectangles and their surroundings
     sizes: Sequence[QSizeF],
     anchor: QPointF,
@@ -378,6 +400,16 @@ def _beside(panel: QRectF, gap: float, preferred: QPointF) -> list[QPointF]:
     return [*sides, *ends]
 
 
+def _bounded_marker(size: float, preferred: QPointF, bounds: QRectF, obstacles: Sequence[QRectF]) -> QRectF:
+    """Keep the marker inside the canvas when no felt position is available."""
+    available = place_in_bounds(QSizeF(size, size), preferred, bounds, obstacles)
+    if available is not None:
+        return available
+    x = min(max(preferred.x(), bounds.left() + size / 2), bounds.right() - size / 2)
+    y = min(max(preferred.y(), bounds.top() + size / 2), bounds.bottom() - size / 2)
+    return QRectF(x - size / 2, y - size / 2, size, size)
+
+
 def place_marker(  # pylint: disable=too-many-arguments  # a marker and its surroundings
     size: float,
     preferred: QPointF,
@@ -393,7 +425,8 @@ def place_marker(  # pylint: disable=too-many-arguments  # a marker and its surr
     At ``preferred`` when that spot is on the felt and ``clearance`` from every
     obstacle; else at the nearest such spot within two markers of it, so it
     still reads as that seat's button; else just beside the seat's panel, off
-    the felt but inside ``bounds``; at ``preferred`` anyway when nothing is clear.
+    the felt but inside ``bounds``. Search the remaining felt before falling
+    searching the canvas when the felt is full. Clamp to the canvas as a last resort.
     """
 
     def square(center: QPointF) -> QRectF:
@@ -413,6 +446,14 @@ def place_marker(  # pylint: disable=too-many-arguments  # a marker and its surr
         for center in _beside(seat_panel, clearance + size / 2, preferred):
             if clear(square(center), on_felt=False):
                 return square(center)
+    fallback = place_nearest_on_felt(
+        QSizeF(size, size), preferred, felt, obstacles, clearance=clearance,
+        accept=bounds.contains if bounds is not None else None,
+    )
+    if fallback is not None:
+        return fallback
+    if bounds is not None and bounds.width() >= size and bounds.height() >= size:
+        return _bounded_marker(size, preferred, bounds, obstacles)
     return square(preferred)
 
 

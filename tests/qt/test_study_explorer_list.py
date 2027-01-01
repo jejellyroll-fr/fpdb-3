@@ -103,3 +103,46 @@ def test_large_unchanged_catalog_keeps_items_and_refreshes_favorites(qtbot):
     updated = (*rows[:1200], replace(rows[1200], favorite=True), *rows[1201:])
     widget.set_rows(updated, "1200")
     assert listing.currentItem().data(Qt.ItemDataRole.AccessibleDescriptionRole) == "Favorite"
+
+
+def test_large_catalog_resize_and_keyboard_use_stable_items(qtbot, monkeypatch):
+    from fpdb_3_legacy.research_study_explorer import StudyListRow
+
+    rows = tuple(
+        StudyListRow(str(i), f"Study {i} with a descriptive title", f"Game {i % 4}", f"Study {i}", False)
+        for i in range(2000)
+    )
+    widget = GuiStudyExplorerList()
+    qtbot.addWidget(widget)
+    widget.resize(600, 400)
+    widget.set_rows(rows)
+    widget.show()
+    listing = widget.list_widget
+
+    def no_python_row_scan(_index):
+        raise AssertionError("catalog navigation should use the existing item")
+
+    monkeypatch.setattr(listing, "item", no_python_row_scan)
+    assert widget.select_id("1790")
+    selected = listing.currentItem()
+    listing.scrollToItem(selected)
+    qtbot.waitUntil(lambda: listing.itemAt(QPoint(1, 1)) is not None)
+    anchor = listing.itemAt(QPoint(1, 1))
+    listing.setFocus()
+    qtbot.waitUntil(listing.hasFocus)
+    for width in (380, 600):
+        widget.resize(width, 400)
+        qtbot.waitUntil(lambda width=width: widget.width() == width)
+        assert listing.currentItem() is selected
+        assert listing.itemAt(QPoint(1, 1)) is anchor
+        assert listing.hasFocus()
+    widget.set_favorite("1790", True)
+    assert selected.data(Qt.ItemDataRole.AccessibleDescriptionRole) == "Favorite"
+    opened = []
+    widget.study_activated.connect(opened.append)
+    qtbot.keyClick(listing, Qt.Key.Key_Return)
+    assert opened == ["1790"]
+    qtbot.keyClick(listing, Qt.Key.Key_Down)
+    assert widget.selected_id() == "1791"
+    widget.set_rows(rows[:10])
+    assert not widget.select_id("1790")

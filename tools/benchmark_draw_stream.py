@@ -85,6 +85,7 @@ def import_population(folder: Path, count: int, seed: int, *, start: int = 0, se
                       import_batch_size: int = 0):
     from fpdb_3_legacy.Configuration import Config
     from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
     from fpdb_3_legacy.Importer import Importer
 
     folder.mkdir()
@@ -119,7 +120,16 @@ def import_population(folder: Path, count: int, seed: int, *, start: int = 0, se
                     importer.database.close_connection()
                     importer.database = db
                     try:
-                        importer.addImportFile(str(path), "PokerStars")
+                        # The generated benchmark is a simulated PokerStars.COM
+                        # source, not a claim about the origin of the templates.
+                        # Explicit declaration makes its synthetic rows eligible
+                        # for the same Research queries as a resolved import.
+                        importer.addImportFile(
+                            str(path), "PokerStars",
+                            source_declaration=SourceDeclaration(
+                                "PokerStars.COM", SourceKind.NATIVE, producer="synthetic-draw-benchmark"
+                            ),
+                        )
                         imported = importer.runImport()[0]
                         if imported != expected:
                             raise RuntimeError(f"expected {expected} hands in batch, imported {imported}")
@@ -315,6 +325,7 @@ def measure(db, mode, loader, trace_memory=False, filters=None, select_latency_m
             if mode == "bounded":
                 with stream.open_draw_research(db, filters or {}) as snapshot:
                     summary_ms = (time.perf_counter() - start) * 1000
+                    coverage = dict(snapshot.summary.coverage)
                     first = snapshot.page("decisions", 127)
                     first_page_ms = (time.perf_counter() - start) * 1000
                     del first
@@ -323,6 +334,7 @@ def measure(db, mode, loader, trace_memory=False, filters=None, select_latency_m
                     enumeration_ms = (time.perf_counter() - start) * 1000
             else:
                 report = research.run_draw_advantage_research(db, filters or {})
+                coverage = dict(report.coverage)
                 summary_ms = (time.perf_counter() - start) * 1000
                 first_page_ms = summary_ms
                 digest = report_digest(report, lambda kind: reference_details(report, kind))
@@ -341,6 +353,8 @@ def measure(db, mode, loader, trace_memory=False, filters=None, select_latency_m
         "select_latency_ms": select_latency_ms,
         "injected_delay_ms": round(statements["SELECT"] * select_latency_ms, 3),
         "instrumentation": instrumentation, "digest": digest,
+        "coverage": {key: coverage.get(key, 0) for key in
+                     ("selected_hands", "selected_action_ids", "decision_contexts")},
     }
 
 

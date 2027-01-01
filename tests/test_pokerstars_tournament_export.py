@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.CoinPokerToFpdb import CoinPoker
-from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.pokerstars_export import ExportError, export_file, export_hand
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "regression-test-files/tour"
@@ -91,4 +91,16 @@ def test_refuses_auto_balanced_tournament_with_inconsistent_contributions(legacy
     hand = synthetic_tournament(legacy_config)
     hand.pot.committed["Alpha"] += 1
     with pytest.raises(ExportError, match="contributions do not match"):
+        export_hand(hand, legacy_config)
+
+
+@pytest.mark.parametrize("field,value", [
+    ("koCounts", {"Alpha": 1}), ("koWinnings", {"Alpha": 100}),
+    ("tourneyRanks", {"Alpha": 2}), ("tourneyWinnings", {"Alpha": 100}),
+    ("tourneyWinningsCurrency", {"Alpha": "USD"}),
+])
+def test_refuses_unrepresentable_awards(legacy_config, field, value):
+    hand = synthetic_tournament(legacy_config)
+    setattr(hand, field, value)
+    with pytest.raises(ExportError, match="Only complete"):
         export_hand(hand, legacy_config)

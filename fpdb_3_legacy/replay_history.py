@@ -249,6 +249,10 @@ def _action_entry(
     shows_cards: Callable[[str], bool] | None = None,
 ) -> ReplayHistoryEntry:
     action = str(player.action or "")
+    if action == "all-in":
+        return ReplayHistoryEntry(
+            index=index, kind=ACTION, text=with_all_in(player.name, True), player=player.name, action=action, allin=True
+        )
     verb = action.split(" ", 1)[0] if action.startswith("discards") else action
     became_allin = bool(getattr(player, "allin", False)) and verb not in {"folds", "checks", "discards", "stands pat"}
     amount = _action_amount(verb, previous, player)

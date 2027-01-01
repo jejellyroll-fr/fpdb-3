@@ -35,3 +35,18 @@ The extended local run uses `tests/test_hh_batch_*.py`,
 `tests/test_hh_contributor_policy_1628.py`, `tests/test_hh_copy_validation_1629.py`,
 `tests/test_hh_scoped_identities_1627.py`, `tests/test_subprocess_launch.py`
 and `tests/test_anonymize_hh.py`. No private histories are required.
+
+## Active preview during owner termination
+
+At `11413ceef16d8c778bef461b3fd566a83cfbfc45`, the worker coordinates
+orphan cleanup with active preview and publication work. The watchdog requests
+cancellation before waiting for that work to stop. If a parser does not
+cooperate, the POSIX reaper waits for the worker process to exit before
+discarding its private staging. A failed reaper launch leaves the journal for
+the next guarded sweep.
+
+The focused isolation, worker-save and frozen-smoke suites passed 149 tests on
+macOS ARM64 with Python 3.11.16. Six repeated synthetic owner-kill probes also
+passed. A local PyInstaller 6.22.3 application passed the packaged smoke at
+the revision above. The build was locally signed and was not notarized.
+Windows and Linux packaged execution remain unverified for this revision.

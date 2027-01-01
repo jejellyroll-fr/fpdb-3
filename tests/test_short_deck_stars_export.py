@@ -4,8 +4,8 @@ from io import StringIO
 from pathlib import Path
 
 from fpdb_3_legacy.Configuration import Config
-from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.iPoker.dispatcher import get_parser_class_for_path
+from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
 
 def test_ipoker_short_deck_round_trips_to_stars() -> None:

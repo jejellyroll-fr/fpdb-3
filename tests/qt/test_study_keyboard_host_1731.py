@@ -28,11 +28,30 @@ def _tab_to(qtbot, target):
     pytest.fail(f"{type(target).__name__} unreachable by Tab; visited {[type(w).__name__ for w in visited]}")
 
 
+@pytest.fixture
+def all_controls_tab_navigation(qapp):
+    # macOS may default to text-only tab navigation. Exercise the supported
+    # full keyboard navigation setting and restore the application setting.
+    hints = qapp.styleHints()
+    previous = hints.tabFocusBehavior()
+    hints.setTabFocusBehavior(Qt.TabFocusBehavior.TabFocusAllControls)
+    yield
+    hints.setTabFocusBehavior(previous)
+
+
+@pytest.mark.usefixtures("all_controls_tab_navigation")
 @pytest.mark.parametrize(("width", "height"), [(705, 920), (1024, 768), (1440, 900)])
-def test_study_controls_are_reachable_by_keyboard(qtbot, tmp_path, monkeypatch, study_config, width, height):
+def test_study_controls_are_reachable_by_keyboard(
+    qtbot, tmp_path, monkeypatch, study_config, width, height
+):
     host = _open_host(qtbot, tmp_path, monkeypatch, study_config, width, height)
     explorer = host.nb.currentWidget()
     host.activateWindow()
+    if QApplication.platformName() == "cocoa" and not host.isActiveWindow():
+        # A Python process launched from a terminal may not become the
+        # foreground application on macOS. Establish Qt activation for this
+        # synthetic keyboard traversal without requiring an OS focus change.
+        QApplication.setActiveWindow(host)
     explorer.search_edit.setFocus()
     qtbot.waitUntil(explorer.search_edit.hasFocus)
     assert explorer.search_edit.accessibleName()

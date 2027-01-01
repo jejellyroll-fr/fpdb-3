@@ -12,7 +12,6 @@ import argparse
 import hashlib
 import json
 import os
-import shutil
 import subprocess  # nosec B404  # fixed, direct subprocess dispatch
 import sys
 import tempfile
@@ -283,6 +282,61 @@ def _publication_guards(folder):
     return "conflict_change_and_retry_passed"
 
 
+def _save_outcome(job):
+    from fpdb_3_legacy.hh_batch.contracts import BatchError, BatchReport
+
+    _wait(job)
+    try:
+        report = job.result()
+    except BatchError as error:
+        return error.code
+    if not isinstance(report, BatchReport):
+        raise AssertionError("unexpected save result")
+    return "saved"
+
+
+def _concurrent_publication(folder):
+    """Race real save workers in the bundle against one destination."""
+    from fpdb_3_legacy.hh_batch.contracts import BatchOptions
+    from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+
+    root = folder / "concurrent-publication"
+    root.mkdir()
+    source = root / "synthetic.txt"
+    original = _HAND.encode("utf-8")
+    source.write_bytes(original)
+    mapping = root / "private-map.json"
+    destination = root / "published"
+    preview_job = QtBatchJob.start_preview([source], BatchOptions(mapping_path=mapping))
+    saves = []
+    try:
+        _wait(preview_job)
+        preview = preview_job.result()
+        if not preview.report.ready:
+            raise AssertionError("concurrent preview did not validate")
+        for _ in range(2):
+            saves.append(QtBatchJob.start_save(preview, destination))
+        outcomes = [_save_outcome(job) for job in saves]
+        if sorted(outcomes) != ["save.destination_exists", "saved"]:
+            raise AssertionError("concurrent publication did not select one winner")
+        copies = list(destination.iterdir())
+        if len(copies) != 1 or not mapping.is_file():
+            raise AssertionError("concurrent publication was incomplete")
+        saved_names = json.loads(mapping.read_text(encoding="utf-8")).get("names")
+        if not saved_names or saved_names != preview.mapping.get("names"):
+            raise AssertionError("concurrent publication changed the private mapping")
+        text = copies[0].read_text(encoding="utf-8")
+        if any(value in text for value in ("SmokeAlice", "SmokeBob", "900000000901", "9900000009")):
+            raise AssertionError("concurrent publication was not masked")
+    finally:
+        for job in saves:
+            job.close()
+        preview_job.close()
+    if source.read_bytes() != original:
+        raise AssertionError("concurrent publication changed the source")
+    return "one_winner_and_private_mapping_preserved"
+
+
 def _crash_owner(folder):
     """Start a real worker and announce its first progress before being killed."""
     from fpdb_3_legacy.hh_batch.client import BatchJob
@@ -374,76 +428,27 @@ def exercise(folder: Path) -> dict:
     _cancel(source)
     multi = _multi_preview(folder)
     guards = _publication_guards(folder)
+    concurrent = _concurrent_publication(folder)
     _private_mapping(folder, source)
     crash = _crash_recovery(folder)
     if source.read_bytes() != original:
         raise AssertionError("source protection failed")
     app.processEvents()
-    return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "publication_guards": guards, "cancel": "passed",
+    return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "publication_guards": guards,
+            "concurrent_publication": concurrent, "cancel": "passed",
             "private_mapping": "created_and_reused", "crash_recovery": crash, "cleanup": "passed"}
 
 
 def bundle_paths(bundle: Path) -> tuple[Path, Path]:
-    """Locate the executable and Python resources in a PyInstaller bundle."""
-    if bundle.suffix == ".app":
-        return (
-            bundle / "Contents" / "MacOS" / "fpdb",
-            bundle / "Contents" / "Frameworks" / "hh_wave3_frozen_smoke.py",
-        )
-    return bundle / ("fpdb.exe" if os.name == "nt" else "fpdb"), bundle / "_internal" / "hh_wave3_frozen_smoke.py"
+    from tools.frozen_probe_runner import bundle_paths as paths
+
+    return paths(bundle, Path(__file__).name)
 
 
-def run_bundle(bundle: Path) -> int:
-    bundle = bundle.resolve()
-    executable, module = bundle_paths(bundle)
-    if not executable.is_file() or not module.parent.is_dir() or module.exists():
-        raise SystemExit("Expected a fresh PyInstaller onedir bundle or macOS app")
-    try:
-        probe = module.open("xb")
-    except FileExistsError:
-        raise SystemExit("Expected a fresh PyInstaller onedir bundle or macOS app") from None
-    try:
-        with probe, Path(__file__).open("rb") as source:
-            shutil.copyfileobj(source, probe)
-        with tempfile.TemporaryDirectory(prefix="fpdb-hh-smoke-") as directory:
-            root = Path(directory)
-            for name in ("data", "tmp", "home"):
-                (root / name).mkdir()
-            result = root / "result.json"
-            env = dict(os.environ)
-            for key in ("PYTHONPATH", "PYTHONHOME"):
-                env.pop(key, None)
-            env.update(
-                FPDB_DATA_DIR=str(root / "data"),
-                FPDB_HH_SMOKE_ROOT=str(root),
-                FPDB_HH_SMOKE_RESULT=str(result),
-                HOME=str(root / "home"),
-                USERPROFILE=str(root / "home"),
-                APPDATA=str(root / "data"),
-                LOCALAPPDATA=str(root / "data"),
-                XDG_CONFIG_HOME=str(root / "data"),
-                XDG_DATA_HOME=str(root / "data"),
-                TMPDIR=str(root / "tmp"),
-                TEMP=str(root / "tmp"),
-                TMP=str(root / "tmp"),
-                QT_QPA_PLATFORM="offscreen",
-            )
-            # The selected bundle is executed directly with fixed dispatcher arguments.
-            process = subprocess.run(  # nosec B603  # nosemgrep
-                [str(executable), "--run-module", "hh_wave3_frozen_smoke"],
-                cwd=root,
-                env=env,
-                timeout=480,
-                check=False,
-            )
-            if process.returncode or not result.is_file():
-                print("Frozen batch smoke failed before producing evidence")
-                return 1
-            evidence = json.loads(result.read_text(encoding="utf-8"))
-            print(json.dumps(evidence, sort_keys=True))
-            return 0 if evidence.get("status") == "passed" else 1
-    finally:
-        module.unlink(missing_ok=True)
+def run_bundle(bundle: Path, *, probe_source: Path | None = None) -> int:
+    from tools.frozen_probe_runner import run_bundle as run_probe
+
+    return run_probe(bundle, probe_source=probe_source or Path(__file__))
 
 
 def main() -> int:

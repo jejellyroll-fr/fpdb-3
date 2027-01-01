@@ -4,7 +4,7 @@ import builtins
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, Qt
 from PySide6.QtGui import QPalette
 
 from fpdb_3_legacy.hh_batch_dialog import HandHistoryBatchDialog
@@ -75,3 +75,29 @@ def test_review_controls_remain_reachable(qtbot, qapp, tmp_path, monkeypatch, si
     finally:
         qapp.setStyleSheet(original_style)
         qapp.setPalette(original_palette)
+
+
+def test_original_is_cleared_on_window_deactivation(qtbot, tmp_path):
+    source = tmp_path / "synthetic.txt"
+    source.write_text(HORSE_TRANSCRIPT, encoding="utf-8")
+    dialog = HandHistoryBatchDialog()
+    qtbot.addWidget(dialog)
+    dialog.show()
+    qtbot.waitExposed(dialog)
+    dialog._add([str(source)])
+    dialog.review.click()
+    qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
+    assert dialog._preview and dialog._preview.report.ready
+    masked = dialog.masked.toPlainText()
+    dialog.reveal.setChecked(True)
+    assert dialog.original.isVisible() and "Alice" in dialog.original.toPlainText()
+
+    QCoreApplication.sendEvent(dialog, QEvent(QEvent.Type.WindowDeactivate))
+    assert not dialog.reveal.isChecked()
+    assert not dialog.original.isVisible()
+    assert dialog.original.toPlainText() == ""
+    assert dialog.masked.toPlainText() == masked
+
+    QCoreApplication.sendEvent(dialog, QEvent(QEvent.Type.WindowActivate))
+    assert not dialog.reveal.isChecked() and not dialog.original.isVisible()
+    dialog.close()

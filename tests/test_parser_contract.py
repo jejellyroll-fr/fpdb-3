@@ -289,6 +289,18 @@ def test_stars_cashout_history_conserves_the_pot() -> None:
     )
 
 
+def test_party_poker_separate_insurance_does_not_reduce_pot() -> None:
+    from pathlib import Path
+
+    from fpdb_3_legacy.PartyPokerToFpdb import PartyPoker
+
+    path = (Path(__file__).resolve().parents[1]
+            / "regression-test-files/cash/PartyPoker/Flop/PLO-6max-USD-0.10-0.25-202602.cash.out.txt")
+    (hand,) = PartyPoker(config=Config(), in_path=str(path), autostart=True).getProcessedHands()
+    assert hand.cashOutAmounts
+    assert _check(hand, "chip conservation").status == "pass"
+
+
 def test_a_card_dealt_twice_fails() -> None:
     hand = _hand(board={"FLOP": ["As", "3d", "4h"], "TURN": [], "RIVER": []})
 

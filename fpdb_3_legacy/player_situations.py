@@ -400,8 +400,11 @@ def decision_contexts(
     row_positions: dict[int, list[int]] = {}
     street_offsets: list[int] = []
     street_counts: dict[Any, int] = {}
+    first_fold_positions: dict[str, int] = {}
     for index, row in enumerate(rows):
         row_positions.setdefault(int(row["actionNo"]), []).append(index)
+        if _word(row) == "folds":
+            first_fold_positions.setdefault(str(row.get("player")), index)
         street = row.get("street")
         street_offsets.append(street_counts.get(street, 0))
         street_counts[street] = street_offsets[-1] + 1
@@ -417,13 +420,12 @@ def decision_contexts(
         if len(positions) != 1:
             continue
         decision_position = positions[0]
-        # Stud and Draw inspect historical exposure and exchanges repeatedly.
-        # Keep their prefixes as views. Hold'em/Omaha prefixes are short and
-        # list slicing is faster for their single scan.
-        prefix = PrefixView(shared_rows, range(decision_position)) if (
-            variant in STUD_VARIANTS or variant in MAX_DRAW_BY_VARIANT
-        ) else rows[:decision_position]
-        folded = {str(r.get("player")) for r in prefix if _word(r) == "folds"}
+        # All consumers read the prefix. Share storage even for long
+        # Hold'em/Omaha histories instead of copying each preceding action.
+        prefix = PrefixView(shared_rows, range(decision_position))
+        # A player remains folded after their first fold. Reuse its position
+        # instead of rescanning every preceding action for each decision.
+        folded = {name for name, position in first_fold_positions.items() if position < decision_position}
         active = tuple(sorted(str(name) for name in players if str(name) != situation.player and str(name) not in folded))
         draw_number = draw_round_by_name.get(situation.street_name)
         # A positional fallback can order legacy rows, but cannot prove a
@@ -547,7 +549,8 @@ def _draw_context_facts(
 ]:
     observations: list[DrawObservation] = []
     by_player_round: dict[tuple[str, int], list[DrawObservation]] = {}
-    for row in prefix:
+    # Without a named draw street no row can produce an observation.
+    for row in prefix if draw_round_by_name else ():
         word = _word(row)
         if word not in ("discards", "stands pat"):
             continue

@@ -560,6 +560,17 @@ _ANALYTICS_CONFIG.doc = minidom.parseString(
 
 
 class TestReadServiceIntegration:
+    def test_unknown_game_does_not_query_a_scoped_definition(self, monkeypatch) -> None:
+        provider = stats.AnalyticsStatProvider()
+        binding = stats.AnalyticsStatBinding(stat_name="pat_1", definition="pat_1")
+        service = HudReadService(MagicMock(), MagicMock())
+        monkeypatch.setattr(service, "_analytics", lambda: (provider, (binding,)))
+        prepared = HudPreparedHand(hand_id="unknown", stat_dict={7: {"screen_name": "Cara"}})
+        service._attach_analytics(prepared)
+        value = prepared.analytics_values[7]["pat_1"]
+        assert value.state == stats.STATE_UNSUPPORTED
+        assert provider.counters.queries == 0
+
     def test_a_config_with_analytics_cells_builds_a_provider(self) -> None:
         service = HudReadService(_ANALYTICS_CONFIG, MagicMock())
         provider, bindings = service._analytics()

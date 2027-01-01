@@ -26,6 +26,7 @@ from decimal import Decimal
 from typing import Any
 
 from fpdb_3_legacy import Card
+from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -1310,22 +1311,43 @@ class KingsClub(HandHistoryConverter):
                         ),
                     )
             elif action.group("ATYPE") == " discards":
-                hand.addDiscard(
-                    street,
-                    action.group("PNAME"),
-                    len(action.group("CARDS").split(" ")),
-                    action.group("CARDS"),
-                )
+                player = action.group("PNAME")
+                discards = action.group("CARDS").split(" ")
                 if action.group("DRAWS1") is not None:
-                    player = action.group("PNAME")
-                    newcards = [x for x in action.group("DRAWS1").split(" ") if x != "X"]
-                    discards = action.group("CARDS").split(" ")
+                    drawn = action.group("DRAWS1").split(" ")
+                    second_draw = action.group("DRAWS2")
+                    second_cards = second_draw.split(" ") if second_draw is not None else None
+                    if len(drawn) != len(discards) or (
+                        second_cards is not None and len(second_cards) != len(discards)
+                    ):
+                        raise FpdbHandPartial("Conflicting KingsClub draw count")
+                    newcards = [x for x in drawn if x != "X"]
                     laststreet = hand.allStreets[hand.allStreets.index(street) - 1]
                     oldcards = hand.join_holecards(player, True, laststreet)
-                    for discarded in discards:
-                        slot = "0x" if discarded == "X" else discarded
-                        if slot in oldcards:
-                            oldcards.remove(slot)
+                    if len(oldcards) in (4, 5) and "0x" not in oldcards and "X" not in discards:
+                        try:
+                            exchange = reconstruct_exchange(
+                                DrawExchangeKey(str(hand.handid), hand.gametype["category"], player, street),
+                                count=len(discards), hand_size=len(oldcards), previous=tuple(oldcards),
+                                discarded=tuple(discards), replacements=tuple(newcards),
+                                source_actions=(len(hand.actions.get(street, ())) + 1,),
+                            )
+                            # Run-it-twice lists alternative replacements for the same discard.
+                            if second_cards is not None:
+                                reconstruct_exchange(
+                                    exchange.key, count=len(discards), hand_size=len(oldcards),
+                                    previous=tuple(oldcards), discarded=tuple(discards),
+                                    replacements=tuple(card for card in second_cards if card != "X"),
+                                    source_actions=exchange.source_actions,
+                                )
+                        except ValueError as exc:
+                            raise FpdbHandPartial("Conflicting KingsClub draw cards") from exc
+                        oldcards = list(exchange.kept)
+                    else:
+                        for discarded in discards:
+                            slot = "0x" if discarded == "X" else discarded
+                            if slot in oldcards:
+                                oldcards.remove(slot)
                     hand.addHoleCards(
                         street,
                         player,
@@ -1335,6 +1357,7 @@ class KingsClub(HandHistoryConverter):
                         mucked=False,
                         dealt=False,
                     )
+                hand.addDiscard(street, player, len(discards), action.group("CARDS"))
             elif action.group("ATYPE") == " draws":
                 hand.addDiscard(
                     street,
