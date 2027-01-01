@@ -54,3 +54,32 @@ python tools/merge_study_qa.py /tmp/study-qa docs/audits/study-1731/offscreen.js
 Each scale returned 32 passed and 16 deselected. The recorded runs had no
 failures or skips. Set `FPDB_STUDY_QA_SCREENSHOTS=1` to also capture the compact
 and full-size screenshots.
+
+## Fractional-scale negative control
+
+The [new offscreen manifest](study-1731/offscreen-scale-20270101.json) records
+128 geometry, theme and language cases on macOS ARM64, Qt 6.11.1. The tested
+revision is `89a51495a8ccfb1b9dd3d885adda72ce658cf514`. All requested client
+sizes matched the measured sizes at Qt scale factors 1, 1.25, 1.5 and 2.
+Each scale passed all 52 assembled and state tests without skips.
+
+The previous stale-theme control sampled the corner of a populated list.
+At fractional scaling that pixel could fall on an alternate row, hiding the
+deliberately stale background. The control now filters to one visible study
+and samples the unoccupied viewport below it. The negative control detects
+the stale background at all four scales.
+
+```sh
+for scale in 1 1.25 1.5 2; do
+  QT_QPA_PLATFORM=offscreen QT_SCALE_FACTOR=$scale \
+  FPDB_STUDY_QA_CAPTURE=/tmp/study-qa/scale-$scale \
+  FPDB_STUDY_QA_REVISION=$(git rev-parse HEAD) \
+  python -m pytest -q -o addopts= --disable-warnings \
+    tests/qt/test_study_assembled_acceptance.py \
+    tests/qt/test_study_states_acceptance_1731.py
+done
+python tools/merge_study_qa.py /tmp/study-qa /tmp/study-qa.json
+```
+
+These are offscreen Qt scale factors. Native OS display scaling and Windows
+Snap still require separate evidence.
