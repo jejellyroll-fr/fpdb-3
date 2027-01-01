@@ -13,8 +13,8 @@ def test_local_shortcuts_use_ids_and_refuse_missing_dependencies(tmp_path):
     registry = study_explorer_registry()
     study = next(s for s in registry.studies if s.id == "mtt_preflop_rfi")
     other = next(s for s in registry.studies if s.id != study.id)
-    first = create_shortcut(registry, study.id, "Same name", room="PokerStars.COM", format="tournament")
-    second = create_shortcut(registry, other.id, "Same name", format="tournament")
+    first = create_shortcut(registry, study.id, "Same name", room="PokerStars.COM", study_format="tournament")
+    second = create_shortcut(registry, other.id, "Same name", study_format="tournament")
     store = StudyShortcutStore(tmp_path / "shortcuts.json")
     store.save(first)
     store.save(second)
@@ -81,8 +81,12 @@ def test_shortcut_menu_resolves_only_on_explicit_open(qtbot, tmp_path, monkeypat
     monkeypatch.setattr(gui.QInputDialog, "getItem", lambda _parent, _title, _label, items, *_: (items[0], True))
     opened = []
     widget.study_opened.connect(opened.append)
+    monkeypatch.setattr(widget, "selected_panel_id", lambda: "previous-panel")
+    panels = []
+    widget.study_opened.connect(lambda _selection: panels.append(widget.opened_panel_id()))
     widget._save_shortcut()
     assert not queries and not opened
     widget._open_shortcut()
     assert queries == ["SELECT name FROM Sites"]
     assert opened[0].effective_filters["site"] == "PokerStars.COM"
+    assert panels == [None]

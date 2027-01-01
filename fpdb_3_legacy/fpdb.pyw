@@ -2430,9 +2430,9 @@ class fpdb(QMainWindow):
         """Open the spot-first Study Explorer (#360)."""
 
         def build_explorer(module):
-            explorer = module.GuiStudyExplorer(self.config, self.sql, self)
+            explorer = module.GuiStudyExplorer(self.config, self.sql, self, db=self.db)
             explorer.study_opened.connect(
-                lambda selection: self._open_study_dashboard(selection, explorer.selected_panel_id()),
+                lambda selection: self._open_study_dashboard(selection, explorer.opened_panel_id()),
             )
             explorer.differences_requested.connect(self._open_study_differences)
             explorer.longitudinal_requested.connect(self._open_longitudinal_study)
