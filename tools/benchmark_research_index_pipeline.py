@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import statistics
 import time
 import tracemalloc
@@ -20,9 +21,17 @@ from tools.benchmark_wave9_draw_research import _database
 
 
 @contextmanager
-def _trace_statements(db, counts):
+def _trace_statements(db, counts, select_shapes):
     def trace(sql):
-        counts["sql_" + sql.lstrip().split(None, 1)[0].upper()] += 1
+        operation = sql.lstrip().split(None, 1)[0].upper()
+        counts["sql_" + operation] += 1
+        if operation == "SELECT":
+            # SQLite expands parameters in trace callbacks. Retain only
+            # a hash of the statement shape, never its parameter values.
+            shape = re.sub(r"'(?:''|[^'])*'", "?", sql)
+            shape = re.sub(r"\b\d+(?:\.\d+)?\b", "?", shape)
+            shape = " ".join(shape.split())
+            select_shapes[hashlib.sha256(shape.encode()).hexdigest()] += 1
 
     if db.backend == 4:
         db.connection.set_trace_callback(trace)
@@ -49,7 +58,7 @@ def _trace_statements(db, counts):
 
 
 @contextmanager
-def _instrument_pipeline(db, counts, index_sizes, index_refs):
+def _instrument_pipeline(db, counts, index_sizes, index_refs, select_shapes):
     from fpdb_3_legacy import DerivedStats, player_situations
     from fpdb_3_legacy.research_action_index import ResearchActionIndex
 
@@ -91,7 +100,7 @@ def _instrument_pipeline(db, counts, index_sizes, index_refs):
             (ResearchActionIndex, "__init__", count_index),
         ):
             stack.enter_context(patch.object(owner, name, replacement))
-        stack.enter_context(_trace_statements(db, counts))
+        stack.enter_context(_trace_statements(db, counts, select_shapes))
         yield
 
 
@@ -117,9 +126,10 @@ def profile(db, runs: int = 3, memory: bool = False) -> dict:
         return digest_value(report.as_dict())
 
     counts = Counter()
+    select_shapes = Counter()
     index_sizes = []
     index_refs = []
-    with _instrument_pipeline(db, counts, index_sizes, index_refs):
+    with _instrument_pipeline(db, counts, index_sizes, index_refs, select_shapes):
         report = analyze()
     reference = digest(report)
     coverage = dict(report.coverage)
@@ -153,7 +163,7 @@ def profile(db, runs: int = 3, memory: bool = False) -> dict:
         if digest(report) != reference:
             raise RuntimeError("Traced Research report differs")
     return {
-        "counts": dict(counts), "index_action_counts": index_sizes,
+        "counts": dict(counts), "index_action_counts": index_sizes, "select_shapes": dict(select_shapes),
         "coverage": coverage, "report_sha256": reference,
         "decision_keys_sha256": decision_keys_sha256, "rates_sha256": rates_sha256,
         "median_cpu_ms": round(statistics.median(cpu), 3),
