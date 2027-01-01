@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import threading
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -161,10 +161,10 @@ def test_stopping_ends_the_thread_and_closes_the_connection(qtbot, service, data
 
 def test_the_session_guard_decides_whether_the_hud_may_open(fresh_db, monkeypatch) -> None:
     seed(fresh_db)
-    in_play = datetime(2026, 5, 1, 12, 10).timestamp()
+    in_play = datetime(2026, 5, 1, 14, 10, tzinfo=UTC).timestamp()
     assert reader.live_session_reason(fresh_db, []) == ""
     assert reader.live_session_reason(fresh_db, [HERO], now=in_play)
-    assert reader.live_session_reason(fresh_db, [HERO], now=datetime(2026, 6, 1).timestamp()) == ""
+    assert reader.live_session_reason(fresh_db, [HERO], now=datetime(2026, 6, 1, tzinfo=UTC).timestamp()) == ""
 
     def broken(*_args: Any) -> Any:
         raise RuntimeError("the guard cannot read")
