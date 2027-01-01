@@ -70,3 +70,26 @@ the owner process was killed.
 
 The command was `python tools/hh_wave3_frozen_smoke.py --bundle PATH_TO_BUNDLE`.
 Windows and Linux packaged results remain unverified for this revision.
+
+## macOS ARM64 · concurrent publication
+
+Source revision `2be11deefa0506a0dec65934ddeea18b92a07e46` was built
+locally with Python 3.11.16, PySide6 6.12.1 and PyInstaller 6.22.3 on
+macOS 27.0.1 ARM64. The onedir/windowed build used the CI resource and
+hidden-import recipe with output directories outside the checkout. The app
+was locally signed by PyInstaller and was not a notarized distribution.
+
+The following command passed with synthetic inputs.
+
+```sh
+python tools/hh_wave3_frozen_smoke.py --bundle /path/to/disposable/fpdb.app
+```
+
+```json
+{"cancel":"passed","cleanup":"passed","concurrent_publication":"one_winner_and_private_mapping_preserved","crash_recovery":"owner_killed_and_staging_removed","multifile":"independent_batches_validated_and_saved","parser_probe":"passed","preview":"validated_and_saved","private_mapping":"created_and_reused","publication_guards":"conflict_change_and_retry_passed","status":"passed"}
+```
+
+The concurrent publication probe verified that one save won and the private
+mapping remained intact. The probe ran with isolated data, home and temporary
+directories and without `PYTHONPATH` or `PYTHONHOME`. Windows and Linux
+packaged runs remain unverified for this revision.
