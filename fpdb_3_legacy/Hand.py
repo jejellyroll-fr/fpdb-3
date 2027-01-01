@@ -2875,6 +2875,12 @@ class HoldemOmahaHand(Hand):
                     continue
                 fh.write(f"Dealt to {player} [{' '.join(cards)}]\n")
 
+        # Courchevel exposes the first flop card before preflop betting.
+        # PokerStars repeats it in the complete flop line.
+        flop = self.board.get("FLOP") or []
+        if self.gametype["category"] in ("cour_hi", "cour_hilo") and len(flop) == 3:
+            fh.write(f"*** PRE-FLOP *** [{flop[0]}]\n")
+
         if initial_street == "PREFLOP" and self.actions[initial_street]:
             for act in self.actions[initial_street]:
                 fh.write(f"{self.actionString(act)}\n")
