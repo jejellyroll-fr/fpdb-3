@@ -31,6 +31,15 @@ CASES = {
     "leaked-selection": "tests/test_provenance_matrix_2169.py::test_declared_mixed_file_permutations_and_retry",
 }
 
+PROVENANCE_CASES = CASES.copy()
+RECOVERY_CASES = {
+    "ignored-source-digest": "tests/test_import_recovery_journal_2585.py::test_exact_bytes_relocation_rewrite_and_missing",
+    "ignored-record-boundary": "tests/test_import_recovery_journal_2585.py::test_record_boundary_is_verified_even_when_source_is_unchanged",
+    "recovery-namespace": "tests/test_import_recovery_preview_2585.py::test_unproven_or_wrong_identity_is_conflicting[changes0]",
+    "writable-snapshot": "tests/test_import_recovery_snapshot_2585.py::test_snapshot_scoped_lookup_and_revision_are_readonly",
+}
+CASES.update(RECOVERY_CASES)
+
 
 def _replace_function(owner, name, before, after, *, is_property=False):
     original = getattr(owner, name)
@@ -45,11 +54,42 @@ def _replace_function(owner, name, before, after, *, is_property=False):
     setattr(owner, name, property(replacement) if is_property else replacement)
 
 
+def _configure_recovery_mutation(mutation):
+    if mutation in ("ignored-source-digest", "ignored-record-boundary"):
+        from fpdb_3_legacy import import_recovery_journal
+
+        before = "source_digest == record.source_digest and record_digest == record.record_digest"
+        after = ("record_digest == record.record_digest" if mutation == "ignored-source-digest"
+                 else "source_digest == record.source_digest")
+        _replace_function(import_recovery_journal, "verify_record", before, after)
+    elif mutation == "recovery-namespace":
+        from fpdb_3_legacy import import_recovery_preview
+
+        _replace_function(import_recovery_preview, "_valid_state", "state.namespace == record.namespace", "True")
+    elif mutation == "writable-snapshot":
+        from fpdb_3_legacy import import_recovery_snapshot
+
+        _replace_function(
+            import_recovery_snapshot, "recovery_snapshot",
+            'connection = sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)\n'
+            '    try:\n        connection.execute("PRAGMA query_only=ON")',
+            'connection = sqlite3.connect(path.as_uri() + "?mode=rw", uri=True)\n'
+            '    try:\n        connection.execute("PRAGMA query_only=OFF")',
+        )
+
+
 def pytest_configure():  # noqa: C901, PLR0912
     """Apply one mutation only when loaded explicitly as a pytest plugin."""
     mutation = os.environ.get("FPDB_2169_MUTANT")
     if not mutation:
         return
+    if mutation in RECOVERY_CASES:
+        _configure_recovery_mutation(mutation)
+        return
+    _configure_provenance_mutation(mutation)
+
+
+def _configure_provenance_mutation(mutation):  # noqa: C901, PLR0912
     from fpdb_3_legacy import hand_admission
     from fpdb_3_legacy.hand_provenance import HandProvenance
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
@@ -192,8 +232,9 @@ def _run(nodes, mutation, report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", action="append", choices=CASES, default=[])
+    parser.add_argument("--group", choices=("provenance", "recovery"), default="provenance")
     args = parser.parse_args()
-    selected = args.only or list(CASES)
+    selected = args.only or list(PROVENANCE_CASES if args.group == "provenance" else RECOVERY_CASES)
     with tempfile.TemporaryDirectory(prefix="fpdb-provenance-mutations-") as directory:
         root = Path(directory)
         baseline, reason = _run([CASES[name] for name in selected], None, root / "baseline.xml")
