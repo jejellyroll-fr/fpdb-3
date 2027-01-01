@@ -237,6 +237,7 @@ def stored_rule_statuses(db: Any) -> tuple[StoredRuleStatus, ...]:
     for name, rule in RULES.items():
         raw = values.get(f"statistical_rule_{name}")
         version = None
+        state: Literal["current", "older", "newer", "unknown", "invalid"]
         if raw is None:
             state = "unknown"
         elif len(str(raw)) > 18 or not re.fullmatch(r"[0-9]+", str(raw)):
