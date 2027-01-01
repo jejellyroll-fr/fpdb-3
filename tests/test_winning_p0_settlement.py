@@ -204,6 +204,22 @@ def test_settlement_survives_import_and_reload(tmp_path, source, gross, rake, pr
             assert restored is not None
             restored.assembleHand()
             assert (restored.totalpot, restored.rake) == (Decimal(gross), Decimal(rake))
+            if source == STUD:
+                assert_stud_evidence(restored)
+            elif source == OMAHA:
+                assert restored.gametype["category"] == "omahahilo"
+                assert restored.pot.returned == {"Open": Decimal("1045")}
+                assert restored.collectees == {"Open": Decimal("2260")}
+                assert restored.actions["FLOP"] == [
+                    ("Big", "checks"),
+                    ("Open", "bets", Decimal("1450"), False),
+                    ("Short", "calls", Decimal("405"), True),
+                    ("Big", "folds"),
+                ]
+                assert db.connection.execute(
+                    "SELECT t.siteTourneyNo FROM Hands h JOIN Tourneys t ON t.id=h.tourneyId WHERE h.id=?",
+                    (hid,),
+                ).fetchone() == (90000002,)
             from fpdb_3_legacy.GuiReplayer import GuiReplayer
             from fpdb_3_legacy.replay_render import RenderOptions, render_frame_image
 
