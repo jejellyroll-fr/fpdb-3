@@ -55,7 +55,8 @@ def study_explorer_registry(locale: str = "en", *, packs_dir: str | Path | None 
             title = definition.display.label_for(locale) or definition.name
             panels = tuple(
                 StudyPanelSpec(id=panel_id, title=label, kind=kind, metric=query.metric,
-                               numerator=numerator, min_sample=definition.display.min_sample)
+                               numerator=numerator, min_sample=definition.display.min_sample,
+                               group_by=query.group_by if panel_id == "overview" else ())
                 for panel_id, label, kind in (
                     ("overview", title, "frequency" if metric.frequency else "headline"),
                     ("hands", gettext("Hands"), "hands"),
@@ -72,9 +73,16 @@ def study_explorer_registry(locale: str = "en", *, packs_dir: str | Path | None 
             custom.append(study)
             pack_panels.append(replace(panels[0], id=definition.name, filters=filters))
         if len(pack_panels) > 1:
+            common = {
+                name: value for name, value in pack_panels[0].filters.items()
+                if all(name in panel.filters and panel.filters[name] == value for panel in pack_panels[1:])
+            }
             custom.append(StudySpec(
                 id=f"stats-{pack.id}", title=pack.name, path=("custom statistics", pack.id),
-                base_filters={}, variables=(), panels=tuple(pack_panels), pack=pack.id,
+                base_filters=common, variables=(), panels=tuple(
+                    replace(panel, filters={k: v for k, v in panel.filters.items() if k not in common})
+                    for panel in pack_panels
+                ), pack=pack.id,
                 default_panel=pack_panels[0].id, description=pack.description,
             ))
     return StudyRegistry((*base.studies, *custom)) if custom else base

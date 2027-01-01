@@ -1,6 +1,7 @@
 """Study layouts resolve independently installed stat packs in offline profiles."""
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -80,3 +81,35 @@ def test_installed_stat_fragments_match_study_queries(tmp_path):
         actual = study.panel("overview").query.resolved()
         assert actual == expected
         assert dashboard.panel(definition.name).query.resolved() == expected
+
+
+def test_grouped_stat_and_dashboard_context(tmp_path, monkeypatch):
+    pack = stat_editor.save_draft(_draft(), "control", tmp_path)
+    original = pack.definitions[0]
+    grouped = replace(original, group_by=("position",))
+    second = replace(grouped, name="user.editor.control.other")
+    monkeypatch.setattr(stat_packs, "enabled_packs", lambda _root: (replace(pack, definitions=(grouped, second)),))
+    registry = study_explorer_registry(packs_dir=tmp_path)
+    study = registry.get(f"stat-{grouped.name}")
+    dashboard = registry.get(f"stats-{pack.id}")
+    assert study.panel("overview").query.group_by == ("position",)
+    assert study.panel("hands").query.group_by == ()
+    assert dashboard.panel(grouped.name).query.group_by == ("position",)
+    assert dashboard.base_filters["game"] == "holdem"
+    explorer = StudyExplorerModel(registry)
+    assert not explorer.open_study(dashboard.id, context_filters={"game": "omaha"}, remember=False).available
+    assert explorer.open_study(dashboard.id, context_filters={"game": "holdem"}, remember=False).available
+    layout = layout_from_model(StudyDashboardModel(explorer.open_study(dashboard.id, remember=False)), "Grouped")
+    assert layout.panels[0].grouping == ("position",)
+
+
+def test_panel_specific_context_conflict_is_unavailable(tmp_path, monkeypatch):
+    pack = stat_editor.save_draft(_draft(), "control", tmp_path)
+    original = pack.definitions[0]
+    second = replace(original, name="user.editor.control.other", filters={**original.filters, "game": "omaha"})
+    monkeypatch.setattr(stat_packs, "enabled_packs", lambda _root: (replace(pack, definitions=(original, second)),))
+    registry = study_explorer_registry(packs_dir=tmp_path)
+    selection = StudyExplorerModel(registry).open_study(
+        f"stats-{pack.id}", context_filters={"game": "holdem"}, remember=False,
+    )
+    assert not selection.available
