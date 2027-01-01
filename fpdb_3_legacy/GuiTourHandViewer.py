@@ -1058,7 +1058,8 @@ class TourHandViewer(QSplitter):
                 # Follow vertically only: the columns stay where the user scrolled them.
                 horizontal = self.view.horizontalScrollBar()
                 position = horizontal.value()
-                self.view.clearSelection()
+                # Avoid clearing the same row while opening its replay. The
+                # preview listens to selection changes and would lose its frame.
                 self.view.selectRow(row)
                 # Qt does not scroll to a hidden column, and HandId can be hidden.
                 for column in range(self.filterModel.columnCount()):
