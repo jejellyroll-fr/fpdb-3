@@ -145,9 +145,11 @@ def assert_stud_evidence(hand):
     assert not hand.actions["SEVENTH"]
 
 
-def assert_omaha_evidence(hand):
+def assert_omaha_evidence(hand, *, parsed=False):
     assert hand.gametype["category"] == "omahahilo"
-    assert (hand.tourNo, hand.level) == ("90000002", "6")
+    # The source exposes the level. The database reload does not retain it.
+    if parsed:
+        assert (hand.tourNo, hand.level) == ("90000002", "6")
     assert len(hand.holecards["PREFLOP"]["Open"][1]) == 4
     assert hand.pot.returned == {"Open": Decimal("1045")}
     assert hand.collectees == {"Open": Decimal("2260")}
@@ -178,7 +180,7 @@ def test_settlement_survives_import_and_reload(tmp_path, source, gross, rake, pr
     if source == STUD:
         assert_stud_evidence(hand)
     elif source == OMAHA:
-        assert_omaha_evidence(hand)
+        assert_omaha_evidence(hand, parsed=True)
     db = Database(config)
     db.recreate_tables()
     db.close_connection()
@@ -204,6 +206,14 @@ def test_settlement_survives_import_and_reload(tmp_path, source, gross, rake, pr
             assert restored is not None
             restored.assembleHand()
             assert (restored.totalpot, restored.rake) == (Decimal(gross), Decimal(rake))
+            if source == STUD:
+                assert_stud_evidence(restored)
+            elif source == OMAHA:
+                assert_omaha_evidence(restored)
+                assert db.connection.execute(
+                    "SELECT t.siteTourneyNo FROM Hands h JOIN Tourneys t ON t.id=h.tourneyId WHERE h.id=?",
+                    (hid,),
+                ).fetchone() == (90000002,)
             from fpdb_3_legacy.GuiReplayer import GuiReplayer
             from fpdb_3_legacy.replay_render import RenderOptions, render_frame_image
 
