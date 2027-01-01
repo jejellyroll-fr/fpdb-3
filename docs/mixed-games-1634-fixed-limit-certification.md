@@ -56,8 +56,43 @@ default layouts, legacy data or PT4 jobs, files and expectations are changed.
 NLHE and PLO are excluded from the Fixed Limit resolver. The synthetic
 explicit policy provides a negative control against missing policy evidence.
 
+An additional run at `8542ee91eccdd3c65f5dda7b5f9a21148aceed2e`
+used MySQL 8.4.13 on macOS ARM64. The fixed-limit and backend parity suites
+returned 45 passed and 2 skipped. The PostgreSQL cases were skipped in this
+MySQL-only run. The server and both empty scratch databases were temporary,
+with a restricted account on loopback.
+
+```sh
+FPDB_TEST_DATABASES=mysql python -m pytest -q -o addopts= --disable-warnings \
+  tests/test_fixed_limit_certification_1634.py tests/test_wave10_backend_parity.py
+```
+
+Set `FPDB_MYSQL_HOST`, `FPDB_MYSQL_PORT`, `FPDB_MYSQL_USER`,
+`FPDB_MYSQL_PASSWORD`, `FPDB_MYSQL_DB` and `FPDB_MYSQL_REVERSED_DB`
+to the dedicated server and separate `fpdb_wave10_` databases.
+
 Unknown means the available evidence cannot establish the applicable right.
 Unknown decisions do not enter a known-eligible denominator.
+
+## Verification on development ce9dd09f
+
+On macOS ARM64, Python 3.12.14, SQLite 3.53.1, PostgreSQL 16.16 and
+MariaDB 13.1.2, the following run passed 47 tests. PostgreSQL and MariaDB
+used separate temporary server directories and fresh databases for each import
+order. The servers were stopped and their directories removed after the run.
+MariaDB was exercised through the MySQL driver. A MySQL server build remains
+unverified by this run.
+
+~~~sh
+FPDB_TEST_DATABASES=postgresql,mysql python -m pytest -q \
+  tests/test_fixed_limit_certification_1634.py tests/test_wave10_backend_parity.py
+~~~
+
+Configure the disposable database connections with the `FPDB_POSTGRES_*` and
+`FPDB_MYSQL_*` variables described in `wave10-database-parity.md`. Both
+`*_REVERSED_DB` databases were provided for the reverse import order. The
+parity test compares policy facts and decision IDs before and after cache
+rebuild across all three engines. The run reported 505 warnings.
 
 ## Français
 
