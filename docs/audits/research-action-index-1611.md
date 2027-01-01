@@ -150,3 +150,25 @@ The batch loader increases SELECTs at 500 hands. Both CPU and traced memory
 grow with the number of hands in this repeated-fixture workload. These results
 do not establish a diverse-corpus or client/server budget. The separate
 synthetic prefix benchmark above covers unusually long individual histories.
+
+## 1,000 and 2,000 hand pipeline samples
+
+Revision `e1317cc2c3b730220758098f6f6b11fd64721995` was measured on
+macOS ARM64 with Python 3.12.14 and SQLite 3.53.1. The repeated synthetic
+Triple Draw fixture contains 26 actions per hand. The instrumented pass
+counted one index and three normalizations per hand.
+
+| Hands | Decisions | SELECTs | Indexes | CPU ms | Elapsed ms | Peak traced bytes |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 7,000 | 73 | 1,000 | 4,051.476 | 4,056.636 | 161,541,217 |
+| 2,000 | 14,000 | 145 | 2,000 | 8,363.686 | 8,389.275 | 321,655,985 |
+
+Report digests were `5d8b838d0a324173a588c9af8bc8a0f125c1dca92d8845200409d4832936e97b`
+and `c2de45cc40849920c1777c6e3732b029e33964094db761387e1b24b8be059db5`.
+All passes matched their respective digest. These are single timing samples
+collected while a separate PostgreSQL benchmark was running. They do not
+establish a dedicated-runner latency budget.
+
+```sh
+python -m tools.benchmark_research_index_pipeline --hands 1000 2000 --runs 1 --memory
+```
