@@ -11,7 +11,8 @@ from fpdb_3_legacy.import_recovery_journal import RecoveryRecord, verify_record
 
 
 @dataclass(frozen=True)
-class HandState:
+class HandState:  # pylint: disable=too-many-instance-attributes
+    """Immutable hand facts used for read-only comparisons."""
     namespace: str
     external_id: str
     hero_seat: int
@@ -67,10 +68,9 @@ def preview_recovery(record: RecoveryRecord, parser: Parser, lookup: Lookup, *,
         parsed = parser(data, record.encoding)
     except (UnicodeError, ValueError):
         return RecoveryPreview("rejected_again", source_status)
-    if parsed.status == "unsupported":
-        return RecoveryPreview("unsupported", source_status)
-    if parsed.status == "rejected" or parsed.state is None:
-        return RecoveryPreview("rejected_again", source_status)
+    if parsed.status in {"unsupported", "rejected"} or parsed.state is None:
+        status = "unsupported" if parsed.status == "unsupported" else "rejected_again"
+        return RecoveryPreview(status, source_status)
     state = parsed.state
     if not _valid_state(parsed, record):
         return RecoveryPreview("conflicting", source_status, new=state)
@@ -88,12 +88,10 @@ def _valid_state(parsed, record):
 def _compare_saved(record, parsed, lookup, source_status, expected_revision):
     state = parsed.state
     matches = lookup(state.namespace, state.external_id, state.hero_seat)
-    if len(matches) > 1:
-        return RecoveryPreview("conflicting", source_status, new=state)
-    saved = matches[0] if matches else None
-    if saved and (saved.state.namespace, saved.state.external_id, saved.state.hero_seat) != (
+    saved = matches[0] if len(matches) == 1 else None
+    if len(matches) > 1 or (saved and (saved.state.namespace, saved.state.external_id, saved.state.hero_seat) != (
         state.namespace, state.external_id, state.hero_seat
-    ):
+    )):
         return RecoveryPreview("conflicting", source_status, new=state)
     old = saved.state if saved else None
     if record.prior_status == "partial" and (not saved or not expected_revision or saved.revision != expected_revision):

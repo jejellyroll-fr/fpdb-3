@@ -21,22 +21,22 @@ def test_opt_in_profile_retention_restart_and_clear(tmp_path):
     other.mkdir()
     record = capture(source)
     disabled = RecoveryJournal(profile)
-    assert disabled.records() == ()
+    assert not disabled.records()
     with pytest.raises(PermissionError):
         disabled.add(record)
-    assert list(profile.iterdir()) == []
+    assert not list(profile.iterdir())
     journal = RecoveryJournal(profile, enabled=True, limit=2)
     for reason in ("first", "second", "third"):
         journal.add(replace(record, reason=reason))
     reopened = RecoveryJournal(profile, enabled=True)
     assert [r.reason for r in reopened.records()] == ["third", "second"]
     assert all(r.namespace == "PokerStars" and r.parser_version == "2.1" for r in reopened.records())
-    assert RecoveryJournal(other, enabled=True).records() == ()
+    assert not RecoveryJournal(other, enabled=True).records()
     assert not list(other.iterdir())
     if os.name != "nt":
         assert journal.path.stat().st_mode & 0o077 == 0
     reopened.clear()
-    assert journal.records() == ()
+    assert not journal.records()
     assert source.read_bytes() == b"head0001tail"
 
 
@@ -62,6 +62,20 @@ def test_byte_offsets_and_namespaces_are_preserved(tmp_path):
     assert record.namespace == "Winamax"
     assert verify_record(record)[2].decode(record.encoding) == "00123"
     assert record.record_digest != record.source_digest
+
+
+@pytest.mark.parametrize(("encoding", "codec"), [
+    ("utf-16", "utf-16-be"), ("utf-16", "utf-16-le"),
+    ("utf-32", "utf-32-be"), ("utf-32", "utf-32-le"),
+])
+def test_bom_resolves_byte_order_for_noninitial_records(tmp_path, encoding, codec):
+    source = tmp_path / "source.txt"
+    prefix = "\ufefffirst".encode(codec)
+    data = "Øhand".encode(codec)
+    source.write_bytes(prefix + data)
+    record = capture(source, offset=len(prefix), length=len(data), encoding=encoding)
+    assert record.encoding == codec
+    assert verify_record(record)[2].decode(record.encoding) == "Øhand"
 
 
 @pytest.mark.parametrize("changes", [
