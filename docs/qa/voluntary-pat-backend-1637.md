@@ -23,3 +23,20 @@ enabled by this run.
 FPDB_DRAW_SQL_ENGINES=sqlite,postgresql,mariadb \
   python -m pytest -o addopts= -q -s tests/test_draw_pat_sql_1637.py
 ```
+
+## MySQL 8.4 and repeated backend verification
+
+At revision `e1317cc2c3b730220758098f6f6b11fd64721995` on macOS ARM64,
+Python 3.12.14, all four engine cases passed with 302 warnings. The engines
+were SQLite 3.53.1, PostgreSQL 16.16, MariaDB 13.1.2 and MySQL 8.4.13.
+Each server was initialized in its own temporary directory and stopped after
+the test. The MySQL binary was verified as MySQL 8.4 before startup.
+
+```bash
+FPDB_DRAW_SQL_ENGINES=sqlite,postgresql,mariadb,mysql \
+FPDB_DRAW_MYSQL_BINARY=/path/to/mysql-8.4/bin/mysqld \
+  python -m pytest -o addopts= -q tests/test_draw_pat_sql_1637.py
+```
+
+The test still supplies synthetic cause evidence. Native cause detection and
+voluntary HUD bindings remain outside this verification.
