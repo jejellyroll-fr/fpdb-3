@@ -1,5 +1,15 @@
 # Statistical rule repair
 
+## Readiness by rule and hand
+
+`statistical_readiness` classifies an explicit scope using the calculation
+producer's evidence and current source revisions. It returns one status per
+rule, version and hand. A missing result remains pending, a changed source or
+rule version is stale, and a failure never becomes a zero-frequency result.
+Exclusion requires an evaluated reason. The report performs no writes and does
+not publish results or stamp the database. Database-wide version metadata alone
+cannot establish per-hand readiness.
+
 The preview in `statistical_repair` does not run at startup. The public repair
 entry point always raises before accessing the database. This change delivers
 read-only inventory and preview only. It does not enable historical writes,
