@@ -565,6 +565,14 @@ def _exclude_invalid_actions(
     return [(context, action) for context, action in decisions if context.action_no not in invalid]
 
 
+def _normalized_draw_rows(hand, stats, actions):
+    from .player_situations import _betting_prefix_rows, _ordered_rows
+
+    get_rows = getattr(stats, "getNormalizedActionRows", None)
+    rows = get_rows() if callable(get_rows) else None
+    return rows if rows is not None else _betting_prefix_rows(hand, _ordered_rows(actions))
+
+
 def _hand_decisions(
     hand: Any,
     profile: Any | None,
@@ -577,8 +585,6 @@ def _hand_decisions(
     """Rebuild one hand's draw decisions using the canonical Python producers."""
     from .fixed_limit_eligibility import fixed_limit_timeline
     from .player_situations import (
-        _betting_prefix_rows,
-        _ordered_rows,
         _position_code,
         decision_contexts,
         enumerate_situations,
@@ -612,7 +618,7 @@ def _hand_decisions(
             rules_by_street=rules_by_street or None,
         )
 
-    normalized_rows = _betting_prefix_rows(hand, _ordered_rows(actions))
+    normalized_rows = _normalized_draw_rows(hand, stats, actions)
     situations = None
     if situations_out is not None:
         situations = enumerate_situations(hand, players, actions, normalized_rows=normalized_rows)
