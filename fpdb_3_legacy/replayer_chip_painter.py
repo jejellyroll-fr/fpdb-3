@@ -205,12 +205,15 @@ def _gap(point: QPointF, rect: QRectF) -> float:
 
 
 def nearest_to(owner: QRectF, others: Sequence[QRectF]) -> Callable[[QRectF], bool]:
-    """Whether an amount is closer to the owner's seat centre than to every other seat."""
+    """Require the amount to be nearer the owner's seat by centre and by edge."""
 
     def accept(rect: QRectF) -> bool:
         centre = rect.center()
         mine = (centre - owner.center()).manhattanLength()
-        return all(mine < (centre - other.center()).manhattanLength() for other in others)
+        edge = _gap(centre, owner)
+        return all(
+            mine < (centre - other.center()).manhattanLength() and edge < _gap(centre, other) for other in others
+        )
 
     return accept
 
@@ -393,7 +396,8 @@ def place_marker(  # pylint: disable=too-many-arguments  # a marker and its surr
     At ``preferred`` when that spot is on the felt and ``clearance`` from every
     obstacle; else at the nearest such spot within two markers of it, so it
     still reads as that seat's button; else just beside the seat's panel, off
-    the felt but inside ``bounds``; at ``preferred`` anyway when nothing is clear.
+    the felt but inside ``bounds``. Search the remaining felt before falling
+    back to ``preferred`` when nothing is clear.
     """
 
     def square(center: QPointF) -> QRectF:
@@ -413,6 +417,12 @@ def place_marker(  # pylint: disable=too-many-arguments  # a marker and its surr
         for center in _beside(seat_panel, clearance + size / 2, preferred):
             if clear(square(center), on_felt=False):
                 return square(center)
+    fallback = place_nearest_on_felt(
+        QSizeF(size, size), preferred, felt, obstacles, clearance=clearance,
+        accept=(lambda rect: bounds.contains(rect)) if bounds is not None else None,
+    )
+    if fallback is not None:
+        return fallback
     return square(preferred)
 
 

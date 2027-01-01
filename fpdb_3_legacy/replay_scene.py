@@ -161,6 +161,7 @@ class ReplayScenePainter:
         self._draw_table(painter, layout)
         self._draw_header(painter)
         self._draw_board(painter, frame, layout)
+        self._place_dealer(frame, layout)
         self._place_money(money, frame, layout)
         for player in frame.players:
             seat = layout.seats.get(player.name)
@@ -343,7 +344,14 @@ class ReplayScenePainter:
                 highlight=board_highlight or None,
             )
             if board_cards:
-                board_area = layout.board_rect.adjusted(0, -layout.card_height * 0.2, 0, 0)
+                card_width = self.options.render_card_width
+                strip_width = card_width + (card_width + 4) * (len(board_cards) - 1)
+                board_area = QRectF(
+                    layout.board_rect.center().x() - strip_width / 2,
+                    layout.board_rect.y() - layout.card_height * 0.2,
+                    strip_width,
+                    layout.card_height * 1.2,
+                )
         else:
             # Run-it-twice/three: always stack each run on its own row (even
             # during the run-out, before the winner is known); apply per-run
@@ -379,7 +387,9 @@ class ReplayScenePainter:
                 lbl_w = 200
                 lbl_right = rect.center().x() - strip_w / 2 - 8
                 lbl_rect = QRectF(lbl_right - lbl_w, rect.y() - row_gap, lbl_w, card_h + row_gap)
-                board_area = board_area.united(rect.united(lbl_rect))
+                drawn_width = card_w + (card_w + 4) * (len(run) - 1)
+                strip = QRectF(rect.center().x() - drawn_width / 2, rect.y(), drawn_width, card_h)
+                board_area = board_area.united(strip.united(lbl_rect))
                 painter.setPen(QColor(run_color) if info.get("winner") else QColor("#9aa5ad"))
                 painter.setFont(QFont("Helvetica", max(9, int(card_h * 0.2)), QFont.Weight.Bold))
                 painter.drawText(
@@ -904,7 +914,6 @@ class ReplayScenePainter:
         # The desktop HUD is a separate optional pass: only its occupied rectangles
         # arrive here, prepared outside, so the painter never touches the HUD itself.
         chips.obstacles.extend(options.hud_obstacles)
-        button_seat = None
         for player in frame.players:
             seat = layout.seats.get(player.name)
             if seat is None:
@@ -916,12 +925,21 @@ class ReplayScenePainter:
             badge = self._combo_badge(player, seat, card_scale) if is_final_frame else None
             if badge is not None:
                 chips.obstacles.append(badge[0])
-            if options.button_seat == player.seat:
-                button_seat = seat
-        # The dealer button clear of every card and seat, and of the board and
-        # the pots' place: the amounts, placed next, then go around it (#949).
+        self.chips = chips
+
+    def _place_dealer(self, frame: ReplayFrame, layout: ReplayLayout) -> None:
+        """Place the button after the actual board rows have been reserved."""
+        chips = self.chips
+        if chips is None:
+            return
+        options = self.options
+        button_seat = next(
+            (layout.seats.get(player.name) for player in frame.players if player.seat == options.button_seat), None
+        )
         dealer_image = options.dealer_image
         if button_seat is not None and dealer_image is not None and not dealer_image.isNull():
+            table_area_height = max(300, options.canvas_height - options.reserved_bottom - HEADER_HEIGHT - TABLE_MARGIN)
+            card_scale = max(MIN_CARD_SCALE, min(1.0, layout.table_rect.width() / 880, table_area_height / 520))
             dealer_size = max(24, int(DEALER_BUTTON_BASE_SIZE * card_scale))
             centre_pot = QRectF(layout.table_rect.center().x() - 88, layout.table_rect.center().y() - 14, 176, 28)
             chips.dealer_rect = place_marker(
@@ -934,7 +952,6 @@ class ReplayScenePainter:
                 bounds=QRectF(0, HEADER_HEIGHT, options.canvas_width, options.canvas_height - options.reserved_bottom),
             )
             chips.obstacles.append(chips.dealer_rect)
-        self.chips = chips
 
     def _money_font(self, layout: ReplayLayout) -> QFont:
         options = self.options
