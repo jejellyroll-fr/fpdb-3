@@ -239,6 +239,7 @@ class Hand:
         self.cashedOut = False
         self.cashOutFees: dict[str, Decimal] = {}  # Cash out fees per player
         self.cashOutAmounts: dict[str, Decimal] = {}  # Insurance amounts per player
+        self.drawExchanges: list[Any] = []  # Observed source evidence for validated draws
         self.endTime: datetime.datetime | None = None
         self.pot = Pot()  # Initialize the Pot instance
         self.roundPenny = False
