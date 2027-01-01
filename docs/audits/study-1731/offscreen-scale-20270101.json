@@ -1,3074 +1,3974 @@
-[
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.0,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      800,
-      800
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.25",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.25,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      640,
-      640
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "1.5",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 1.5,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      533,
-      533
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "dark_teal.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "en",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      705,
-      920
-    ],
-    "client": [
-      705,
-      920
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      768,
-      900
-    ],
-    "client": [
-      768,
-      900
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      960,
-      1040
-    ],
-    "client": [
-      960,
-      1040
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1024,
-      768
-    ],
-    "client": [
-      1024,
-      768
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1366,
-      768
-    ],
-    "client": [
-      1366,
-      768
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1440,
-      900
-    ],
-    "client": [
-      1440,
-      900
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      1920,
-      1080
-    ],
-    "client": [
-      1920,
-      1080
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  },
-  {
-    "qt_scale_factor": "2",
-    "revision": "89a51495a8ccfb1b9dd3d885adda72ce658cf514",
-    "os": "macOS-27.0.1-arm64-arm-64bit",
-    "qt": "6.11.1",
-    "platform": "offscreen",
-    "theme": "light_blue.xml",
-    "language": "fr_FR",
-    "qt_locale": "fr_FR",
-    "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
-    "dpr": 2.0,
-    "requested": [
-      2048,
-      1152
-    ],
-    "client": [
-      2048,
-      1152
-    ],
-    "screen_available": [
-      400,
-      400
-    ]
-  }
-]
+{
+  "cases": [
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.0,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        800,
+        800
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.25,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        640,
+        640
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 1.5,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        533,
+        533
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "dark_teal.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "en",
+      "qt_locale": "en_US",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        705,
+        920
+      ],
+      "client": [
+        705,
+        920
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        768,
+        900
+      ],
+      "client": [
+        768,
+        900
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        960,
+        1040
+      ],
+      "client": [
+        960,
+        1040
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1024,
+        768
+      ],
+      "client": [
+        1024,
+        768
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1366,
+        768
+      ],
+      "client": [
+        1366,
+        768
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1440,
+        900
+      ],
+      "client": [
+        1440,
+        900
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        1920,
+        1080
+      ],
+      "client": [
+        1920,
+        1080
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "os": "macOS-27.0.1-arm64-arm-64bit",
+      "qt": "6.11.1",
+      "platform": "offscreen",
+      "theme": "light_blue.xml",
+      "language": "fr_FR",
+      "qt_locale": "fr_FR",
+      "font": "Sans Serif,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,,0,0",
+      "dpr": 2.0,
+      "requested": [
+        2048,
+        1152
+      ],
+      "client": [
+        2048,
+        1152
+      ],
+      "screen_available": [
+        400,
+        400
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "qt_scale_factor": "1",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "exitstatus": 0,
+      "counts": {
+        "passed": 52,
+        "failed": 0,
+        "skipped": 0
+      },
+      "negative_controls": {
+        "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_clipping_and_lost_selection": "passed",
+        "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_stale_theme": "passed"
+      },
+      "tests": [
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_guided_route_returns_to_same_study_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_clipping_and_lost_selection",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_stale_theme",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_keyboard_reaches_primary_action_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_layout_breakpoints_preserve_selection",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1024-768]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1366-768]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1440-900]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1920-1080]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[2048-1152]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[705-920]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[768-900]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[960-1040]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[5_omahahi-False-plo_srp_pfr_ip_flop-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[holdem-True-mtt_shove_spots-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[omahahi-False-plo_river_srp_bb_facing_barrel-15]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[omahahi-False-plo_srp_pfr_ip_flop-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_full_and_compact_hosts_preserve_independent_empty_and_long_search",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_loading_failure_and_retry_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_unavailable_panel_keeps_reason_and_cannot_be_selected",
+          "outcome": "passed"
+        }
+      ]
+    },
+    {
+      "qt_scale_factor": "1.25",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "exitstatus": 0,
+      "counts": {
+        "passed": 52,
+        "failed": 0,
+        "skipped": 0
+      },
+      "negative_controls": {
+        "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_clipping_and_lost_selection": "passed",
+        "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_stale_theme": "passed"
+      },
+      "tests": [
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_guided_route_returns_to_same_study_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_clipping_and_lost_selection",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_stale_theme",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_keyboard_reaches_primary_action_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_layout_breakpoints_preserve_selection",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1024-768]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1366-768]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1440-900]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1920-1080]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[2048-1152]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[705-920]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[768-900]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[960-1040]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[5_omahahi-False-plo_srp_pfr_ip_flop-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[holdem-True-mtt_shove_spots-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[omahahi-False-plo_river_srp_bb_facing_barrel-15]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[omahahi-False-plo_srp_pfr_ip_flop-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_full_and_compact_hosts_preserve_independent_empty_and_long_search",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_loading_failure_and_retry_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_unavailable_panel_keeps_reason_and_cannot_be_selected",
+          "outcome": "passed"
+        }
+      ]
+    },
+    {
+      "qt_scale_factor": "1.5",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "exitstatus": 0,
+      "counts": {
+        "passed": 52,
+        "failed": 0,
+        "skipped": 0
+      },
+      "negative_controls": {
+        "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_clipping_and_lost_selection": "passed",
+        "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_stale_theme": "passed"
+      },
+      "tests": [
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_guided_route_returns_to_same_study_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_clipping_and_lost_selection",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_stale_theme",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_keyboard_reaches_primary_action_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_layout_breakpoints_preserve_selection",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1024-768]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1366-768]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1440-900]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1920-1080]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[2048-1152]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[705-920]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[768-900]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[960-1040]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[5_omahahi-False-plo_srp_pfr_ip_flop-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[holdem-True-mtt_shove_spots-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[omahahi-False-plo_river_srp_bb_facing_barrel-15]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[omahahi-False-plo_srp_pfr_ip_flop-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_full_and_compact_hosts_preserve_independent_empty_and_long_search",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_loading_failure_and_retry_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_unavailable_panel_keeps_reason_and_cannot_be_selected",
+          "outcome": "passed"
+        }
+      ]
+    },
+    {
+      "qt_scale_factor": "2",
+      "revision": "7bc238fcc0e12dcd6afa21acd3faf4f0c36c8fda",
+      "exitstatus": 0,
+      "counts": {
+        "passed": 52,
+        "failed": 0,
+        "skipped": 0
+      },
+      "negative_controls": {
+        "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_clipping_and_lost_selection": "passed",
+        "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_stale_theme": "passed"
+      },
+      "tests": [
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_guided_route_returns_to_same_study_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_clipping_and_lost_selection",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_acceptance_detects_stale_theme",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_keyboard_reaches_primary_action_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_layout_breakpoints_preserve_selection",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1024-768]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1366-768]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1440-900]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[1920-1080]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[2048-1152]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[705-920]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[768-900]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_navigation_in_tabbed_host[960-1040]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1024-768-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1366-768-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1440-900-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[1920-1080-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[2048-1152-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[705-920-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[768-900-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-en-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-en-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-fr_FR-dark_teal.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_theme_and_language_in_host[960-1040-fr_FR-light_blue.xml]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[5_omahahi-False-plo_srp_pfr_ip_flop-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[holdem-True-mtt_shove_spots-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[omahahi-False-plo_river_srp_bb_facing_barrel-15]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_assembled_acceptance.py::test_study_variants_in_tabbed_host[omahahi-False-plo_srp_pfr_ip_flop-None]",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_full_and_compact_hosts_preserve_independent_empty_and_long_search",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_loading_failure_and_retry_in_host",
+          "outcome": "passed"
+        },
+        {
+          "nodeid": "tests/qt/test_study_states_acceptance_1731.py::test_unavailable_panel_keeps_reason_and_cannot_be_selected",
+          "outcome": "passed"
+        }
+      ]
+    }
+  ]
+}
