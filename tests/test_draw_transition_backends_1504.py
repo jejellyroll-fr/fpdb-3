@@ -48,16 +48,15 @@ def test_transition_reload_rebuild_and_pressure_mutation(legacy_config, backend)
 
                 action, removed = _targets(before)["pressure"]
                 cursor = db.get_cursor()
-                placeholder = "?" if backend == "sqlite" else "%s"
-                cursor.execute(
-                    f"SELECT id, streetActionNo FROM HandsActions WHERE handId={placeholder} AND actionNo={placeholder}",
-                    (1, action),
-                )
+                if backend == "sqlite":
+                    select = "SELECT id, streetActionNo FROM HandsActions WHERE handId=? AND actionNo=?"
+                    update = "UPDATE HandsActions SET streetActionNo=? WHERE id=?"
+                else:
+                    select = "SELECT id, streetActionNo FROM HandsActions WHERE handId=%s AND actionNo=%s"
+                    update = "UPDATE HandsActions SET streetActionNo=%s WHERE id=%s"
+                cursor.execute(select, (1, action))
                 row_id, street_no = cursor.fetchone()
-                cursor.execute(
-                    f"UPDATE HandsActions SET streetActionNo={placeholder} WHERE id={placeholder}",
-                    (street_no + 1000, row_id),
-                )
+                cursor.execute(update, (street_no + 1000, row_id))
                 cursor.close()
                 db.commit()
                 db.disconnect()
@@ -69,9 +68,7 @@ def test_transition_reload_rebuild_and_pressure_mutation(legacy_config, backend)
                 _assert_projections(before, changed, removed)
                 _assert_transition_groups(changed)
                 cursor = db.get_cursor()
-                cursor.execute(
-                    f"UPDATE HandsActions SET streetActionNo={placeholder} WHERE id={placeholder}", (street_no, row_id)
-                )
+                cursor.execute(update, (street_no, row_id))
                 cursor.close()
                 db.commit()
                 assert _report(db).as_dict() == before.as_dict()
