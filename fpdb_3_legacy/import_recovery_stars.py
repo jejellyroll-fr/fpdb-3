@@ -39,10 +39,11 @@ def state_from_hand(hand, namespace, *, stored=False):
     if len(hero_seats) != 1 or hand.rake is None or (not stored and not getattr(hand, "rake_parsed", False)):
         return None
     actions = tuple((street, _value(hand.actions.get(street, ()))) for street in hand.allStreets)
+    board = tuple((street, tuple(sorted(hand.board.get(street, ())))) for street in ("FLOP", "TURN", "RIVER"))
     return HandState(namespace, str(hand.handid), hero_seats[0], hand.source_provenance.room,
                      str(hand.tourNo) if hand.tourNo is not None else None, seats, actions,
                      _value(hand.pot.returned), _value(hand.collectees), _money(hand.rake),
-                     str(hand.gametype["currency"]), True)
+                     str(hand.gametype["currency"]), True, board)
 
 
 def _settled(hand):
@@ -91,10 +92,8 @@ def stars_recovery_parser(config, declaration):
                 != ("hold", "holdem", "nl")):
             return ParsedRecovery("unsupported")
         if not _settled(hand):
-            result = ParsedRecovery("rejected")
-        else:
-            state = state_from_hand(hand, declaration.id_namespace)
-            result = ParsedRecovery("accepted", state) if state else ParsedRecovery("unsupported")
-        return result
+            return ParsedRecovery("rejected")
+        state = state_from_hand(hand, declaration.id_namespace)
+        return ParsedRecovery("accepted", state) if state else ParsedRecovery("unsupported")
 
     return parse
