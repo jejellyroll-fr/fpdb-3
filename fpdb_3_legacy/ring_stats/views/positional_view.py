@@ -119,6 +119,7 @@ class PositionalTab(QWidget):
         controls = QHBoxLayout()
         controls.addWidget(QLabel(_("Metric")))
         self.metric_combo = QComboBox()
+        self.metric_combo.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.metric_combo.currentIndexChanged.connect(self._render)
         controls.addWidget(self.metric_combo)
         controls.addStretch()
@@ -136,6 +137,7 @@ class PositionalTab(QWidget):
         self.comparison.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
         self.comparison.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.comparison.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.comparison.setTabKeyNavigation(False)
         self.comparison.setItemDelegateForColumn(2, PositionBarDelegate(self.comparison))
         self.comparison.verticalHeader().hide()
         self.comparison.horizontalHeader().setStretchLastSection(False)
@@ -148,6 +150,7 @@ class PositionalTab(QWidget):
         root.addWidget(self.detail)
         actions = QHBoxLayout()
         self.view_hands = QPushButton(_("View hands"))
+        self.view_hands.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.view_hands.clicked.connect(self._request_hands)
         actions.addWidget(self.view_hands)
         actions.addStretch()
@@ -277,6 +280,8 @@ class PositionalTab(QWidget):
             key = visible[role]
             button = QPushButton(f"{role}\n{self._number(self._value(self.position_stats[key]))}")
             button.setCheckable(True)
+            button.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+            button.installEventFilter(self)
             button.setAccessibleName(key)
             accent = get_theme_palette().get("accent", "#319795")
             button.setStyleSheet(f"QPushButton:checked {{ border: 2px solid {accent}; }} "
@@ -293,6 +298,21 @@ class PositionalTab(QWidget):
         center.setAlignment(Qt.AlignmentFlag.AlignCenter)
         center.setWordWrap(True)
         self.seats.addWidget(center, 1, 1, 2, 2)
+
+    def eventFilter(self, watched, event) -> bool:  # noqa: N802
+        if event.type() == QEvent.Type.KeyPress and event.key() in (
+            Qt.Key.Key_Left, Qt.Key.Key_Right, Qt.Key.Key_Up, Qt.Key.Key_Down
+        ):
+            keys = list(self._buttons)
+            current = next((i for i, key in enumerate(keys) if self._buttons[key] is watched), None)
+            if current is not None:
+                # Seats follow table order around the table.
+                step = 1 if event.key() in (Qt.Key.Key_Right, Qt.Key.Key_Down) else -1
+                key = keys[(current + step) % len(keys)]
+                self._buttons[key].setFocus()
+                self._select(key)
+                return True
+        return super().eventFilter(watched, event)
 
     def _select(self, role: str, *, emit: bool = True) -> None:
         translated_hands = _('hands')
