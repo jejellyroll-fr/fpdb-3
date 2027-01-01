@@ -21518,3 +21518,55 @@ msgstr ""
 #, fuzzy
 #~ msgid "↓ Down"
 #~ msgstr "↓ W dół"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Current version"
+msgstr "Wersja FPDB"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Invalid version"
+msgstr "Wersja FPDB"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Newer version"
+msgstr "Wersja FPDB"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Older version"
+msgstr "Wersja FPDB"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions"
+msgstr "Waluta"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+msgid "Stored counter versions are unavailable."
+msgstr "Waluta"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown version"
+msgstr "Nieznany pokeroom"

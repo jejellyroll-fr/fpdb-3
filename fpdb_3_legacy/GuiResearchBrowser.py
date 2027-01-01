@@ -126,6 +126,7 @@ from fpdb_3_legacy.responsive_layout import (
     wrap_in_scroll,
 )
 from fpdb_3_legacy.ring_stats.styles import get_theme_palette
+from fpdb_3_legacy.statistical_repair import stored_rule_statuses
 from fpdb_3_legacy.table_export import install_table_export
 from fpdb_3_legacy.work_priority import interactive_work
 
@@ -1356,6 +1357,7 @@ class GuiResearchBrowser(QWidget):  # pylint: disable=too-many-instance-attribut
         head.addStretch()
         head.addWidget(self.elapsed_label)
         results_layout.addLayout(head)
+        self._build_rule_versions_button(results_layout)
 
         # What the active view says in one line, and how to read it (#331).
         # Hidden until a view is chosen, so the landing state stays the plain
@@ -1916,6 +1918,7 @@ texture*. The label already existed; nothing called it. Technical names
         self.empty_state.setVisible(False)
         self.sample_label.setText(_("Running…"))
         self.result_note.setText("")
+        self.rule_versions_button.setEnabled(False)
         worker = _QueryWorker(self.db, self._with_scope(task), self._query_serial, self)
         worker.finished_ok.connect(self._on_query_done)
         worker.failed.connect(self._on_query_failed)
@@ -1934,7 +1937,12 @@ texture*. The label already existed; nothing called it. Technical names
         def _run(db: Any) -> tuple[Any, Any]:
             result = task(db)
             try:
-                return result, rb.population_scope(db, query)
+                scope = rb.population_scope(db, query)
+                try:
+                    scope = replace(scope, stored_rules=stored_rule_statuses(db))
+                except Exception:  # noqa: BLE001 - metadata failure must remain visible as unavailable
+                    log.debug("Could not read stored statistical rule versions", exc_info=True)
+                return result, scope
             except Exception:
                 _close_draw_result(result)
                 raise
@@ -1977,6 +1985,7 @@ texture*. The label already existed; nothing called it. Technical names
         self._worker = None
         self._explained_running_serial = None
         payload, self._scope = result
+        self.rule_versions_button.setEnabled(self._scope is not None)
         if self._explanation_dialog is not None:
             self._explanation_dialog.close()
             self._explanation_dialog = None
@@ -2559,6 +2568,39 @@ texture*. The label already existed; nothing called it. Technical names
             return
         existing = self.result_note.text()
         self.result_note.setText(f"{existing}  {warning}" if existing else warning)
+
+    def _build_rule_versions_button(self, layout: QVBoxLayout) -> None:
+        self.rule_versions_button = QPushButton(_("Stored counter versions"))
+        self.rule_versions_button.setToolTip(_("Run a query to inspect stored counter versions."))
+        self.rule_versions_button.setEnabled(False)
+        self.rule_versions_button.clicked.connect(self._show_rule_versions)
+        layout.addWidget(self.rule_versions_button, 0, Qt.AlignmentFlag.AlignLeft)
+
+    def _show_rule_versions(self) -> None:
+        """Explain database-wide stored counter versions from the last query."""
+        statuses = getattr(self._scope, "stored_rules", None)
+        states = {
+            "current": _("Current version"), "older": _("Older version"), "newer": _("Newer version"),
+            "unknown": _("Unknown version"), "invalid": _("Invalid version"),
+        }
+        lines = [
+            f"{status.name}  ·  {states[status.state]}  ·  "
+            + _("Stored {recorded}, supported {expected}").format(
+                recorded=status.recorded if status.recorded is not None else "—", expected=status.expected
+            )
+            for status in (statuses or ())
+        ]
+        message = QMessageBox(self)
+        message.setWindowTitle(_("Stored counter versions"))
+        message.setTextFormat(Qt.TextFormat.PlainText)
+        message.setText((
+            _("These versions describe stored historical counters across the database. "
+              "Research queries based on action events use their own rules. "
+              "Unknown or different versions cannot certify stored counters as current.")
+            + "\n\n" + "\n".join(lines)
+        ) if statuses else _("Stored counter versions are unavailable."))
+        message.setStandardButtons(QMessageBox.StandardButton.Ok)
+        message.exec()
 
     def _note_when_empty(self, total: Any, default: str = "") -> str:
         """The note under an answer, saying the one thing a zero cannot say.

@@ -25,7 +25,6 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.GuiDrillDown import _CardImagesDelegate
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
-from tests.helpers.declared_history import NATIVE_POKERSTARS
 
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
@@ -429,6 +428,26 @@ def test_stale_result_does_not_replace_a_newer_query(browser, qtbot) -> None:
 def test_browser_exposes_tab_cleanup_hooks(browser) -> None:
     assert callable(browser.shutdown_workers)
     assert callable(browser.close_owned_database)
+
+
+def test_stored_counter_versions_are_visible_after_a_query(browser, qtbot, monkeypatch) -> None:
+    from dataclasses import replace
+
+    from PySide6.QtWidgets import QMessageBox
+
+    assert not browser.rule_versions_button.isEnabled()
+    _run_and_wait(qtbot, browser)
+    assert browser.rule_versions_button.isEnabled()
+    assert all(status.state == "unknown" for status in browser._scope.stored_rules)
+    messages = []
+    monkeypatch.setattr(QMessageBox, "exec", lambda box: messages.append(box.text()) or 0)
+    browser._show_rule_versions()
+    assert len(messages) == 1
+    assert "squeeze" in messages[0] and "Unknown" in messages[0]
+    assert "supported 1" in messages[0]
+    browser._scope = replace(browser._scope, stored_rules=None)
+    browser._show_rule_versions()
+    assert "unavailable" in messages[1].lower()
 
 
 def test_razz_public_research_selector_and_unknown_display(browser, qtbot) -> None:
@@ -1146,23 +1165,28 @@ def test_draw_replay_rejects_missing_or_invalid_database_key(browser, monkeypatc
 
 
 @pytest.mark.parametrize("route", ["ledger", "matrix"])
-def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fresh_db, importer) -> None:
+def test_draw_replay_loads_selected_database_hand_after_sort(browser, route, fresh_db, importer, tmp_path) -> None:
+    import shutil
     from unittest.mock import MagicMock
 
     from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
+    from tests.helpers.declared_history import NATIVE_POKERSTARS
 
     browser.db = fresh_db
     fixtures = Path(__file__).parents[1] / "fixtures/hands/pokerstars/draw"
-    for path in (fixtures / "triple_draw.txt", fixtures / "badugi.txt"):
-        importer.addImportFile(str(path), "PokerStars", source_declaration=NATIVE_POKERSTARS)
-    importer.runImport()
+    triple = Path(__file__).parents[2] / "regression-test-files/cash/Stars/Draw/3-Draw-Limit-USD-0.10-0.20-200911.txt"
+    for path in (triple, fixtures / "5card_draw.txt"):
+        copied = tmp_path / path.name
+        shutil.copy(path, copied)
+        importer.addImportFile(str(copied), "PokerStars", source_declaration=NATIVE_POKERSTARS)
+    assert importer.runImport()[0] >= 2
     report = run_draw_advantage_research(fresh_db, {})
     candidates = (report.decision_ledger if route == "ledger" else
                   [cell for group in report.draw_matrix for cell in group["pairwise_cells"]])
     by_hand = {}
     for row in candidates:
         if row.get("draw_reference"):
-            by_hand.setdefault(row["database_hand_id"], row)
+            by_hand.setdefault(row["variant"], row)
     assert len(by_hand) == 2
     rows = list(by_hand.values())
     table, dialog = _draw_replay_table(browser, rows, route)

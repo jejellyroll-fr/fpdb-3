@@ -20695,3 +20695,52 @@ msgstr ""
 
 #~ msgid "↓ Down"
 #~ msgstr "↓ Descendre"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Current version"
+msgstr "Version actuelle"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Invalid version"
+msgstr "Version invalide"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Newer version"
+msgstr "Version plus récente"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Older version"
+msgstr "Version antérieure"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Run a query to inspect stored counter versions."
+msgstr ""
+"Exécutez une requête pour consulter les versions des compteurs enregistrés."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Stored counter versions"
+msgstr "Versions des compteurs enregistrés"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Stored counter versions are unavailable."
+msgstr "Les versions des compteurs enregistrés sont indisponibles."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+#, python-brace-format
+msgid "Stored {recorded}, supported {expected}"
+msgstr "Version enregistrée {recorded}, prise en charge {expected}"
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid ""
+"These versions describe stored historical counters across the database. "
+"Research queries based on action events use their own rules. Unknown or "
+"different versions cannot certify stored counters as current."
+msgstr ""
+"Ces versions décrivent les compteurs historiques enregistrés dans la base. "
+"Les requêtes Research fondées sur les actions utilisent leurs propres "
+"règles. Une version inconnue ou différente ne permet pas de certifier les "
+"compteurs enregistrés comme actuels."
+
+#: fpdb_3_legacy/GuiResearchBrowser.py
+msgid "Unknown version"
+msgstr "Version inconnue"
