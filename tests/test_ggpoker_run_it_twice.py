@@ -10,6 +10,7 @@ nothing more: hand 537421857 showed 0.71 put in for a 9.71 pot.
 from __future__ import annotations
 
 from decimal import Decimal
+from io import StringIO
 from pathlib import Path
 
 import pytest
@@ -50,3 +51,14 @@ def test_the_hand_balances(run_twice_hand) -> None:
 
     assert paid == Decimal("9.71")  # the pot the summary states
     assert paid == out
+
+
+def test_copy_preserves_third_runout() -> None:
+    source = (HAND_FILE.parent / "PLO-6max-USD-2-5-202106.run.it.thrice.txt")
+    hand = GGPoker(config=Config(), in_path=str(source), autostart=True).getProcessedHands()[0]
+    output = StringIO()
+    hand.writeHand(output)
+    text = output.getvalue()
+    assert "*** THIRD TURN *** [Js 5s Jd] [4s]" in text
+    assert "*** THIRD RIVER *** [Js 5s Jd 4s] [Ts]" in text
+    assert "Board 3 [Js 5s Jd 4s Ts]" in text
