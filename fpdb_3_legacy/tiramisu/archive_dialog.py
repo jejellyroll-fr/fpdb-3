@@ -5,7 +5,9 @@ from __future__ import annotations
 import os
 import shutil
 import stat
+import tempfile
 from collections.abc import Callable
+from dataclasses import dataclass, replace
 from pathlib import Path
 from threading import Event
 from typing import Any
@@ -40,23 +42,85 @@ ArchiveKey = tuple[str, int, int]
 def _trash_reviewed_archive(path: Path, checksum: str, identity: ArchiveIdentity | None,
                             cancelled: Callable[[], bool]) -> None:
     """Move only the unchanged reviewed archive to the system trash."""
-    def check(info: os.stat_result) -> None:
-        if not stat.S_ISREG(info.st_mode) or identity is None or not identity[1] or archive_identity(info) != identity:
+    def check(info: os.stat_result, claimed: bool = False) -> None:
+        actual = archive_identity(info)
+        # Renaming may update ctime. The file identity and content must match.
+        matches = identity is not None and (actual[:4] == identity[:4] if claimed else actual == identity)
+        if not stat.S_ISREG(info.st_mode) or not matches or not identity[1]:
             raise ValueError("The archive changed since review. It was kept.")
 
-    check(path.lstat())
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-    with os.fdopen(os.open(path, flags), "rb") as stream:
-        check(os.fstat(stream.fileno()))
-        if archive_digest(stream) != checksum:
-            raise ValueError("The archive changed since review. It was kept.")
-        check(os.fstat(stream.fileno()))
+    def verify(candidate: Path, claimed: bool = False) -> None:
+        check(candidate.lstat(), claimed)
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        with os.fdopen(os.open(candidate, flags), "rb") as stream:
+            before = os.fstat(stream.fileno())
+            check(before, claimed)
+            if archive_digest(stream) != checksum:
+                raise ValueError("The archive changed since review. It was kept.")
+            if archive_identity(os.fstat(stream.fileno())) != archive_identity(before):
+                raise ValueError("The archive changed since review. It was kept.")
+
+    verify(path)
     if cancelled():
         raise ValueError("Cleanup cancelled. The archive was kept.")
     check(path.lstat())
-    moved, _location = QFile.moveToTrash(str(path))
-    if not moved:
-        raise OSError("The system trash is unavailable. The archive was kept.")
+    # Claim the pathname before passing it to Qt. A replacement racing the
+    # rename is verified in staging and returned without overwriting anything.
+    directory = Path(tempfile.mkdtemp(prefix=".fpdb-trash-", dir=path.parent))
+    staged = directory / path.name
+    try:
+        archive_install._publish(path, staged, lambda: False)
+        verify(staged, claimed=True)
+        if cancelled():
+            raise ValueError("Cleanup cancelled. The archive was kept.")
+        moved = QFile.moveToTrash(str(staged))
+        if not moved:
+            raise OSError("The system trash is unavailable. The archive was kept.")
+    finally:
+        if os.path.lexists(staged):
+            try:
+                archive_install._publish(staged, path, lambda: False)
+            except OSError as exc:
+                raise OSError(f"The archive was kept at {staged}; its original path is unavailable.") from exc
+        directory.rmdir()
+
+
+
+@dataclass(frozen=True)
+class _TrashFailure:
+    error: Exception
+    identity: ArchiveIdentity
+
+
+def _restored_identity(path: Path, checksum: str, original: ArchiveIdentity | None) -> ArchiveIdentity | None:
+    """Refresh ctime only for the same, fully verified file after restoration."""
+    if original is None:
+        return None
+    try:
+        info = path.lstat()
+        current = archive_identity(info)
+        if not stat.S_ISREG(info.st_mode) or current[:4] != original[:4]:
+            return None
+        flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            if archive_identity(os.fstat(stream.fileno())) != current or archive_digest(stream) != checksum:
+                return None
+            if archive_identity(os.fstat(stream.fileno())) != current:
+                return None
+        return current if archive_identity(path.lstat()) == current else None
+    except OSError:
+        return None
+
+
+def _trash_with_retry(path: Path, plan: ArchivePlan, cancelled: Callable[[], bool]) -> _TrashFailure | None:
+    try:
+        _trash_reviewed_archive(path, plan.sha256, plan.identity, cancelled)
+    except (OSError, ValueError) as error:
+        identity = _restored_identity(path, plan.sha256, plan.identity)
+        if identity is not None:
+            return _TrashFailure(error, identity)
+        raise
+    return None
 
 
 def folder_tree(entries: tuple[str, ...], root: str, limit: int = 200) -> str:
@@ -232,7 +296,11 @@ class ArchiveDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     def _done(self, result: Any) -> None:
         operation = self._operation
         self._task = None
-        if isinstance(result, Exception):
+        if operation == "Trash" and isinstance(result, _TrashFailure):
+            if self.plan is not None:
+                self.plan = replace(self.plan, identity=result.identity)
+            self.status.setText(f"{operation} failed. {result.error}")
+        elif isinstance(result, Exception):
             self.status.setText(f"{operation} failed. {result}")
         elif operation == "Install":
             self.installed = result
@@ -373,7 +441,7 @@ class ArchiveDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         )
         if answer == QMessageBox.StandardButton.Yes:
             archive, plan = self.archive, self.plan
-            self._start("Trash", lambda: _trash_reviewed_archive(archive, plan.sha256, plan.identity, self._cancel.is_set))
+            self._start("Trash", lambda: _trash_with_retry(archive, plan, self._cancel.is_set))
 
     def reject(self) -> None:
         if self._task is not None:

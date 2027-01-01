@@ -1,6 +1,7 @@
 """The archive journey requires a review, consent and separate registration."""
 
 import zipfile
+from pathlib import Path
 from threading import Event
 
 import pytest
@@ -77,12 +78,14 @@ def test_review_install_and_explicit_registration(qtbot, tmp_path, monkeypatch):
         @staticmethod
         def moveToTrash(path):  # pylint: disable=invalid-name
             moved.append(path)
-            return True, "trash"
+            Path(path).rename(tmp_path / "fake-trash.zip")
+            return True
 
     monkeypatch.setattr(archive_dialog, "QFile", Trash)
     dialog._trash()
     qtbot.waitUntil(lambda: dialog._trashed)
-    assert moved == [str(archive)]
+    assert len(moved) == 1 and Path(moved[0]).name == archive.name
+    assert not archive.exists() and (tmp_path / "fake-trash.zip").exists()
 
 
 def test_changed_archive_is_kept_after_registration(tmp_path, monkeypatch):
@@ -116,7 +119,7 @@ def test_trash_cancelled_or_unavailable_keeps_archive(tmp_path, monkeypatch):
     class UnavailableTrash:
         @staticmethod
         def moveToTrash(_path):  # pylint: disable=invalid-name
-            return False, ""
+            return False
 
     monkeypatch.setattr(archive_dialog, "QFile", UnavailableTrash)
     with pytest.raises(ValueError, match="cancelled"):
@@ -141,6 +144,64 @@ def test_archive_replaced_during_cleanup_check_is_kept(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="changed"):
         archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, replace_before_trash)
     assert archive.exists() and (tmp_path / "original.zip").exists()
+
+
+def test_replacement_at_claim_is_restored_without_trashing(tmp_path, monkeypatch):
+    archive = source_archive(tmp_path / "source.zip")
+    plan = archive_dialog.plan_archive(archive)
+    replacement = tmp_path / "replacement.zip"
+    replacement.write_bytes(b"other file")
+    publish = archive_dialog.archive_install._publish
+
+    def replace_before_claim(source, destination, cancelled):
+        if source == archive:
+            archive.rename(tmp_path / "original.zip")
+            replacement.rename(archive)
+        publish(source, destination, cancelled)
+
+    monkeypatch.setattr(archive_dialog.archive_install, "_publish", replace_before_claim)
+    monkeypatch.setattr(archive_dialog, "QFile", None)
+    with pytest.raises(ValueError, match="changed"):
+        archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, lambda: False)
+    assert archive.read_bytes() == b"other file"
+    assert (tmp_path / "original.zip").exists()
+    assert not list(tmp_path.glob(".fpdb-trash-*"))
+
+
+def test_recovery_keeps_both_files_if_original_path_is_taken(tmp_path, monkeypatch):
+    archive = source_archive(tmp_path / "source.zip")
+    plan = archive_dialog.plan_archive(archive)
+    publish = archive_dialog.archive_install._publish
+
+    def occupy_after_claim(source, destination, cancelled):
+        publish(source, destination, cancelled)
+        if source == archive:
+            archive.write_bytes(b"new file")
+
+    class UnavailableTrash:
+        @staticmethod
+        def moveToTrash(_path):  # pylint: disable=invalid-name
+            return False
+
+    monkeypatch.setattr(archive_dialog.archive_install, "_publish", occupy_after_claim)
+    monkeypatch.setattr(archive_dialog, "QFile", UnavailableTrash)
+    with pytest.raises(OSError, match="kept at"):
+        archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, lambda: False)
+    assert archive.read_bytes() == b"new file"
+    (staged,) = tmp_path.glob(".fpdb-trash-*/source.zip")
+    assert staged.read_bytes() != b"new file"
+
+
+def test_cancellation_after_claim_restores_archive(tmp_path, monkeypatch):
+    archive = source_archive(tmp_path / "source.zip")
+    original = archive.read_bytes()
+    plan = archive_dialog.plan_archive(archive)
+    checks = iter((False, True))
+    monkeypatch.setattr(archive_dialog, "QFile", None)
+    with pytest.raises(ValueError, match="cancelled"):
+        archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, lambda: next(checks))
+    assert archive.read_bytes() == original
+    assert not list(tmp_path.glob(".fpdb-trash-*"))
 
 
 def test_cancel_review_waits_for_worker(qtbot, tmp_path, monkeypatch):
@@ -191,3 +252,32 @@ def test_registration_saves_only_chosen_copy_and_rolls_back_on_error(qtbot, tmp_
     assert len(saved) == len(chosen.installations) == 1
     assert not chosen.selections
     assert next(iter(chosen.installations.values())).location == str(path)
+
+
+def test_failed_trash_can_be_retried_after_verified_restore(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    archive = source_archive(tmp_path / "source.zip")
+    original = archive.read_bytes()
+    plan = archive_dialog.plan_archive(archive)
+
+    class UnavailableTrash:
+        @staticmethod
+        def moveToTrash(_path):  # pylint: disable=invalid-name
+            return False
+
+    monkeypatch.setattr(archive_dialog, "QFile", UnavailableTrash)
+    for _ in range(2):
+        result = archive_dialog._trash_with_retry(archive, plan, lambda: False)
+        assert isinstance(result.error, OSError)
+        plan = replace(plan, identity=result.identity)
+        assert archive.read_bytes() == original
+    assert not list(tmp_path.glob(".fpdb-trash-*"))
+
+
+def test_restored_identity_never_accepts_a_replacement(tmp_path):
+    archive = source_archive(tmp_path / "source.zip")
+    plan = archive_dialog.plan_archive(archive)
+    archive.rename(tmp_path / "original.zip")
+    archive.write_bytes(b"replacement")
+    assert archive_dialog._restored_identity(archive, plan.sha256, plan.identity) is None
