@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""Compare an explicitly selected SQLite snapshot with reviewed iPoker evidence."""
+"""Compare an explicitly selected read-only snapshot with reviewed iPoker evidence."""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import os
 import sqlite3
 from collections import Counter
-from contextlib import closing
+from contextlib import closing, contextmanager
 from decimal import Decimal
 from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 FIELDS = ("rank", "buyin", "fee", "entry_currency", "prize", "prize_currency")
 CURRENCIES = {"USD", "EUR", "GBP", "CAD", "AUD", "SEK", "NOK", "DKK"}
@@ -35,6 +37,41 @@ def open_snapshot(path: Path) -> sqlite3.Connection:
     return connection
 
 
+@contextmanager
+def open_server_snapshot(backend: str, dsn: str):
+    """Use a caller-selected server in a read-only, repeatable transaction."""
+    if not dsn:
+        raise ValueError("An explicit server DSN is required")
+    if backend == "postgresql":
+        import psycopg
+
+        connection = psycopg.connect(dsn, autocommit=False)
+    elif backend == "mysql":
+        import pymysql
+
+        url = urlsplit(dsn)
+        if url.scheme not in ("mysql", "mariadb") or not url.hostname or not url.path[1:] or url.query or url.fragment:
+            raise ValueError("Expected a mysql or mariadb URL with an explicit database")
+        connection = pymysql.connect(host=url.hostname, port=url.port or 3306, user=unquote(url.username or ""),
+                                     password=unquote(url.password or ""), database=unquote(url.path[1:]),
+                                     charset="utf8mb4", autocommit=False)
+    else:
+        raise ValueError("Unsupported server backend")
+    try:
+        with closing(connection.cursor()) as cursor:
+            if backend == "postgresql":
+                cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            else:
+                cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                cursor.execute("START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY")
+        yield connection
+    finally:
+        try:
+            connection.rollback()
+        finally:
+            connection.close()
+
+
 def identity(item: dict) -> tuple:
     return (item["site"], str(item["tournament"]), item["player"], item.get("entry_id"))
 
@@ -56,20 +93,25 @@ def validate(item: dict) -> None:
             raise ValueError(f"Invalid {key}")
 
 
-def lookup(connection: sqlite3.Connection, key: tuple) -> list[dict]:
+def lookup(connection, key: tuple, placeholder: str = "?") -> list[dict]:
     site, tournament, player, entry = key
-    rows = connection.execute(
+    sql = (
         'SELECT tp.rank,tt.buyin,tt.fee,tt.currency AS entry_currency,'
         'tp.winnings AS prize,tp.winningsCurrency AS prize_currency,tp.entryId AS stored_entry,'
         '(SELECT COUNT(*) FROM Tourneys other WHERE other.tourneyTypeId=tt.id) AS shared_tournaments '
         'FROM TourneysPlayers tp JOIN Players p ON p.id=tp.playerId '
         'JOIN Tourneys t ON t.id=tp.tourneyId JOIN TourneyTypes tt ON tt.id=t.tourneyTypeId '
         'JOIN Sites s ON s.id=tt.siteId '
-        'WHERE s.name=? AND p.siteId=tt.siteId AND t.siteTourneyNo=? AND p.name=? '
-        'AND (? IS NULL OR tp.entryId=?)',
-        (site, tournament, player, entry, entry),
-    ).fetchall()
-    return [dict(row) for row in rows]
+        'WHERE s.name=? AND p.siteId=tt.siteId AND t.siteTourneyNo=? AND p.name=?'
+    )
+    values = (site, int(tournament), player)
+    if entry is not None:
+        sql += ' AND tp.entryId=?'
+        values += (entry,)
+    with closing(connection.cursor()) as cursor:
+        cursor.execute(sql.replace("?", placeholder), values)
+        columns = [column[0] for column in cursor.description]
+        return [dict(zip(columns, row, strict=True)) for row in cursor.fetchall()]
 
 
 def financials(item: dict, stored: dict) -> dict:
@@ -114,7 +156,7 @@ def financials(item: dict, stored: dict) -> dict:
             "excluded_reason": reason}
 
 
-def assess(connection: sqlite3.Connection, key: tuple, items: list[dict]) -> dict:
+def assess(connection, key: tuple, items: list[dict], placeholder: str = "?") -> dict:
     # Repeated session headers contribute one observation, never repeated prizes.
     unique = {json.dumps({**item, "entry_id": key[3]}, sort_keys=True) for item in items}
     public_key = {"site": key[0], "tournament": key[1],
@@ -122,7 +164,7 @@ def assess(connection: sqlite3.Connection, key: tuple, items: list[dict]) -> dic
     finding = {"identity": public_key, "evidence_records": len(items)}
     if len(unique) != 1:
         return {**finding, "outcome": "unresolved", "reason": "conflicting_evidence"}
-    rows = lookup(connection, key)
+    rows = lookup(connection, key, placeholder)
     if len(rows) != 1:
         return {**finding, "outcome": "unresolved", "reason": "missing_match" if not rows else "ambiguous_match"}
     expected, stored = items[0], rows[0]
@@ -145,17 +187,17 @@ def assess(connection: sqlite3.Connection, key: tuple, items: list[dict]) -> dic
             "shared_tournaments": stored["shared_tournaments"], "financials": financials(expected, stored)}
 
 
-def audit(connection: sqlite3.Connection, evidence: list[dict]) -> dict:
+def audit(connection, evidence: list[dict], placeholder: str = "?") -> dict:
     groups: dict[tuple, list[dict]] = {}
     for item in evidence:
         validate(item)
         key = identity(item)
         if key[3] is None:
-            rows = lookup(connection, key)
+            rows = lookup(connection, key, placeholder)
             if len(rows) == 1 and rows[0]["stored_entry"] == 1:
                 key = (*key[:3], 1)
         groups.setdefault(key, []).append(item)
-    findings = [assess(connection, key, items) for key, items in groups.items()]
+    findings = [assess(connection, key, items, placeholder) for key, items in groups.items()]
     counts = Counter(item["outcome"] for item in findings)
     totals: dict[str, dict] = {}
     for finding in findings:
@@ -177,16 +219,22 @@ def audit(connection: sqlite3.Connection, evidence: list[dict]) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--snapshot", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--snapshot", type=Path)
+    source.add_argument("--server", choices=("postgresql", "mysql"), help="DSN in FPDB_1661_AUDIT_DSN")
     parser.add_argument("--evidence", type=Path, required=True, help="Reviewed JSON evidence array")
     args = parser.parse_args()
-    before = fingerprint(args.snapshot)
+    before = fingerprint(args.snapshot) if args.snapshot else None
     evidence = json.loads(args.evidence.read_text(encoding="utf8"))
     if not isinstance(evidence, list):
         raise ValueError("Evidence must be a JSON array")
-    with closing(open_snapshot(args.snapshot)) as connection:
-        report = audit(connection, evidence)
-    if fingerprint(args.snapshot) != before:
+    if args.snapshot:
+        with closing(open_snapshot(args.snapshot)) as connection:
+            report = audit(connection, evidence)
+    else:
+        with open_server_snapshot(args.server, os.environ.get("FPDB_1661_AUDIT_DSN", "")) as connection:
+            report = audit(connection, evidence, "%s")
+    if args.snapshot and fingerprint(args.snapshot) != before:
         raise RuntimeError("Snapshot changed during audit")
     print(json.dumps(report, indent=2, sort_keys=True))
 

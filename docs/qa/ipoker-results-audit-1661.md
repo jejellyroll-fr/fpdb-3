@@ -11,6 +11,21 @@ python tools/audit_ipoker_results_1661.py \
   --snapshot /path/to/closed-snapshot.sqlite3 --evidence /path/to/reviewed.json
 ```
 
+For a server database, set `FPDB_1661_AUDIT_DSN` to an explicitly selected
+connection string using a read-only account. PostgreSQL accepts a libpq DSN.
+MySQL and MariaDB accept a `mysql://` or `mariadb://` URL with a database name.
+Keep credentials out of command history and report files. Select the backend
+with one of the following commands.
+
+```sh
+python tools/audit_ipoker_results_1661.py --server postgresql --evidence /path/to/reviewed.json
+python tools/audit_ipoker_results_1661.py --server mysql --evidence /path/to/reviewed.json
+```
+
+Server audits use a read-only repeatable-read transaction and roll it back
+on exit. They do not fingerprint a live server. Use a database snapshot or
+replica when a long-running transaction would be disruptive.
+
 Evidence is a JSON array with one record per native tournament, player and
 entry. Amounts are integer minor units. A minimal illustrative record is
 
@@ -62,7 +77,10 @@ ROI was excluded because complete costs and awards were not established.
 
 ## Remaining coverage
 
-This example does not certify PostgreSQL, MySQL, cache reconciliation,
-full-session restart and duplicate import, or all re-entry and currency
-formats. The snapshot diagnostic requires independently reviewed evidence
-and has no automatic native XML discovery or repair mode.
+The opt-in server tests exercise consistent reads and rejected writes against
+disposable PostgreSQL and MariaDB databases with synthetic tables. Run them
+with `FPDB_1661_TEST_ENGINES=postgresql,mariadb` and the database binaries
+required by `tools.wave9_database_parity`. MySQL 8.4, cache reconciliation,
+full-session restart and duplicate import, and all re-entry and currency
+formats remain unverified. The diagnostic requires independently reviewed
+evidence and has no automatic native XML discovery or repair mode.
