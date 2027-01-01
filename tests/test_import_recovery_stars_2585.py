@@ -36,3 +36,15 @@ def test_real_adapter_refuses_unverified_mixed_and_unsupported_sources(legacy_co
     parse = stars_recovery_parser(legacy_config, declaration)
     assert parse(data + data, "utf-8").status == "unsupported"
     assert parse(data.replace(b"Hold'em No Limit", b"Unknown No Limit"), "utf-8").status == "rejected"
+
+
+def test_real_adapter_rejects_incomplete_or_invalid_settlement(legacy_config):
+    data = history("PokerStars", 1001).encode()
+    declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE, id_namespace="PokerStars")
+    parse = stars_recovery_parser(legacy_config, declaration)
+    assert parse(data, "utf-8").status == "accepted"
+    missing = data.replace(b"Beryl collected $0.10 from pot\n", b"").replace(
+        b"Seat 2: Beryl collected ($0.10)\n", b""
+    )
+    assert parse(missing, "utf-8").status != "accepted"
+    assert parse(data.replace(b"$10.00 in chips", b"$1.2.3 in chips"), "utf-8").status == "rejected"

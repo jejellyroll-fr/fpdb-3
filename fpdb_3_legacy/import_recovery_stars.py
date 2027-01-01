@@ -1,12 +1,15 @@
 """PokerStars NLHE adapter for local recovery previews."""
 
 import re
-from decimal import Decimal
+from decimal import Decimal, DecimalException
 
 from fpdb_3_legacy.import_recovery_preview import HandState, ParsedRecovery
 
 _HEADER = re.compile(r"^PokerStars (?:Hand|Game) #", re.MULTILINE)
 _ANY_HEADER = re.compile(r"^[^\r\n]{1,80} (?:Hand|Game) #", re.MULTILINE)
+_STACKS = re.compile(r"^Seat \d+: .+ \((.*?) in chips\)\s*$", re.MULTILINE)
+_SEATS = re.compile(r"^Seat \d+:", re.MULTILINE)
+_AMOUNT = re.compile(r"[$€£]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?\Z")
 
 
 def _value(value):
@@ -31,6 +34,17 @@ def _state(hand, namespace):
                      str(hand.gametype["currency"]), True)
 
 
+def _settled(hand):
+    """Require independently reconciled contributions and awards for a complete hand."""
+    if not getattr(hand, "rake_parsed", False) or hand.rake is None or hand.totalpot is None:
+        return False
+    contributions = (sum(hand.pot.committed.values(), Decimal(0))
+                     + sum(hand.pot.common.values(), Decimal(0)) + hand.pot.stp)
+    return (hand.totalpot > 0 and hand.rake >= 0 and bool(hand.collectees)
+            and contributions == hand.totalpot
+            and sum(hand.collectees.values(), Decimal(0)) + hand.rake == hand.totalpot)
+
+
 def stars_recovery_parser(config, declaration):
     """Build an adapter using an independently verified native declaration.
 
@@ -49,16 +63,24 @@ def stars_recovery_parser(config, declaration):
             text = data.decode(encoding, errors="strict")
             if len(_HEADER.findall(text)) != 1 or len(_ANY_HEADER.findall(text)) != 1:
                 return ParsedRecovery("unsupported")
+            stacks = _STACKS.findall(text)
+            opening = text.split("*** HOLE CARDS ***", 1)[0]
+            if not stacks or len(stacks) != len(_SEATS.findall(opening)) or not all(
+                _AMOUNT.fullmatch(stack) for stack in stacks
+            ):
+                return ParsedRecovery("rejected")
             parser = PokerStars(config, in_path="private.txt", autostart=False,
                                 error_handler=ScopedParseErrorHandler(), source_declaration=declaration)
             hand = parser.processHand(text)
-        except (FpdbError, UnicodeError, ValueError):
+        except (FpdbError, UnicodeError, ValueError, DecimalException):
             return ParsedRecovery("rejected")
         provenance = hand.source_provenance
         if (not provenance or not provenance.resolved or provenance.id_namespace != declaration.id_namespace
                 or (hand.gametype.get("base"), hand.gametype.get("category"), hand.gametype.get("limitType"))
                 != ("hold", "holdem", "nl")):
             return ParsedRecovery("unsupported")
+        if not _settled(hand):
+            return ParsedRecovery("rejected")
         state = _state(hand, declaration.id_namespace)
         return ParsedRecovery("accepted", state) if state else ParsedRecovery("unsupported")
 
