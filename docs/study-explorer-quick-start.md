@@ -313,3 +313,8 @@ keeps the study ID, optional room and the selected format. Private player,
 date and cohort filters are not saved. Open it from **Discovery → Study
 shortcuts**. A missing room or changed study definition prevents opening.
 Shortcuts stay in the local profile and are not included in shared layouts.
+
+Use **Discovery → Save layout shortcut** to reference a locally saved layout.
+Renaming the layout preserves its shortcut. Changing its definition requires
+creating a new shortcut after reviewing the changes. Layout IDs remain local
+and are omitted from exported `.fpdbstudy` files.

@@ -6,7 +6,14 @@ import pytest
 from fpdb_3_legacy.mixed_game_studies import study_explorer_registry
 from fpdb_3_legacy.research_studies import StudyRegistry
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
-from fpdb_3_legacy.research_study_shortcuts import StudyShortcutStore, create_shortcut, resolve_shortcut
+from fpdb_3_legacy.research_study_layouts import StudyLayoutStore, encode_layout
+from fpdb_3_legacy.research_study_shortcuts import (
+    StudyShortcutStore,
+    create_layout_shortcut,
+    create_shortcut,
+    resolve_layout_shortcut,
+    resolve_shortcut,
+)
 
 
 def test_local_shortcuts_use_ids_and_refuse_missing_dependencies(tmp_path):
@@ -53,6 +60,27 @@ def test_shortcuts_do_not_restore_private_filters_or_duplicate_ids(tmp_path):
         store.read()
 
 
+def test_layout_shortcut_survives_rename_and_refuses_changed_definition(tmp_path):
+    from fpdb_3_legacy.GuiStudyLayouts import default_layout
+
+    registry = study_explorer_registry()
+    layout = default_layout(registry, "mtt_preflop_rfi", "Original")
+    store = StudyLayoutStore(registry, tmp_path / "layouts.json")
+    # Existing name-indexed stores remain readable and receive stable IDs.
+    store.path.write_text(json.dumps({"original": encode_layout(layout, registry)}))
+    layout_id = store.id_for_name("Original")
+    shortcut = create_layout_shortcut(store, layout_id, "My layout")
+    store.save(replace(layout, name="Renamed"), overwrite=True, layout_id=layout_id)
+    assert store.id_for_name("Renamed") == layout_id
+    assert resolve_layout_shortcut(shortcut, store).name == "Renamed"
+    assert "layout_id" not in encode_layout(store.load_id(layout_id), registry)
+    store.save(replace(layout, name="Renamed", min_sample=99), overwrite=True)
+    with pytest.raises(ValueError, match="dependency has changed"):
+        resolve_layout_shortcut(shortcut, store)
+    store.save(replace(layout, name="Copy"))
+    assert store.id_for_name("Copy") != layout_id
+
+
 @pytest.mark.qt
 def test_shortcut_menu_resolves_only_on_explicit_open(qtbot, tmp_path, monkeypatch):
     import fpdb_3_legacy.GuiStudyExplorer as gui
@@ -86,3 +114,29 @@ def test_shortcut_menu_resolves_only_on_explicit_open(qtbot, tmp_path, monkeypat
     widget._open_shortcut()
     assert queries == ["SELECT name FROM Sites"]
     assert opened[0].effective_filters["site"] == "PokerStars.COM"
+
+
+@pytest.mark.qt
+def test_layout_shortcut_menu_opens_the_saved_layout(qtbot, tmp_path, monkeypatch):
+    import fpdb_3_legacy.GuiStudyExplorer as gui
+    import fpdb_3_legacy.GuiStudyLayouts as layouts_gui
+
+    registry = study_explorer_registry()
+    widget = gui.GuiStudyExplorer(registry=registry, state_path=tmp_path / "history.json")
+    qtbot.addWidget(widget)
+    widget.layout_store = StudyLayoutStore(registry, tmp_path / "layouts.json")
+    layout = layouts_gui.default_layout(registry, "mtt_preflop_rfi", "Original")
+    widget.layout_store.save(layout)
+    layout_id = widget.layout_store.id_for_name("Original")
+    monkeypatch.setattr(gui.QInputDialog, "getText", lambda *args, **kwargs: ("Shortcut", True))
+    monkeypatch.setattr(gui.QInputDialog, "getItem", lambda _parent, _title, _label, items, *_: (items[0], True))
+    widget._save_layout_shortcut()
+    library = layouts_gui.StudyLayoutLibrary(widget.layout_store)
+    qtbot.addWidget(library)
+    monkeypatch.setattr(gui.QInputDialog, "getText", lambda *args, **kwargs: ("Renamed", True))
+    library.rename_selected()
+    assert widget.layout_store.id_for_name("Renamed") == layout_id
+    opened = []
+    monkeypatch.setattr(layouts_gui, "show_layout_window", lambda _owner, selected, *_: opened.append(selected))
+    widget._open_shortcut()
+    assert opened == [replace(layout, name="Renamed")]
