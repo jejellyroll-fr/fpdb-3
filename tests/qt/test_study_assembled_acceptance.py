@@ -409,6 +409,11 @@ def test_study_acceptance_detects_stale_theme(qapp, qtbot, tmp_path, monkeypatch
         host = _open_host(qtbot, tmp_path, monkeypatch, study_config, 1024, 768)
         _require_client_size(host, 1024, 768)
         explorer = host.nb.currentWidget()
+        # Sample the viewport below a single visible row. With a long list the
+        # corner can land on an item painted with the alternate-row color,
+        # depending on fractional device pixel scaling.
+        explorer.search_edit.setText("River · Facing a barrel")
+        qtbot.waitUntil(lambda: explorer.study_list.count() == 1)
         qapp.processEvents()
         light_base = _view_background(explorer.study_list)
         switch_theme_like_the_app("dark_teal.xml")
