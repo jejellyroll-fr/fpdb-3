@@ -30,7 +30,9 @@ application's lowball value path and financial records remain unchanged.
 ## Final-draw all-in controls · 1 January 2027
 
 The final-draw EV path is tested with the pinned pypoker-eval 1.3.6 binding
-on macOS ARM64, Python 3.12.14. A wheel and a seven-low exchange winners
+on macOS ARM64, Python 3.12.14. The earlier ranking run used Python 3.11.16.
+The loaded module was `pokereval.py` in the active environment’s site-packages,
+with `PokerEval.ranking_capabilities()` reporting rank support for `low_27` and `a5`. A wheel and a seven-low exchange winners
 between deuce-to-seven and ace-to-five. Both single and triple draw and both
 player orders are checked. Unknown final cards and all-ins before the last
 draw leave EV unset.
@@ -39,5 +41,27 @@ draw leave EV unset.
 python -m pytest -q tests/test_lowball_draw_ev_1581.py
 ```
 
-Nine tests passed. This checks completed decisions only. It does not certify
+The final-draw tests also exercise real pot layers and independent ranking controls. This checks completed decisions only. It does not certify
 equity before future draws or native room histories for 2-7 Razz.
+
+## Scope and comparison
+
+The preceding application baseline already routes completed draws to the
+variant-specific equity evaluator. This change adds verification only.
+
+| Variant | Baseline evidence | Added verification |
+| --- | --- | --- |
+| 2-7 single/triple draw | Completed-draw routing present | Seven-low wins over an ace-high straight-shaped holding; ace-high unpaired beats a pair in rank controls |
+| A-5 single/triple draw | Completed-draw routing present | Wheel wins in both seats; nine-low evaluates without a qualifier |
+| Stud8 / PLO8 | Existing qualified low route | Wheel qualifies, nine-low does not; Omaha uses two hole cards |
+| Hold'em | Existing high route | Royal flush outranks a pair |
+| Ordinary Razz | Existing A-5 route | Wheel rank agrees with A-5 |
+| Badugi | Existing four-card route | Four distinct suits and ranks evaluate |
+
+Earlier all-ins with future draws, incomplete showdown cards, and native
+2-7 Razz equity remain unsupported by these controls. Native room histories
+and all display routes are outside this verification. No historical database
+was scanned. For #1457, stored pre-fix all-in EV rows for affected draw hands
+may differ from a fresh calculation, while hands without eligible complete
+showdowns cannot be reconstructed from these tests. Historical impact counts
+and any repair require a separate authorized audit and repair process.
