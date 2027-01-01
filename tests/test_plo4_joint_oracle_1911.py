@@ -28,22 +28,24 @@ def five_card_score(cards):
     wheel = ranks == [14, 5, 4, 3, 2]
     high = 5 if wheel else ranks[0]
     if flush and (straight or wheel):
-        return (8, high)
-    if groups[0][0] == 4:
-        return (7, groups[0][1], groups[1][1])
-    if [g[0] for g in groups] == [3, 2]:
-        return (6, groups[0][1], groups[1][1])
-    if flush:
-        return (5, *ranks)
-    if straight or wheel:
-        return (4, high)
-    if groups[0][0] == 3:
-        return (3, *(rank for _, rank in groups))
-    if [g[0] for g in groups[:2]] == [2, 2]:
-        return (2, *(rank for _, rank in groups))
-    if groups[0][0] == 2:
-        return (1, *(rank for _, rank in groups))
-    return (0, *ranks)
+        score = (8, high)
+    elif groups[0][0] == 4:
+        score = (7, groups[0][1], groups[1][1])
+    elif [g[0] for g in groups] == [3, 2]:
+        score = (6, groups[0][1], groups[1][1])
+    elif flush:
+        score = (5, *ranks)
+    elif straight or wheel:
+        score = (4, high)
+    elif groups[0][0] == 3:
+        score = (3, *(rank for _, rank in groups))
+    elif [g[0] for g in groups[:2]] == [2, 2]:
+        score = (2, *(rank for _, rank in groups))
+    elif groups[0][0] == 2:
+        score = (1, *(rank for _, rank in groups))
+    else:
+        score = (0, *ranks)
+    return score
 
 
 def omaha_score(pocket, board):
