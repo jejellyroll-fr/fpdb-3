@@ -61,7 +61,7 @@ QT_QPA_PLATFORM=offscreen FPDB_1692_TEST_ENGINES=postgresql,mariadb,mysql \
   python -m pytest -q -m "" tests/qt/test_plo4_scenario_replayer_1692.py
 ```
 
-The servers must be available on `PATH`. MySQL must be version 8.4. The
+The server helper requires a non-root POSIX account. The servers must be available on `PATH`. MySQL must be version 8.4. The
 optional `FPDB_1692_MYSQL_BINARY` selects its local executable. Each server
 uses a fresh temporary data directory and random credentials. The test checks
 cancel and confirmation against an existing note, status and tag. It uses a

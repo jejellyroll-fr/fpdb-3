@@ -23,11 +23,20 @@ from tools.wave9_database_parity import _server
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
-@pytest.fixture(params=["sqlite", *filter(None, os.environ.get("FPDB_1692_TEST_ENGINES", "").split(","))])
+def _engines(value):
+    names = [name.strip() for name in value.split(",") if name.strip()]
+    if any(name not in {"postgresql", "mariadb", "mysql"} for name in names) or len(set(names)) != len(names):
+        raise pytest.UsageError("FPDB_1692_TEST_ENGINES must contain unique postgresql, mariadb or mysql names")
+    return names
+
+
+@pytest.fixture(params=["sqlite", *_engines(os.environ.get("FPDB_1692_TEST_ENGINES", ""))])
 def review_database(request, tmp_path):
     config = golden.build_config(tmp_path, config_file=Path(__file__).resolve().parents[2] / "HUD_config.xml.example")
     with ExitStack() as stack:
         if request.param != "sqlite":
+            if os.name != "posix" or (hasattr(os, "geteuid") and os.geteuid() == 0):
+                pytest.skip("Disposable SQL servers require a non-root POSIX account")
             directory = stack.enter_context(tempfile.TemporaryDirectory(
                 prefix="fpdb-1692-", dir="/tmp" if os.name == "posix" else None,
             ))
@@ -79,3 +88,10 @@ def test_real_replayer_saves_only_after_confirmation(qtbot, review_database, tmp
     assert bookmark.tags == ("Study",)
     assert replay.replay_context().next_action.actor == replay.Heroes
     assert replay.replay_context().next_action.street == "FLOP"
+
+
+def test_review_backend_names_are_validated():
+    assert _engines(" postgresql, mysql ") == ["postgresql", "mysql"]
+    for invalid in ("myql", "mysql,mysql"):
+        with pytest.raises(pytest.UsageError):
+            _engines(invalid)
