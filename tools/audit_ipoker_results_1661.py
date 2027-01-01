@@ -58,6 +58,7 @@ def validate(item: dict) -> None:
 
 def lookup(connection: sqlite3.Connection, key: tuple) -> list[dict]:
     site, tournament, player, entry = key
+    # Explicit typing also allows PostgreSQL to bind an unnumbered entry.
     rows = connection.execute(
         'SELECT tp.rank,tt.buyin,tt.fee,tt.currency AS entry_currency,'
         'tp.winnings AS prize,tp.winningsCurrency AS prize_currency,tp.entryId AS stored_entry,'
@@ -66,7 +67,7 @@ def lookup(connection: sqlite3.Connection, key: tuple) -> list[dict]:
         'JOIN Tourneys t ON t.id=tp.tourneyId JOIN TourneyTypes tt ON tt.id=t.tourneyTypeId '
         'JOIN Sites s ON s.id=tt.siteId '
         'WHERE s.name=? AND p.siteId=tt.siteId AND t.siteTourneyNo=? AND p.name=? '
-        'AND (? IS NULL OR tp.entryId=?)',
+        'AND (CAST(? AS DECIMAL(20,0)) IS NULL OR tp.entryId=?)',
         (site, tournament, player, entry, entry),
     ).fetchall()
     return [dict(row) for row in rows]
