@@ -21,22 +21,22 @@ def test_opt_in_profile_retention_restart_and_clear(tmp_path):
     other.mkdir()
     record = capture(source)
     disabled = RecoveryJournal(profile)
-    assert disabled.records() == ()
+    assert not disabled.records()
     with pytest.raises(PermissionError):
         disabled.add(record)
-    assert list(profile.iterdir()) == []
+    assert not list(profile.iterdir())
     journal = RecoveryJournal(profile, enabled=True, limit=2)
     for reason in ("first", "second", "third"):
         journal.add(replace(record, reason=reason))
     reopened = RecoveryJournal(profile, enabled=True)
     assert [r.reason for r in reopened.records()] == ["third", "second"]
     assert all(r.namespace == "PokerStars" and r.parser_version == "2.1" for r in reopened.records())
-    assert RecoveryJournal(other, enabled=True).records() == ()
+    assert not RecoveryJournal(other, enabled=True).records()
     assert not list(other.iterdir())
     if os.name != "nt":
         assert journal.path.stat().st_mode & 0o077 == 0
     reopened.clear()
-    assert journal.records() == ()
+    assert not journal.records()
     assert source.read_bytes() == b"head0001tail"
 
 

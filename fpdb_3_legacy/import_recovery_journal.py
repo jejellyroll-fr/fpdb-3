@@ -12,7 +12,7 @@ import os
 import re
 import sqlite3
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from pathlib import Path
 
 MAX_RECORD_BYTES = 1024 * 1024
@@ -22,7 +22,8 @@ _KINDS = {"rejected", "partial"}
 
 
 @dataclass(frozen=True)
-class RecoveryRecord:
+class RecoveryRecord:  # pylint: disable=too-many-instance-attributes
+    """Immutable metadata matching one journal row."""
     source: str
     namespace: str
     offset: int
@@ -128,15 +129,16 @@ class RecoveryJournal:
     def add(self, record: RecoveryRecord):
         if record.id is not None:
             raise ValueError("Record already has a journal ID")
-        values = tuple(getattr(record, name) for name in RecoveryRecord.__dataclass_fields__ if name != "id")
-        with closing(self._connect(write=True)) as db, db:
-            cursor = db.execute(
-                "INSERT INTO records (source, namespace, offset, length, source_digest, record_digest, "
-                "encoding, parser, parser_version, reason, prior_status) VALUES (?,?,?,?,?,?,?,?,?,?,?)", values
-            )
-            db.execute("DELETE FROM records WHERE id NOT IN (SELECT id FROM records ORDER BY id DESC LIMIT ?)",
-                       (self.limit,))
-            return cursor.lastrowid
+        values = tuple(getattr(record, field.name) for field in fields(record) if field.name != "id")
+        with closing(self._connect(write=True)) as db:
+            with db:
+                cursor = db.execute(
+                    "INSERT INTO records (source, namespace, offset, length, source_digest, record_digest, "
+                    "encoding, parser, parser_version, reason, prior_status) VALUES (?,?,?,?,?,?,?,?,?,?,?)", values
+                )
+                db.execute("DELETE FROM records WHERE id NOT IN (SELECT id FROM records ORDER BY id DESC LIMIT ?)",
+                           (self.limit,))
+                return cursor.lastrowid
 
     def records(self):
         if not self.enabled or not self.path.exists():
