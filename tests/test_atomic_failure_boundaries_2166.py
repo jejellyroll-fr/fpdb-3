@@ -16,11 +16,24 @@ from tests.test_stars_room_boundaries_2163 import history
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINES = ["sqlite", *filter(None, os.environ.get("FPDB_ADMISSION_ENGINES", "").split(","))]
-TABLES = (
-    "Hands", "Players", "Gametypes", "Tourneys", "TourneyTypes", "TourneysPlayers",
-    "HandsPlayers", "HandsActions", "HandsSituations", "HandsStove", "HudCache", "CardsCache",
-    "PositionsCache", "Sessions", "SessionsCache", "TourneysCache",
-)
+TABLE_QUERIES = {
+    'Hands': "SELECT * FROM Hands",
+    'Players': "SELECT * FROM Players",
+    'Gametypes': "SELECT * FROM Gametypes",
+    'Tourneys': "SELECT * FROM Tourneys",
+    'TourneyTypes': "SELECT * FROM TourneyTypes",
+    'TourneysPlayers': "SELECT * FROM TourneysPlayers",
+    'HandsPlayers': "SELECT * FROM HandsPlayers",
+    'HandsActions': "SELECT * FROM HandsActions",
+    'HandsSituations': "SELECT * FROM HandsSituations",
+    'HandsStove': "SELECT * FROM HandsStove",
+    'HudCache': "SELECT * FROM HudCache",
+    'CardsCache': "SELECT * FROM CardsCache",
+    'PositionsCache': "SELECT * FROM PositionsCache",
+    'Sessions': "SELECT * FROM Sessions",
+    'SessionsCache': "SELECT * FROM SessionsCache",
+    'TourneysCache': "SELECT * FROM TourneysCache",
+}
 BOUNDARIES = (
     "prepInsert", "updateSessionsCache", "insertHands", "updateCardsCache", "updatePositionsCache",
     "updateHudCache", "insertHandsPlayers", "insertHandsActions", "store_hand_provenance",
@@ -33,8 +46,8 @@ def _snapshot(config):
     try:
         cursor = db.get_cursor()
         result = {}
-        for table in TABLES:
-            cursor.execute(f"SELECT * FROM {table}")  # nosec B608 - fixed table allowlist
+        for table, query in TABLE_QUERIES.items():
+            cursor.execute(query)
             result[table] = sorted((tuple(row) for row in cursor.fetchall()), key=repr)
         return result
     finally:
@@ -102,7 +115,7 @@ def test_failures_after_each_write_restore_all_business_rows(tmp_path, backend, 
             original = getattr(owner, boundary)
             reached = []
 
-            def fail_after(*args, **kwargs):
+            def fail_after(*args, original=original, reached=reached, boundary=boundary, **kwargs):
                 result = original(*args, **kwargs)
                 reached.append(True)
                 if boundary == "store_hand_provenance" or len(reached) == 2:
