@@ -61,63 +61,70 @@ def _supports_rule(engine: str, rules: Collection[str], rule_id: str) -> bool:
 
 
 def validate_registry(registry: Mapping[str, Any]) -> None:
-    if (not isinstance(registry, Mapping) or type(registry.get("schema_version")) is not int
-            or registry.get("schema_version") != SCHEMA_VERSION or not isinstance(registry.get("rules"), list)):
+    if not isinstance(registry, Mapping):
         raise ValueError("Unsupported ranking registry schema")
-    ids = set()
+    schema = registry.get("schema_version")
+    valid_schema = isinstance(schema, int) and not isinstance(schema, bool) and schema == SCHEMA_VERSION
+    if not valid_schema or not isinstance(registry.get("rules"), list):
+        raise ValueError("Unsupported ranking registry schema")
+    ids: set[str] = set()
     for entry in registry["rules"]:
-        required = {
-            "id",
-            "network",
-            "aliases",
-            "variant",
-            "format",
-            "valid_from",
-            "valid_until",
-            "rule_id",
-            "status",
-            "source",
-            "source_date",
-            "qualifier",
-            "native_evidence",
-        }
-        if not isinstance(entry, Mapping) or not required <= entry.keys():
-            raise ValueError("Missing or duplicate ranking profile")
-        text_fields = ("id", "network", "variant", "format", "rule_id", "status", "source", "qualifier")
-        if not all(isinstance(entry[field], str) and entry[field].strip() for field in text_fields):
-            raise ValueError("Invalid ranking profile")
-        if entry["id"] in ids:
-            raise ValueError("Missing or duplicate ranking profile")
-        ids.add(entry["id"])
-        aliases = entry["aliases"]
-        valid_aliases = isinstance(aliases, list) and bool(aliases) and all(
-            isinstance(alias, str) and alias.strip() for alias in aliases
-        )
-        valid_rule = entry["rule_id"] in RULE_IDS and entry["status"] in {"documented", "verified"}
-        evidence = entry["native_evidence"]
-        if not (valid_aliases and valid_rule and isinstance(evidence, list)
-                and all(isinstance(item, str) and item.strip() for item in evidence)):
-            raise ValueError("Invalid ranking profile")
-        for field in ("valid_from", "valid_until", "source_date"):
-            value = entry[field]
-            if value is not None:
-                try:
-                    valid_date = isinstance(value, str) and date.fromisoformat(value).isoformat() == value
-                except ValueError:
-                    valid_date = False
-                if not valid_date:
-                    raise ValueError("Invalid ranking profile date")
-        start, end = _date(entry["valid_from"]), _date(entry["valid_until"])
-        _date(entry["source_date"])
-        if start and end and end < start:
-            raise ValueError("Invalid ranking profile date range")
-        if entry["status"] == "verified" and (
-            not start
-            or not end
-            or not entry["native_evidence"]
-            or not all(isinstance(item, str) and item.strip() for item in entry["native_evidence"])
-        ):
-            raise ValueError("Verified profiles require bounded dates and native evidence")
+        _validate_entry(entry, ids)
+
+
+def _validate_entry(entry, ids):
+    required = {
+        "id",
+        "network",
+        "aliases",
+        "variant",
+        "format",
+        "valid_from",
+        "valid_until",
+        "rule_id",
+        "status",
+        "source",
+        "source_date",
+        "qualifier",
+        "native_evidence",
+    }
+    if not isinstance(entry, Mapping) or not required <= entry.keys():
+        raise ValueError("Missing or duplicate ranking profile")
+    text_fields = ("id", "network", "variant", "format", "rule_id", "status", "source", "qualifier")
+    if not all(isinstance(entry[field], str) and entry[field].strip() for field in text_fields):
+        raise ValueError("Invalid ranking profile")
+    if entry["id"] in ids:
+        raise ValueError("Missing or duplicate ranking profile")
+    ids.add(entry["id"])
+    aliases = entry["aliases"]
+    valid_aliases = isinstance(aliases, list) and bool(aliases) and all(
+        isinstance(alias, str) and alias.strip() for alias in aliases
+    )
+    valid_rule = entry["rule_id"] in RULE_IDS and entry["status"] in {"documented", "verified"}
+    evidence = entry["native_evidence"]
+    if not (valid_aliases and valid_rule and isinstance(evidence, list)
+            and all(isinstance(item, str) and item.strip() for item in evidence)):
+        raise ValueError("Invalid ranking profile")
+    start, end = _validate_dates(entry)
+    if entry["status"] == "verified" and (not start or not end or not evidence):
+        raise ValueError("Verified profiles require bounded dates and native evidence")
+
+
+def _validate_dates(entry):
+    for field in ("valid_from", "valid_until", "source_date"):
+        value = entry[field]
+        if value is not None:
+            try:
+                valid_date = isinstance(value, str) and date.fromisoformat(value).isoformat() == value
+            except ValueError:
+                valid_date = False
+            if not valid_date:
+                raise ValueError("Invalid ranking profile date")
+    start, end = _date(entry["valid_from"]), _date(entry["valid_until"])
+    _date(entry["source_date"])
+    if start and end and end < start:
+        raise ValueError("Invalid ranking profile date range")
+    return start, end
 
 
 def _matching_entry(registry, room, variant, played_on, game_format):
