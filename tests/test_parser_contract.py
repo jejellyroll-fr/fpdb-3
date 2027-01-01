@@ -39,10 +39,6 @@ KNOWN_CONTRACT_DEBT: dict[str, set[tuple[str, str]]] = {
     "regression/PokerTracker/Flop/NLHE-6max-USD-0.02-0.04-201412.Merge.weird.allin.sb.corrupted.txt": {
         ("readAction", "actions.PREFLOP")
     },
-    # The turn of an iPoker archive read through PokerTracker repeats the flop.
-    "regression/PokerTracker/Flop/PLO-2max-USD-50.00-100.00-201308.iPoker.archive.txt": {
-        ("readCommunityCards", "board.TURN")
-    },
 }
 
 
