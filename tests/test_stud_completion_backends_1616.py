@@ -56,7 +56,7 @@ def test_stud8_native_third_street_prices():
 @pytest.mark.integration
 @pytest.mark.parametrize("backend", ENGINES)
 @pytest.mark.parametrize(("fixture", "small", "bring_in", "expected"), BACKEND_CASES)
-def test_stud_completion_on_disposable_server(tmp_path, legacy_config, backend, fixture, small, bring_in, expected):
+def test_stud_completion_on_disposable_server(legacy_config, backend, fixture, small, bring_in, expected):
     from tools.wave9_database_parity import _server
 
     # Short socket paths are required on macOS and Linux.
