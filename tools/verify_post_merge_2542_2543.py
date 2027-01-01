@@ -11,7 +11,7 @@ import json
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404  # isolated pytest subprocesses
 import sys
 import tempfile
 from pathlib import Path
@@ -108,7 +108,7 @@ def run_pytest(root, scratch, name, args):
                "-o", "addopts=", "--strict-markers", "-q", "--tb=short", *args]
     try:
         proc = subprocess.run(command, cwd=root, env=env, capture_output=True, text=True,
-                              timeout=180, check=False)  # noqa: S603
+                              timeout=180, check=False)  # noqa: S603  # nosec B603  # fixed pytest executable
     except subprocess.TimeoutExpired as exc:
         raise RuntimeError(f"{name}: timeout") from exc
     if not report.exists():
