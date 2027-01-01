@@ -26,3 +26,18 @@ QT_QPA_PLATFORM=offscreen python -m pytest -o addopts= -q \
 This verifies the installed ranking API directly. It does not certify native
 room histories for 2-7 Razz, 2-7 Razz equity, or every display route. The
 application's lowball value path and financial records remain unchanged.
+
+## Final-draw all-in controls · 1 January 2027
+
+The final-draw EV path is tested with the pinned pypoker-eval 1.3.6 binding
+on macOS ARM64, Python 3.12.14. A wheel and a seven-low exchange winners
+between deuce-to-seven and ace-to-five. Both single and triple draw and both
+player orders are checked. Unknown final cards and all-ins before the last
+draw leave EV unset.
+
+```sh
+python -m pytest -q tests/test_lowball_draw_ev_1581.py
+```
+
+Nine tests passed. This checks completed decisions only. It does not certify
+equity before future draws or native room histories for 2-7 Razz.
