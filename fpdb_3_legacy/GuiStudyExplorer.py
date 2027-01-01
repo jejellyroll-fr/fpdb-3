@@ -12,11 +12,13 @@ from PySide6.QtWidgets import (
     QComboBox,
     QGridLayout,
     QHBoxLayout,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
     QMenu,
+    QMessageBox,
     QPushButton,
     QSizePolicy,
     QToolButton,
@@ -33,6 +35,7 @@ from fpdb_3_legacy.research_studies import StudyRegistry, StudySpec
 from fpdb_3_legacy.research_study_context import ContextDraft, ContextEditor, ContextError
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel, StudySelection
 from fpdb_3_legacy.research_study_preferences import DiscoveryMode, DiscoveryPreferences, StudyDiscoveryPreferences
+from fpdb_3_legacy.research_study_shortcuts import StudyShortcutStore, create_shortcut, resolve_shortcut
 from fpdb_3_legacy.responsive_layout import (
     CollapsibleSection,
     PaneSwitcher,
@@ -60,6 +63,7 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             registry = study_explorer_registry(get_format_locale())
         self.model = StudyExplorerModel(registry, state_path)
         history_path = self.model.history.path
+        self.shortcuts = StudyShortcutStore(history_path.with_suffix(".shortcuts.json"))
         preference_path = (Path(discovery_path) if discovery_path is not None
                            else history_path.with_suffix(".discovery.json"))
         games = [game.id for game in self.model.games()]
@@ -138,6 +142,10 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         self.reset_discovery_action.triggered.connect(self._reset_discovery)
         self.saved_layouts_action = self.discovery_menu.addAction(_("Saved layouts…"))
         self.saved_layouts_action.triggered.connect(self._browse_layouts)
+        self.save_shortcut_action = self.discovery_menu.addAction(_("Save study shortcut…"))
+        self.save_shortcut_action.triggered.connect(self._save_shortcut)
+        self.open_shortcut_action = self.discovery_menu.addAction(_("Study shortcuts…"))
+        self.open_shortcut_action.triggered.connect(self._open_shortcut)
         layout.addLayout(self.toolbar)
         self.discovery_notice = QLabel()
         self.discovery_notice.setWordWrap(True)
@@ -676,6 +684,55 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
         from .GuiStudyLayouts import browse_layouts  # noqa: PLC0415
 
         browse_layouts(self, self.model.registry, self.conf, self.sql, self.main_window, self.db)
+
+    def _save_shortcut(self) -> None:
+        if self._selected is None:
+            return
+        label, accepted = QInputDialog.getText(self, _("Study shortcut"), _("Shortcut name"))
+        if not accepted:
+            return
+        room, accepted = QInputDialog.getText(self, _("Study shortcut"), _("Room name (optional)"))
+        if not accepted:
+            return
+        fmt = self._tournament()
+        try:
+            shortcut = create_shortcut(self.model.registry, self._selected.id, label, room=room.strip() or None,
+                                       format=None if fmt is None else "tournament" if fmt else "cash")
+            self.shortcuts.save(shortcut)
+        except (ValueError, OSError) as exc:
+            QMessageBox.warning(self, _("Study shortcut"), str(exc))
+
+    def _open_shortcut(self) -> None:
+        try:
+            entries = self.shortcuts.read()
+            if not entries:
+                QMessageBox.information(self, _("Study shortcuts"), _("No study shortcuts saved."))
+                return
+            labels = [f"{item.label} [{item.id}]" for item in entries]
+            label, accepted = QInputDialog.getItem(self, _("Study shortcuts"), _("Choose a shortcut"), labels, 0, False)
+            if not accepted:
+                return
+            shortcut = entries[labels.index(label)]
+            rooms = self._shortcut_rooms() if shortcut.room else ()
+            selection = resolve_shortcut(shortcut, self.model, available_rooms=rooms)
+        except (ValueError, OSError) as exc:
+            QMessageBox.warning(self, _("Study shortcuts"), str(exc))
+            return
+        self.opened_selection = selection
+        self.study_opened.emit(selection)
+
+    def _shortcut_rooms(self) -> tuple[str, ...]:
+        if self.db is None:
+            raise ValueError(_("Room verification requires an open database."))
+        try:
+            cursor = self.db.get_cursor()
+            try:
+                cursor.execute("SELECT name FROM Sites")
+                return tuple(row[0] for row in cursor.fetchall())
+            finally:
+                cursor.close()
+        except Exception as exc:
+            raise ValueError(_("Unable to verify the requested room.")) from exc
 
     def _open_selected(self) -> None:
         if (self._selected is None or self.selected_panel_id() is None

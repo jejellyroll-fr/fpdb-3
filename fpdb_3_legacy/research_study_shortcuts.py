@@ -1,0 +1,112 @@
+"""Local Study Explorer shortcuts. These records are never portable layouts."""
+
+import json
+import os
+import re
+import tempfile
+from dataclasses import asdict, dataclass, replace
+from pathlib import Path
+from uuid import uuid4
+
+from .Configuration import CONFIG_PATH
+from .research_study_layouts import LayoutPanel, StudyLayout, _definition_reference
+
+
+@dataclass(frozen=True)
+class StudyShortcut:
+    id: str
+    label: str
+    study_id: str
+    dependency: str
+    room: str | None = None
+    format: str | None = None
+
+
+def _dependency(study, registry):
+    layout = StudyLayout(study.id, study.id, tuple(LayoutPanel(p.id, grouping=p.group_by) for p in study.panels))
+    return _definition_reference(layout, registry)["sha256"]
+
+
+def _validate(shortcut):
+    if (not isinstance(shortcut.id, str) or not isinstance(shortcut.dependency, str)
+            or not re.fullmatch(r"[0-9a-f]{32}", shortcut.id) or not re.fullmatch(r"sha256:[0-9a-f]{64}", shortcut.dependency)
+            or not isinstance(shortcut.label, str) or not shortcut.label.strip() or len(shortcut.label) > 80
+            or not isinstance(shortcut.study_id, str) or not shortcut.study_id
+            or shortcut.room is not None and (not isinstance(shortcut.room, str) or not shortcut.room)
+            or shortcut.format not in (None, "cash", "tournament")):
+        raise ValueError("Invalid local study shortcut")
+    return shortcut
+
+
+def create_shortcut(registry, study_id, label, *, room=None, format=None):
+    """Capture stable study semantics without opening a database or query."""
+    study = registry.get(study_id)
+    return _validate(StudyShortcut(uuid4().hex, label, study.id, _dependency(study, registry), room, format))
+
+
+def resolve_shortcut(shortcut, explorer, *, available_rooms=()):
+    """Resolve explicitly. Missing dependencies or rooms always refuse opening."""
+    _validate(shortcut)
+    try:
+        study = explorer.registry.get(shortcut.study_id)
+    except KeyError:
+        raise ValueError("Study dependency is missing") from None
+    if _dependency(study, explorer.registry) != shortcut.dependency:
+        raise ValueError("Study or metric dependency has changed")
+    if shortcut.room is not None and shortcut.room not in available_rooms:
+        raise ValueError("Requested room is unavailable")
+    context = {} if shortcut.format is None else {"tournament": shortcut.format == "tournament"}
+    selection = explorer.open_study(shortcut.study_id, context_filters=context, remember=False)
+    if not selection.available:
+        raise ValueError(selection.unavailable_reason)
+    if shortcut.room is not None:
+        filters = [study.base_filters, *(study.panel(panel.id).query.resolved()[1] for panel in study.panels)]
+        if any("site" in item and item["site"] != shortcut.room for item in filters):
+            raise ValueError("Requested room conflicts with the study")
+        selection = replace(selection, context_filters={**context, "site": shortcut.room},
+                            effective_filters={**selection.effective_filters, "site": shortcut.room})
+    return selection
+
+
+class StudyShortcutStore:
+    """Private local shortcuts, keyed by ID. Loading never resolves or runs a query."""
+
+    def __init__(self, path=None):
+        self.path = Path(path) if path is not None else Path(CONFIG_PATH) / "study_shortcuts.json"
+
+    def read(self):
+        if not self.path.exists():
+            return ()
+        if self.path.stat().st_size > 64 * 1024:
+            raise ValueError("Local shortcuts file is too large")
+        try:
+            raw = json.loads(self.path.read_text(encoding="utf-8"))
+            if not isinstance(raw, list):
+                raise ValueError("Invalid local shortcuts file")
+            entries = tuple(_validate(StudyShortcut(**item)) for item in raw)
+            if len({item.id for item in entries}) != len(entries):
+                raise ValueError("Duplicate shortcut ID")
+            return entries
+        except (TypeError, KeyError) as exc:
+            raise ValueError("Invalid local shortcuts file") from exc
+
+    def save(self, shortcut, *, replace_existing=False):
+        _validate(shortcut)
+        entries = {item.id: item for item in self.read()}
+        if shortcut.id in entries and not replace_existing:
+            raise ValueError("Shortcut ID already exists")
+        if replace_existing and shortcut.id not in entries:
+            raise ValueError("Shortcut ID does not exist")
+        entries[shortcut.id] = shortcut
+        data = json.dumps([asdict(entries[key]) for key in sorted(entries)], ensure_ascii=False, indent=2)
+        if len(data.encode("utf-8")) > 64 * 1024:
+            raise ValueError("Local shortcuts file is too large")
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=".study-shortcuts-")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                stream.write(data)
+            os.replace(tmp, self.path)
+        finally:
+            if os.path.exists(tmp):
+                os.unlink(tmp)

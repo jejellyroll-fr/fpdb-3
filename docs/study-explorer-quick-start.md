@@ -305,3 +305,11 @@ fingerprint. Install the matching stat pack in the receiving profile before
 opening the shared layout. A missing, disabled or changed dependency prevents
 opening until the matching definition is available. Layouts with personal
 population filters cannot be shared.
+
+## Local study shortcuts
+
+Select a study and choose **Discovery → Save study shortcut**. The shortcut
+keeps the study ID, optional room and the selected format. Private player,
+date and cohort filters are not saved. Open it from **Discovery → Study
+shortcuts**. A missing room or changed study definition prevents opening.
+Shortcuts stay in the local profile and are not included in shared layouts.
