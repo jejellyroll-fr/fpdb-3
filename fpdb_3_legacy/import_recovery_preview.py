@@ -50,7 +50,7 @@ class RecoveryPreview:
 
 
 Parser = Callable[[bytes, str], ParsedRecovery]
-Lookup = Callable[[str, str, int], tuple[SavedRecovery, ...]]
+Lookup = Callable[[str, str, str, int], tuple[SavedRecovery, ...]]
 
 
 class UnverifiableIdentity(ValueError):
@@ -94,7 +94,7 @@ def _valid_state(parsed, record):
 def _compare_saved(record, parsed, lookup, source_status, expected_revision):
     state = parsed.state
     try:
-        matches = lookup(state.namespace, state.external_id, state.hero_seat)
+        matches = lookup(state.namespace, state.room, state.external_id, state.hero_seat)
     except UnverifiableIdentity:
         return RecoveryPreview("conflicting", source_status, new=state)
     saved = matches[0] if len(matches) == 1 else None

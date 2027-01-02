@@ -35,7 +35,7 @@ def test_equal_ids_and_seats_cannot_cross_rooms_in_recovery(tmp_path, importer, 
         before = tuple(db.iterdump())
         for index, room in enumerate(rooms):
             with recovery_snapshot(snapshot, legacy_config, namespace=namespace, room=room) as lookup:
-                (saved,) = lookup(namespace, "1001", 1)
+                (saved,) = lookup(namespace, room, "1001", 1)
                 assert saved.state.room == room
                 for _ in range(2):
                     result = preview_recovery(records[index], stars_recovery_parser(legacy_config, declarations[index]),

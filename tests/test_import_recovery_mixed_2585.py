@@ -33,7 +33,7 @@ def test_mixed_batch_reopens_and_never_writes_business_rows(tmp_path, importer, 
     before_edit = tmp_path / "before-edit.sqlite"
     _copy(legacy_config, before_edit)
     with recovery_snapshot(before_edit, legacy_config, namespace="stars-com", room="PokerStars.COM") as lookup:
-        (saved,) = lookup("stars-com", "1104", 1)
+        (saved,) = lookup("stars-com", "PokerStars.COM", "1104", 1)
 
     cursor = fresh_db.get_cursor()
     cursor.execute("UPDATE HandsPlayers SET totalProfit=totalProfit+1 WHERE seatNo=1 AND handId IN "
@@ -54,7 +54,7 @@ def test_mixed_batch_reopens_and_never_writes_business_rows(tmp_path, importer, 
             results = [preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="stars-r1",
                                         expected_revision=saved.revision) for record in records]
             assert [result.status for result in results] == ["conflicting", "recoverable"]
-        assert lookup("stars-com", "1101", 1) and lookup("stars-com", "1102", 1)
+        assert lookup("stars-com", "PokerStars.COM", "1101", 1) and lookup("stars-com", "PokerStars.COM", "1102", 1)
 
     assert hashlib.sha256(snapshot.read_bytes()).digest() == snapshot_hash
     with closing(sqlite3.connect(legacy_config.get_db_parameters()["db-databaseName"])) as db:

@@ -21,7 +21,7 @@ def test_real_stars_parser_preview_keeps_source_and_identity(tmp_path, legacy_co
 
     result = preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="stars-r1")
     assert result.status == "recoverable"
-    assert calls == [("PokerStars", "0001001", 1)]
+    assert calls == [("PokerStars", "PokerStars.COM", "0001001", 1)]
     assert result.new.room == "PokerStars.COM"
     assert result.new.units == "USD"
     assert result.new.returns and result.new.winnings
