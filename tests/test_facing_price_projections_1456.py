@@ -16,7 +16,7 @@ from fpdb_3_legacy.hud_analytics_stats import (
 )
 from tests.helpers.declared_history import add_declared_fixture
 from tests.test_decision_source_pilots_1456 import PILOTS, ROOT
-from tests.test_facing_price_research_pilots_1456 import pilot_db as pilot_db
+from tests.test_facing_price_research_pilots_1456 import pilot_db
 
 
 @pytest.mark.parametrize("pilot,street,action,response", [
@@ -82,3 +82,6 @@ def test_price_projections_agree_before_and_after_rebuild(pilot_db, legacy_confi
         pilot_db.rollback()
         cursor.close()
     check_projection()
+
+
+__all__ = ['pilot_db']
