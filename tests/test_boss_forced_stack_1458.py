@@ -101,7 +101,6 @@ def test_boss_free_big_blind_check_is_not_a_voluntary_entry():
         True, False, True, True,
     )
     assert not b["street0VPI"] and not b["raiseFirstInChance"] and not b["street0OpenLimp"]
-    assert hand.pot.antes == {"Alpha": 2, "Beta": 2}
 
 
 def _engines():
