@@ -6,7 +6,7 @@ from fpdb_3_legacy.HandHistoryConverter import HandHistoryConverter
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.MergeToFpdb import Merge
 from tests.test_merge_provenance_2164 import history
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 
 
 def test_base_converter_keeps_uncontracted_hand_provisional(legacy_config):
@@ -46,3 +46,6 @@ def test_uncontracted_import_is_reviewable_without_statistics(tmp_path, monkeypa
     finally:
         importer.database = None
         importer.close()
+
+
+__all__ = ['study_db']
