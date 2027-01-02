@@ -811,6 +811,9 @@ class Importer:
             msg = f"Cannot register unidentified file: {fpdbfile.path}"
             raise ValueError(msg)
         source_name = fpdbfile.site.name if fpdbfile.site is not None else PHH_SITE_NAME
+        if fpdbfile.site is not None and fpdbfile.site.filter_name == "iPoker":
+            declaration = fpdbfile.source_declaration
+            source_name = declaration.room if declaration else "iPoker"
         file = os.path.splitext(os.path.basename(fpdbfile.path))[0]
         # Filenames are str on Python 3; decode only if a bytes path slips in.
         if isinstance(file, bytes):

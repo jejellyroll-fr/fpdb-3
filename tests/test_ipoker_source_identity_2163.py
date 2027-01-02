@@ -87,7 +87,7 @@ def test_import_and_reload_do_not_assign_filename_skin(tmp_path, legacy_config, 
         for folder in ("pmu", "bet365"):
             directory = tmp_path / folder
             directory.mkdir()
-            path = directory / "history.xml"
+            path = directory / f"{folder}.xml"
             path.write_text(history())
             assert importer.addImportFile(str(path))
             result = importer.runImport()[:3]
@@ -105,6 +105,10 @@ def test_import_and_reload_do_not_assign_filename_skin(tmp_path, legacy_config, 
         cursor.execute("SELECT h.id,s.name,h.sourceResolved FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
                        "JOIN Sites s ON s.id=g.siteId ORDER BY h.id")
         rows = cursor.fetchall()
+        cursor.execute("SELECT file,site FROM Files ORDER BY file")
+        assert list(cursor.fetchall()) == [
+            ("bet365", "iPoker"), ("chosen", "PMU Poker"), ("declared", "PMU Poker"), ("pmu", "iPoker"),
+        ]
         cursor.close()
         assert [(site, bool(resolved)) for _, site, resolved in rows] == [("iPoker", False), ("PMU Poker", True)]
         assert [load_hand_provenance(study_db, hand_id).network for hand_id, _, _ in rows] == ["iPoker", "iPoker"]
