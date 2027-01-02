@@ -15,6 +15,7 @@ from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers.analytics_golden import build_config
 from tests.test_stars_room_boundaries_2163 import history
+from tests.test_stars_draw_replacement_storage_1614 import _history as draw_history
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGES = [
@@ -38,6 +39,62 @@ STAGES = [
     "store_hand_provenance",
     "store_replacements",
 ]
+
+
+def stage_sample(stage):
+    if stage == "store_replacements":
+        return draw_history(True)
+    if stage == "insertHandStates":
+        from fpdb_3_legacy.hh_samples import EIGHT_GAME
+
+        return EIGHT_GAME.split("\n\n")[-1]
+    if stage in {"insertHandsSituations", "insertHandsShowdown", "insertHandsCashout"}:
+        return (ROOT / "tests/fixtures/hands/pokerstars/holdem/cashed_out.txt").read_text(encoding="utf-8")
+    return history("PokerStars", 1001).replace(
+        "Hold'em No Limit ($0.05/$0.10 USD) -",
+        "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
+    )
+
+
+def assert_stage_evidence(stage, args):
+    if stage == "store_replacements":
+        assert any(getattr(hand, "drawReplacementEvidence", {}) for hand in args[1])
+    elif stage == "insertHandsShowdown":
+        assert args[0].showdownStrings or args[0].winningHand
+    elif stage == "insertHandsCashout":
+        assert args[0].cashOutAmounts or args[0].cashOutFees
+    elif stage == "insertHandStates":
+        assert args[0].stats.getHandStates()
+    elif stage == "insertHandsSituations":
+        assert args[0].stats.getSituations()
+    elif stage == "updateSessionsCache":
+        assert args[0].cacheSessions
+
+
+WRITE_COUNTS = {
+    "insertHandsSituations": "SELECT COUNT(*) FROM HandsSituations",
+    "insertHandStates": "SELECT COUNT(*) FROM HandStates",
+    "insertHandsShowdown": "SELECT COUNT(*) FROM HandsShowdown",
+    "insertHandsCashout": "SELECT COUNT(*) FROM HandsCashout",
+    "store_replacements": "SELECT COUNT(*) FROM Hands WHERE drawReplacementEvidence IS NOT NULL",
+}
+
+
+def write_count(stage, args):
+    if stage not in WRITE_COUNTS:
+        return None
+    db = args[0] if stage == "store_replacements" else args[1]
+    cursor = db.get_cursor()
+    try:
+        cursor.execute(WRITE_COUNTS[stage])
+        return cursor.fetchone()[0]
+    finally:
+        cursor.close()
+
+
+def enable_caches(config, monkeypatch):
+    original = config.get_import_parameters
+    monkeypatch.setattr(config, "get_import_parameters", lambda: dict(original(), cacheSessions=True, saveActions=True))
 
 
 def business_state(db):
@@ -64,9 +121,10 @@ def business_state(db):
 
 
 @pytest.mark.parametrize("stage", STAGES)
-def test_failure_after_write_stage_rolls_back(tmp_path, importer, fresh_db, monkeypatch, stage):
+def test_failure_after_write_stage_rolls_back(tmp_path, importer, fresh_db, legacy_config, monkeypatch, stage):
     from fpdb_3_legacy import draw_replacement_storage, hand_provenance
 
+    enable_caches(legacy_config, monkeypatch)
     seed = tmp_path / "existing.txt"
     seed.write_text(history("PokerStars", 1000), encoding="utf-8")
     declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
@@ -82,7 +140,11 @@ def test_failure_after_write_stage_rolls_back(tmp_path, importer, fresh_db, monk
     reached = []
 
     def fail_after_write(*args, **kwargs):
+        assert_stage_evidence(stage, args)
+        before_write = write_count(stage, args)
         original(*args, **kwargs)
+        if before_write is not None:
+            assert write_count(stage, args) > before_write
         reached.append(True)
         raise RuntimeError("synthetic failure after " + stage)
 
@@ -92,13 +154,7 @@ def test_failure_after_write_stage_rolls_back(tmp_path, importer, fresh_db, monk
     monkeypatch.setattr(import_module("fpdb_3_legacy.Importer"), "ZMQSender", sender)
     importer.callHud = True
     path = tmp_path / "tournament.txt"
-    path.write_text(
-        history("PokerStars", 1001).replace(
-            "Hold'em No Limit ($0.05/$0.10 USD) -",
-            "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
-        ),
-        encoding="utf-8",
-    )
+    path.write_text(stage_sample(stage), encoding="utf-8")
     assert importer.addImportFile(str(path), source_declaration=declaration)
     result = importer.runImport()
     assert result[0] == 0
@@ -121,6 +177,7 @@ def test_rollback_stages_on_disposable_backends(tmp_path, monkeypatch, backend):
         pytest.fail("Unsupported disposable backend")
     with ExitStack() as stack:
         config = build_config(tmp_path, config_file=ROOT / "HUD_config.xml.example")
+        enable_caches(config, monkeypatch)
         if backend != "sqlite":
             from tools.wave9_database_parity import _server
 
@@ -139,10 +196,6 @@ def test_rollback_stages_on_disposable_backends(tmp_path, monkeypatch, backend):
             assert importer.addImportFile(str(seed), source_declaration=declaration)
             assert importer.runImport()[0] == 1
             before = business_state(db)
-            sample = history("PokerStars", 1001).replace(
-                "Hold'em No Limit ($0.05/$0.10 USD) -",
-                "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
-            )
             for stage in STAGES:
                 from fpdb_3_legacy import draw_replacement_storage, hand_provenance
 
@@ -154,13 +207,17 @@ def test_rollback_stages_on_disposable_backends(tmp_path, monkeypatch, backend):
                 original = getattr(owner, stage)
                 reached = []
 
-                def fail_after_write(*args, **kwargs):
-                    original(*args, **kwargs)
-                    reached.append(True)
-                    raise RuntimeError("synthetic failure after " + stage)
+                def fail_after_write(*args, _stage=stage, _original=original, _reached=reached, **kwargs):
+                    assert_stage_evidence(_stage, args)
+                    before_write = write_count(_stage, args)
+                    _original(*args, **kwargs)
+                    if before_write is not None:
+                        assert write_count(_stage, args) > before_write
+                    _reached.append(True)
+                    raise RuntimeError("synthetic failure after " + _stage)
 
                 path = tmp_path / (stage + ".txt")
-                path.write_text(sample, encoding="utf-8")
+                path.write_text(stage_sample(stage), encoding="utf-8")
                 with monkeypatch.context() as patch:
                     patch.setattr(owner, stage, fail_after_write)
                     sender = MagicMock()
