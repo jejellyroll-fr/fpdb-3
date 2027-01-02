@@ -11,7 +11,9 @@ from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.pokerstars_export import export_hand
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.test_stars_room_boundaries_2163 import history
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
+
+__all__ = ["study_db"]  # Re-export the parametrized pytest fixture.
 
 
 @pytest.mark.parametrize(
