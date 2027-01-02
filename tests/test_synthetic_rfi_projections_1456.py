@@ -21,6 +21,7 @@ def _hands():
 
 
 def _assert_projections(db):
+    from fpdb_3_legacy.analytics_query import Query, run_decision_ids, run_query
     from fpdb_3_legacy.Hand import hand_factory
     from fpdb_3_legacy.player_situations import decision_contexts
     from fpdb_3_legacy.stats_preflop import rfi_total
@@ -46,6 +47,12 @@ def _assert_projections(db):
         cursor.execute("SELECT id FROM Hands ORDER BY siteHandNo")
         hand_ids = [row[0] for row in cursor.fetchall()]
         hand_id = hand_ids[0]
+        # The Research RFI preset filters unopened preflop decisions. Compare
+        # decision identities before comparing its aggregate with the HUD.
+        research = Query("raise_frequency", {"street": "preflop", "pot_type": "unopened", "player": "Aster"})
+        assert set(run_decision_ids(db, research)) == {(hand_ids[0], "Aster", 3), (hand_ids[1], "Aster", 3)}
+        row = run_query(db, research).rows[0]
+        assert (row.actions, row.opportunities) == (1, 2)
         cursor.execute("SELECT id, name FROM Players WHERE name IN ('Aster', 'Beryl')")
         players = {name: pid for pid, name in cursor.fetchall()}
         hud = db.get_stats_from_hand(hand_id, num_seats=2)
