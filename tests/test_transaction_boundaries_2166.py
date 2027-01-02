@@ -82,21 +82,13 @@ def test_import_failure_boundaries_leave_no_partial_rows(tmp_path, backend, monk
 
                     original = provenance.store_hand_provenance
 
-                    def fail(*args, original=original, calls=calls, **kwargs):
-                        original(*args, **kwargs)
-                        calls.append(True)
-                        raise RuntimeError("synthetic rollback")
+                    fail = failing_provenance_write(original, calls)
 
                     patch.setattr(provenance, "store_hand_provenance", fail)
                 else:
                     original = getattr(Hand, boundary)
 
-                    def fail(*args, original=original, calls=calls, **kwargs):
-                        result = original(*args, **kwargs)
-                        calls.append(True)
-                        if len(calls) == 2:
-                            raise RuntimeError("synthetic rollback")
-                        return result
+                    fail = failing_hand_write(original, calls)
 
                     patch.setattr(Hand, boundary, fail)
                 assert _import(config, source, declaration)[0] == 0
@@ -108,3 +100,21 @@ def test_import_failure_boundaries_leave_no_partial_rows(tmp_path, backend, monk
             assert len(after["Tourneys"]) == len(before["Tourneys"]) + 1
             assert _import(config, source, declaration) == (0, 2, 0)
             assert _snapshot(config) == after
+
+
+def failing_provenance_write(original, calls):
+    def fail(*args, **kwargs):
+        original(*args, **kwargs)
+        calls.append(True)
+        raise RuntimeError("synthetic rollback")
+    return fail
+
+
+def failing_hand_write(original, calls):
+    def fail(*args, **kwargs):
+        result = original(*args, **kwargs)
+        calls.append(True)
+        if len(calls) == 2:
+            raise RuntimeError("synthetic rollback")
+        return result
+    return fail
