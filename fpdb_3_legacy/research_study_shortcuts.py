@@ -1,16 +1,25 @@
 """Local Study Explorer shortcuts. These records are never portable layouts."""
 
+from __future__ import annotations
+
 import json
 import os
 import re
 import tempfile
+from collections.abc import Collection
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
 from uuid import uuid4
 
 from .Configuration import CONFIG_PATH
 from .research_export_manifest import content_hash
 from .research_study_layouts import LayoutPanel, StudyLayout, _definition_reference, encode_layout
+
+if TYPE_CHECKING:
+    from .research_studies import StudyRegistry, StudySpec
+    from .research_study_explorer import StudyExplorerModel, StudySelection
+    from .research_study_layouts import StudyLayoutStore
 
 
 @dataclass(frozen=True)
@@ -24,12 +33,12 @@ class StudyShortcut:
     layout_id: str | None = None
 
 
-def _dependency(study, registry):
+def _dependency(study: StudySpec, registry: StudyRegistry) -> str:
     layout = StudyLayout(study.id, study.id, tuple(LayoutPanel(p.id, grouping=p.group_by) for p in study.panels))
-    return _definition_reference(layout, registry)["sha256"]
+    return cast(str, _definition_reference(layout, registry)["sha256"])
 
 
-def _validate(shortcut):
+def _validate(shortcut: StudyShortcut) -> StudyShortcut:
     valid_id = isinstance(shortcut.id, str) and re.fullmatch(r"[0-9a-f]{32}", shortcut.id)
     valid_dependency = isinstance(shortcut.dependency, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", shortcut.dependency)
     valid_label = isinstance(shortcut.label, str) and bool(shortcut.label.strip()) and len(shortcut.label) <= 80
@@ -44,26 +53,26 @@ def _validate(shortcut):
     return shortcut
 
 
-def create_shortcut(registry, study_id, label, *, room=None, study_format=None):
+def create_shortcut(registry: StudyRegistry, study_id: str, label: str, *, room: str | None = None, study_format: str | None = None) -> StudyShortcut:
     """Capture stable study semantics without opening a database or query."""
     study = registry.get(study_id)
     return _validate(StudyShortcut(uuid4().hex, label, study.id, _dependency(study, registry), room, study_format))
 
 
-def _layout_dependency(layout, registry):
+def _layout_dependency(layout: StudyLayout, registry: StudyRegistry) -> str:
     data = json.loads(encode_layout(layout, registry))
     del data["name"]  # Renaming a local layout does not change its semantics.
     return content_hash(data)
 
 
-def create_layout_shortcut(layout_store, layout_id, label):
+def create_layout_shortcut(layout_store: StudyLayoutStore, layout_id: str, label: str) -> StudyShortcut:
     """Reference a local layout by its persistent ID and current definition."""
     layout = layout_store.load_id(layout_id)
     return _validate(StudyShortcut(uuid4().hex, label, layout.study_id,
                                    _layout_dependency(layout, layout_store.registry), layout_id=layout_id))
 
 
-def resolve_layout_shortcut(shortcut, layout_store):
+def resolve_layout_shortcut(shortcut: StudyShortcut, layout_store: StudyLayoutStore) -> StudyLayout:
     _validate(shortcut)
     if shortcut.layout_id is None:
         raise ValueError("Shortcut does not refer to a layout")
@@ -73,7 +82,7 @@ def resolve_layout_shortcut(shortcut, layout_store):
     return layout
 
 
-def resolve_shortcut(shortcut, explorer, *, available_rooms=()):
+def resolve_shortcut(shortcut: StudyShortcut, explorer: StudyExplorerModel, *, available_rooms: Collection[str] = ()) -> StudySelection:
     """Resolve explicitly. Missing dependencies or rooms always refuse opening."""
     _validate(shortcut)
     if shortcut.layout_id is not None:
@@ -102,10 +111,10 @@ def resolve_shortcut(shortcut, explorer, *, available_rooms=()):
 class StudyShortcutStore:
     """Private local shortcuts, keyed by ID. Loading never resolves or runs a query."""
 
-    def __init__(self, path=None):
+    def __init__(self, path: str | Path | None = None) -> None:
         self.path = Path(path) if path is not None else Path(CONFIG_PATH) / "study_shortcuts.json"
 
-    def read(self):
+    def read(self) -> tuple[StudyShortcut, ...]:
         if not self.path.exists():
             return ()
         if self.path.stat().st_size > 64 * 1024:
@@ -121,7 +130,7 @@ class StudyShortcutStore:
         except (TypeError, KeyError) as exc:
             raise ValueError("Invalid local shortcuts file") from exc
 
-    def save(self, shortcut, *, replace_existing=False):
+    def save(self, shortcut: StudyShortcut, *, replace_existing: bool = False) -> None:
         _validate(shortcut)
         entries = {item.id: item for item in self.read()}
         if shortcut.id in entries and not replace_existing:
