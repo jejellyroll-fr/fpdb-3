@@ -92,7 +92,7 @@ def test_split_mixed_rooms_match_isolated_imports(tmp_path, backend):
             assert _import(config, path, None) == (1, 0, 0)
         baseline = _snapshot(config)
         assert len(baseline[0]) == 6 and len(baseline[1]) == 12
-        assert [(number, room) for number, room, *_ in baseline[0]] == [
+        assert [row[:2] for row in baseline[0]] == [
             (1001, "MPLPoker"), (1001, "SupremaPoker"), (1002, "888Poker"),
             (1003, "Hive Poker"), (1004, "PokerBros"), (1005, "PokerStars.COM"),
         ]
