@@ -13,6 +13,7 @@ def test_build_once_and_stop_on_failed_probe(monkeypatch, platform, failure):
     calls = []
 
     def build_command(root, output):
+        assert root == smoke.ROOT
         return ["build", str(output)]
 
     def run(command, **kwargs):
