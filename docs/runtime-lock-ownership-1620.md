@@ -42,3 +42,10 @@ The test checks busy refusal, rollback after an actual cache insert, preserved
 cache rows, and five successful retries with ownership released after each run.
 The confirmation dialog is stubbed. Windows locking and other maintenance
 writers remain outside this particular integration test.
+
+`test_index_maintenance_refuses_contention_and_retries` also exercises the
+desktop index rebuild, vacuum and analyze on a disposable SQLite database.
+A separate POSIX process checks ownership during maintenance. An injected
+failure after vacuum releases the lock, preserves hand rows and indexes, and
+allows three successful retries. The confirmation dialog is stubbed. Windows
+and other database backends remain unverified for this scenario.
