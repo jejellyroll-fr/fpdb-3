@@ -10,7 +10,7 @@ from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceR
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.raise_eligibility import resolve_pot_limit_policy
 from tests.test_raise_stat_native_policy_1448 import HISTORY
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 
 
 def parse(config):
@@ -88,3 +88,6 @@ def test_gg_unverified_or_nonstandard_hands_do_not_use_policy(legacy_config, cha
     else:
         hand.actions["BLINDSANTES"].append(("A", "straddle", 1))
     assert resolve_pot_limit_policy(hand) is None
+
+
+__all__ = ['study_db']
