@@ -107,6 +107,8 @@ def _capture(dashboard, size, game, panel):
 @pytest.mark.parametrize("size", [(1100, 760), (640, 700)])
 def test_linked_filters_on_native_mixed_populations(qtbot, tmp_path, size):
     config = Config(file=str(ROOT / "HUD_config.xml.example"))
+    db_params = config.get_db_parameters()
+    config.get_db_parameters = lambda: db_params
     config.get_db_parameters().update({"db-backend": Database.SQLITE, "db-server": "sqlite", "db-path": "",
                                        "db-name": str(tmp_path / "study.db"),
                                        "db-databaseName": str(tmp_path / "study.db")})
