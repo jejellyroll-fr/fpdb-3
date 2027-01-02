@@ -2,7 +2,7 @@
 
 from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, eligible_for_statistics, load_hand_provenance
 from fpdb_3_legacy.PokerTrackerToFpdb import PokerTracker
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 
 
 def history():
@@ -58,3 +58,6 @@ def test_export_provenance_survives_storage(tmp_path, legacy_config, study_db):
     finally:
         importer.database = None
         importer.close()
+
+
+__all__ = ['study_db']
