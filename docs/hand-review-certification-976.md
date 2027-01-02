@@ -618,3 +618,11 @@ in the PR, not guessed here.
 
 This PR deliberately reports the failed and unverified slices instead of
 converting them into a broad unverified certification.
+
+### French review controls and keyboard menus
+
+`tests/qt/test_review_keyboard_french_976.py` uses synthetic cash and tournament
+hands and the French catalogue. It checks accessible filter names, keyboard
+activation, and keyboard navigation of the row context menu through to saving
+the reviewed state. The test passed on macOS Cocoa and Qt offscreen.
+This does not certify screen-reader operation or Windows/Linux native menus.
