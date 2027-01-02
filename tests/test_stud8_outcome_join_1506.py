@@ -133,11 +133,10 @@ def test_award_fixtures_keep_one_decision_per_player(fixture_id, high, low, paym
 def test_multiway_and_other_variant_are_excluded(monkeypatch, legacy_config, tmp_path):
     from pathlib import Path
 
-    from tests.test_stud8_low_door_1506 import RULES, source
-
     from fpdb_3_legacy import research_stud8_public as public
     from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+    from tests.test_stud8_low_door_1506 import RULES, source
 
     fixture = Path(__file__).resolve().parents[1] / (
         "regression-test-files/cash/Stars/Stud/7-StudHL-USD-400-800-201701.3bet.fix.txt"
