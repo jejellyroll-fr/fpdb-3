@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from fpdb_3_legacy.GuiReplayer import best_hand, hand_category_name
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, resolve_provenance
 from fpdb_3_legacy.ranking_profiles import load_registry
 from fpdb_3_legacy.replay_render import _short_deck_rule, compute_run_winners, format_hand_info
 
@@ -62,6 +63,9 @@ def test_replay_selects_by_room_and_date_without_payout(monkeypatch):
     registry["rules"] = [entry]
     monkeypatch.setattr("fpdb_3_legacy.ranking_profiles.load_registry", lambda: registry)
     hand = SimpleNamespace(sitename="Synthetic", startTime=date(2021, 1, 1), handid=1,
+                           source_provenance=resolve_provenance(
+                               text_format="PokerStars", declaration=SourceDeclaration("Synthetic", SourceKind.NATIVE)
+                           ),
                            gametype={"type": "ring", "category": "6_holdem", "limitType": "nl",
                                      "bb": "1", "currency": "USD"})
     assert _short_deck_rule(hand, "6_holdem") == STRAIGHT

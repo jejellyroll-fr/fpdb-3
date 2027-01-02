@@ -31,7 +31,9 @@ def study_db(request, legacy_config):
         if request.param != "sqlite":
             directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-study-", dir="/tmp"))
             params = stack.enter_context(_server(request.param, Path(directory), None))
-            legacy_config.get_db_parameters().update(params)
+            db_params = legacy_config.get_db_parameters()
+            db_params.update(params)
+            legacy_config.get_db_parameters = lambda: db_params
         db = Database(legacy_config)
         stack.callback(db.disconnect)
         db.recreate_tables()

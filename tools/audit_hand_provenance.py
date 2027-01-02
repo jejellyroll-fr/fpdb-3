@@ -151,6 +151,37 @@ def _checks(db, tables):
         "WHERE h.tourneyId IS NOT NULL AND t.id IS NULL",
         "relationship_conflict",
     )
+    # These are fixed schema names. Older databases may lack some tables.
+    for table in ("HandsActions", "HandsSituations", "HandsStove", "HandStates",
+                  "HandsCashout", "HandsShowdown"):
+        count(
+            "missing_hand_" + table.casefold(),
+            {table.casefold(): "handid", "hands": "id"},
+            f"SELECT COUNT(*) FROM {table} c LEFT JOIN Hands h ON h.id=c.handId "
+            "WHERE c.handId IS NOT NULL AND h.id IS NULL",  # nosec B608
+            "relationship_conflict",
+        )
+    count(
+        "missing_tourney_player_tourney",
+        {"tourneysplayers": "tourneyid", "tourneys": "id"},
+        "SELECT COUNT(*) FROM TourneysPlayers tp LEFT JOIN Tourneys t ON t.id=tp.tourneyId "
+        "WHERE tp.tourneyId IS NOT NULL AND t.id IS NULL",
+        "relationship_conflict",
+    )
+    count(
+        "missing_tourney_player_player",
+        {"tourneysplayers": "playerid", "players": "id"},
+        "SELECT COUNT(*) FROM TourneysPlayers tp LEFT JOIN Players p ON p.id=tp.playerId "
+        "WHERE tp.playerId IS NOT NULL AND p.id IS NULL",
+        "relationship_conflict",
+    )
+    count(
+        "action_without_hand_player",
+        {"handsactions": "handid playerid", "handsplayers": "handid playerid", "hands": "id", "players": "id"},
+        "SELECT COUNT(*) FROM HandsActions a JOIN Hands h ON h.id=a.handId JOIN Players p ON p.id=a.playerId "
+        "WHERE NOT EXISTS (SELECT 1 FROM HandsPlayers hp WHERE hp.handId=a.handId AND hp.playerId=a.playerId)",
+        "candidate",
+    )
     return checks
 
 

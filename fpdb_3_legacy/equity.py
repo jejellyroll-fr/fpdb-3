@@ -25,7 +25,7 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 log = get_logger("equity")
 
 COMMUNITY_CARD_GAMES = frozenset(
-    {"holdem", "holdem8", "omaha", "omaha8", "omaha5", "omaha5_8", "omaha6", "shortdeck", "fusion"}
+    {"holdem", "holdem8", "omaha", "omaha8", "omaha5", "omaha5_8", "omaha6", "omaha6_8", "shortdeck", "fusion"}
 )
 # Fusion holds two hole cards preflop, a third from the flop and a fourth from
 # the turn (#818), keyed here by the number of board cards. poker-eval (1.3.1+)
@@ -41,7 +41,9 @@ POCKET_CARD_COUNTS = {
     "omaha5": 5,
     "omaha5_8": 5,
     "omaha6": 6,
+    "omaha6_8": 6,
 }
+EXTENDED_OMAHA_GAMES = frozenset({"omaha5", "omaha5_8", "omaha6", "omaha6_8"})
 DEFAULT_EQUITY_ITERATIONS = 20_000
 DEFAULT_EQUITY_CACHE_SIZE = 256
 DEFAULT_RANGE_ENUMERATION_LIMIT = 10_000
@@ -230,6 +232,18 @@ def calculate_equity(
         msg = "pypoker-eval is not installed or its native extension cannot be loaded"
         raise EquityUnavailableError(msg)
 
+    if game in EXTENDED_OMAHA_GAMES:
+        from fpdb_3_legacy.extended_omaha_equity import evaluate_extended_omaha  # noqa: PLC0415
+
+        result = evaluate_extended_omaha(game, pockets, board, dead, iterations, seed, engine)
+    else:
+        result = _calculate_native_equity(game, pockets, board, dead, iterations, seed, engine)
+    if key is not None and _recorded_exact is not None:
+        _recorded_exact[key] = result
+    return result
+
+
+def _calculate_native_equity(game, pockets, board, dead, iterations, seed, engine) -> EquityResult:
     arguments: dict[str, object] = {"game": game, "pockets": pockets, "board": board, "dead": dead}
     if iterations is not None:
         if iterations <= 0:
@@ -249,10 +263,7 @@ def calculate_equity(
         )
         for item in raw["eval"]
     )
-    result = EquityResult(players=players, samples=samples, exhaustive=iterations is None)
-    if key is not None and _recorded_exact is not None:
-        _recorded_exact[key] = result
-    return result
+    return EquityResult(players=players, samples=samples, exhaustive=iterations is None)
 
 
 def expected_pot_share(equity: Decimal, pot: Decimal, rake: Decimal = Decimal(0)) -> Decimal:
