@@ -47,6 +47,9 @@ class StudFirstInRow:
     doors: StudDoorComparison | None
     immediate_success: bool | None
     door_card: str | None = None
+    completion_target: Decimal | None = None
+    completion_required: Decimal | None = None
+    short_completion_all_in: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -223,6 +226,9 @@ def stud_first_in_for_hand(
                 right.rule_provenance if right else None, comparison,
                 _steal_result(third, index, right) if decision.completed else None,
                 doors.get(decision.player),
+                right.completion_target if right else None,
+                right.completion_required if right else None,
+                right.short_completion_all_in if right else None,
             )
         )
     defence = []
