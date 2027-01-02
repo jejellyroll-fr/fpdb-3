@@ -153,16 +153,14 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
                 tabs.addTab(editor, name)
         self.range_input = next(iter(self.range_inputs.values()))
         layout.addWidget(tabs if tabs is not None else self.range_input)
-        layout.addWidget(QLabel(
-            _("Assumed range · two cards and weight per line") if pocket_size == 2
-            else _("Assumed range · four cards and weight per line")
-        ))
+        layout.addWidget(QLabel(_("Assumed range · %(count)d cards and weight per line") % {"count": pocket_size}))
 
     @staticmethod
     def _range_editor(pocket_size: int) -> QPlainTextEdit:
         editor = QPlainTextEdit()
+        examples = ("As Kd Qh Jc Ts 9d".split(), "2h 3h 4c 5c 6d 7s".split())
         editor.setPlaceholderText(
-            "As Kd 1\nQh Qc 0.5" if pocket_size == 2 else "As Kd Qh Jc 1\n2h 3h 4c 5c 0.5"
+            " ".join(examples[0][:pocket_size]) + " 1\n" + " ".join(examples[1][:pocket_size]) + " 0.5"
         )
         editor.setAccessibleName(_("Assumed opponent range"))
         editor.setMaximumHeight(100)
@@ -190,9 +188,8 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
                 raise ValueError
         except ValueError:
             self.summary.setText(
-                _("Enter two cards and a nonnegative weight per line. Rake must be a nonnegative integer.")
-                if _game_size(self.request.game) == 2
-                else _("Enter four cards and a nonnegative weight per line. Rake must be a nonnegative integer.")
+                _("Enter %(count)d cards and a nonnegative weight per line. Rake must be a nonnegative integer.")
+                % {"count": _game_size(self.request.game)}
             )
             return
         multiway = len(ranges) > 1
