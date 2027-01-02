@@ -578,11 +578,12 @@ class PartyPoker(HandHistoryConverter):
             raise FpdbParseError("Unsupported PartyPoker room marker")
         room, site_id = self.sites[marker] if marker else ("PartyPoker", 9)
         declaration = self.source_declaration
-        if declaration and (
+        conflict = declaration is not None and (
             declaration.kind != SourceKind.NATIVE or declaration.room != "PartyPoker" or room != "PartyPoker"
             or declaration.network not in (None, "PartyPoker")
             or declaration.id_namespace not in (None, "PartyPoker")
-        ):
+        )
+        if conflict:
             self.provenance_counts[SourceReason.CONFLICT.value] = (
                 self.provenance_counts.get(SourceReason.CONFLICT.value, 0) + 1
             )
