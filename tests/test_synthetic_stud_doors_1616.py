@@ -1,4 +1,7 @@
-"""Compare public Stud doors and completion rights through native import and reload."""
+"""Compare public Stud doors and completion rights through native import and reload.
+
+Separate Stud8 rules, short-stack posts and prior-limp cases remain untested.
+"""
 
 import os
 import tempfile
@@ -10,7 +13,6 @@ from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules
 from fpdb_3_legacy.Hand import hand_factory
@@ -19,6 +21,7 @@ from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from fpdb_3_legacy.research_stud_first_in import stud_first_in_for_hand
 from fpdb_3_legacy.stud_cfi import StudBringInPolicy
+from tests.helpers.analytics_golden import build_config
 from tools.wave9_database_parity import _server
 
 
@@ -37,6 +40,12 @@ def _assert_public_door_controls(parsed, rules, policy, expected):
     future.holecards["THIRD"]["Aster"] = (["7c"], ["As", "Ac"])
     future.holecards["FOURTH"] = {"Aster": (["2c"], [])}
     assert stud_first_in_for_hand(future, rules_by_street=rules, bring_in_policy=policy) == expected
+    later = deepcopy(parsed)
+    later.actions["THIRD"][2:] = [("Aster", "folds"), ("Beryl", "calls", Decimal("1"))]
+    later.collectees = {"Aster": Decimal("2.25")}
+    altered = stud_first_in_for_hand(later, rules_by_street=rules, bring_in_policy=policy)
+    assert altered.bring_in_audit == expected.bring_in_audit
+    assert altered.first_in == expected.first_in
     missing = deepcopy(parsed)
     missing.holecards["THIRD"]["Beryl"] = ([], [])
     assert stud_first_in_for_hand(missing, rules_by_street=rules, bring_in_policy=policy).bring_in_audit.matches is None
@@ -75,7 +84,7 @@ Seat 1: Aster folded on 3rd Street
 Seat 2: Beryl folded on 3rd Street
 Seat 3: Cedar collected ($2.25)
 """, encoding="utf-8")
-    config = Config(file="HUD_config.xml.example")
+    config = build_config(tmp_path, config_file=Path(__file__).resolve().parents[1] / "HUD_config.xml.example")
     parsed = PokerStars(config=config, in_path="synthetic", autostart=False).processHand(source.read_text())
     rules = {
         i: FixedLimitRules(Decimal("1") if i < 2 else Decimal("2"), 4,
@@ -101,7 +110,7 @@ Seat 3: Cedar collected ($2.25)
             params = stack.enter_context(_server(engine, Path(directory), os.environ.get("FPDB_STUD_DOOR_MYSQL_BINARY")))
             config.get_db_parameters().update(params)
         else:
-            config.get_db_parameters().update({"db-backend": "sqlite", "db-databaseName": str(tmp_path / "doors.db")})
+            assert Path(config.get_db_parameters()["db-databaseName"]).resolve().is_relative_to(tmp_path.resolve())
         db = Database(config)
         stack.callback(db.disconnect)
         db.recreate_tables()
