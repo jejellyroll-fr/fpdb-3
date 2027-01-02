@@ -31,7 +31,9 @@ def test_partial_replacements_reload_and_legacy_refusal(tmp_path, backend):
 
             folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-draw-", dir="/tmp"))
             params = stack.enter_context(_server(backend, Path(folder), os.environ.get("FPDB_ADMISSION_MYSQL_BINARY")))
-            config.get_db_parameters().update(params)
+            db_params = config.get_db_parameters()
+            db_params.update(params)
+            config.get_db_parameters = lambda: db_params
         db = Database(config)
         stack.callback(db.disconnect)
         db.recreate_tables()
@@ -71,6 +73,10 @@ def test_partial_replacements_reload_and_legacy_refusal(tmp_path, backend):
             cursor.execute(update[db.sql.query["placeholder"]], (altered, hand_id))
             db.commit()
             assert not phh_export_capability(hand_factory(hand_id, config, fresh)).supported
+        orphan = json.dumps({"version": 1, "draws": [["DRAWTWO", "p3", ["Kh"]]]})
+        cursor.execute(update[db.sql.query["placeholder"]], (orphan, hand_id))
+        db.commit()
+        assert not phh_export_capability(hand_factory(hand_id, config, fresh)).supported
         clear = {"?": "UPDATE Hands SET drawReplacementEvidence=NULL WHERE id=?",
                  "%s": "UPDATE Hands SET drawReplacementEvidence=NULL WHERE id=%s"}
         cursor.execute(clear[db.sql.query["placeholder"]], (hand_id,))
