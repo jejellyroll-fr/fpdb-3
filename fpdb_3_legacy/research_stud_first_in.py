@@ -7,7 +7,7 @@ legal opportunities remain unknown. This module does not change legacy stats.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -15,7 +15,10 @@ from typing import Any
 from .fixed_limit_eligibility import FixedLimitDecision, FixedLimitRules, fixed_limit_timeline
 from .razz_public_context import public_rank
 from .stud_cfi import (
+    StudBringInAudit,
+    StudBringInPolicy,
     StudDoorComparison,
+    audit_stud_bring_in,
     stud_bring_in_responses,
     stud_cfi_decisions,
     stud_door_comparison,
@@ -70,6 +73,7 @@ class StudDefenceRow:
 class StudFirstInLedger:
     first_in: tuple[StudFirstInRow, ...]
     defence: tuple[StudDefenceRow, ...]
+    bring_in_audit: StudBringInAudit | None = None
 
 
 @dataclass(frozen=True)
@@ -143,7 +147,9 @@ def _stacks(hand: Any) -> dict[str, Decimal] | None:
 
 
 def stud_first_in_for_hand(
-    hand: Any, *, rules_by_street: Mapping[int, FixedLimitRules] | None = None
+    hand: Any, *, rules_by_street: Mapping[int, FixedLimitRules] | None = None,
+    bring_in_policy: StudBringInPolicy | None = None,
+    ante_all_in: Collection[str] = (), clockwise: Sequence[str] | None = None,
 ) -> StudFirstInLedger | None:
     """Build a drillable ledger from one parsed fixed limit Stud hand.
 
@@ -232,7 +238,11 @@ def stud_first_in_for_hand(
                 doors.get(response.player), doors.get(response.opener),
             )
         )
-    return StudFirstInLedger(tuple(first_in), tuple(defence))
+    audit = None
+    if bring_in_policy is not None:
+        policy = bring_in_policy if bring_in_policy.variant == variant else None
+        audit = audit_stud_bring_in(doors, posters[0], policy, ante_all_in=ante_all_in, clockwise=clockwise)
+    return StudFirstInLedger(tuple(first_in), tuple(defence), audit)
 
 
 def _rate(choices: Iterable[tuple[bool | None, bool]]) -> StudRate:

@@ -8,6 +8,19 @@ HUD has been checked. The [ACR Security & Game Integrity Policies](https://www.a
 were reviewed on 27 November 2026; confirm the live wording again before
 relying on it.
 
+## Policy refresh · 2 January 2027
+
+The [public policy landing page](https://www.acrpoker.eu/security/) announced
+a new §4.3 titled “Forbidden Non-Poker-Related Tools”. A subsequent request
+redirected to a geographic restriction page. The full revised text and the
+previous section numbering could not be verified in this review.
+
+Keep the written clarification and client checks pending. Confirm the current
+text, its applicability to each skin and the overlay conditions with ACR/WPN
+before changing live permissions. The [support FAQ](https://faq.acrpoker.eu/technical-issues/why-is-my-third-party-tool-hud-not-working-after-the-software-update/)
+also advises users to refrain from using incompatible third-party tools until
+their providers release an update.
+
 ## Written clarification from ACR / WPN
 
 Send the questions below to ACR/WPN support or the game-integrity team. Keep the response, date and support reference with the issue; do not paraphrase an ambiguous answer as approval. Ask whether the answer applies across the WPN network and all skins (Americas Cardroom, BlackChipPoker, TruePoker, Ya Poker and WinningPoker).

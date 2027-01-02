@@ -41,7 +41,7 @@ from .action_lines import BETTING_ACTIONS
 from .action_lines import action_line as resolve_action_line
 from .board_features import FLAG_BITS
 from .bubble_factor_buckets import bubble_factor_bucket_expression
-from .hand_provenance import STATISTICS_ELIGIBILITY_H, statistics_eligibility_sql
+from .hand_provenance import statistics_eligibility_predicate, statistics_eligibility_sql
 from .hand_state import BLOCKER_BITS, DRAW_BITS
 from .holdem_classes import class_ids as holdem_class_ids
 from .holdem_classes import holdem_class_expression
@@ -50,6 +50,10 @@ from .player_situations import BOARD_STREET_INDEX
 from .sizing_buckets import bucket_case_expression
 from .spr_buckets import spr_bucket_expression
 from .stack_depth_buckets import stack_bucket_expression
+
+# The source registry declares Hands as uppercase H. Table aliases can be
+# case-sensitive on MySQL and MariaDB, so retain that spelling in every query.
+_HAND_ELIGIBILITY = statistics_eligibility_predicate("H")
 
 # ---------------------------------------------------------------------------
 # Sources: the tables a query can join, and how.
@@ -1572,8 +1576,8 @@ def for_database(db: Any, compiled: CompiledQuery) -> CompiledQuery:
         return compiled
     return replace(
         compiled,
-        sql=compiled.sql.replace(STATISTICS_ELIGIBILITY_H, "1=1"),
-        player_sql=compiled.player_sql.replace(STATISTICS_ELIGIBILITY_H, "1=1") if compiled.player_sql else None,
+        sql=compiled.sql.replace(_HAND_ELIGIBILITY, "1=1"),
+        player_sql=compiled.player_sql.replace(_HAND_ELIGIBILITY, "1=1") if compiled.player_sql else None,
     )
 
 
@@ -1599,7 +1603,7 @@ def compile_query(
         _expression, dimension_aliases = _dimension(dimension)
         aliases.update(dimension_aliases)
     _apply_cutoff(query, where, where_params, aliases, placeholder)
-    where.append(STATISTICS_ELIGIBILITY_H)
+    where.append(_HAND_ELIGIBILITY)
 
     from_clause = _from_clause(_expand_sources(aliases | {"A", "H"}))
 
@@ -1734,7 +1738,7 @@ def compile_hand_ids(
     # drilled into through a query that never joins it.
     aliases.update(_spec.aliases)
     _apply_cutoff(query, where, where_params, aliases, placeholder)
-    where.append(STATISTICS_ELIGIBILITY_H)
+    where.append(_HAND_ELIGIBILITY)
     needed = _expand_sources(aliases | {"A", "H"})
     sql_parts = [
         "SELECT DISTINCT A.handId AS handId",
@@ -1783,7 +1787,7 @@ def compile_decision_ids(
     where, params, aliases = compile_filters(filters, placeholder, backend)
     aliases.update(set(spec.aliases) | {"P"})
     _apply_cutoff(query, where, params, aliases, placeholder)
-    where.append(STATISTICS_ELIGIBILITY_H)
+    where.append(_HAND_ELIGIBILITY)
     needed = _expand_sources(aliases | {"A", "H"})
     sql_parts = [
         "SELECT DISTINCT A.handId AS handId, P.name AS playerName, A.actionNo AS actionNo",
@@ -1824,6 +1828,7 @@ class QueryRow:
     value: float | None
     unit: str
     frequency_bp: int | None = None
+    frequency_reason: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         out: dict[str, Any] = dict(self.group)
@@ -1833,6 +1838,12 @@ class QueryRow:
         out["unit"] = self.unit
         if self.frequency_bp is not None:
             out["frequency_bp"] = self.frequency_bp
+        if self.frequency_reason is not None:
+            out["frequency_reason"] = self.frequency_reason
+        if self.frequency_reason == "missing_denominator":
+            out["opportunities"] = None
+        if self.frequency_reason == "missing_numerator":
+            out["actions"] = None
         return out
 
 
@@ -1867,6 +1878,19 @@ def _placeholder(db: Any) -> str:
         return str(db.sql.query["placeholder"])
     except (AttributeError, KeyError):
         return "%s"
+
+
+def binary_frequency(actions: int | None, opportunities: int | None) -> tuple[int | None, str | None]:
+    """Return basis points and an unavailable reason for a binary rate."""
+    if opportunities is None:
+        return None, "missing_denominator"
+    if actions is None:
+        return None, "missing_numerator"
+    if actions < 0 or opportunities < 0 or actions > opportunities:
+        raise ValueError("Invalid binary frequency counts")
+    if opportunities == 0:
+        return None, "no_opportunity"
+    return actions * 10000 // opportunities, None
 
 
 def run_query(db: Any, query: Query) -> QueryResult:
@@ -1905,7 +1929,19 @@ def run_query(db: Any, query: Query) -> QueryResult:
             value = actions
         else:
             value = row.get("value")
-        frequency_bp = actions * 10000 // opportunities if spec.frequency and opportunities else None
+        frequency_bp = frequency_reason = None
+        if spec.frequency:
+            raw_actions = row.get("actions")
+            raw_opportunities = row.get("opportunities")
+            # SUM over an empty population may be NULL while COUNT is zero.
+            if raw_actions is None and raw_opportunities == 0:
+                raw_actions = 0
+            frequency_bp, frequency_reason = binary_frequency(
+                int(raw_actions) if raw_actions is not None else None,
+                int(raw_opportunities) if raw_opportunities is not None else None,
+            )
+            if frequency_reason is not None:
+                value = None
         result_rows.append(
             QueryRow(
                 group=group,
@@ -1914,6 +1950,7 @@ def run_query(db: Any, query: Query) -> QueryResult:
                 value=value,
                 unit=spec.unit,
                 frequency_bp=frequency_bp,
+                frequency_reason=frequency_reason,
             ),
         )
     return QueryResult(rows=result_rows, compiled=compiled)

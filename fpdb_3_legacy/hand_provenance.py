@@ -236,18 +236,24 @@ def eligible_for_statistics(hand):
     return decision is None or decision.resolved
 
 
-STATISTICS_ELIGIBILITY_H = "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
+def statistics_eligibility_predicate(alias):
+    """Build the same predicate using the exact alias declared by the caller."""
+    if alias not in ("h", "h2", "H"):
+        raise ValueError("Unsupported hand alias")
+    return (
+        f"({alias}.sourceResolved = TRUE OR "
+        f"({alias}.sourceResolved IS NULL AND {alias}.sourceProvenance IS NULL))"
+    )
+
+
+STATISTICS_ELIGIBILITY_H = statistics_eligibility_predicate("h")
 
 
 def statistics_eligibility_sql(db, alias="h"):
     """SQL predicate for caches and reports, including pre-migration databases."""
     if not _storage_available(db):
         return "1=1"
-    if alias == "h":
-        return STATISTICS_ELIGIBILITY_H
-    if alias == "h2":
-        return "(h2.sourceResolved = TRUE OR (h2.sourceResolved IS NULL AND h2.sourceProvenance IS NULL))"
-    raise ValueError("Unsupported hand alias")
+    return statistics_eligibility_predicate(alias)
 
 
 def load_hand_provenance(db, hand_id):

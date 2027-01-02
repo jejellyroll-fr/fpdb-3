@@ -25,7 +25,7 @@ from fpdb_3_legacy.loggingFpdb import get_logger
 log = get_logger("equity")
 
 COMMUNITY_CARD_GAMES = frozenset(
-    {"holdem", "holdem8", "omaha", "omaha8", "omaha5", "omaha5_8", "omaha6", "shortdeck", "fusion"}
+    {"holdem", "holdem8", "omaha", "omaha8", "omaha5", "omaha5_8", "omaha6", "omaha6_8", "shortdeck", "fusion"}
 )
 # Fusion holds two hole cards preflop, a third from the flop and a fourth from
 # the turn (#818), keyed here by the number of board cards. poker-eval (1.3.1+)
@@ -41,7 +41,11 @@ POCKET_CARD_COUNTS = {
     "omaha5": 5,
     "omaha5_8": 5,
     "omaha6": 6,
+    "omaha6_8": 6,
 }
+# The native evaluator accepts extended pockets through its Omaha entry points.
+# Keep the sized names internally so range validation retains every hole card.
+NATIVE_OMAHA_GAMES = {"omaha5": "omaha", "omaha6": "omaha", "omaha5_8": "omaha8", "omaha6_8": "omaha8"}
 DEFAULT_EQUITY_ITERATIONS = 20_000
 DEFAULT_EQUITY_CACHE_SIZE = 256
 DEFAULT_RANGE_ENUMERATION_LIMIT = 10_000
@@ -196,6 +200,12 @@ def _validate_cards(pockets: list[list[str]], board: list[str], dead: list[str])
             raise ValueError(msg)
 
 
+def _native_game(game: str, pockets: Sequence[Sequence[str]]) -> str:
+    if game in NATIVE_OMAHA_GAMES:
+        _validate_pocket_shapes(game, pockets)
+    return NATIVE_OMAHA_GAMES.get(game, game)
+
+
 def calculate_equity(
     game: str,
     pockets: list[list[str]],
@@ -230,7 +240,7 @@ def calculate_equity(
         msg = "pypoker-eval is not installed or its native extension cannot be loaded"
         raise EquityUnavailableError(msg)
 
-    arguments: dict[str, object] = {"game": game, "pockets": pockets, "board": board, "dead": dead}
+    arguments: dict[str, object] = {"game": _native_game(game, pockets), "pockets": pockets, "board": board, "dead": dead}
     if iterations is not None:
         if iterations <= 0:
             msg = "iterations must be positive"

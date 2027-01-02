@@ -60,6 +60,7 @@ from fpdb_3_legacy.GuiReplayer import (
 )
 from fpdb_3_legacy.hand_share import game_name
 from fpdb_3_legacy.localized_formats import get_format_locale, set_format_locale
+from fpdb_3_legacy.ranking_profiles import RULE_IDS, select_hand_profile
 from fpdb_3_legacy.replay_context import DRAW_ACTIONS, STEP_ACTION, STEP_END, STEP_PHASE, ReplayStep
 from fpdb_3_legacy.replay_draw_exchanges import (
     DRAW_ROUNDS,
@@ -120,7 +121,7 @@ _GAME_NAMES = {
     "27_razz": "2-7 Razz",
     "fivedraw": "5 Card Draw",
     "holdem": "Hold'em",
-    "6_holdem": "Hold'em",
+    "6_holdem": "6+ Hold'em",
     "omahahi": "Omaha",
     "razz": "Razz",
     "studhi": "7 Card Stud",
@@ -377,12 +378,21 @@ def _close_exchange(hand: Any, street: str, live_state: Any, state: Any, exchang
         target.drawExchange = unrecorded_exchange(hand, street, name, target.seat)
 
 
-def compute_run_winners(players: list[ReplayPlayer], board_runs: list[list[str]], base: str, category: str) -> list:
+def _short_deck_rule(hand, category):
+    if category != "6_holdem":
+        return None
+    return select_hand_profile(hand, operation="ranking", engine="fpdb-short-deck-rank/1",
+                               supported_rules=RULE_IDS).rule_id
+
+
+def compute_run_winners(players: list[ReplayPlayer], board_runs: list[list[str]], base: str, category: str,
+                        *, ranking_rule=None) -> list:
     """For each run board, find the winner among shown players and record the
     board/hole highlight colours. Mutates each winner's hole_run_colors so
     a hole card used in N runs gets N nested outlines."""
     contesting = [
-        p for p in players if p.action != "folds" and any(c not in ("0", "0x", None) for c in (p.holecards or []))
+        p for p in players if p.action != "folds" and (category == "6_holdem"
+        or any(c not in ("0", "0x", None) for c in (p.holecards or [])))
     ]
     runs_info = []
     for i, run in enumerate(board_runs):
@@ -390,14 +400,33 @@ def compute_run_winners(players: list[ReplayPlayer], board_runs: list[list[str]]
         info: dict[str, Any] = {"color": color, "board_highlight": frozenset(), "winner": None, "combo": ""}
         real_cards = sum(1 for c in run if c not in ("0", "0x", None))
         if contesting and real_cards >= 5:
-            best_rank = winner = winner_cards = None
-            for p in contesting:
-                rank, cards = best_hand(normalized_cards(list(p.holecards or [])), run, base, category)
+            best_rank: tuple | None = None
+            winner: ReplayPlayer | None = None
+            winner_cards: frozenset[str] | None = None
+            ranked = [(p, rank, cards) for p in contesting
+                      for rank, cards in [best_hand(normalized_cards(list(p.holecards or [])), run, base, category,
+                                                    ranking_rule=ranking_rule)]]
+            # A missing or invalid Short Deck hand cannot establish a winner.
+            if category == "6_holdem":
+                known = [c for p in contesting for c in normalized_cards(list(p.holecards or [])) if _is_real_card(c)]
+                if any(rank is None for _p, rank, _cards in ranked) or len(set(known + run)) != len(known + run):
+                    ranked = []
+            for p, rank, cards in ranked:
                 if rank is not None and (best_rank is None or rank > best_rank):
                     best_rank, winner, winner_cards = rank, p, cards
             if winner is not None:
+                if category == "6_holdem":
+                    tied = [(p, cards) for p, rank, cards in ranked if rank == best_rank]
+                    info["winner"] = ", ".join(p.name for p, _cards in tied)
+                    info["combo"] = hand_category_name(best_rank, ranking_rule=ranking_rule)
+                    info["board_highlight"] = frozenset(c for _p, cards in tied for c in cards if c in run)
+                    for p, cards in tied:
+                        for card in cards & frozenset(normalized_cards(list(p.holecards or []))):
+                            p.hole_run_colors.setdefault(card, []).append(color)
+                    runs_info.append(info)
+                    continue
                 info["winner"] = winner.name
-                info["combo"] = hand_category_name(best_rank)
+                info["combo"] = hand_category_name(best_rank, ranking_rule=ranking_rule)
                 # Outline only the board cards that form the winning
                 # combination (e.g. the 3 board cards of an Omaha hand),
                 # in the run's colour.
@@ -422,6 +451,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
     splashes = getattr(hand, "splashWinnings", {}) or {}
     base = hand.gametype.get("base", "")
     category = hand.gametype.get("category", "")
+    ranking_rule = _short_deck_rule(hand, category) if is_showdown else None
     # Build the board as separate runs (run-it-twice/three keeps each board
     # apart so hands are evaluated against the correct run, never mixed).
     board = state.board or {}
@@ -471,8 +501,8 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
                 # Best hand per run (Omaha = 2 hole + 3 board), unioned so
                 # the highlight reflects every run the winner contests.
                 for run in board_runs:
-                    winning_cards |= best_hand_cards(hole, run, base, category)
-                if not winning_cards:
+                    winning_cards |= best_hand_cards(hole, run, base, category, ranking_rule=ranking_rule)
+                if not winning_cards and category != "6_holdem":
                     winning_cards = frozenset(c for c in hole if c != "0")
         players.append(
             ReplayPlayer(
@@ -522,7 +552,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
             player.winning_cards = used_cards.get(player.name, frozenset())
     runs_info = []
     if is_showdown and len(board_runs) > 1:
-        runs_info = compute_run_winners(players, board_runs, base, category)
+        runs_info = compute_run_winners(players, board_runs, base, category, ranking_rule=ranking_rule)
     return ReplayFrame(
         street=state.street,
         board=state.board,

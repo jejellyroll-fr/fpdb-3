@@ -37,3 +37,21 @@ The synthetic two-hand Draw test compares the HUD and Study counts, verifies
 four identical cell requests use one cold query and confirms a warm cache hit
 without another query. Native room coverage, full-history latency and detailed
 decision-level replay remain separate acceptance work for #1507.
+
+## Native Qt scope check
+
+On macOS Cocoa, the catalogue, editor-save and locale tests passed alongside
+the scalar catalogue tests. The variant-switch test also checks that a Badugi
+selection cannot be activated or dragged after switching to Five Card Draw.
+Returning to Badugi requires an explicit selection. The search text survives
+the switch. The French tooltip test checks the translated second-draw label.
+
+Run the checks with
+
+```sh
+QT_QPA_PLATFORM=cocoa python -m pytest -o addopts= -q \
+  tests/qt/test_mixed_game_catalog_widget_1507.py tests/test_mixed_game_catalog_1507.py
+```
+
+This verifies the native Qt controls on macOS. Windows and Linux visual
+certification and full native room coverage remain open.

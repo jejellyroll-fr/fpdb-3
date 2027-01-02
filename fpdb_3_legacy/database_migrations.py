@@ -880,6 +880,8 @@ class DatabaseMigrationsMixin:
             "layeredAntes": "BOOLEAN DEFAULT FALSE",
             "sharedcard7": "SMALLINT DEFAULT 0",
             "sourceProvenance": "TEXT",
+            "tourneyLevel": "TEXT",
+            "drawReplacementEvidence": "TEXT",
             "sourceResolved": "BOOLEAN",
         }
         self._ensure_table_columns("Hands", definitions)

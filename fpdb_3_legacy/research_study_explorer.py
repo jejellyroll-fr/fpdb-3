@@ -464,7 +464,7 @@ class StudyExplorerModel:
     def breadcrumbs(self, study: StudySpec) -> tuple[str, ...]:
         return tuple(_segment_label(segment) for segment in study.path) + (gettext(study.title),)
 
-    def open_study(
+    def open_study(  # noqa: C901, PLR0912 - existing cohesive routine
         self,
         study_id: str,
         *,
@@ -499,6 +499,17 @@ class StudyExplorerModel:
             if name not in FILTERS:
                 raise ValueError(f"Unknown Study Explorer filter {name!r}")
             effective[name] = value
+        if unavailable is None:
+            for panel in study.panels:
+                for name, value in panel.filters.items():
+                    if name in effective and effective[name] != value:
+                        unavailable = (
+                            f"{study.title} is not available for {name}={effective[name]!r}; "
+                            f"panel {panel.title} requires {name}={value!r}"
+                        )
+                        break
+                if unavailable:
+                    break
         selection = StudySelection(
             study=study,
             context_filters=context,

@@ -469,6 +469,7 @@ class DatabaseBulkImportMixin:
                 hdata.get("bombPot", 0),
                 hdata.get("splashPot", 0),
                 bool(hdata.get("layeredAntes", False)),
+                hdata.get("tourneyLevel"),
             ],
         )
 

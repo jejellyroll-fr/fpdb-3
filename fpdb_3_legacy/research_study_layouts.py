@@ -12,7 +12,8 @@ import re
 import tempfile
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from .Configuration import CONFIG_PATH
 from .hand_state_composition import DIMENSIONS as COMPOSITION_DIMENSIONS
@@ -29,6 +30,8 @@ CHART_TYPES = ("native", "table")
 _PRIVATE_DEFINITION_FILTERS = frozenset({
     "hero", "player", "players", "player_id", "identity", "favorite", "review_status",
     "hand_tag_any", "hand_tag_all", "hand_id", "hand_ids",
+    "hand_id_from", "hand_id_to", "hand_before", "tournament_id", "session",
+    "date_from", "date_to", "site", "site_id",
 })
 # Only closed vocabularies may cross the sharing boundary. In particular,
 # player names, dates, hand IDs, review tags and local cohorts are never saved.
@@ -136,14 +139,31 @@ def layout_from_model(model: StudyDashboardModel, name: str, charts: dict[str, s
                        state.cross_filters)
 
 
-def open_layout(layout: StudyLayout, registry: StudyRegistry) -> StudyDashboardModel:
+def layout_context_filters(layout: StudyLayout, registry: StudyRegistry, context: dict | None = None) -> dict:
+    """Validate local population constraints without adding them to the portable layout."""
+    context = dict(context or {})
+    if set(context) - {"site", "tournament"}:
+        raise ValueError("Unsupported local layout context")
+    if "site" in context and (not isinstance(context["site"], str) or not context["site"].strip()):
+        raise ValueError("Invalid local room")
+    if "tournament" in context and not isinstance(context["tournament"], bool):
+        raise ValueError("Invalid local format")
+    study = registry.get(layout.study_id)
+    filters = [study.base_filters, *(study.panel(panel.id).query.filters for panel in layout.panels)]
+    if any(name in item and item[name] != value for item in filters for name, value in context.items()):
+        raise ValueError("Local context conflicts with the layout population")
+    return context
+
+
+def open_layout(layout: StudyLayout, registry: StudyRegistry, *, context_filters=None) -> StudyDashboardModel:
     """Create independent state, leaving the built-in study unchanged."""
     validate_layout(layout, registry)
     study = registry.get(layout.study_id)
     originals = {p.id: p for p in study.panels}
     panels = tuple(replace(originals[p.id], group_by=p.grouping) for p in layout.panels)
     study = replace(study, panels=panels, default_panel=panels[0].id)
-    selection = StudySelection(study, effective_filters=study.base_filters)
+    context = layout_context_filters(layout, registry, context_filters)
+    selection = StudySelection(study, context_filters=context, effective_filters={**study.base_filters, **context})
     model = StudyDashboardModel(selection, min_sample=layout.min_sample)
     model.set_comparison(layout.comparison)
     for panel in layout.panels:
@@ -242,27 +262,59 @@ class StudyLayoutStore:
         self.registry = registry
         self.path = path or Path(CONFIG_PATH) / "study_layouts.json"
 
-    def read(self) -> dict[str, str]:
+    def _entries(self) -> dict[str, dict[str, str]]:
         if not self.path.exists():
             return {}
         raw = json.loads(self.path.read_text(encoding="utf-8"))
-        if not isinstance(raw, dict) or any(not isinstance(v, str) for v in raw.values()):
+        if not isinstance(raw, dict):
             raise ValueError("Invalid local layout store")
-        # Keep unresolved entries for recovery after a dependency is restored.
-        return raw
+        if raw.get("version") == 2 and isinstance(raw.get("entries"), dict):
+            entries = raw["entries"]
+            if (set(raw) != {"version", "entries"} or any(
+                not re.fullmatch(r"[0-9a-f]{32}", key) or not isinstance(value, dict)
+                or set(value) != {"name", "data"} or not all(isinstance(v, str) for v in value.values())
+                for key, value in entries.items()
+            ) or len({v["name"] for v in entries.values()}) != len(entries)):
+                raise ValueError("Invalid local layout store")
+            return cast(dict[str, dict[str, str]], entries)
+        if any(not isinstance(v, str) for v in raw.values()):
+            raise ValueError("Invalid local layout store")
+        # Legacy names acquire deterministic IDs on the first subsequent save.
+        return {uuid5(NAMESPACE_URL, "fpdb:study-layout:" + name).hex: {"name": name, "data": data}
+                for name, data in raw.items()}
 
-    def save(self, layout: StudyLayout, *, overwrite: bool = False) -> None:
+    def read(self) -> dict[str, str]:
+        """Keep the name-indexed view used by the layout library."""
+        return {entry["name"]: entry["data"] for entry in self._entries().values()}
+
+    def id_for_name(self, name: str) -> str:
+        for key, entry in self._entries().items():
+            if entry["name"] == name.casefold():
+                return key
+        raise ValueError("Layout does not exist")
+
+    def load_id(self, layout_id: str) -> StudyLayout:
+        entry = self._entries().get(layout_id)
+        if entry is None:
+            raise ValueError("Layout does not exist")
+        return decode_layout(entry["data"], self.registry)
+
+    def save(self, layout: StudyLayout, *, overwrite: bool = False, layout_id: str | None = None) -> None:
         data = encode_layout(layout, self.registry)
-        entries = self.read()
-        key = layout.name.casefold()
-        if key in entries and not overwrite:
+        entries = self._entries()
+        name = layout.name.casefold()
+        existing = next((key for key, value in entries.items() if value["name"] == name), None)
+        if layout_id is not None and (not overwrite or layout_id not in entries):
+            raise ValueError("Layout ID does not exist or cannot be replaced")
+        if existing is not None and (not overwrite or layout_id is not None and layout_id != existing):
             raise ValueError("A layout with this name already exists")
-        entries[key] = data
+        key = layout_id or existing or uuid4().hex
+        entries[key] = {"name": name, "data": data}
         self.path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=self.path.parent, prefix=".study-layouts-")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                json.dump(entries, stream, ensure_ascii=False, indent=2)
+                json.dump({"version": 2, "entries": entries}, stream, ensure_ascii=False, indent=2)
             os.replace(tmp, self.path)
         finally:
             if os.path.exists(tmp):

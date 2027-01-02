@@ -188,3 +188,56 @@ Les tests `test_w01_windows_orphan_reaper_waits_for_open_worker_handle`,
 `test_w04_open_file_blocks_purge_until_handle_is_closed` et
 `test_w03_windows_current_directory_lock_is_real` exigent Windows. Leur résultat
 doit être lu dans la CI du SHA concerné avant de conclure sur cette plateforme.
+
+## Aperçu pédagogique empaqueté · #1683
+
+Sur macOS ARM64, le paquet PyInstaller construit depuis `f74eed994` avec
+Python 3.11.16 et PySide6 6.12.1 a ouvert les exemples hors ligne, chargé
+un fichier synthétique marqué, puis réinitialisé l’aperçu. Le smoke vérifie
+le masquage, la préservation du fichier et l’absence des marqueurs dans les
+autres fichiers du profil temporaire. Six tests du dialogue ont aussi réussi
+avec Qt Cocoa natif. Le smoke empaqueté utilise Qt hors écran.
+
+Sur un paquet de test jetable, après la construction décrite ci-dessus
+
+```sh
+python -m tools.hh_sample_frozen_smoke --bundle "$build_root/dist/fpdb.app"
+```
+
+Le lanceur ajoute temporairement un module de test au paquet, puis le retire.
+Windows et Linux restent à vérifier avec leurs propres paquets.
+
+## Revalidation de la publication · #1626
+
+Sur macOS ARM64, la révision `436110f074230fea75b623e33ba4097364376a66`
+a été empaquetée avec Python 3.11.16 et PySide6 6.12.1. Les 115 tests
+ci-dessous ont réussi. Ils couvrent notamment les archives modifiées ou
+remplacées pendant la vérification, les écritures interrompues, la reprise et
+la conservation des fichiers existants.
+
+```sh
+QT_QPA_PLATFORM=offscreen python -m pytest -q -o addopts= \
+  tests/test_hh_batch_package_1631.py tests/test_hh_batch_archive_recovery.py \
+  tests/test_hh_batch_staging_creation.py tests/test_hh_batch_worker_save.py \
+  tests/test_subprocess_launch.py tests/test_anonymize_hh.py
+python -m tools.hh_wave3_frozen_smoke --bundle "$build_root/dist/fpdb.app"
+```
+
+Le smoke du paquet reconstruit a validé le parseur, les lots indépendants,
+l’annulation, la création et la réutilisation du mapping privé, la reprise
+après arrêt du propriétaire et la publication concurrente avec un seul
+gagnant. Les sources synthétiques sont restées intactes. Les résultats
+Windows et Linux exigent encore une exécution sur les paquets correspondants.
+
+## Vérification native empaquetée · #1626
+
+Le workflow `history-packaged-native.yml` construit un paquet PyInstaller jetable
+sur Windows et Linux, puis exécute `tools.hh_wave3_frozen_smoke` depuis un
+répertoire isolé. Il vérifie notamment les deux interruptions de publication,
+la reprise, les publications concurrentes et la conservation des sources et du
+mapping privé. Le résultat de chaque système doit être lu dans la CI du SHA
+concerné avant de conclure à sa prise en charge.
+
+Pour reproduire la construction et le contrôle avec les dépendances de build
+installées, lancer `python -m tools.hh_build_frozen_smoke`. Le paquet temporaire
+est supprimé à la fin de l’exécution.

@@ -41,3 +41,17 @@ then acquires and releases the lock repeatedly after an injected database
 failure. The repair succeeds on retry and a further run makes no changes.
 This covers one real repair on the tested platform, with the dialog response
 simulated. The other maintenance writes and long-running endurance remain open.
+`test_cache_write_failure_releases_lock_and_retry_rebuilds` additionally runs
+the desktop HUD cache maintenance handler against a disposable SQLite database
+with imported synthetic hands and a separate POSIX lock contender process.
+The test checks busy refusal, rollback after an actual cache insert, preserved
+cache rows, and five successful retries with ownership released after each run.
+The confirmation dialog is stubbed. Windows locking and other maintenance
+writers remain outside this particular integration test.
+
+`test_index_maintenance_refuses_contention_and_retries` also exercises the
+desktop index rebuild, vacuum and analyze on a disposable SQLite database.
+A separate POSIX process checks ownership during maintenance. An injected
+failure after vacuum releases the lock, preserves hand rows and indexes, and
+allows three successful retries. The confirmation dialog is stubbed. Windows
+and other database backends remain unverified for this scenario.

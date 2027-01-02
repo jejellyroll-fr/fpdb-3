@@ -1653,6 +1653,11 @@ class GuiStudyDashboard(QWidget):
     def _display(value: Any, column: str = "", row: Mapping[str, Any] | None = None, *, exact: bool = False) -> str:
         if value is None:
             return "—"
+        # A frequency without opportunities is undefined. Query rows retain the
+        # action count in value, so formatting it as a percentage would imply 0%.
+        if (row is not None and row.get("unit") == "bp" and row.get("opportunities") == 0
+                and column in {"value", "metric_value", "frequency_bp"}):
+            return "—"
         if isinstance(value, Mapping):
             return ", ".join(f"{key}: {item}" for key, item in value.items())
         if isinstance(value, bool):
@@ -1667,6 +1672,10 @@ class GuiStudyDashboard(QWidget):
     def _display_number(value: int | float, column: str, row: Mapping[str, Any], *, exact: bool) -> str:
         number = float(value)
         unit = row.get("unit")
+        # Frequency query rows keep the numerator in value and the rate in
+        # frequency_bp. Other bp metrics (such as sizing) already store bp in value.
+        if column in {"value", "metric_value"} and unit == "bp" and row.get("frequency_bp") is not None:
+            number = float(row["frequency_bp"])
         if column in {"position", "opponent_position", "opener_position", "defender_position", "in_position"}:
             return value_label(column, value)
         if column in {"frequency_bp", "coverage_bp"} or (column in {"value", "metric_value"} and unit == "bp"):

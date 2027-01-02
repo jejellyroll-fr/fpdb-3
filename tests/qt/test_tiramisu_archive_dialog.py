@@ -1,15 +1,51 @@
 """The archive journey requires a review, consent and separate registration."""
 
+import os
+import shutil
+import sys
 import zipfile
 from pathlib import Path
 from threading import Event
 
 import pytest
+from PySide6.QtCore import QFile
 from PySide6.QtWidgets import QMessageBox
 
 from fpdb_3_legacy.tiramisu import archive_dialog, installs, settings, window
 
 pytestmark = pytest.mark.qt
+
+
+@pytest.mark.skipif(
+    sys.platform != "darwin" or os.environ.get("FPDB_TEST_NATIVE_TRASH") != "1",
+    reason="Opt in to moving a synthetic file through the macOS system trash",
+)
+def test_native_trash_can_recover_reviewed_archive(tmp_path, monkeypatch):
+    archive = source_archive(tmp_path / f"{tmp_path.name}-synthetic.zip")
+    original = archive.read_bytes()
+    plan = archive_dialog.plan_archive(archive)
+    trashed = []
+
+    class ObservedTrash:
+        @staticmethod
+        def moveToTrash(path):  # pylint: disable=invalid-name
+            item = QFile(path)
+            moved = item.moveToTrash()
+            if moved:
+                trashed.append(Path(item.fileName()))
+            return moved
+
+    monkeypatch.setattr(archive_dialog, "QFile", ObservedTrash)
+    try:
+        archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, lambda: False)
+        assert not archive.exists() and len(trashed) == 1
+        assert trashed[0].read_bytes() == original
+        assert not list(tmp_path.glob(".fpdb-trash-*"))
+    finally:
+        # Restore only the synthetic file moved by this test.
+        if trashed and trashed[0].is_file() and trashed[0].read_bytes() == original and not archive.exists():
+            shutil.move(str(trashed[0]), archive)
+    assert archive.read_bytes() == original
 
 
 def source_archive(path, two=False):

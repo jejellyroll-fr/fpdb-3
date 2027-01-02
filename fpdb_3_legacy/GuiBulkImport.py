@@ -844,6 +844,16 @@ def _validate_cli_args(args, parser) -> int | None:
         if args.declare_native_room not in native_room_names():
             log.error("Unsupported declared native room")
             return 2
+    recovery_profile = getattr(args, "recovery_profile", None)
+    source_namespace = getattr(args, "source_namespace", None)
+    if recovery_profile or source_namespace:
+        from fpdb_3_legacy.import_recovery_journal import _TOKEN
+
+        if (not recovery_profile or not Path(recovery_profile).is_dir()
+                or not source_namespace or not _TOKEN.fullmatch(source_namespace)
+                or not args.declare_native_room):
+            log.error("Recovery capture requires an existing profile, a valid namespace and a declared native room")
+            return 2
     requirements = (
         (
             args.overwrite_regression_sidecars and not args.write_regression_sidecars,
@@ -895,10 +905,16 @@ def _write_sidecars_after_import(args, importer, *, errs: int, partial: int, ski
 
 def _queue_cli_import(importer, args) -> bool:
     if args.declare_native_room:
-        declaration = SourceDeclaration(args.declare_native_room, SourceKind.NATIVE)
+        declaration = SourceDeclaration(args.declare_native_room, SourceKind.NATIVE,
+                                        id_namespace=getattr(args, "source_namespace", None))
         return importer.addImportFile(args.filename, site=args.site, source_declaration=declaration)
     importer.addBulkImportImportFileOrDir(args.filename, site=args.site)
     return True
+
+
+def _configure_recovery(importer, args):
+    if args.recovery_profile:
+        importer.enable_recovery_journal(args.recovery_profile)
 
 
 def main(argv=None) -> int:
@@ -927,6 +943,8 @@ def main(argv=None) -> int:
         metavar="ROOM",
         help="explicitly declare the native room for this single file",
     )
+    parser.add_argument("--recovery-profile", type=Path, help="opt in to failure metadata in this private profile directory")
+    parser.add_argument("--source-namespace", help="independently verified ID namespace for recovery capture")
     parser.add_argument(
         "--recreate-tables",
         action="store_true",
@@ -992,6 +1010,7 @@ def main(argv=None) -> int:
                 print("Database tables recreated.")
 
         importer = Importer.Importer(caller=None, settings=settings, config=config)
+        _configure_recovery(importer, args)
         importer.setThreads(-1)
         importer.setCallHud(False)
         if args.compare_regression or args.write_regression_sidecars:

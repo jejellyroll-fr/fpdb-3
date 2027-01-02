@@ -96,7 +96,7 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
         self._finished = False
         self._blocker_effects: BlockerEffects | None = None
         self.setWindowTitle(_("Weighted range equity"))
-        self.resize(540, 520)
+        self.resize(720, 640)
         layout = QVBoxLayout(self)
         self.frame_label = QLabel()
         self.frame_label.setWordWrap(True)
@@ -153,17 +153,17 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
                 tabs.addTab(editor, name)
         self.range_input = next(iter(self.range_inputs.values()))
         layout.addWidget(tabs if tabs is not None else self.range_input)
-        layout.addWidget(QLabel(
-            _("Assumed range · two cards and weight per line") if pocket_size == 2
-            else _("Assumed range · four cards and weight per line")
-        ))
+        labels = {2: _("Assumed range · two cards and weight per line"),
+                  4: _("Assumed range · four cards and weight per line")}
+        label = labels.get(pocket_size) or _("Assumed range · %d cards and weight per line") % pocket_size
+        layout.addWidget(QLabel(label))
 
     @staticmethod
     def _range_editor(pocket_size: int) -> QPlainTextEdit:
         editor = QPlainTextEdit()
-        editor.setPlaceholderText(
-            "As Kd 1\nQh Qc 0.5" if pocket_size == 2 else "As Kd Qh Jc 1\n2h 3h 4c 5c 0.5"
-        )
+        examples = {2: "As Kd 1\nQh Qc 0.5", 4: "As Kd Qh Jc 1\n2h 3h 4c 5c 0.5",
+                    5: "As Kd Qh Jc 2s 1", 6: "As Kd Qh Jc 2s 3d 1"}
+        editor.setPlaceholderText(examples[pocket_size])
         editor.setAccessibleName(_("Assumed opponent range"))
         editor.setMaximumHeight(100)
         return editor
@@ -189,11 +189,13 @@ class ReplayRangeDialog(QDialog):  # pylint: disable=too-many-instance-attribute
             if rake is not None and rake < 0:
                 raise ValueError
         except ValueError:
-            self.summary.setText(
-                _("Enter two cards and a nonnegative weight per line. Rake must be a nonnegative integer.")
-                if _game_size(self.request.game) == 2
-                else _("Enter four cards and a nonnegative weight per line. Rake must be a nonnegative integer.")
-            )
+            size = _game_size(self.request.game)
+            messages = {
+                2: _("Enter two cards and a nonnegative weight per line. Rake must be a nonnegative integer."),
+                4: _("Enter four cards and a nonnegative weight per line. Rake must be a nonnegative integer."),
+            }
+            self.summary.setText(messages.get(size) or
+                                 _("Enter %d cards and a nonnegative weight per line. Rake must be a nonnegative integer.") % size)
             return
         multiway = len(ranges) > 1
         request = replace(self.request, opponent_range=pockets, rake_cents=rake,

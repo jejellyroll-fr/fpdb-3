@@ -52,6 +52,13 @@ def _is_fuzzy_flag(line: str) -> bool:
     return line.startswith("#,") and "fuzzy" in line[2:].replace(" ", "").split(",")
 
 
+def _pending_fuzzy(line: str, flagged_fuzzy: bool) -> bool:
+    """An obsolete entry consumes its flags without affecting the next entry."""
+    if line.startswith("#~"):
+        return False
+    return flagged_fuzzy or _is_fuzzy_flag(line)
+
+
 def read_entries(path: Path) -> list[PoEntry]:
     """Every active entry of a .po or .pot file, the header (msgid "") included."""
     entries: list[PoEntry] = []
@@ -67,7 +74,7 @@ def read_entries(path: Path) -> list[PoEntry]:
         for raw in handle:
             line = raw.rstrip("\n")
             if line.startswith("#") or not line.strip():
-                flagged_fuzzy = flagged_fuzzy or _is_fuzzy_flag(line)
+                flagged_fuzzy = _pending_fuzzy(line, flagged_fuzzy)
                 continue
             match = _LINE.match(line)
             if match:

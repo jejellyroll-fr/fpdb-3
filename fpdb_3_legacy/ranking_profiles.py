@@ -147,10 +147,10 @@ def _matching_entry(registry, room, variant, played_on, game_format):
         start, end = _date(entry["valid_from"]), _date(entry["valid_until"])
         if (
             entry["status"] == "documented"
-            and start
-            and end
-            and start <= played_on <= end
             and entry["rule_id"] != applicable[0]["rule_id"]
+            # An unknown endpoint cannot rule out a conflicting source.
+            and (start is None or start <= played_on)
+            and (end is None or played_on <= end)
         ):
             return None, "conflicting_sources"
     return applicable[0], None
