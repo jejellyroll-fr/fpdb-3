@@ -679,7 +679,7 @@ class GuiAutoImport(QWidget):
         # Import-only mode follows vroomster's review in fork PR #1.
         self.import_only_check = QCheckBox(_("Do not start HUD with Auto Import"))
         settingsLayout.addRow(self.import_only_check)
-        self.declare_folder_button = QPushButton(_("Declare a native PokerStars history folder"))
+        self.declare_folder_button = QPushButton(_("Native history folder"))
         self.declare_folder_button.clicked.connect(self._declare_native_folder)
         settingsLayout.addRow(self.declare_folder_button)
         self.declared_folder_status = QLabel(_("No folders declared for this session"))
