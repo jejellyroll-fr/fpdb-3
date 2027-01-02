@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import re
 import sqlite3
 from contextlib import contextmanager
@@ -11,6 +12,16 @@ from fpdb_3_legacy.hand_admission import legacy_hand_number
 from fpdb_3_legacy.hand_provenance import HandProvenance
 from fpdb_3_legacy.import_recovery_preview import SavedRecovery, UnverifiableIdentity
 
+_CHECK_SNAPSHOT_CONTENT = os.name == "nt"
+
+
+def _snapshot_digest(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as snapshot:
+        for chunk in iter(lambda: snapshot.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.digest()
+
 
 def _stamp(path):
     for suffix in ("-wal", "-journal"):
@@ -18,7 +29,9 @@ def _stamp(path):
         if sidecar.exists() and sidecar.stat().st_size:
             raise UnverifiableIdentity("Snapshot has an active journal")
     stat = path.stat()
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+    # Windows may expose creation time as ctime, so verify content there too.
+    content = _snapshot_digest(path) if _CHECK_SNAPSHOT_CONTENT else None
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, content
 
 
 def _revision(connection, hand_id):
