@@ -226,9 +226,9 @@ def test_worker_publication_is_private_with_permissive_umask(reviewed, tmp_path,
     if os.environ.get("FPDB_TEST_UMASK_CHILD") != "1":
         env = dict(os.environ, FPDB_TEST_UMASK_CHILD="1")
         result = subprocess.run(
-            [sys.executable, "-m", "pytest", "-q", "-o", "addopts=",
+            ["python", "-m", "pytest", "-q", "-o", "addopts=",
              f"{__file__}::test_worker_publication_is_private_with_permissive_umask"],
-            env=env, capture_output=True, text=True, timeout=120, check=False,
+            executable=sys.executable, env=env, capture_output=True, text=True, timeout=120, check=False,
         )
         assert result.returncode == 0, result.stdout + result.stderr
         return
