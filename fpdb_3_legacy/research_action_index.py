@@ -21,8 +21,10 @@ class PrefixView(Sequence[T], Generic[T]):
 
     def __iter__(self) -> Iterator[T]:
         positions = self._positions
-        if positions.step > 0 and positions.start >= 0 and positions.stop >= 0:
+        if positions.step > 0 and positions.start == 0 and positions.stop >= 0:
             return islice(self._rows, positions.start, positions.stop, positions.step)
+        # A sliced prefix can start deep in a long hand. Index the tuple
+        # directly so iteration does not walk and discard the earlier rows.
         return (self._rows[index] for index in positions)
 
     @overload
@@ -85,12 +87,15 @@ class ResearchActionIndex:
         street_rows: dict[int, list[IndexedAction]] = defaultdict(list)
         events: list[IndexedAction] = []
         self._cutoffs = {}
-        proven = ordered_identity
+        proven = ordered_identity and isinstance(hand_id, int) and not isinstance(hand_id, bool) and hand_id > 0
         for number, row in ordered:
             valid = isinstance(number, int) and not isinstance(number, bool) and number > 0 and counts[number] == 1
-            street = int(row["street"])
-            player = str(row.get("player") or "")
-            proven = proven and valid and bool(player)
+            raw_street = row.get("street")
+            street_valid = isinstance(raw_street, int) and not isinstance(raw_street, bool) and raw_street >= -1
+            street = raw_street if street_valid else -1
+            raw_player = row.get("player")
+            player = raw_player if isinstance(raw_player, str) else ""
+            proven = proven and valid and street_valid and bool(player.strip())
             event = IndexedAction(hand_id, player, street, len(street_rows[street]), number if valid else None, row)
             if proven and player:
                 key = (hand_id, player, street, event.street_index, number)
@@ -101,7 +106,13 @@ class ResearchActionIndex:
         self.streets = {street: tuple(items) for street, items in street_rows.items()}
 
     def cutoff(self, key: tuple[int, str, int, int, int]) -> ActionCutoff | None:
-        if len(key) != 5 or any(not isinstance(key[i], int) or isinstance(key[i], bool) for i in (0, 2, 3, 4)):
+        if not isinstance(key, tuple) or len(key) != 5:
+            return None
+        if not isinstance(key[1], str) or not key[1].strip():
+            return None
+        if any(not isinstance(key[i], int) or isinstance(key[i], bool) for i in (0, 2, 3, 4)):
+            return None
+        if key[0] <= 0 or key[2] < -1 or key[3] < 0 or key[4] <= 0:
             return None
         return self._cutoffs.get(key)
 
