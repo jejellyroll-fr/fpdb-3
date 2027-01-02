@@ -58,7 +58,7 @@ def run(test, mapping):
     env = dict(os.environ, FPDB_RECOVERY_MUTATIONS=json.dumps(mapping), PYTHONDONTWRITEBYTECODE="1",
                QT_QPA_PLATFORM="offscreen")
     return subprocess.run(  # nosec B603 - fixed interpreter and test paths
-        [sys.executable, "-c", BOOTSTRAP, "-q", "-o", "addopts=", "-p", "no:cacheprovider",
+        [str(Path(sys.executable).resolve()), "-c", BOOTSTRAP, "-q", "-o", "addopts=", "-p", "no:cacheprovider",
          "--disable-warnings", test], cwd=ROOT, env=env, capture_output=True, text=True, timeout=90, check=False,
     )
 
