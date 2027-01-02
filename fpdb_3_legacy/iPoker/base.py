@@ -93,7 +93,12 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         stakes parenthetical. Derivation runs post-parse and only fills None
         attributes from posts that are both present.
         """
-        hand = super().processHand(handText)
+        original = self.whole_file
+        self.whole_file = self._session_for_hand(handText)
+        try:
+            hand = super().processHand(handText)
+        finally:
+            self.whole_file = original
         decision = resolve_provenance(
             text_format="iPoker", compatible_room="iPoker", declaration=self.source_declaration,
         )
@@ -102,6 +107,39 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         validate_reported_settlement(hand)
         self._derive_stakes_from_blind_posts(hand)
         return hand
+
+    def _session_for_hand(self, hand_text):
+        """Use only the enclosing session for headers, seats and tournament data."""
+        source = self.whole_file
+        if getattr(self, "_session_index_source", None) is not source:
+            starts = [match.start() for match in re.finditer(r"<session(?:\s[^>]*)?>", source)]
+            ends = [*starts[1:], len(source)] if starts else []
+            sessions = list(zip(starts, ends, strict=True))
+            by_game = {}
+            if len(sessions) > 1:
+                for index, (start, end) in enumerate(sessions):
+                    for code in set(re.findall(r'<game gamecode="(\d+)">', source[start:end])):
+                        by_game.setdefault(code, []).append(index)
+            self._session_index_source = source
+            self._session_index = sessions, by_game
+        sessions, by_game = self._session_index
+        if len(sessions) <= 1:
+            return source
+        match = re.search(r'<game gamecode="(\d+)">.*?(?:</game>|\Z)', hand_text, re.DOTALL)
+        if match is None:
+            raise FpdbParseError("Missing iPoker session identity")
+        candidates = by_game.get(match[1], [])
+        if len(candidates) > 1:
+            def normalized(text):
+                return text.replace("\r\n", "\n").replace("\xa0", " ")
+
+            block = normalized(match[0].removesuffix("</game>").strip())
+            candidates = [index for index in candidates
+                          if block in normalized(source[sessions[index][0]:sessions[index][1]])]
+        if len(candidates) != 1:
+            raise FpdbParseError("Ambiguous iPoker session identity")
+        start, end = sessions[candidates[0]]
+        return source[start:end]
 
     # Constants
     DECIMAL_PARTS_COUNT = 2
@@ -344,6 +382,8 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         """Initialize the network identity until a native skin is declared."""
         super().__init__(*args, **kwargs)
+        self._session_index_source = None
+        self._session_index = ([], {})
         self._apply_declared_skin()
 
     def detectSkin(self, path: str) -> str:
@@ -397,10 +437,14 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         """
         if not self.whole_file or "<session" in hand_text:
             return ""
-        start = self.whole_file.find("<game ")
+        try:
+            session = self._session_for_hand(hand_text)
+        except FpdbParseError:
+            return ""
+        start = session.find("<game ")
         if start <= 0:
             return ""
-        return self.whole_file[:start].replace("\r\n", "\n").strip()
+        return session[:start].replace("\r\n", "\n").strip()
 
     def getFileCreationTime(self) -> datetime.datetime:
         """Get the creation time of the current hand history file.
