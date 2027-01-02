@@ -8,6 +8,7 @@ not a hand-qualification rule.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Protocol
@@ -168,9 +169,15 @@ def razz_public_board(
         raise ValueError("expected_exposed_count must be between 1 and 7")
     ranks_by_player: list[tuple[str, tuple[int, ...]]] = []
     unknown: list[str] = []
+    visible_tokens = {
+        player: tuple(f"{card[0].upper()}{card[1].lower()}" for card in
+                      (exposed_by_player.get(player) or ())[:expected_exposed_count] if public_rank(card) is not None)
+        for player in players_to_act
+    }
+    counts = Counter(token for tokens in visible_tokens.values() for token in tokens)
     for player in players_to_act:
         cards = exposed_by_player.get(player)
-        if cards is None or not cards or (
+        if any(counts[token] > 1 for token in visible_tokens[player]) or cards is None or not cards or (
             expected_exposed_count is not None and len(cards) < expected_exposed_count
         ):
             unknown.append(player)

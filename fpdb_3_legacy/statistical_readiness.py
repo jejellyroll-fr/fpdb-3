@@ -82,7 +82,7 @@ def statistical_readiness(rules: Iterable[str], source_revisions: Mapping[int, s
     if any(revision is not None and (not isinstance(revision, str) or not revision.strip())
            for revision in source_revisions.values()):
         raise ValueError("Invalid source revision")
-    indexed = {}
+    indexed: dict[tuple[str, int], WorkEvidence] = {}
     for item in evidence:
         key = (item.key.rule, item.key.hand_id)
         if not _valid_evidence(item, names, source_revisions, indexed):
