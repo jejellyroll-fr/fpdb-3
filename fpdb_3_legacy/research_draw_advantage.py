@@ -573,6 +573,17 @@ def _normalized_draw_rows(hand, stats, actions):
     return rows if rows is not None else _betting_prefix_rows(hand, _ordered_rows(actions))
 
 
+def _prepared_draw_situations(stats, hand, players, actions, normalized_rows):
+    from .player_situations import enumerate_situations
+
+    # The statistics pass has just built situations for these exact rows.
+    get_situations = getattr(stats, "getSituations", None)
+    situations = get_situations() if callable(get_situations) else None
+    if situations is None:
+        return enumerate_situations(hand, players, actions, normalized_rows=normalized_rows)
+    return situations
+
+
 def _hand_decisions(
     hand: Any,
     profile: Any | None,
@@ -587,7 +598,6 @@ def _hand_decisions(
     from .player_situations import (
         _position_code,
         decision_contexts,
-        enumerate_situations,
     )
 
     stats = _prepare_draw_stats(hand)
@@ -619,9 +629,8 @@ def _hand_decisions(
         )
 
     normalized_rows = _normalized_draw_rows(hand, stats, actions)
-    situations = None
+    situations = _prepared_draw_situations(stats, hand, players, actions, normalized_rows)
     if situations_out is not None:
-        situations = enumerate_situations(hand, players, actions, normalized_rows=normalized_rows)
         situations_out.extend(situations)
     contexts = decision_contexts(hand, players, actions, legal, normalized_rows=normalized_rows, situations=situations)
     if require_persisted_identity:
