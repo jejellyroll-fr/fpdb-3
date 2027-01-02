@@ -85,7 +85,7 @@ def test_raise_repair_releases_after_failure_and_can_retry(tmp_path, monkeypatch
     monkeypatch.setattr(interlocks, "owner_file_path", lambda name: str(tmp_path / f"{name}.owner"))
     name = f"fpdb_maintenance_{uuid4().hex}"
     lock, contender = interlocks.InterProcessLock(name), interlocks.InterProcessLock(name)
-    action, window = maintenance_action(lock, fresh_db)
+    action, _window = maintenance_action(lock, fresh_db)
     repair = fresh_db.repair_hand_raises
     calls = []
     context = multiprocessing.get_context("spawn")
