@@ -126,3 +126,12 @@ def test_registered_bwin_regional_names_resolve():
     ]
     assert db._resolve_alias_skin_ids("bwin", "Alias") == {1, 2, 3}
     assert db._resolve_alias_skin_ids("Bwin.it Poker", "Alias") == {1}
+
+
+def test_report_does_not_borrow_a_generic_bwin_account_for_a_regional_selection(monkeypatch):
+    db = DummyPlayerDB()
+    monkeypatch.setattr(db, "_stands_for_hero_aliases", lambda *_: False)
+    monkeypatch.setattr(db, "_resolve_alias_ids", lambda *_: set())
+    monkeypatch.setattr(db, "_resolve_alias_skin_ids", lambda *_: {42})
+    assert db.get_selected_player_ids("Bwin.it Poker", "Alias") == []
+    assert db.get_selected_player_ids("Bwin Poker", "Alias") == [42]

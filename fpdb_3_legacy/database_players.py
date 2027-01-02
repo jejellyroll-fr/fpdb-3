@@ -321,8 +321,20 @@ class DatabasePlayersMixin:
         """
         if self._stands_for_hero_aliases(site_name, name) and (ids := self.get_hero_player_ids(site_name)):
             return ids
-        result = self.get_player_id(self.config, site_name, name)
-        return [int(result)] if result is not None else []
+        # Report selections must never fall back to an arbitrary homonym on an
+        # unrelated room. The general-purpose get_player_id has a legacy global
+        # fallback, which is unsuitable for financial attribution.
+        exact = self._resolve_alias_ids(site_name, [name])
+        if exact:
+            return sorted(exact)
+        if self._is_data_source(site_name):
+            return []
+        # A generic room may refer to a regional skin. An explicitly selected
+        # skin must not borrow a sibling skin's player.
+        key = _SITE_NAME_ALIASES.get(_site_key(site_name), _site_key(site_name))
+        if (key in _POKERSTARS_FAMILY and key != "pokerstars") or key in {"bwinfr", "bwinit", "bwines", "bwinde"}:
+            return []
+        return sorted(self._resolve_alias_skin_ids(site_name, name))
 
     def _stands_for_hero_aliases(self, site_name, name) -> bool:
         """Whether *name* on *site_name* stands for every hero alias configured there.
