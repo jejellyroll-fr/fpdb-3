@@ -241,3 +241,61 @@ concerné avant de conclure à sa prise en charge.
 Pour reproduire la construction et le contrôle avec les dépendances de build
 installées, lancer `python -m tools.hh_build_frozen_smoke`. Le paquet temporaire
 est supprimé à la fin de l’exécution.
+
+## Linux ARM64 isolé · #1626
+
+Le paquet de la révision `a430be30ce30550bc0b2887931ca069421fc1e88` a été
+construit et testé dans un conteneur Debian Trixie ARM64 avec Python 3.11.18,
+PySide6 6.11.1 et pypoker-eval 1.3.6. Le smoke PyInstaller a réussi avec Qt
+hors écran et le réseau désactivé pendant son exécution. Le contexte de
+construction contenait une archive du code applicatif et des ressources utiles,
+avec exclusion des fichiers nommés PT4.
+
+Le résultat couvre l’aperçu, l’annulation, les lots, la protection des sources,
+le mapping privé, les interruptions, la reprise et la publication concurrente.
+Le test ne couvre pas Windows, Linux x86-64 ni l’affichage sur un bureau réel.
+
+Pour reproduire depuis une copie propre de la révision à vérifier, préparer un
+contexte temporaire avec les seuls fichiers nécessaires, puis construire et lancer
+le conteneur. La construction nécessite un accès aux dépendances publiques.
+
+```sh
+context=$(mktemp -d)
+git archive HEAD -- fpdb_3_legacy gfx icons fonts locale HUD_config.xml.example \
+  pyproject.toml uv.lock README.md LICENSE .github/ci-constraints.txt \
+  tools/install_ci_dependencies.py tools/hh_build_frozen_smoke.py \
+  tools/hh_wave3_frozen_smoke.py tools/frozen_probe_runner.py \
+  tools/pyinstaller_hooks ':(exclude,icase,glob)**/*pt4*' | tar -xf - -C "$context"
+cp tools/containers/history-smoke.Dockerfile "$context/Dockerfile"
+docker build -t fpdb-history-smoke "$context"
+docker run --rm --network none fpdb-history-smoke
+```
+
+Le résultat attendu se termine par un objet JSON dont `status` vaut `passed`.
+Supprimer ensuite le contexte temporaire et l’image si leur conservation est
+inutile.
+
+## Aperçu et dialogue empaquetés sous Linux · #1683 et #1630
+
+Sur Debian Trixie ARM64, Python 3.11.18 et PySide6 6.11.1, les deux sondes ont
+réussi sur un même paquet PyInstaller jetable. Qt fonctionnait hors écran et
+le conteneur n’avait pas d’accès réseau pendant les sondes. Le code applicatif
+provenait de `aea36fc2c`, avec les fichiers nommés PT4 exclus du contexte.
+
+Les exemples intégrés ont été validés et bloqués pour l’export. Le fichier
+synthétique local a été masqué, puis l’aperçu réinitialisé sans modifier la
+source. Le dialogue de lot a validé et enregistré une sortie revue.
+Ces résultats ne couvrent pas Windows, Linux x86-64 ni les lecteurs d’écran.
+
+Pour reconstruire et exécuter les deux sondes sur un poste disposant des
+dépendances de build
+
+```sh
+QT_QPA_PLATFORM=offscreen python -m tools.hh_build_dialog_smoke
+```
+
+Le lanceur construit une seule fois et supprime le paquet après les sondes.
+Pour reproduire dans le conteneur décrit ci-dessus, utiliser le dépôt complet
+comme contexte de build, avec les ressources et les outils de packaging. Le
+commit indiqué décrit la mesure historique. Lancer ensuite
+`docker run --rm --network none fpdb-history-smoke python -m tools.hh_build_dialog_smoke`.
