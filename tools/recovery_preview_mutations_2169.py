@@ -57,7 +57,7 @@ sys.exit(pytest.main(sys.argv[1:]))
 def run(test, mapping):
     env = dict(os.environ, FPDB_RECOVERY_MUTATIONS=json.dumps(mapping), PYTHONDONTWRITEBYTECODE="1",
                QT_QPA_PLATFORM="offscreen")
-    return subprocess.run(  # nosec B603 - fixed interpreter and test paths
+    return subprocess.run(  # nosec B603 B607 - executable is the resolved interpreter
         ["python", "-c", BOOTSTRAP, "-q", "-o", "addopts=", "-p", "no:cacheprovider",
          "--disable-warnings", test], executable=str(Path(sys.executable).resolve()), cwd=ROOT, env=env, capture_output=True, text=True, timeout=90, check=False,
     )
