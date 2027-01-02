@@ -163,12 +163,20 @@ def _validate_frame(context: ReplayContext, hero_name: str) -> None:
         raise ValueError(N_("The replay action sequence or betting cap could not be verified"))
 
 
+_OMAHA_GAMES = {
+    "omahahi": (4, "omaha"), "omahahilo": (4, "omaha8"),
+    "5_omahahi": (5, "omaha5"), "5_omaha8": (5, "omaha5_8"),
+    "6_omahahi": (6, "omaha6"), "6_omaha8": (6, "omaha6_8"),
+}
+REPLAY_CASH_LIMITS = {"holdem": "nl", **dict.fromkeys(_OMAHA_GAMES, "pl")}
+
+
 def _game_size(game: str) -> int:
-    return {"holdem": 2, "omahahi": 4, "omahahilo": 4}.get(game, 0)
+    return 2 if game == "holdem" else _OMAHA_GAMES.get(game, (0, ""))[0]
 
 
 def _engine_game(game: str) -> str:
-    return {"omahahi": "omaha", "omahahilo": "omaha8"}.get(game, game)
+    return _OMAHA_GAMES.get(game, (0, game))[1]
 
 
 def _live_seats(context: ReplayContext):
@@ -177,7 +185,7 @@ def _live_seats(context: ReplayContext):
 
 def _validate_context(request: ReplayRangeRequest) -> None:
     context = request.context
-    limit = {"holdem": "nl", "omahahi": "pl", "omahahilo": "pl"}.get(request.game)
+    limit = REPLAY_CASH_LIMITS.get(request.game)
     if limit is None or not request.cash or request.no_limit != (limit == "nl"):
         raise ValueError(N_("Only No Limit Hold’em or Pot Limit Omaha cash is supported"))
     _validate_frame(context, request.hero_name)
