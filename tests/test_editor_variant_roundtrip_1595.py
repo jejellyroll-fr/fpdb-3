@@ -8,7 +8,7 @@ from fpdb_3_legacy import stat_editor as editor
 from fpdb_3_legacy import stat_packs
 from tests.helpers.declared_history import add_declared_fixture
 from tests.test_decision_source_pilots_1456 import PILOTS, ROOT
-from tests.test_facing_price_research_pilots_1456 import pilot_db as pilot_db
+from tests.test_facing_price_research_pilots_1456 import pilot_db
 
 
 @pytest.mark.parametrize("pilot,street,action,response", [
@@ -45,3 +45,6 @@ def test_editor_variant_roundtrip(pilot_db, legacy_config, tmp_path, pilot, stre
         assert preview["decisions"][0][0][1:] == (actor, action)
         assert preview["display"] == [({}, "100%")]
     assert previews[0] == previews[1] == previews[2]
+
+
+__all__ = ['pilot_db']
