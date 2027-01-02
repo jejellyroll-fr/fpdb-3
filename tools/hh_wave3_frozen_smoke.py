@@ -38,6 +38,20 @@ Seat 2: SmokeBob (big blind) collected (20)
 
 """
 
+EXPECTED_EVIDENCE = {
+    "status": "passed",
+    "parser_probe": "passed",
+    "preview": "validated_and_saved",
+    "multifile": "independent_batches_validated_and_saved",
+    "publication_guards": "conflict_change_and_retry_passed",
+    "concurrent_publication": "one_winner_and_private_mapping_preserved",
+    "cancel": "passed",
+    "private_mapping": "created_and_reused",
+    "crash_recovery": "owner_killed_and_staging_removed",
+    "archive_recovery": "both_boundaries_cleaned_and_retry_passed",
+    "cleanup": "passed",
+}
+
 
 def _wait(job, *, cancel=False):
     from PySide6.QtCore import QEventLoop, QTimer
@@ -542,7 +556,7 @@ def bundle_paths(bundle: Path) -> tuple[Path, Path]:
 def run_bundle(bundle: Path, *, probe_source: Path | None = None) -> int:
     from tools.frozen_probe_runner import run_bundle as run_probe
 
-    return run_probe(bundle, probe_source=probe_source or Path(__file__))
+    return run_probe(bundle, probe_source=probe_source or Path(__file__), expected_evidence=EXPECTED_EVIDENCE)
 
 
 def main() -> int:
