@@ -72,5 +72,19 @@ The MySQL server is selected from `PATH` and must identify itself as MySQL
 ## Remaining coverage
 
 The differential remains SQLite-only. Historical differential coverage on
-servers and additional short-post and missing-blind cohorts remain to be
-tested. No source database was inspected or repaired.
+servers and authorized historical short-post and missing-blind cohorts remain
+to be tested. No source database was inspected or repaired.
+
+## Synthetic short and missing blind controls
+
+Run `python -m pytest -q tests/test_winamax_short_post_audit_1662.py`.
+The two hand-written examples cover a 15-cent all-in small blind and a
+missing small blind. The worker explicitly declares the synthetic source
+for this test so the statistical cache is populated. The default audit
+worker continues to run without that declaration.
+
+The checks compare source posts with replay debits, verify net commitments
+and profits after returns, and compare the stored metrics with the HUD cache
+before and after reconnect, duplicate import and cache rebuild. These examples
+exercise the current SQLite importer only. They do not measure historical
+prevalence or establish a native-room failure.

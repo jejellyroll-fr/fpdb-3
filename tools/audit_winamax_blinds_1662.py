@@ -142,8 +142,10 @@ def worker_options() -> dict:
     options = json.loads(os.environ.get("FPDB_1662_WORKER_OPTIONS", "{}"))
     if options.get("site", "Winamax") not in CONTROL_CONVERTERS:
         raise ValueError("Unsupported audit control site")
-    if set(options) - {"site", "database", "save_actions", "repeat", "rebuild"}:
+    if set(options) - {"site", "database", "save_actions", "repeat", "rebuild", "native_declared"}:
         raise ValueError("Unsupported audit options")
+    if "native_declared" in options and not isinstance(options["native_declared"], bool):
+        raise ValueError("Invalid native declaration")
     server = options.get("database")
     if server is not None:
         required = {"db-server", "db-backend", "db-host", "db-port", "db-user", "db-password", "db-databaseName"}
@@ -168,6 +170,18 @@ def rebuild_cache(config) -> None:
         db.rebuild_cache(None, None, "HudCache")
     finally:
         db.disconnect()
+
+
+def _add_worker_file(importer, directory, options):
+    if options.get("native_declared"):
+        from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+
+        importer.addImportFile(
+            str(directory / "hand.txt"), "auto",
+            source_declaration=SourceDeclaration(options.get("site", "Winamax"), SourceKind.NATIVE),
+        )
+    else:
+        importer.addImportFile(str(directory / "hand.txt"), "auto")
 
 
 def worker(directory: Path) -> None:
@@ -205,7 +219,7 @@ def worker(directory: Path) -> None:
         importer = Importer(None, {"testData": False, "threads": 1}, config, sql=None)
         importer.setCallHud(False)
         importer.set_progress_callbacks(lambda _: None, lambda _path, _count: None, lambda: None)
-        importer.addImportFile(str(directory / "hand.txt"), "auto")
+        _add_worker_file(importer, directory, options)
         try:
             return importer.runImport()
         finally:
