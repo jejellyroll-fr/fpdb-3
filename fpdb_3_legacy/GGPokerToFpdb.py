@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import datetime
 import re
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, ClassVar, TypeAlias
@@ -645,9 +646,15 @@ class GGPoker(HandHistoryConverter):
         # family, not the room that produced it. Persist the provisional
         # decision for prefixed IDs as well so new imports cannot enter
         # canonical statistics as legacy rows with missing provenance.
-        hand.source_provenance = resolve_provenance(
+        provenance = resolve_provenance(
             text_format="GGPoker", compatible_room="GGPoker", declaration=declaration
         )
+        # The legacy numeric column drops the prefix. Retain the exact source
+        # token so admission can distinguish different IDs with equal digits.
+        source_id = re.search(r"^Poker Hand #([A-Z]{0,2}[0-9]+):", handText.removeprefix("\ufeff"), re.MULTILINE | re.IGNORECASE)
+        if source_id is None:
+            raise FpdbParseError("Missing GGPoker source hand identifier")
+        hand.source_provenance = replace(provenance, source_hand_id=source_id.group(1))
         return hand
 
     def determineGameType(self, hand_text: str) -> dict[str, str]:
