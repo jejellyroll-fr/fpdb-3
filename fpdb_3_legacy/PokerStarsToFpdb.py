@@ -592,7 +592,10 @@ class PokerStars(HandHistoryConverter):
     # recognized header instead of treating every blank line as a boundary.
     # Generic Poker headers require a declaration during parsing. They still
     # delimit hands before EvenBet normalization when a room is declared.
-    re_split_hands = re.compile(rf"\n(?=[ \t]*(?:{_room_header}|Poker(?= Hand #)){_hand_header})")
+    # Unknown single-token room headers still delimit a hand. Parsing them
+    # remains subject to the room evidence checks below.
+    _boundary_room = rf"(?:{_room_header}|[A-Za-z0-9][A-Za-z0-9_.-]{{0,39}})"
+    re_split_hands = re.compile(rf"\n(?=[ \t]*{_boundary_room}{_hand_header})")
     re_tail_split_hands = re.compile("(\n\n\n+)")
     re_button = re.compile(r"Seat #(?P<BUTTON>\d+) is the button", re.MULTILINE)
     re_board = re.compile(r"\[(?P<CARDS>.+)\]")
@@ -1283,24 +1286,10 @@ class PokerStars(HandHistoryConverter):
         """
         hands = []
 
-        # Find all hand starts
-        hand_pattern = r"PokerStars (Game|Hand) #\d+"
-        hand_starts = list(re.finditer(hand_pattern, text))
-
-        if len(hand_starts) <= 1:
-            # Only one or no hand headers found, return as is
-            return [text.strip()] if text.strip() else []
-
-        # Split based on hand boundaries
-        for i, match in enumerate(hand_starts):
-            start_pos = match.start()
-            if i + 1 < len(hand_starts):
-                # Not the last hand
-                end_pos = hand_starts[i + 1].start()
-                hand_text = text[start_pos:end_pos].strip()
-            else:
-                # Last hand
-                hand_text = text[start_pos:].strip()
+        # Use the same boundaries as the normal file splitter, including
+        # explicit foreign and unsupported room headers.
+        for part in self.re_split_hands.split(text):
+            hand_text = part.strip()
 
             if hand_text and "*** SUMMARY ***" in hand_text:
                 hands.append(hand_text)
