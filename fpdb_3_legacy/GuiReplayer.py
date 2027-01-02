@@ -123,7 +123,7 @@ from fpdb_3_legacy.replay_range_dialog import ReplayRangeDialog
 from fpdb_3_legacy.replay_research_handoff import HandoffRefused, ReplayOrigin, ResearchHandoff, handoff_for_frame
 from fpdb_3_legacy.replay_skin_renderer import ReplaySkinRenderer, load_skin_renderer
 from fpdb_3_legacy.replay_tourney_header import TourneyHeader, load_tourney_header
-from fpdb_3_legacy.replay_weighted_equity import ReplayRangeRequest, replay_range_request
+from fpdb_3_legacy.replay_weighted_equity import REPLAY_CASH_LIMITS, ReplayRangeRequest, replay_range_request
 from fpdb_3_legacy.replayer_chip_painter import (
     ChipFrame,
 )
@@ -640,7 +640,7 @@ def hidden_card_count(category: str, known_cards: list[str] | None = None) -> in
         return 4
     if normalized in {"5_omahahi", "5_omaha8", "cour_hi", "cour_hilo"}:
         return 5
-    if normalized == "6_omahahi":
+    if normalized in {"6_omahahi", "6_omaha8"}:
         return 6
     # A game this list has never heard of still deals a known number of cards,
     # and Card.games knows it. Falling straight through to the cards already
@@ -3245,7 +3245,8 @@ class GuiReplayer(QWidget):
     def _weighted_range_request(self, index: int, frame: ReplayFrame) -> ReplayRangeRequest | None:
         hand = getattr(self, "shared_hand", None)
         gametype = getattr(hand, "gametype", None) or {}
-        if gametype.get("type") != "ring" or (gametype.get("category"), gametype.get("limitType")) not in {("holdem", "nl"), ("omahahi", "pl"), ("omahahilo", "pl")}:
+        limit = REPLAY_CASH_LIMITS.get(gametype.get("category"))
+        if gametype.get("type") != "ring" or limit is None or limit != gametype.get("limitType"):
             return None
         hero = next((player for player in frame.players if player.name == self.Heroes), None)
         if hero is None:
