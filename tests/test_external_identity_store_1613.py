@@ -116,6 +116,41 @@ def check_opaque_token(store, tour):
         store.bind(replace(opaque, comparison="second"), 2)
 
 
+@pytest.mark.parametrize("backend", ENGINES)
+def test_export_refuses_corrupt_stored_identity(backend):
+    with tempfile.TemporaryDirectory(prefix="fpdb-id-export-", dir="/tmp" if os.name == "posix" else None) as folder, \
+            connection_for(backend, Path(folder)) as (connection, _):
+        cursor = connection.cursor()
+        try:
+            if backend in ("mysql", "mariadb"):
+                cursor.execute("CREATE TABLE Hands (id BIGINT UNSIGNED PRIMARY KEY)")
+                cursor.execute("CREATE TABLE Tourneys (id INT UNSIGNED PRIMARY KEY)")
+            else:
+                cursor.execute("CREATE TABLE Hands (id BIGINT PRIMARY KEY)")
+                cursor.execute("CREATE TABLE Tourneys (id INTEGER PRIMARY KEY)")
+            for statement in schema_statements(backend):
+                cursor.execute(statement)
+            cursor.execute("INSERT INTO Hands VALUES (1)")
+            store = ExternalIdentityStore(connection, backend)
+            identity = ExternalIdentity("hand", 154, "phenom-hex12", "0000000000ab")
+            store.bind(identity, 1)
+            connection.commit()
+            assert store.for_owner("hand", 1) == (identity,)
+            for statement, value in (
+                ("UPDATE HandExternalIds SET sourceDerived=?", 2),
+                ("UPDATE HandExternalIds SET comparisonKey=?", b"wrong"),
+                ("UPDATE HandExternalIds SET sourceToken=?", b"\xff"),
+                ("UPDATE HandExternalIds SET heroSeat=?", -2),
+            ):
+                cursor.execute(statement.replace("?", store.placeholder), (value,))
+                with pytest.raises(ExternalIdentityConflict, match="Invalid stored external identity"):
+                    store.for_owner("hand", 1)
+                connection.rollback()
+                assert store.for_owner("hand", 1) == (identity,)
+        finally:
+            cursor.close()
+
+
 def check_backfill(store, connection, hand):
     hand = replace(hand, site_id=156)
     assert backfill_phenom_hands(store, 156, [LegacyPhenomHand(1, 171), LegacyPhenomHand(2, 172)]) == 2

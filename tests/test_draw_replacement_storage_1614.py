@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.draw_replacement_storage import _decode
+from fpdb_3_legacy.draw_replacement_storage import ReplacementLoadState, _decode, decode_replacements
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.phh_export import export_hand_to_phh, phh_export_capability
@@ -87,3 +87,14 @@ def test_partial_replacements_reload_and_legacy_refusal(tmp_path, backend):
 ])
 def test_invalid_stored_evidence_is_never_used(draws):
     assert not _decode(json.dumps({"version": 1, "draws": draws}))
+
+
+@pytest.mark.parametrize("raw", [
+    '{"version":true,"draws":[["DRAWONE","p3",["Kh"]]]}',
+    '{"version":1.0,"draws":[["DRAWONE","p3",["Kh"]]]}',
+    '{"version":0,"version":1,"draws":[["DRAWONE","p3",["Kh"]]]}',
+    '{"version":1,"draws":[],"extra":NaN}',
+    '[' * 2000 + '0' + ']' * 2000,
+])
+def test_ambiguous_stored_records_remain_invalid(raw):
+    assert decode_replacements(raw) == (ReplacementLoadState.INVALID, {})

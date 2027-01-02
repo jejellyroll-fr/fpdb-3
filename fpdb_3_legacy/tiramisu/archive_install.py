@@ -189,9 +189,10 @@ def install_archive(
     """Install exactly the reviewed root, refusing changed archives and existing destinations."""
     root = _selected_root(expected, root)
     root_parts = () if root == "." else _parts(root)
+    is_app = bool(root_parts and root_parts[-1].casefold().endswith(".app"))
     archive_path = Path(archive_path)
     destination = Path(destination).absolute()
-    if root.endswith(".app") and destination.suffix != ".app":
+    if is_app and destination.suffix.casefold() != ".app":
         raise ArchiveInstallError("A macOS application destination must end in .app")
     try:
         _check_cancel(cancelled)
@@ -206,7 +207,7 @@ def install_archive(
                 ):
                     raise ArchiveInstallError("Archive layout changed since review")
                 with tempfile.TemporaryDirectory(prefix=".fpdb-stage-", dir=destination.parent) as temporary:
-                    staged = Path(temporary) / (root_parts[-1] if root.endswith(".app") else "copy")
+                    staged = Path(temporary) / (root_parts[-1] if is_app else "copy")
                     staged.mkdir(mode=0o700)
                     _stage(checked, root_parts, staged, cancelled)
                     if installs.layout_kind(staged) is None:
