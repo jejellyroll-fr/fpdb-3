@@ -7,8 +7,8 @@ import pytest
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.iPoker.base import iPoker
+from tests import test_study_provenance_2164
 from tests.test_ipoker_source_identity_2163 import history
-from tests.test_study_provenance_2164 import study_db as study_db
 
 
 def sessions():
@@ -79,3 +79,6 @@ def test_import_persists_each_session_stakes(tmp_path, legacy_config, study_db):
     finally:
         importer.database = None
         importer.close()
+
+
+study_db = test_study_provenance_2164.study_db
