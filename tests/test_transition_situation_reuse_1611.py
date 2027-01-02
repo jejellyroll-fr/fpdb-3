@@ -41,7 +41,7 @@ Seat 2: Beryl folded
 
     monkeypatch.setattr(player_situations, "_ordered_rows", ordered)
     current = transition_inputs(hand, players, actions)
-    assert calls == []
+    assert not calls
     baseline = transition_inputs(hand, players, dict(actions))
     assert calls == [1]
     assert current == baseline
