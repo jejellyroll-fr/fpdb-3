@@ -23,6 +23,13 @@ def _valid(street, player, cards):
             and len({card for card in cards if card != "0x"}) == sum(card != "0x" for card in cards))
 
 
+def _valid_record(record):
+    if not isinstance(record, dict) or set(record) != {"version", "draws"}:
+        return False
+    version = record["version"]
+    return isinstance(version, int) and not isinstance(version, bool) and version == 1 and isinstance(record["draws"], list)
+
+
 def decode_replacements(raw):
     """Return the load state and validated evidence from a stored record."""
     if raw is None:
@@ -37,9 +44,7 @@ def decode_replacements(raw):
             return record
 
         record = json.loads(raw, object_pairs_hook=unique_keys)
-        if (not isinstance(record, dict) or set(record) != {"version", "draws"}
-                or not isinstance(record["version"], int) or isinstance(record["version"], bool) or record["version"] != 1
-                or not isinstance(record["draws"], list)):
+        if not _valid_record(record):
             return ReplacementLoadState.INVALID, {}
         result = {}
         for street, player, cards in record["draws"]:
