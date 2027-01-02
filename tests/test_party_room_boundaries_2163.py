@@ -6,7 +6,7 @@ from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceR
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PartyPokerToFpdb import PartyPoker
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests import test_study_provenance_2164
 
 
 def history(number, room=None):
@@ -88,3 +88,6 @@ def test_party_and_foreign_marker_same_number_remain_distinct(tmp_path, legacy_c
     finally:
         importer.database = None
         importer.close()
+
+
+study_db = test_study_provenance_2164.study_db
