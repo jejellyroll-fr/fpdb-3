@@ -23,7 +23,7 @@ def _snapshot_state(path):
         if sidecar.exists() and sidecar.stat().st_size:
             raise AuditError("Snapshot has a nonempty journal or WAL")
     stat = path.stat()
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
 def _columns(db):

@@ -1,12 +1,15 @@
 import hashlib
 import json
+import os
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 from pathlib import Path
 
 import pytest
 
+from tools import audit_hand_provenance
 from tools.audit_hand_provenance import AuditError, audit_snapshot, summarize
 
 
@@ -32,6 +35,30 @@ def snapshot(path):
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_snapshot_rewrite_with_restored_mtime_is_refused(tmp_path, monkeypatch):
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    before = path.stat()
+    evidence = audit_hand_provenance._evidence
+
+    def rewrite(*args):
+        result = evidence(*args)
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("UPDATE Settings SET version=172")
+            db.commit()
+        os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        after = path.stat()
+        assert (after.st_ino, after.st_size, after.st_mtime_ns) == (
+            before.st_ino, before.st_size, before.st_mtime_ns
+        )
+        assert after.st_ctime_ns != before.st_ctime_ns
+        return result
+
+    monkeypatch.setattr(audit_hand_provenance, "_evidence", rewrite)
+    with pytest.raises(AuditError, match="Snapshot changed"):
+        audit_snapshot(path)
 
 
 def test_readonly_aggregate_and_independent_evidence(tmp_path):
