@@ -3,6 +3,7 @@
 
 import argparse
 import errno
+import hashlib
 import json
 import os
 import sqlite3
@@ -11,10 +12,19 @@ import sys
 from pathlib import Path
 
 MAX_EVIDENCE_LINE_BYTES = 65536
+_CHECK_SNAPSHOT_CONTENT = os.name == "nt"
 
 
 class AuditError(Exception):
     """A safe, path-free diagnostic."""
+
+
+def _snapshot_digest(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as snapshot:
+        for chunk in iter(lambda: snapshot.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.digest()
 
 
 def _snapshot_state(path):
@@ -23,7 +33,9 @@ def _snapshot_state(path):
         if sidecar.exists() and sidecar.stat().st_size:
             raise AuditError("Snapshot has a nonempty journal or WAL")
     stat = path.stat()
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+    # Windows may expose creation time as ctime, so compare content there too.
+    content = _snapshot_digest(path) if _CHECK_SNAPSHOT_CONTENT else None
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, content
 
 
 def _columns(db):
