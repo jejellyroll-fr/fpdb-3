@@ -20,6 +20,7 @@ class SourceReason(StrEnum):
     UNSUPPORTED = "unsupported_room"
     REFUSED = "conversion_requires_storage"
     UNVERIFIED = "unverified_declaration"
+    INVALID_STORED = "invalid_stored_provenance"
 
 
 def summarize_provenance_counts(counts):
@@ -92,7 +93,8 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
 
     @property
     def resolved(self) -> bool:
-        return self.reason == SourceReason.DECLARED and self.kind != SourceKind.UNKNOWN
+        return (self.reason == SourceReason.DECLARED and self.kind in (SourceKind.NATIVE, SourceKind.CONVERTED)
+                and isinstance(self.room, str) and bool(self.room.strip()))
 
     @property
     def certainty(self) -> SourceCertainty:
@@ -125,26 +127,43 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
 
     @classmethod
     def from_record(cls, record: dict) -> "HandProvenance":
-        if record.get("version") != 1:
+        if not isinstance(record, dict) or (not isinstance(record.get("version"), int) or isinstance(record.get("version"), bool)) or record["version"] != 1:
             raise ValueError("Unsupported hand provenance version")
+        for field in ("room", "network", "id_namespace", "format_version", "producer"):
+            value = record[field]
+            if value is not None and (not isinstance(value, str) or not value.strip() or "\0" in value):
+                raise ValueError("Invalid hand provenance field")
+        if not isinstance(record["text_format"], str) or not record["text_format"].strip() or "\0" in record["text_format"]:
+            raise ValueError("Invalid hand provenance format")
+        evidence = record["evidence"]
+        if not isinstance(evidence, list) or not all(
+            isinstance(item, str) and item.strip() and "\0" not in item for item in evidence
+        ):
+            raise ValueError("Invalid hand provenance evidence")
+        kind, reason = SourceKind(record["kind"]), SourceReason(record["reason"])
+        if reason == SourceReason.DECLARED and kind != SourceKind.UNKNOWN and record["room"] is None:
+            raise ValueError("Declared provenance requires a room")
         source_hand_id = record.get("source_hand_id")
         if source_hand_id is not None and (
             not isinstance(source_hand_id, str) or not source_hand_id
             or len(source_hand_id.encode("utf-8")) > 512 or "\0" in source_hand_id
         ):
             raise ValueError("Invalid source hand identifier")
-        return cls(
+        decision = cls(
             record["room"],
             record["network"],
             record["id_namespace"],
             record["text_format"],
             record["format_version"],
             record["producer"],
-            SourceKind(record["kind"]),
-            SourceReason(record["reason"]),
-            tuple(record["evidence"]),
+            kind,
+            reason,
+            tuple(evidence),
             source_hand_id,
         )
+        if "certainty" in record and record["certainty"] != decision.certainty.value:
+            raise ValueError("Invalid hand provenance certainty")
+        return decision
 
 
 def resolve_provenance(
@@ -234,7 +253,9 @@ def store_hand_provenance(db, hands):
         decision = getattr(hand, "source_provenance", None)
         if decision is None:
             continue
-        record = json.dumps(decision.to_record(), ensure_ascii=True, separators=(",", ":"), sort_keys=True)
+        values = decision.to_record()
+        HandProvenance.from_record(values)
+        record = json.dumps(values, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
         if len(record) > 16384:
             raise ValueError("Hand provenance exceeds the storage limit")
         rows.append((record, decision.resolved, hand.dbid_hands))
@@ -279,7 +300,7 @@ def statistics_eligibility_sql(db, alias="h"):
 
 
 def load_hand_provenance(db, hand_id):
-    """Older rows and databases without these columns have unknown provenance."""
+    """Keep absent historical evidence distinct from an invalid stored record."""
     if not _storage_available(db):
         return None
     cursor = db.get_cursor()
@@ -295,8 +316,9 @@ def load_hand_provenance(db, hand_id):
         return None
     try:
         return HandProvenance.from_record(json.loads(row[0]))
-    except (ValueError, KeyError, TypeError, AttributeError):
-        return None
+    except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+        return HandProvenance(None, None, None, "unknown", None, None, SourceKind.UNKNOWN,
+                              SourceReason.INVALID_STORED, ())
 
 def adapt_queries_for_provenance(db):
     """Keep reports usable when an older database could not be migrated."""
