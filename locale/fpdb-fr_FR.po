@@ -7730,6 +7730,10 @@ msgid "Original ID namespace"
 msgstr "Espace de noms des identifiants d’origine"
 
 #: fpdb_3_legacy/gui_import_origin.py
+msgid "Original network (optional)"
+msgstr "Réseau d’origine (facultatif)"
+
+#: fpdb_3_legacy/gui_import_origin.py
 msgid "Converted IDs are the original room hand IDs"
 msgstr "Les identifiants convertis sont ceux des mains de la salle d’origine"
 

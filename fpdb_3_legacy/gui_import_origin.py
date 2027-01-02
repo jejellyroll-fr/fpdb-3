@@ -157,6 +157,9 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
         self._selection_changed()
 
     def _add_conversion_identity(self):
+        self.network = QLineEdit()
+        self.network.setMaxLength(100)
+        self.form.addRow(_("Original network (optional)"), self.network)
         self.namespace = QLineEdit()
         self.namespace.setMaxLength(100)
         self.form.addRow(_("Original ID namespace"), self.namespace)
@@ -173,6 +176,7 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
         self.room.currentIndexChanged.connect(self._selection_changed)
         self.original_room.textChanged.connect(self._conversion_identity_changed)
         self.producer.textChanged.connect(self._conversion_identity_changed)
+        self.network.textChanged.connect(self._conversion_identity_changed)
         self.namespace.textChanged.connect(self._conversion_identity_changed)
         self.original_ids.toggled.connect(self._selection_changed)
 
@@ -188,7 +192,8 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
                 and self.original_ids.isChecked()):
             return SourceDeclaration(
                 self.original_room.text().strip(), SourceKind.CONVERTED, producer=self.producer.text().strip() or None,
-                id_namespace=self.namespace.text().strip(), preserves_source_ids=True,
+                network=self.network.text().strip() or None, id_namespace=self.namespace.text().strip(),
+                preserves_source_ids=True,
             )
         return None
 
@@ -203,11 +208,13 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
         self.room.setEnabled(mode == "native")
         self.original_room.setEnabled(mode == "converted")
         self.producer.setEnabled(mode == "converted")
+        self.network.setEnabled(mode == "converted")
         self.namespace.setEnabled(mode == "converted")
         self.original_ids.setEnabled(mode == "converted")
         self.form.setRowVisible(self.room, mode == "native")
         self.form.setRowVisible(self.original_room, mode == "converted")
         self.form.setRowVisible(self.producer, mode == "converted")
+        self.form.setRowVisible(self.network, mode == "converted")
         self.form.setRowVisible(self.namespace, mode == "converted")
         self.form.setRowVisible(self.original_ids, mode == "converted")
         ready = mode == "auto" or self._selection() is not None
@@ -222,7 +229,7 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
             return
         self.worker = OriginPreviewThread(self.path, self.config, self._selection(), self)
         self.worker.selection_revision = self._selection_revision
-        for control in (self.mode, self.room, self.original_room, self.producer, self.namespace,
+        for control in (self.mode, self.room, self.original_room, self.producer, self.network, self.namespace,
                         self.original_ids, self.preview_button):
             control.setEnabled(False)
         self.status.setText(_("Reading the preview…"))
