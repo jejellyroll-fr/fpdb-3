@@ -132,10 +132,25 @@ def _unnamed_discard_from_known_hand(before: list[str], action: Any) -> bool:
     return len(named) < action[2]
 
 
+def _ambiguous_draw_replacements(before, kept, drawn, full_discard) -> bool:
+    if full_discard or drawn or not _UNKNOWN_CARDS.intersection(before):
+        return False
+    return bool((set(kept) - _UNKNOWN_CARDS) - (set(before) - _UNKNOWN_CARDS))
+
+
+def _unmatched_draw_evidence(hand: Any) -> bool:
+    for (street, name) in getattr(hand, "drawReplacementEvidence", {}):
+        if not any(action[0] == name and action[1] == "discards" for action in hand.actions.get(street, ())):
+            return True
+    return False
+
+
 def _draw_evidence_restriction(hand: Any) -> str | None:
     """Refuse to silently lose known cards when their draw provenance was not stored."""
     from fpdb_3_legacy.draw_replacement_storage import recorded_replacements
 
+    if _unmatched_draw_evidence(hand):
+        return "stored replacement evidence has no matching discard action"
     previous = {
         name: list(entry[0]) + list(entry[1])
         for name, entry in hand.holecards.get("DEAL", {}).items()
@@ -161,11 +176,8 @@ def _draw_evidence_restriction(hand: Any) -> str | None:
             recorded = recorded_replacements(hand, street, name, action[2]) if kind == "discards" else None
             if kind == "discards" and (street, name) in getattr(hand, "drawReplacementEvidence", {}) and recorded is None:
                 return "stored replacement evidence conflicts with the previous holding or discards"
-            if kind == "discards" and recorded is None and not full_discard and not drawn and _UNKNOWN_CARDS.intersection(before):
-                known_before = set(before) - _UNKNOWN_CARDS
-                known_after = set(kept) - _UNKNOWN_CARDS
-                if known_after - known_before:
-                    return "drawn cards cannot be distinguished from previously unknown kept cards after storage"
+            if kind == "discards" and recorded is None and _ambiguous_draw_replacements(before, kept, drawn, full_discard):
+                return "drawn cards cannot be distinguished from previously unknown kept cards after storage"
             previous[name] = list(drawn) + list(kept)
     return None
 

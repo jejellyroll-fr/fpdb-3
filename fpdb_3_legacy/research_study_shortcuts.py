@@ -137,6 +137,13 @@ def resolve_shortcut(shortcut, explorer, *, available_rooms=()):
     return selection
 
 
+def _shortcut_target(shortcut):
+    """Identify a destination independently of its label and local shortcut ID."""
+    if shortcut.layout_id is not None:
+        return ("layout", shortcut.layout_id)
+    return ("study", shortcut.study_id, shortcut.room, shortcut.format)
+
+
 class StudyShortcutStore:
     """Private local shortcuts, keyed by ID. Loading never resolves or runs a query."""
 
@@ -166,6 +173,9 @@ class StudyShortcutStore:
             raise ValueError("Shortcut ID already exists")
         if replace_existing and shortcut.id not in entries:
             raise ValueError("Shortcut ID does not exist")
+        if any(item.id != shortcut.id and _shortcut_target(item) == _shortcut_target(shortcut)
+               for item in entries.values()):
+            raise ValueError("A shortcut for this target already exists")
         entries[shortcut.id] = shortcut
         data = json.dumps([asdict(entries[key]) for key in sorted(entries)], ensure_ascii=False, indent=2)
         if len(data.encode("utf-8")) > 64 * 1024:

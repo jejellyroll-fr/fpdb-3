@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Protocol
+from typing import Protocol, cast
 
 from fpdb_3_legacy import Card
 
@@ -170,7 +170,7 @@ def razz_public_board(
     ranks_by_player: list[tuple[str, tuple[int, ...]]] = []
     unknown: list[str] = []
     visible_tokens = {
-        player: tuple(f"{card[0].upper()}{card[1].lower()}" for card in
+        player: tuple(f"{cast(str, card)[0].upper()}{cast(str, card)[1].lower()}" for card in
                       (exposed_by_player.get(player) or ())[:expected_exposed_count] if public_rank(card) is not None)
         for player in players_to_act
     }
