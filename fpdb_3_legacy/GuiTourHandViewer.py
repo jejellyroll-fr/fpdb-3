@@ -433,6 +433,8 @@ class TourHandViewer(QSplitter):
         if self._loading_page:
             return False
         base_ids = self._ordered_tourney_ids(list(dict.fromkeys(handids)))
+        if base_ids is None:
+            return False
         handids = self._filter_tourney_cards(base_ids)
         if handids is None:
             return False
@@ -551,7 +553,7 @@ class TourHandViewer(QSplitter):
         self.prev_page_button.setEnabled(self.page > 0)
         self.next_page_button.setEnabled(self.page + 1 < pages)
 
-    def _ordered_tourney_ids(self, handids: list[int]) -> list[int]:
+    def _ordered_tourney_ids(self, handids: list[int]) -> list[int] | None:
         column = self._sort_column
         if column not in SORTABLE or not handids:
             return handids
@@ -562,9 +564,9 @@ class TourHandViewer(QSplitter):
         try:
             rows = fetch_sort_rows(cursor, sql["handViewerSortRows"], sql.get("placeholder", "%s"), handids)
             keys = build_sort_keys(rows, lambda _id, hand: self.filters.get_hero_for_site(hand.sitename, hand))
-        except Exception:  # noqa: BLE001 - retain the original population if sorting fails
+        except Exception:  # noqa: BLE001 - keep the displayed page if sorting fails
             log.exception("Tournament Hand Viewer could not read sort values")
-            return handids
+            return None
         finally:
             cursor.close()
             with contextlib.suppress(Exception):
@@ -572,6 +574,8 @@ class TourHandViewer(QSplitter):
         return sorted_hand_ids(handids, keys, column, self._sort_descending)
 
     def _sort_page_population(self, index: int) -> None:
+        if self._loading_page:
+            return
         column = next((name for name, value in self.colnum.items() if value == index), None)
         if column is None or not self.all_handids:
             return
@@ -584,19 +588,29 @@ class TourHandViewer(QSplitter):
             self.page_label.setText(self.page_label.text() + " · " + _("Current page sorted"))
             return
         selected = self.view.currentIndex().siblingAtColumn(self.colnum["HandId"]).data()
+        previous_sort = self._sort_column, self._sort_descending
         self._sort_descending = self._sort_column == column and not self._sort_descending
         self._sort_column = column
-        base_ids = self._ordered_tourney_ids(list(self._base_handids))
-        ids = self._filter_tourney_cards(base_ids)
-        if not ids:
-            return
-        page = ids.index(int(selected)) // self.page_size if selected and int(selected) in ids else 0
-        if self._show_tourney_page(page, handids=ids, cache=self.hands):
+        applied = False
+        try:
+            base_ids = self._ordered_tourney_ids(list(self._base_handids))
+            if base_ids is None:
+                return
+            ids = self._filter_tourney_cards(base_ids)
+            if not ids:
+                return
+            page = ids.index(int(selected)) // self.page_size if selected and int(selected) in ids else 0
+            if not self._show_tourney_page(page, handids=ids, cache=self.hands):
+                return
+            applied = True
             self._base_handids = base_ids
             order = Qt.SortOrder.DescendingOrder if self._sort_descending else Qt.SortOrder.AscendingOrder
             self.view.horizontalHeader().setSortIndicator(index, order)
             if selected:
                 self._select_hand_row(int(selected))
+        finally:
+            if not applied:
+                self._sort_column, self._sort_descending = previous_sort
 
     def _quick_filters(self) -> QScrollArea:
         """The review filter and the tag pickers, in a row that scrolls when it cannot fit.
