@@ -21,6 +21,19 @@ def test_batch_admission_requires_matching_source_evidence(legacy_config):
     assert classify_hands(hands, []) == ([hands[0]], 1, 1)
 
 
+def test_different_raw_source_ids_conflict(legacy_config):
+    from dataclasses import replace
+
+    parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
+    first, second = [parser.processHand(history("PokerStars", 1001)) for _ in range(2)]
+    for hand, token in ((first, "1001"), (second, "01001")):
+        hand.source_provenance = replace(
+            resolve_provenance(text_format="PokerStars", header_room="PokerStars", declaration=declaration("one")),
+            source_hand_id=token,
+        )
+    assert classify_hands([first, second], []) == ([first], 0, 1)
+
+
 def test_stored_namespace_and_unresolved_source_are_not_silently_merged(tmp_path, importer, fresh_db):
     def run(index, source):
         path = tmp_path / f"source-{index}.txt"
