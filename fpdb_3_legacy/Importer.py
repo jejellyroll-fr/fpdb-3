@@ -750,19 +750,6 @@ class Importer:
             except Exception:  # noqa: BLE001 - one bad handle must not keep the rest open
                 log.exception("Could not close an importer database connection")
 
-    def _mark_outbox(self) -> None:
-        """Register the hands just committed in the local-first outbox (#680).
-
-        ``database.hids`` holds the ids inserted by the last bulk commit, so this
-        runs right after a successful hand import, inside the same process.
-        """
-        sync = getattr(self, "_local_first_sync", None)
-        if sync is None:
-            return
-        hids = list(getattr(self.database, "hids", []) or [])
-        if hids:
-            sync.mark(hids)
-
     def logImport(self, type, file, stored, dups, partial, skipped, errs, ttime, id) -> None:
         """Log the results of an import operation to the database.
 
@@ -1510,10 +1497,6 @@ class Importer:
         if fpdbfile.ftype == "phh":
             (stored, duplicates, partial, skipped, errors, ttime) = self._import_phh_file(fpdbfile)
             detected_sitename = PHH_SITE_NAME
-        # PHH imports also mark after each hand. Ordinary HH batches enqueue
-        # inside their transaction, before their bulk buffers can be reset.
-        if fpdbfile.ftype == "phh":
-            self._mark_outbox()
         if fpdbfile.ftype == "both" and fpdbfile.path not in self.updatedsize:
             self._import_summary_file(fpdbfile)
         #    pass
@@ -1546,7 +1529,7 @@ class Importer:
             self.config,
             fpdbfile.path,
             file_id=fpdbfile.fileId or 0,
-            on_stored=sync.mark if sync is not None else None,
+            before_hand_commit=sync.mark_in_transaction if sync is not None else None,
         )
         self.phh_results[fpdbfile.path] = result
         log.info(result.summary())

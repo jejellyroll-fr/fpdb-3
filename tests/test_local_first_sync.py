@@ -229,24 +229,16 @@ def test_gauge_is_reported_in_the_latency_snapshot(monkeypatch) -> None:
     profile.reset()
 
 
-def test_importer_marks_the_outbox_after_each_file(tmp_path) -> None:
-    """The local-first hook registers the hands committed by each file (#680)."""
+def test_importer_passes_the_transaction_hook_to_phh(monkeypatch) -> None:
+    from types import SimpleNamespace
 
-    local = _sqlite_db(tmp_path, "imp_local")
-    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=local.config, sql=None)
-    importer.database = local
-    importer.setCallHud(False)
-
-    sync = MagicMock()
-    importer._local_first_sync = sync
-    local.hids = [101, 102, 103]
-    importer._mark_outbox()
-    sync.mark.assert_called_once_with([101, 102, 103])
-
-    # no sync configured -> no-op, no crash
-    importer._local_first_sync = None
-    importer._mark_outbox()
-    local.disconnect()
+    importer = SimpleNamespace(database=MagicMock(), config=MagicMock(), phh_results={}, _local_first_sync=MagicMock())
+    import_file = MagicMock()
+    import_file.return_value.errors = []
+    monkeypatch.setattr("fpdb_3_legacy.Importer.import_phh_file", import_file)
+    source = MagicMock(path="synthetic.phh", fileId=0)
+    Importer._import_phh_file(importer, source)
+    assert import_file.call_args.kwargs["before_hand_commit"] is importer._local_first_sync.mark_in_transaction
 
 
 def test_push_metrics_are_recorded(monkeypatch, local_db, server_db) -> None:

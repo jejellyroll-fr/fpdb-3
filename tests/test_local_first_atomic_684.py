@@ -44,3 +44,40 @@ def test_import_and_outbox_commit_or_roll_back_together(fail, tmp_path, importer
     finally:
         importer._local_first_sync = None
         sync.stop()
+
+
+@pytest.mark.parametrize("fail", [False, True])
+def test_phh_hand_and_outbox_commit_or_roll_back_together(fail, tmp_path, fresh_db, legacy_config):
+    from fpdb_3_legacy.phh_import import import_file
+
+    source = tmp_path / "synthetic.phh"
+    source.write_text(
+        """variant = "NT"
+antes = [0, 0]
+blinds_or_straddles = [1, 2]
+min_bet = 2
+starting_stacks = [100, 100]
+actions = ["d dh p1 AsKs", "d dh p2 QhQd", "p2 cc", "p1 cc",
+           "d db Kc3d4h", "p1 cc", "p2 cc", "d db 9s", "p1 cc", "p2 cc",
+           "d db Jc", "p1 cc", "p2 cc", "p1 sm -", "p2 sm"]
+winnings = [4, 0]
+""",
+        encoding="utf-8",
+    )
+    sync = LocalFirstSync(fresh_db, lambda: None, local_db_path=fresh_db.db_path)
+
+    def enqueue(db, ids):
+        sync.mark_in_transaction(db, ids)
+        if fail:
+            raise OSError("outbox unavailable")
+
+    try:
+        result = import_file(fresh_db, legacy_config, source, before_hand_commit=enqueue)
+        assert result.imported == (0 if fail else 1)
+        with closing(sqlite3.connect(fresh_db.db_path)) as observer:
+            hands = observer.execute("SELECT id FROM Hands ORDER BY id").fetchall()
+            pending = observer.execute("SELECT local_hand_id FROM fpdb_sync_outbox ORDER BY local_hand_id").fetchall()
+        assert hands == pending
+        assert len(hands) == result.imported
+    finally:
+        sync.stop()

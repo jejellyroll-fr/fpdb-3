@@ -1,4 +1,4 @@
-"""Captured native hands enter the local-first outbox after commit."""
+"""Captured native hands and their local-first outbox entries commit together."""
 
 from pathlib import Path
 from threading import Event
@@ -44,20 +44,18 @@ def test_capture_is_queued_before_reconciliation(local):
     assert queued(local) == [result.row_id]
 
 
-def test_failed_mark_is_recovered_by_the_next_worker(local, monkeypatch):
-    def fail_mark(self, ids):
+def test_failed_mark_rolls_back_the_capture(local, monkeypatch):
+    def fail_mark(self, db, ids):
+        db.connection.cursor().execute("INSERT INTO fpdb_sync_outbox (local_hand_id) VALUES (?)", (ids[0],))
         raise OSError("outbox unavailable")
 
-    monkeypatch.setattr(LocalFirstSync, "mark", fail_mark)
-    result = import_http_capture_hand(local, _hand())
-    assert result.status == "imported"
+    monkeypatch.setattr(LocalFirstSync, "mark_in_transaction", fail_mark)
+    with pytest.raises(OSError, match="outbox unavailable"):
+        import_http_capture_hand(local, _hand())
     assert queued(local) == []
-    sync = LocalFirstSync(local, lambda: None, local_db_path=local.db_path)
-    try:
-        assert sync.reconcile() == 1
-        assert queued(local) == [result.row_id]
-    finally:
-        sync.stop()
+    cursor = local.get_cursor()
+    cursor.execute("SELECT COUNT(*) FROM Hands")
+    assert cursor.fetchone()[0] == 0
 
 
 def test_preview_never_initializes_the_outbox(local):
@@ -120,14 +118,24 @@ def test_local_only_capture_does_not_create_an_outbox(local):
     assert cursor.fetchone() is None
 
 
-def test_outer_transaction_defers_the_mark_until_reconciliation(local):
+def test_outer_transaction_commits_the_hand_and_mark_together(local):
     sync = LocalFirstSync.shared(local, lambda: None, local.db_path)
     try:
         with local.transaction():
             result = import_http_capture_hand(local, _hand())
             assert result.status == "imported"
-        assert queued(local) == []
-        assert sync.reconcile() == 1
         assert queued(local) == [result.row_id]
+        assert sync.reconcile() == 0
     finally:
         sync.release()
+
+
+def test_outer_rollback_removes_the_capture_and_mark(local):
+    with pytest.raises(RuntimeError, match="cancel"):
+        with local.transaction():
+            assert import_http_capture_hand(local, _hand()).status == "imported"
+            raise RuntimeError("cancel")
+    assert queued(local) == []
+    cursor = local.get_cursor()
+    cursor.execute("SELECT COUNT(*) FROM Hands")
+    assert cursor.fetchone()[0] == 0

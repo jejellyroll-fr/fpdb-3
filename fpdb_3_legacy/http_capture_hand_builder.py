@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from decimal import Decimal
@@ -705,6 +706,7 @@ def import_fpdb_hand(
     doinsert: bool = True,
     printtest: bool = False,
     starting_hand_id: int | None = None,
+    before_commit: Callable[[Any, list[int]], None] | None = None,
 ) -> Any:
     """Store a built HTTP capture hand through the legacy Hand.py DB pipeline."""
 
@@ -746,6 +748,8 @@ def import_fpdb_hand(
             from fpdb_3_legacy.draw_replacement_storage import store_replacements
 
             store_replacements(db, [hand])
+        if doinsert and before_commit is not None:
+            before_commit(db, [hand.dbid_hands])
     if doinsert:
         # The hand is made durable on its own, before anything is attempted
         # for its notes. Storing them inside this transaction and letting the
