@@ -53,19 +53,27 @@ def test_native_preview_requires_current_file_and_selection(qtbot, tmp_path, leg
     assert dialog.declaration == SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
 
 
-def test_converted_and_conflicting_previews_cannot_be_approved(qtbot, tmp_path, legacy_config):
+def test_converted_preview_requires_current_attestation_and_rejects_conflicts(qtbot, tmp_path, legacy_config):
     path = tmp_path / "synthetic.txt"
     path.write_text(history("PokerStars", 1001))
     dialog = ImportOriginDialog(path, legacy_config)
     qtbot.addWidget(dialog)
     dialog.show()
     dialog.mode.setCurrentIndex(dialog.mode.findData("converted"))
-    dialog.original_room.setText("PokerNow")
+    dialog.original_room.setText("PokerBros")
     dialog.producer.setText("converter")
+    assert not dialog.preview_button.isEnabled()
+    dialog.namespace.setText("PokerBros original hand IDs")
+    assert not dialog.preview_button.isEnabled()
+    dialog.original_ids.setChecked(True)
+    assert dialog.preview_button.isEnabled()
     dialog.preview_button.click()
     qtbot.waitUntil(lambda: dialog.worker is None, timeout=30000)
+    assert ok_button(dialog).isEnabled(), dialog.status.text()
+    dialog.namespace.setText("Another namespace")
+    assert not dialog.original_ids.isChecked()
+    assert not dialog.preview_button.isEnabled()
     assert not ok_button(dialog).isEnabled()
-    assert "Converted identity storage is unavailable" in dialog.details.toPlainText()
     dialog.accept()
     assert dialog.result() != QDialog.DialogCode.Accepted
     path.write_text(history("PokerBros", 1001))

@@ -57,6 +57,14 @@ class SourceDeclaration:
     network: str | None = None
     producer: str | None = None
     id_namespace: str | None = None
+    preserves_source_ids: bool = False
+
+
+def has_converted_identity_evidence(declaration):
+    """Require an explicit assertion about original IDs before admitting a conversion."""
+    namespace = declaration.id_namespace
+    return (declaration.preserves_source_ids is True and isinstance(namespace, str)
+            and bool(namespace.strip()) and len(namespace) <= 100 and "\0" not in namespace)
 
 
 def ipoker_native_rooms(config=None) -> frozenset[str]:
@@ -191,11 +199,15 @@ def resolve_provenance(
         )
         if present
     )
+    if declaration and declaration.kind == SourceKind.CONVERTED and has_converted_identity_evidence(declaration):
+        evidence += ("original_id_attestation",)
     if declaration:
         if not declaration.room or (header_room is not None and not generic_header and header_room.casefold() != declaration.room.casefold()):
             return HandProvenance(
                 None, None, None, text_format, format_version, None, SourceKind.UNKNOWN, SourceReason.CONFLICT, evidence
             )
+        reason = (SourceReason.REFUSED if declaration.kind == SourceKind.CONVERTED
+                  and not has_converted_identity_evidence(declaration) else SourceReason.DECLARED)
         return HandProvenance(
             declaration.room,
             declaration.network,
@@ -204,7 +216,7 @@ def resolve_provenance(
             format_version,
             declaration.producer,
             declaration.kind,
-            SourceReason.DECLARED,
+            reason,
             evidence,
         )
     if not generic_header:

@@ -1582,6 +1582,26 @@ class PokerStars(HandHistoryConverter):
         self.hand_provenance = decision
         self._count_provenance(decision.reason)
 
+    def _set_converted_room(self, room):
+        site_ids = {**POKERSTARS_SKIN_IDS, **{name: data[0] for name, data in OFFLINE_STARS_SITES.items()}}
+        if room not in site_ids:
+            self._count_provenance(SourceReason.UNSUPPORTED)
+            raise FpdbParseError("Unsupported converted source room")
+        self.sitename, self.site_id = room, site_ids[room]
+
+    def _set_declared_native_room(self, room, hand_text):
+        club_room = canonical_stars_room(room)
+        if club_room:
+            self.sitename, self.site_id = club_room, OFFLINE_STARS_SITES[club_room][0]
+        elif room not in POKERSTARS_SKIN_IDS:
+            self._count_provenance(SourceReason.UNSUPPORTED)
+            raise FpdbParseError("Unsupported declared PokerStars skin")
+        elif not self._skinWasOpen(room, hand_text):
+            self._count_provenance(SourceReason.CONFLICT)
+            raise FpdbParseError("Declared PokerStars skin was not open")
+        else:
+            self.sitename, self.site_id = room, POKERSTARS_SKIN_IDS[room]
+
     def _resolve_hand_provenance(self, header, hand_text):
         if self._evenbet_room:
             self._resolve_evenbet_provenance()
@@ -1607,27 +1627,17 @@ class PokerStars(HandHistoryConverter):
         if decision.reason == SourceReason.CONFLICT:
             self._count_provenance(SourceReason.CONFLICT)
             raise FpdbParseError("Conflicting hand source evidence")
-        if declaration and declaration.kind == SourceKind.CONVERTED:
+        if decision.reason == SourceReason.REFUSED:
             self._count_provenance(SourceReason.REFUSED)
             raise FpdbParseError("Converted source requires lossless provenance storage")
+        if declaration and declaration.kind == SourceKind.CONVERTED and generic:
+            self._set_converted_room(declaration.room)
         if declaration and declaration.kind == SourceKind.UNKNOWN:
             reason = SourceReason.UNVERIFIED if declaration.room.casefold() == self.sitename.casefold() else SourceReason.CONFLICT
             self._count_provenance(reason)
             raise FpdbParseError("Unverified or conflicting hand source declaration")
         if declaration and declaration.kind == SourceKind.NATIVE and generic:
-            club_room = canonical_stars_room(declaration.room)
-            if club_room:
-                self.sitename = club_room
-                self.site_id = OFFLINE_STARS_SITES[club_room][0]
-            elif declaration.room not in POKERSTARS_SKIN_IDS:
-                self._count_provenance(SourceReason.UNSUPPORTED)
-                raise FpdbParseError("Unsupported declared PokerStars skin")
-            elif not self._skinWasOpen(declaration.room, hand_text):
-                self._count_provenance(SourceReason.CONFLICT)
-                raise FpdbParseError("Declared PokerStars skin was not open")
-            else:
-                self.sitename = declaration.room
-                self.site_id = POKERSTARS_SKIN_IDS[declaration.room]
+            self._set_declared_native_room(declaration.room, hand_text)
         self.hand_provenance = decision
         self._count_provenance(decision.reason)
         # Keep provisional hands available for review without treating them as native.
