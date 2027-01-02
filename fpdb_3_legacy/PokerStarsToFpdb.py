@@ -600,7 +600,10 @@ class PokerStars(HandHistoryConverter):
     # supported provenance, so an unknown hand is rejected independently.
     # Bound the room name and anchor at the start of a line to avoid splitting
     # on ordinary action text containing a hand number.
-    _boundary_header = rf"(?:{_room_header}|[A-Za-z0-9][A-Za-z0-9 ._+\-]{{0,80}}?){_hand_header}"
+    # An unknown room needs a dated header. Player names can themselves end
+    # in "Hand #123", followed by an ordinary action and a colon.
+    _unknown_header = rf"[A-Za-z0-9][A-Za-z0-9 ._+\-]{{0,80}}?{_hand_header}(?=[^\r\n]*\b\d{{4}}[/.-]\d{{2}}[/.-]\d{{2}}\b)"
+    _boundary_header = rf"(?:{_room_header}{_hand_header}|{_unknown_header})"
     re_split_hands = re.compile(rf"\n(?=[ \t]*{_boundary_header})")
     re_hand_boundary = re.compile(rf"^[ \t]*(?={_boundary_header})", re.MULTILINE)
     re_tail_split_hands = re.compile("(\n\n\n+)")
