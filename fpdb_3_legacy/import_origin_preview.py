@@ -19,6 +19,7 @@ from fpdb_3_legacy.hand_provenance import (
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
 from fpdb_3_legacy.parse_logging import private_parse_logging
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+from fpdb_3_legacy.WinamaxToFpdb import Winamax
 
 _GENERIC_HEADER = re.compile(r"^\ufeff?(?:(?P<room>[^\r\n#]{1,80}?)\s+)?(?:Hand|Game|GAME)\s#\d+:", re.MULTILINE)
 
@@ -73,17 +74,26 @@ def _validate_input(text, declaration):
             raise ValueError("Unsupported native room")
 
 
-def _split_blocks(text):
+def _split_blocks(text, declaration=None):
     """Keep every header, including incomplete and foreign hands, in order."""
     text = text.replace("\r\n", "\n").replace("\xa0", " ")
-    starts = sorted({match.start() for pattern in (_GENERIC_HEADER, re.compile(
-        r"^\ufeff?" + PokerStars.re_identify.pattern, re.MULTILINE)) for match in pattern.finditer(text)})
+    if declaration is not None and declaration.room == "Winamax":
+        patterns = (_GENERIC_HEADER, re.compile(r"^\ufeff?Winamax Poker - ", re.MULTILINE),
+                    re.compile(r"^\ufeff?" + PokerStars.re_identify.pattern, re.MULTILINE))
+        starts = sorted({match.start() for pattern in patterns for match in pattern.finditer(text)})
+    else:
+        starts = sorted({match.start() for pattern in (_GENERIC_HEADER, re.compile(
+            r"^\ufeff?" + PokerStars.re_identify.pattern, re.MULTILINE)) for match in pattern.finditer(text)})
     blocks = []
     if len(starts) > 1:
         prefix = text[:starts[0]]
         if prefix.strip("\ufeff\x00 \t\r\n"):
             blocks.append(prefix)
         blocks.extend(text[start:end] for start, end in zip(starts, starts[1:] + [len(text)], strict=True))
+    elif declaration is not None and declaration.room == "Winamax" and starts:
+        blocks = [text[starts[0]:]]
+        if text[:starts[0]].strip("\ufeff\x00 \t\r\n"):
+            blocks.insert(0, text[:starts[0]])
     else:
         blocks = [block for block in re.split(PokerStars.re_split_hands, text)
                   if block.strip("\ufeff\x00 \t\r\n")]
@@ -97,12 +107,13 @@ def _inspect_block(block, ordinal, config, declaration):
     generic_header = _GENERIC_HEADER.match(block.lstrip())
     gg_declared = declaration is not None and declaration.room == "GGPoker"
     evenbet_declared = declaration is not None and canonical_evenbet_room(declaration.room)
-    if generic_header and not (gg_declared or evenbet_declared) and not PokerStars.re_identify.match(block.lstrip("\ufeff")):
+    winamax_declared = declaration is not None and declaration.room == "Winamax"
+    if generic_header and not (gg_declared or evenbet_declared or winamax_declared) and not PokerStars.re_identify.match(block.lstrip("\ufeff")):
         room = generic_header.group("room")
         status = PreviewStatus.AMBIGUOUS if not room or room == "Poker" else PreviewStatus.UNSUPPORTED
         return None, PreviewHand(ordinal, status, SourceReason.MISSING.value)
     converted = declaration is not None and declaration.kind == SourceKind.CONVERTED
-    parser_class = GGPoker if gg_declared else PokerStars
+    parser_class = Winamax if winamax_declared else GGPoker if gg_declared else PokerStars
     parser = parser_class(
         config, in_path="preview.txt", autostart=False, source_declaration=None if converted else declaration
     )
@@ -140,7 +151,7 @@ def preview_stars_origins(text, config, declaration=None, *, lookup_stored=None,
     _validate_input(text, declaration)
     if cancelled():
         raise PreviewCancelled
-    blocks = _split_blocks(text)
+    blocks = _split_blocks(text, declaration)
 
     results = {}
     candidates: list[Any] = []
