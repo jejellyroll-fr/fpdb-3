@@ -36,14 +36,21 @@ def test_pokernow_sessions_survive_reconnect_and_replay(tmp_path, backend):
             paths = [tmp_path / f"poker_now_log_pgl-session{n}.csv" for n in (1, 2)]
             for path in paths:
                 write_csv(path)
-            for path, expected in ((paths[0], (1, 0)), (paths[1], (1, 0)), (paths[0], (0, 1))):
+            # Incremental imports, followed by a reversed duplicate of each source.
+            for path, reverse, expected in (
+                (paths[0], False, (1, 0)), (paths[1], False, (1, 0)),
+                (paths[1], True, (0, 1)), (paths[0], True, (0, 1)),
+            ):
+                write_csv(path, reverse=reverse)
                 importer = Importer(None, {"testData": False, "threads": 1}, config)
                 importer.database.disconnect()
                 importer.database = db
                 importer.setCallHud(False)
                 try:
                     assert importer.addImportFile(str(path), "auto")
-                    assert importer.runImport()[:2] == expected
+                    result = importer.runImport()
+                    assert result[:2] == expected
+                    assert result[2:5] == (0, 0, 0)
                 finally:
                     importer.database = None
                     importer.close()
@@ -60,8 +67,11 @@ def test_pokernow_sessions_survive_reconnect_and_replay(tmp_path, backend):
                 hand = hand_factory(hand_id, config, fresh)
                 assert hand.sitename == "PokerNow" and hand.gametype["currency"] == "play"
                 hand.calculate_net_collected()
-                assert sorted(hand.net_collected.values()) == [-1, 1]
+                seats = {player[0]: player[1] for player in hand.players}
+                assert hand.net_collected == {seats[1]: -1, seats[2]: 1}
                 model = build_replay_model(hand, info="")
-                assert model.states and any(step.action == "folds" for step in model.steps)
+                assert [(step.actor, step.action) for step in model.steps if step.kind == "action"] == [
+                    (seats[1], "small blind"), (seats[2], "big blind"), (seats[1], "folds"),
+                ]
         finally:
             cursor.close()
