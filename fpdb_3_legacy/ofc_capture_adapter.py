@@ -94,6 +94,8 @@ def _adapt_http(data: dict, game: dict) -> OFCHand:  # noqa: C901, PLR0912
                     unassigned.append({"cards": list(cards), "row": role, "source": "conflicting evidence"})
         hand.result["unassigned_rows"] = unassigned
         hand.validation.setdefault("errors", []).extend(evidence["errors"])
+        if evidence["errors"]:
+            hand.validation["valid"] = False
     hero = data.get("hero")
     if isinstance(hero, str) and any(p.name == hero for p in hand.players):
         hand.result["hero"] = hero

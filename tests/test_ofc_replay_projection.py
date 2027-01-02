@@ -57,6 +57,19 @@ def test_session_totals_are_explicit_and_visible_only_at_settlement():
     assert result.session_totals == {"alice": Decimal("12.5"), "bob": Decimal("-12.5")}
 
 
+def test_partial_capture_with_only_payouts_and_totals_has_result():
+    h = hand(points=0)
+    for player in h.players:
+        player.points = player.collected = None
+        player.top = []
+    h.result = {"payouts": [{"player": "alice", "amount_displayed": "12.5"}], "total_scores": {"alice": 17}}
+    (result,) = build_ofc_states(h)
+    assert result.phase == "result"
+    assert result.scores == {}
+    assert result.payouts == {"alice": Decimal("12.5")}
+    assert result.session_totals == {"alice": Decimal(17)}
+
+
 def test_result_only_preserves_attributed_rows_and_no_fake_deals():
     states = build_ofc_states(hand())
     assert len(states) == 1

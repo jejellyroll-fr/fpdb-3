@@ -91,6 +91,15 @@ def test_http_fixture_preserves_source_and_observed_boards():
     assert not ofc_capabilities(hand)["verified_timeline"]
 
 
+def test_http_row_errors_invalidate_capture():
+    fixture = runpy.run_path(str(Path(__file__).parent / "test_http_capture_models.py"))
+    source = fixture["_normalized_complete_ofc_hand"]()
+    source["ofc_showdown_rows"] = [{"player": "alice", "row": "top", "cards": ["Ac", "Ac", "Ah"], "source": "observed"}]
+    hand = adapt_ofc_capture(source)
+    assert hand.validation["errors"]
+    assert hand.validation["valid"] is False
+
+
 def test_conflicting_variant_evidence_is_not_silently_resolved():
     source = native_capture()
     source["game"]["ofc_variant"] = "classic"

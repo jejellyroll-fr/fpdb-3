@@ -220,7 +220,9 @@ def build_ofc_states(hand: OFCHand, *, viewer: str | None = None) -> list[OFCRep
                 )
             )
 
-    has_result = bool(hand.result.get("points_settled") or hand.result.get("unassigned_rows")) or any(
+    scores, payouts = _result_values(hand)
+    totals = _session_totals(hand)
+    has_result = bool(scores or payouts or totals or hand.result.get("unassigned_rows")) or any(
         p.points is not None or any(getattr(p, row, []) for row in OFC_ROW_LIMITS) for p in hand.players
     )
     if not has_result:
@@ -230,7 +232,6 @@ def build_ofc_states(hand: OFCHand, *, viewer: str | None = None) -> list[OFCRep
     # Final rows belong only to players whose ownership has been established.
     # Unassigned rows are never attached to a seat.
     _final_boards(hand, boards)
-    scores, payouts = _result_values(hand)
     unassigned = [
         row
         for row in hand.result.get("unassigned_rows", [])
@@ -245,7 +246,7 @@ def build_ofc_states(hand: OFCHand, *, viewer: str | None = None) -> list[OFCRep
             _copy_boards(boards),
             scores=scores,
             payouts=payouts,
-            session_totals=_session_totals(hand),
+            session_totals=totals,
             unassigned_rows=[[canonical_card(c) for c in row.get("cards", []) if _card(c)] for row in unassigned],
             unassigned_roles=[row.get("row") if row.get("row") in OFC_ROW_LIMITS else None for row in unassigned],
         )
