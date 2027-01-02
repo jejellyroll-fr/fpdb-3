@@ -24,6 +24,8 @@ CASES = {
     "lost-declaration": "tests/test_hand_provenance_2164.py::test_native_declaration_and_conflict",
     "unknown-resolved": "tests/test_provenance_storage_2164.py::test_format_compatibility_is_not_native_proof_or_statistical_evidence",
     "ignored-namespace": "tests/test_admission_provenance_identity.py::test_batch_admission_requires_matching_source_evidence",
+    "ignored-source-id": "tests/test_admission_provenance_identity.py::test_different_raw_source_ids_conflict",
+    "lossy-player-name": "tests/test_player_identity_length_2166.py::test_names_with_common_stored_prefix_cannot_be_duplicates",
     "truncated-id": "tests/test_atomic_hand_admission_2166.py::test_numeric_storage_refuses_lossy_identifiers",
     "id-only": "tests/test_atomic_hand_admission_2166.py::test_room_and_public_hero_seat_are_part_of_identity",
     "format-only": "tests/test_atomic_hand_admission_2166.py::test_room_and_public_hero_seat_are_part_of_identity",
@@ -145,8 +147,20 @@ def _configure_provenance_mutation(mutation):  # noqa: C901, PLR0912
         _replace_function(
             hand_admission,
             "_source_identity",
-            "return (decision.room, decision.network, decision.id_namespace, decision.kind, decision.reason)",
-            "return (decision.room, decision.network, None, decision.kind, decision.reason)",
+            "return (decision.room, decision.network, decision.id_namespace, decision.kind, decision.reason,\n"
+            "            decision.source_hand_id)",
+            "return (decision.room, decision.network, None, decision.kind, decision.reason, decision.source_hand_id)",
+        )
+    elif mutation == "ignored-source-id":
+        _replace_function(hand_admission, "_source_identity", "decision.source_hand_id)", "None)")
+    elif mutation == "lossy-player-name":
+        _replace_function(
+            hand_admission, "_facts",
+            'if any(len(player[1] or " ") > PLAYER_NAME_MAX_LENGTH for player in hand.players):\n'
+            '        return None\n'
+            '    if any(len(str(action[0])) > PLAYER_NAME_MAX_LENGTH\n'
+            '           for actions in getattr(hand, "actions", {}).values() for action in actions):',
+            "if False:",
         )
     elif mutation == "truncated-id":
         _replace_function(
