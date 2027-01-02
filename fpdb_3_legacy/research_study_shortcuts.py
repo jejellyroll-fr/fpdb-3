@@ -1,16 +1,30 @@
 """Local Study Explorer shortcuts. These records are never portable layouts."""
 
+from __future__ import annotations
+
 import json
 import os
 import re
 import tempfile
+from collections.abc import Collection
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from .Configuration import CONFIG_PATH
 from .research_export_manifest import content_hash
-from .research_study_layouts import LayoutPanel, StudyLayout, _definition_reference, encode_layout
+from .research_study_layouts import (
+    LayoutPanel,
+    StudyLayout,
+    _definition_reference,
+    encode_layout,
+    layout_context_filters,
+)
+
+if TYPE_CHECKING:
+    from .research_studies import StudyRegistry
+    from .research_study_layouts import StudyLayoutStore
 
 
 @dataclass(frozen=True)
@@ -37,7 +51,6 @@ def _validate(shortcut):
     valid_room = shortcut.room is None or isinstance(shortcut.room, str) and bool(shortcut.room)
     valid_layout = shortcut.layout_id is None or (
         isinstance(shortcut.layout_id, str) and bool(re.fullmatch(r"[0-9a-f]{32}", shortcut.layout_id))
-        and shortcut.room is None and shortcut.format is None
     )
     if not all((valid_id, valid_dependency, valid_label, valid_study, valid_room, valid_layout, shortcut.format in (None, "cash", "tournament"))):
         raise ValueError("Invalid local study shortcut")
@@ -56,20 +69,45 @@ def _layout_dependency(layout, registry):
     return content_hash(data)
 
 
-def create_layout_shortcut(layout_store, layout_id, label):
+def create_layout_shortcut(
+    layout_store: StudyLayoutStore, layout_id: str, label: str, *,
+    room: str | None = None, study_format: str | None = None,
+) -> StudyShortcut:
     """Reference a local layout by its persistent ID and current definition."""
     layout = layout_store.load_id(layout_id)
-    return _validate(StudyShortcut(uuid4().hex, label, layout.study_id,
-                                   _layout_dependency(layout, layout_store.registry), layout_id=layout_id))
+    shortcut = _validate(StudyShortcut(uuid4().hex, label, layout.study_id,
+                                        _layout_dependency(layout, layout_store.registry), room, study_format, layout_id))
+    layout_context_filters(layout, layout_store.registry, _local_context(shortcut))
+    return shortcut
 
 
-def resolve_layout_shortcut(shortcut, layout_store):
+def _local_context(shortcut: StudyShortcut) -> dict[str, Any]:
+    context: dict[str, Any] = {} if shortcut.format is None else {"tournament": shortcut.format == "tournament"}
+    if shortcut.room is not None:
+        context["site"] = shortcut.room
+    return context
+
+
+def layout_shortcut_context(
+    shortcut: StudyShortcut, layout: StudyLayout, registry: StudyRegistry, *, available_rooms: Collection[str] = (),
+) -> dict[str, Any]:
+    """Resolve local room and format constraints without widening a missing room."""
+    _validate(shortcut)
+    if shortcut.room is not None and shortcut.room not in available_rooms:
+        raise ValueError("Requested room is unavailable")
+    return layout_context_filters(layout, registry, _local_context(shortcut))
+
+
+def resolve_layout_shortcut(
+    shortcut: StudyShortcut, layout_store: StudyLayoutStore, *, available_rooms: Collection[str] = (),
+) -> StudyLayout:
     _validate(shortcut)
     if shortcut.layout_id is None:
         raise ValueError("Shortcut does not refer to a layout")
     layout = layout_store.load_id(shortcut.layout_id)
     if layout.study_id != shortcut.study_id or _layout_dependency(layout, layout_store.registry) != shortcut.dependency:
         raise ValueError("Layout or metric dependency has changed")
+    layout_shortcut_context(shortcut, layout, layout_store.registry, available_rooms=available_rooms)
     return layout
 
 

@@ -6,11 +6,12 @@ import pytest
 from fpdb_3_legacy.mixed_game_studies import study_explorer_registry
 from fpdb_3_legacy.research_studies import StudyRegistry
 from fpdb_3_legacy.research_study_explorer import StudyExplorerModel
-from fpdb_3_legacy.research_study_layouts import StudyLayoutStore, encode_layout
+from fpdb_3_legacy.research_study_layouts import StudyLayoutStore, encode_layout, layout_from_model, open_layout
 from fpdb_3_legacy.research_study_shortcuts import (
     StudyShortcutStore,
     create_layout_shortcut,
     create_shortcut,
+    layout_shortcut_context,
     resolve_layout_shortcut,
     resolve_shortcut,
 )
@@ -102,6 +103,30 @@ def test_layout_shortcut_survives_rename_and_refuses_changed_definition(tmp_path
     assert store.id_for_name("Copy") != layout_id
 
 
+def test_layout_shortcut_keeps_room_and_format_local_and_refuses_missing_room(tmp_path):
+    from fpdb_3_legacy.GuiStudyLayouts import default_layout
+
+    registry = study_explorer_registry()
+    layout = default_layout(registry, "mtt_preflop_rfi", "Original")
+    store = StudyLayoutStore(registry, tmp_path / "layouts.json")
+    store.save(layout)
+    layout_id = store.id_for_name("Original")
+    shortcut = create_layout_shortcut(store, layout_id, "Local", room="PokerStars.COM", study_format="tournament")
+    with pytest.raises(ValueError, match="room is unavailable"):
+        resolve_layout_shortcut(shortcut, store)
+    resolved = resolve_layout_shortcut(shortcut, store, available_rooms=("PokerStars.COM",))
+    context = layout_shortcut_context(shortcut, resolved, registry, available_rooms=("PokerStars.COM",))
+    assert context == {"site": "PokerStars.COM", "tournament": True}
+    model = open_layout(resolved, registry, context_filters=context)
+    assert model.base_filters["site"] == "PokerStars.COM"
+    assert all(model.panel(panel.id).query.filters["site"] == "PokerStars.COM" for panel in resolved.panels)
+    with pytest.raises(ValueError, match="personal study context"):
+        layout_from_model(model, "Portable")
+    assert "PokerStars.COM" not in encode_layout(resolved, registry)
+    with pytest.raises(ValueError, match="conflicts"):
+        create_layout_shortcut(store, layout_id, "Wrong format", study_format="cash")
+
+
 @pytest.mark.qt
 def test_shortcut_menu_resolves_only_on_explicit_open(qtbot, tmp_path, monkeypatch):
     import fpdb_3_legacy.GuiStudyExplorer as gui
@@ -153,7 +178,9 @@ def test_layout_shortcut_menu_opens_the_saved_layout(qtbot, tmp_path, monkeypatc
     layout = layouts_gui.default_layout(registry, "mtt_preflop_rfi", "Original")
     widget.layout_store.save(layout)
     layout_id = widget.layout_store.id_for_name("Original")
-    monkeypatch.setattr(gui.QInputDialog, "getText", lambda *args, **kwargs: ("Shortcut", True))
+    monkeypatch.setattr(gui.QInputDialog, "getText", lambda _parent, _title, label: (
+        "" if "Room" in label else "Shortcut", True
+    ))
     monkeypatch.setattr(gui.QInputDialog, "getItem", lambda _parent, _title, _label, items, *_: (items[0], True))
     widget._save_layout_shortcut()
     original = widget.shortcuts.read()[0]
@@ -169,3 +196,43 @@ def test_layout_shortcut_menu_opens_the_saved_layout(qtbot, tmp_path, monkeypatc
     monkeypatch.setattr(layouts_gui, "show_layout_window", lambda _owner, selected, *_: opened.append(selected))
     widget._open_shortcut()
     assert opened == [replace(layout, name="Renamed")]
+
+
+@pytest.mark.qt
+def test_filtered_layout_shortcut_checks_room_only_when_opened(qtbot, tmp_path, monkeypatch):
+    import fpdb_3_legacy.GuiStudyExplorer as gui
+    import fpdb_3_legacy.GuiStudyLayouts as layouts_gui
+
+    queries = []
+
+    class Cursor:
+        def execute(self, query):
+            queries.append(query)
+
+        def fetchall(self):
+            return [("PokerStars.COM",)]
+
+        def close(self):
+            pass
+
+    class Database:
+        def get_cursor(self):
+            return Cursor()
+
+    registry = study_explorer_registry()
+    widget = gui.GuiStudyExplorer(registry=registry, db=Database(), state_path=tmp_path / "history.json")
+    qtbot.addWidget(widget)
+    widget.layout_store = StudyLayoutStore(registry, tmp_path / "layouts.json")
+    widget.shortcuts = StudyShortcutStore(tmp_path / "shortcuts.json")
+    layout = layouts_gui.default_layout(registry, "mtt_preflop_rfi", "Original")
+    widget.layout_store.save(layout)
+    shortcut = create_layout_shortcut(widget.layout_store, widget.layout_store.id_for_name("Original"),
+                                      "Local", room="PokerStars.COM", study_format="tournament")
+    widget.shortcuts.save(shortcut)
+    assert not queries
+    monkeypatch.setattr(gui.QInputDialog, "getItem", lambda _p, _t, _l, items, *_: (items[0], True))
+    opened = []
+    monkeypatch.setattr(layouts_gui, "show_layout_window", lambda *args, **kwargs: opened.append((args[1], kwargs)))
+    widget._open_shortcut()
+    assert queries == ["SELECT name FROM Sites"]
+    assert opened == [(layout, {"context_filters": {"site": "PokerStars.COM", "tournament": True}})]
