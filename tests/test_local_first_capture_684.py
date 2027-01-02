@@ -45,7 +45,7 @@ def test_capture_is_queued_before_reconciliation(local):
 
 
 def test_failed_mark_rolls_back_the_capture(local, monkeypatch):
-    def fail_mark(self, db, ids):
+    def fail_mark(_self, db, ids):
         db.connection.cursor().execute("INSERT INTO fpdb_sync_outbox (local_hand_id) VALUES (?)", (ids[0],))
         raise OSError("outbox unavailable")
 
