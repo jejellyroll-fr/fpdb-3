@@ -11,6 +11,8 @@ import re
 import sys
 from pathlib import Path
 
+EXPECTED_EVIDENCE = {"status": "passed", "dialog_review": "passed", "reviewed_save": "passed"}
+
 _HAND = """PokerStars Hand #900000000901: Tournament #9900000009, $10+$1 USD Hold'em No Limit - Level I (10/20) - 2024/01/15 12:00:00 ET
 Table '9900000009 1' 9-max Seat #1 is the button
 Seat 1: SmokeAlice (1500 in chips)
@@ -163,7 +165,7 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundle", type=Path, required=True)
-    return run_bundle(parser.parse_args().bundle, probe_source=Path(__file__))
+    return run_bundle(parser.parse_args().bundle, probe_source=Path(__file__), expected_evidence=EXPECTED_EVIDENCE)
 
 
 if __name__ == "__main__":

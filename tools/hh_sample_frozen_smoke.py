@@ -7,6 +7,10 @@ import sys
 import time
 from pathlib import Path
 
+EXPECTED_EVIDENCE = {
+    "status": "passed", "samples": "passed", "local_preview": "masked", "reset": "passed", "source": "unchanged",
+}
+
 
 def _assert_no_markers(root: Path, source: Path) -> None:
     for path in root.rglob("*"):
@@ -19,6 +23,16 @@ def _assert_no_markers(root: Path, source: Path) -> None:
                     raise AssertionError("local sample marker was retained")
 
 
+def _wait_for(app, predicate):
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        app.processEvents()
+        if predicate():
+            return
+        time.sleep(0.01)
+    raise AssertionError("sample preview timed out")
+
+
 def exercise(root: Path) -> dict:
     from PySide6.QtWidgets import QApplication, QFileDialog
 
@@ -27,25 +41,16 @@ def exercise(root: Path) -> dict:
 
     app = QApplication.instance() or QApplication([])
 
-    def wait_for(predicate):
-        deadline = time.monotonic() + 60
-        while time.monotonic() < deadline:
-            app.processEvents()
-            if predicate():
-                return
-            time.sleep(0.01)
-        raise AssertionError("sample preview timed out")
-
     dialog = SampleDialog()
     try:
         dialog.show()
-        wait_for(lambda: bool(dialog.preview.toPlainText()) and not dialog._jobs)
+        _wait_for(app, lambda: bool(dialog.preview.toPlainText()) and not dialog._jobs)
         if any(name in dialog.preview.toPlainText() for name in ("Alice", "Bob", "Charlie")):
             raise AssertionError("synthetic names appeared in masked preview")
         dialog.examples.setCurrentIndex(1)
-        wait_for(lambda: "Triple Draw" in dialog.preview.toPlainText() and not dialog._jobs)
+        _wait_for(app, lambda: "Triple Draw" in dialog.preview.toPlainText() and not dialog._jobs)
         dialog.examples.setCurrentIndex(2)
-        wait_for(lambda: not dialog._jobs and not dialog.preview.toPlainText())
+        _wait_for(app, lambda: not dialog._jobs and not dialog.preview.toPlainText())
         source = root / "PRIVATE_SAMPLE.txt"
         original = SAMPLES[0].text.replace("Alice", "PRIVATE_MARKER").encode("utf-8")
         source.write_bytes(original)
@@ -53,18 +58,18 @@ def exercise(root: Path) -> dict:
         try:
             QFileDialog.getOpenFileName = lambda *_args, **_kwargs: (str(source), "")
             dialog._load()
-            wait_for(lambda: bool(dialog.preview.toPlainText()) and not dialog._jobs)
+            _wait_for(app, lambda: bool(dialog.preview.toPlainText()) and not dialog._jobs)
         finally:
             QFileDialog.getOpenFileName = choose
         if "PRIVATE_MARKER" in dialog.preview.toPlainText() or "PRIVATE_SAMPLE" in dialog.status.text():
             raise AssertionError("local marker appeared in public preview")
         dialog._reset()
-        wait_for(lambda: bool(dialog.preview.toPlainText()) and not dialog._jobs)
+        _wait_for(app, lambda: bool(dialog.preview.toPlainText()) and not dialog._jobs)
         if dialog._local is not None or source.read_bytes() != original:
             raise AssertionError("reset changed the source or retained the path")
     finally:
         dialog.close()
-        wait_for(lambda: not dialog._jobs)
+        _wait_for(app, lambda: not dialog._jobs)
     _assert_no_markers(root, source)
     return {"samples": "passed", "local_preview": "masked", "reset": "passed", "source": "unchanged"}
 
@@ -83,7 +88,7 @@ def main() -> int:
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--bundle", type=Path, required=True)
-    return run_bundle(parser.parse_args().bundle, probe_source=Path(__file__))
+    return run_bundle(parser.parse_args().bundle, probe_source=Path(__file__), expected_evidence=EXPECTED_EVIDENCE)
 
 
 if __name__ == "__main__":
