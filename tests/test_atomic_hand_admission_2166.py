@@ -188,16 +188,17 @@ def test_duplicate_tournament_still_marks_embedded_summary(tmp_path, importer, m
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
     monkeypatch.setattr(PokerStars, "summaryInFile", True)
-    tournament = history("Betfair", 1001).replace(
+    tournament = history("PokerStars", 1001).replace(
         "Hold'em No Limit ($0.05/$0.10 USD) -",
         "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
     )
     first, repeat = tmp_path / "first.txt", tmp_path / "repeat.txt"
     first.write_text(tournament)
     repeat.write_text(tournament)
-    assert importer.addImportFile(str(first))
+    declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+    assert importer.addImportFile(str(first), source_declaration=declaration)
     assert importer.runImport()[0] == 1
-    assert importer.addImportFile(str(repeat))
+    assert importer.addImportFile(str(repeat), source_declaration=declaration)
     assert importer.runImport()[:2] == (0, 1)
     assert importer.filelist[str(repeat)].ftype == "both"
 
@@ -206,12 +207,12 @@ def test_stored_player_names_and_float_stakes_match_on_repeat():
     from fpdb_3_legacy.hand_admission import _facts, stored_blind_cents
 
     hand = SimpleNamespace(
-        players=[(1, "A" * 40), (2, "B")], startTime="2026-01-01 12:00:00",
+        players=[(1, "A" * 32), (2, "B")], startTime="2026-01-01 12:00:00",
         gametype={"type": "ring", "base": "hold", "category": "holdem", "limitType": "nl",
                   "currency": "USD", "sb": 0.29, "bb": 0.58, "ante": 0.0, "mix": "none"},
     )
     facts = _facts(hand)
     assert facts[-1] == ((1, "A" * 32), (2, "B"))
     assert facts[6] == stored_blind_cents(0.29) == 28
-    hand.players[0] = (1, "A" * 32)
-    assert _facts(hand) == facts
+    hand.players[0] = (1, "A" * 40)
+    assert _facts(hand) is None

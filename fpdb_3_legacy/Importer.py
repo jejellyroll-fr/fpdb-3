@@ -43,6 +43,7 @@ from fpdb_3_legacy.Exceptions import (
 from fpdb_3_legacy.hud_lifecycle import encode_hand
 from fpdb_3_legacy.import_failure_cache import SIDECAR_EXTENSIONS, FailureCache
 from fpdb_3_legacy.import_review import MAX_FILE_BYTES, ImportReviewBatch, file_digest, source_stamp
+from fpdb_3_legacy.import_source_revision import SourceRevisionChanged
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.offline_stars_rooms import OFFLINE_STARS_SITES
 from fpdb_3_legacy.parser_registry import get_parser_class, get_summary_class
@@ -830,7 +831,8 @@ class Importer:
                 )
 
     # Add an individual file to filelist
-    def addImportFile(self, filename, site="auto", *, live=False, source_declaration=None, folder_source_declaration=None) -> bool:
+    def addImportFile(self, filename, site="auto", *, live=False, source_declaration=None, folder_source_declaration=None,
+                      expected_source_digest=None) -> bool:
         """Add a single file to the import list and associate it with a site.
 
         Processes the file, determines its site, adds it to the file list, and updates site IDs as needed.
@@ -951,6 +953,7 @@ class Importer:
                 log.info("Not importing from a live folder: room has no live features")
                 return False
         fpdbfile.source_declaration = source_declaration
+        fpdbfile.expected_source_digest = expected_source_digest
         self.addFileToList(fpdbfile)
         self.filelist[filename] = fpdbfile
         return fpdbfile.site is not None
@@ -1427,6 +1430,13 @@ class Importer:
                     self.database.rollback()
                     log.info("Bulk import cancelled at a safe file boundary.")
                     break
+                except SourceRevisionChanged:
+                    self.database.rollback()
+                    self._restore_read_offset(f, offset_had, offset_before)
+                    self.file_results[f] = FileImportResult(_site_name(self.filelist[f]), errors=1)
+                    toterrors += 1
+                    log.warning("Previewed source changed. A new preview is required.")
+                    continue
                 except Exception as e:  # intentional broad catch: file import must isolate per-file failures.
                     if is_storage_fault(e):
                         # Not this file's fault: leave it where it is, unread, and stop (#969).
@@ -1915,6 +1925,7 @@ class Importer:
                 sitename=fpdb_site.name,
                 **source_options,
             )
+            hhc.expected_source_digest = getattr(fpdbfile, "expected_source_digest", None)
             if filter_name == "PartyPoker":
                 # Party tournament results are embedded in hand histories.
                 # Reuse the Importer's connection without making standalone
