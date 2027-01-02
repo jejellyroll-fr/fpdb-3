@@ -6,7 +6,8 @@ from tools.hh_samples_frozen_smoke import exercise
 
 
 @pytest.mark.qt
-def test_sample_probe_preserves_real_selection(qapp, tmp_path):
+@pytest.mark.usefixtures("qapp")
+def test_sample_probe_preserves_real_selection(tmp_path):
     result = exercise(tmp_path)
     assert result["batch_selection"] == "unchanged"
     assert result["approval"] == "not_granted"
