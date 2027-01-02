@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from fpdb_3_legacy.hand_admission import _facts, classify_hands
+from fpdb_3_legacy.hand_admission import _action_identity, _facts, classify_hands
 
 
 def hand(seats, *, public=False):
@@ -57,7 +57,8 @@ def test_betonline_unknown_player_is_a_valid_distinct_seat(legacy_config):
     parsed = BetOnline(config=legacy_config, in_path="synthetic.txt", autostart=False).processHand(fixture.read_text())
     assert (-1, "Unknown player") in [(int(seat), name) for seat, name, *_ in parsed.players]
     assert classify_hands([parsed], []) == ([parsed], 0, 0)
-    row = (int(parsed.handid), parsed.siteId, None, *_facts(parsed))
+    row = (int(parsed.handid), parsed.siteId, None, *_facts(parsed),
+           getattr(parsed, "source_provenance", None), _action_identity(parsed))
     assert classify_hands([parsed], [row]) == ([], 1, 0)
 
 
