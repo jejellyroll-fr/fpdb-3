@@ -14,6 +14,7 @@ from tests.test_stars_room_boundaries_2163 import history
 
 
 def test_tournament_preview_never_inserts_business_rows(tmp_path, fresh_db, legacy_config):
+    assert fresh_db is not None
     text = history("PokerStars", 1201).replace(
         "Hold'em No Limit ($0.05/$0.10 USD) -",
         "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
