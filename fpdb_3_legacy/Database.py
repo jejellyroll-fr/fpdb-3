@@ -809,9 +809,9 @@ class Database(
 
     def stored_hand_identities(self, hands):
         """Read existing legacy identities in bounded batches without changing caches."""
-        from fpdb_3_legacy.hand_admission import legacy_hand_number
+        from fpdb_3_legacy.hand_admission import admission_hand_number
 
-        numbers = sorted({n for hand in hands if (n := legacy_hand_number(hand.handid)) is not None})
+        numbers = sorted({n for hand in hands if (n := admission_hand_number(hand)) is not None})
         rows: dict[int, tuple[tuple, list[tuple]]] = {}
         actions: dict[int, list[tuple]] = {}
         cursor = self.get_cursor()

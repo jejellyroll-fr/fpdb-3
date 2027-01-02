@@ -1,5 +1,7 @@
 """PokerTracker format alone cannot verify the original room."""
 
+import pytest
+
 from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, eligible_for_statistics, load_hand_provenance
 from fpdb_3_legacy.PokerTrackerToFpdb import PokerTracker
 from tests.test_study_provenance_2164 import study_db
@@ -61,3 +63,37 @@ def test_export_provenance_survives_storage(tmp_path, legacy_config, study_db):
 
 
 __all__ = ['study_db']
+
+
+@pytest.mark.parametrize("converted_first", [False, True])
+def test_converted_and_native_ids_do_not_reserve_each_other(tmp_path, legacy_config, study_db, converted_first):
+    from fpdb_3_legacy.Importer import Importer
+    from tests.test_ipoker_source_identity_2163 import history as native_history
+
+    converted, native = tmp_path / "converted.txt", tmp_path / "native.xml"
+    converted.write_text(history().replace("12345678-9", "123456789"), encoding="utf-8")
+    native.write_text(native_history(), encoding="utf-8")
+    importer = Importer(None, {"testData": False, "threads": 1}, legacy_config)
+    importer.database.disconnect()
+    importer.database = study_db
+    paths = (converted, native) if converted_first else (native, converted)
+    try:
+        for path in paths:
+            assert importer.addImportFile(str(path))
+            assert importer.runImport()[:3] == (1, 0, 0)
+        cursor = study_db.get_cursor()
+        try:
+            cursor.execute("SELECT siteHandNo FROM Hands ORDER BY siteHandNo")
+            converted_id, native_id = [row[0] for row in cursor.fetchall()]
+            assert converted_id < 0 and native_id == 123456789
+            cursor.execute("SELECT DISTINCT g.siteId FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId")
+            assert cursor.fetchall() == [(14,)]
+        finally:
+            cursor.close()
+        repeat = tmp_path / "repeat-converted.txt"
+        repeat.write_bytes(converted.read_bytes())
+        assert importer.addImportFile(str(repeat))
+        assert importer.runImport()[:3] == (0, 1, 0)
+    finally:
+        importer.database = None
+        importer.close()

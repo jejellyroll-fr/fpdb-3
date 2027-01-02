@@ -25,7 +25,12 @@ from decimal import Decimal
 from typing import Any, ClassVar
 
 from fpdb_3_legacy import MergeStructures, ipoker_rooms
-from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_provenance
+from fpdb_3_legacy.hand_provenance import (
+    SourceKind,
+    SourceReason,
+    converted_storage_hand_number,
+    resolve_provenance,
+)
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
@@ -79,6 +84,7 @@ class PokerTracker(HandHistoryConverter):
             decision, network=network, producer="PokerTracker", kind=SourceKind.CONVERTED,
             reason=SourceReason.EXPLICIT, source_hand_id=header.group("HID"),
         )
+        hand.storage_hand_number = converted_storage_hand_number(hand.source_provenance)
         key = hand.source_provenance.reason.value
         self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
         if self.is_ipoker_skin():

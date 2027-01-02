@@ -4161,6 +4161,10 @@ def hand_factory(hand_id, config, db_connection):
     from fpdb_3_legacy.hand_provenance import load_hand_provenance
 
     hand_instance.source_provenance = load_hand_provenance(db_connection, hand_id)
+    source = hand_instance.source_provenance
+    if source and source.producer == "PokerTracker" and source.source_hand_id and int(hand_instance.handid) < 0:
+        hand_instance.storage_hand_number = hand_instance.handid
+        hand_instance.handid = source.source_hand_id
     if (hand_instance.gametype.get("base") == "draw"
             and hand_instance.drawReplacementLoadState == ReplacementLoadState.NOT_LOADED):
         from fpdb_3_legacy.draw_replacement_storage import load_replacement_record

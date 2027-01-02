@@ -17,6 +17,14 @@ def legacy_hand_number(value):
     return None
 
 
+def admission_hand_number(hand):
+    """Use a converted hand's reserved storage key when one was assigned."""
+    number = getattr(hand, "storage_hand_number", None)
+    if number is None:
+        return legacy_hand_number(hand.handid)
+    return number if type(number) is int and -(2**63) < number < 0 else None
+
+
 def hero_seat(hand):
     return next((_seat_number(player[0], player[1]) for player in hand.players if player[1] == hand.hero), 0)
 
@@ -179,7 +187,7 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
     accepted = []
     duplicates = conflicts = 0
     for hand in hands:
-        number = legacy_hand_number(hand.handid)
+        number = admission_hand_number(hand)
         if number is None:
             conflicts += 1
             continue
@@ -193,7 +201,12 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
         if key in known:
             # A network or format without a room cannot establish that two
             # matching numeric IDs came from the same source.
-            if source is not None and (source[0] is None or source == ("invalid_provenance",)):
+            identified_conversion = (
+                source is not None and len(source) == 6 and source[3] == "converted"
+                and source[1] is not None and source[5] is not None
+                and getattr(hand, "storage_hand_number", None) is not None
+            )
+            if source is not None and (source == ("invalid_provenance",) or (source[0] is None and not identified_conversion)):
                 conflicts += 1
                 continue
             if all(previous_source == source and _compatible(previous, facts)

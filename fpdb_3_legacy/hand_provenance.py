@@ -1,5 +1,6 @@
 """Per-hand source decisions. Text format alone cannot establish room identity."""
 
+import hashlib
 import json
 from dataclasses import dataclass
 from enum import StrEnum
@@ -143,6 +144,20 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
             tuple(record["evidence"]),
             source_hand_id,
         )
+
+
+def converted_storage_hand_number(decision: HandProvenance) -> int:
+    """Reserve negative signed BIGINTs for converted source identities.
+
+    The original identifier remains in the provenance record. Native hand
+    numbers occupy the nonnegative range, so an export cannot reserve one.
+    """
+    if decision.kind != SourceKind.CONVERTED or not all((decision.producer, decision.network, decision.source_hand_id)):
+        raise ValueError("Converted hand identity is incomplete")
+    identity = (decision.producer, decision.network, decision.id_namespace, decision.source_hand_id)
+    encoded = json.dumps(identity, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+    number = int.from_bytes(hashlib.sha256(encoded).digest()[:8], "big") & ((1 << 63) - 1)
+    return -(number or 1)
 
 
 def resolve_provenance(

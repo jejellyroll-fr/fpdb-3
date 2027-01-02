@@ -45,8 +45,8 @@ class DerivedStatsHandsMixin(DerivedStatsBase):
         self.hands["tableName"] = hand.tablename
         log.debug("Set tableName: %s", hand.tablename)
 
-        self.hands["siteHandNo"] = hand.handid
-        log.debug("Set siteHandNo: %s", hand.handid)
+        self.hands["siteHandNo"] = getattr(hand, "storage_hand_number", hand.handid)
+        log.debug("Set siteHandNo: %s", self.hands["siteHandNo"])
 
         self.hands["gametypeId"] = None  # Handled later after checking DB
         self.hands["sessionId"] = None  # Added later if caching sessions
