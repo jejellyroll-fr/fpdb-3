@@ -5,6 +5,7 @@ from fpdb_3_legacy.hand_provenance import (
     SourceDeclaration,
     SourceKind,
     SourceReason,
+    eligible_for_statistics,
     load_hand_provenance,
     resolve_provenance,
     store_hand_provenance,
@@ -159,7 +160,7 @@ def _assert_report_filters(cursor, resolved_id):
     assert cursor.fetchall() == []
     cursor.execute(session_query)
     assert cursor.fetchall() == []
-def test_malformed_provenance_is_ignored(tmp_path, importer, fresh_db):
+def test_malformed_provenance_is_unresolved(tmp_path, importer, fresh_db, legacy_config):
     import pytest
 
     from fpdb_3_legacy.hand_provenance import HandProvenance
@@ -176,7 +177,11 @@ def test_malformed_provenance_is_ignored(tmp_path, importer, fresh_db):
         cursor.execute("SELECT id FROM Hands")
         hand_id = cursor.fetchone()[0]
         cursor.execute("UPDATE Hands SET sourceProvenance = '[]'")
-        assert load_hand_provenance(fresh_db, hand_id) is None
+        invalid = load_hand_provenance(fresh_db, hand_id)
+        assert invalid.reason == SourceReason.INVALID_STORED
+        assert not invalid.resolved
+        assert not eligible_for_statistics(SimpleNamespace(source_provenance=invalid))
+        assert not eligible_for_statistics(hand_factory(hand_id, legacy_config, fresh_db))
     finally:
         cursor.close()
 
