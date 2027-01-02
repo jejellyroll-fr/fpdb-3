@@ -109,10 +109,10 @@ def hands_in_tourney_selection(rows, *, categories, limits, buyins) -> list:
     return hand_ids
 
 
-#: The hand, result and game fit next to the filters on half a 1920 px screen (#1378).
-#: The others follow in their order until the user chooses a layout.
+#: Keep review annotations near the hand and result on a half-width screen (#976).
+#: Saved layouts, including older width-only layouts, retain their order.
 PREVIOUS_DEFAULT_COLUMN_ORDER = ("Stakes", "Pos", "Street0", "Net")
-DEFAULT_COLUMN_ORDER = (*PREVIOUS_DEFAULT_COLUMN_ORDER, "Game")
+DEFAULT_COLUMN_ORDER = ("Stakes", "Annotations", *PREVIOUS_DEFAULT_COLUMN_ORDER[1:], "Game")
 
 
 class TourHandViewer(QSplitter):
@@ -128,7 +128,7 @@ class TourHandViewer(QSplitter):
         self.page = 0
         self.page_size = 100
         self._loading_page = False
-        self._sort_column = None
+        self._sort_column: str | None = None
         self._sort_descending = False
         self.chip_graph_window: ChipGraphWindow | None = None
         self._chip_tourney: tuple[Any, Any] | None = None  # (site, tournament) of the curves on screen
@@ -553,7 +553,7 @@ class TourHandViewer(QSplitter):
 
     def _ordered_tourney_ids(self, handids: list[int]) -> list[int]:
         column = self._sort_column
-        if column not in SORTABLE or not handids:
+        if column is None or column not in SORTABLE or not handids:
             return handids
         if column == "HandId":
             return sorted(handids, reverse=self._sort_descending)

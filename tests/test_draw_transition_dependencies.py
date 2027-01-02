@@ -61,9 +61,13 @@ def _assert_projections(before, changed, removed):
 def _assert_transition_groups(report):
     rates = defaultdict(Counter)
     breakdown = defaultdict(Counter)
+    identities = set()
     for row in report.transition_ledger:
         common = (row["variant"], row["rule_version"], row["draw_number"])
         kind, outcome = row["kind"], row["outcome"]
+        identity = (row["database_hand_id"], row["player_id"], row["source_action_no"], kind)
+        assert identity not in identities
+        identities.add(identity)
         if kind == "call_then_pat":
             metrics = [(kind, row["facing_kind"] or "unknown")]
             key = (*common, row["facing_kind"], row["previous_count"], row["bettor_next_count"], row["bettor_final_action"])
@@ -81,6 +85,20 @@ def _assert_transition_groups(report):
             counts["decisions"] += 1
             counts["numerator"] += outcome == ("pat" if metric == "call_then_pat" else "break")
             counts["denominator"] += outcome in {"pat", "break"}
+            counts["unknown"] += outcome in {"unknown", "unknown_position"}
+            counts["folds"] += outcome == "fold"
+            counts["terminal"] += outcome == "terminal"
+            counts["excluded"] += outcome == "not_in_position"
+            counts["pat"] += outcome == "pat"
+            counts["breaks"] += outcome == "break"
+            counts["all_in"] += bool(row["all_in"])
+            counts["exposures"] += len(row["pressure_exposures"])
+            for pressure in row["pressure_exposures"]:
+                counts["exposure_" + pressure["kind"]] += 1
+        if kind == "call_then_pat":
+            counts = breakdown[key]
+            counts["unknown"] += outcome in {"unknown", "unknown_position"}
+            counts["excluded"] += outcome not in {"pat", "break", "unknown", "unknown_position"}
     actual_rates = {
         tuple(r[k] for k in ("variant", "rule_version", "draw_number", "metric", "facing_kind")): r
         for r in report.transition_rates
@@ -90,10 +108,16 @@ def _assert_transition_groups(report):
                              "previous_count", "bettor_next_count", "bettor_final_action")): r
         for r in report.transition_breakdown
     }
-    for expected, actual in ((rates, actual_rates), (breakdown, actual_breakdown)):
+    fields = (
+        (rates, actual_rates, ("decisions", "numerator", "denominator", "unknown", "folds", "terminal",
+                              "excluded", "pat", "breaks", "all_in", "exposures", "exposure_raise",
+                              "exposure_check_raise", "exposure_reraise")),
+        (breakdown, actual_breakdown, ("decisions", "numerator", "denominator", "unknown", "excluded")),
+    )
+    for expected, actual, names in fields:
         assert expected.keys() == actual.keys()
         for key, counts in expected.items():
-            assert all(actual[key][field] == counts[field] for field in ("decisions", "numerator", "denominator"))
+            assert all(actual[key][field] == counts[field] for field in names)
 
 
 @pytest.mark.parametrize("case", ["selected_call", "next_draw", "pressure", "following_action"])
