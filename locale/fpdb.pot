@@ -1375,7 +1375,8 @@ msgstr ""
 msgid "All games"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 msgid "Cash"
@@ -1472,8 +1473,8 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/chip_flow_privacy.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -2994,8 +2995,56 @@ msgid "Hand %(position)d/%(total)d"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "No pair"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "One pair"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Two pair"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Three of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Four of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Full house"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "2-7 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "A-5 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "%s (wins)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Calculated low"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
@@ -4569,6 +4618,14 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Choose a layout"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "A shortcut for this layout already exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Replace shortcut?"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -10115,6 +10172,7 @@ msgid "Panels"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 msgid "Available Stats"
 msgstr ""
 
@@ -12727,6 +12785,11 @@ msgid "Assumed range · four cards and weight per line"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Assumed range · %d cards and weight per line"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
 msgstr ""
 
@@ -12740,6 +12803,13 @@ msgstr ""
 msgid ""
 "Enter four cards and a nonnegative weight per line. Rake must be a "
 "nonnegative integer."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Enter %d cards and a nonnegative weight per line. Rake must be a nonnegative "
+"integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12801,7 +12871,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 09:56+0100\n"
+"POT-Creation-Date: 2027-01-02 11:33+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

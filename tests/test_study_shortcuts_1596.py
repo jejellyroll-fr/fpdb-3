@@ -61,6 +61,27 @@ def test_shortcuts_do_not_restore_private_filters_or_duplicate_ids(tmp_path):
         store.read()
 
 
+def test_duplicate_targets_are_rejected_without_changing_the_store(tmp_path):
+    registry = study_explorer_registry()
+    study = registry.studies[0]
+    store = StudyShortcutStore(tmp_path / "shortcuts.json")
+    first = create_shortcut(registry, study.id, "First", room="PokerStars.COM", study_format="cash")
+    store.save(first)
+    original = store.path.read_bytes()
+    duplicate = create_shortcut(registry, study.id, "Another label", room="PokerStars.COM", study_format="cash")
+    with pytest.raises(ValueError, match="target already exists"):
+        store.save(duplicate)
+    assert store.path.read_bytes() == original
+    other = create_shortcut(registry, study.id, "First", room="PokerStars.FR", study_format="cash")
+    store.save(other)
+    original = store.path.read_bytes()
+    with pytest.raises(ValueError, match="target already exists"):
+        store.save(replace(other, room=first.room), replace_existing=True)
+    assert store.path.read_bytes() == original
+    store.save(replace(first, label="Renamed"), replace_existing=True)
+    assert {item.id: item.label for item in store.read()} == {first.id: "Renamed", other.id: "First"}
+
+
 def test_layout_shortcut_survives_rename_and_refuses_changed_definition(tmp_path):
     from fpdb_3_legacy.GuiStudyLayouts import default_layout
 
@@ -162,6 +183,10 @@ def test_layout_shortcut_menu_opens_the_saved_layout(qtbot, tmp_path, monkeypatc
     ))
     monkeypatch.setattr(gui.QInputDialog, "getItem", lambda _parent, _title, _label, items, *_: (items[0], True))
     widget._save_layout_shortcut()
+    original = widget.shortcuts.read()[0]
+    monkeypatch.setattr(gui.QMessageBox, "question", lambda *args: gui.QMessageBox.StandardButton.Yes)
+    widget._save_layout_shortcut()
+    assert [item.id for item in widget.shortcuts.read()] == [original.id]
     library = layouts_gui.StudyLayoutLibrary(widget.layout_store)
     qtbot.addWidget(library)
     monkeypatch.setattr(gui.QInputDialog, "getText", lambda *args, **kwargs: ("Renamed", True))
