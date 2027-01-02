@@ -284,7 +284,7 @@ def statistics_eligibility_predicate(alias):
     if alias not in ("h", "h2", "H"):
         raise ValueError("Unsupported hand alias")
     return (
-        f"({alias}.sourceResolved = TRUE OR "
+        f"(({alias}.sourceResolved = TRUE AND {alias}.sourceProvenance IS NOT NULL) OR "
         f"({alias}.sourceResolved IS NULL AND {alias}.sourceProvenance IS NULL))"
     )
 
@@ -299,26 +299,34 @@ def statistics_eligibility_sql(db, alias="h"):
     return statistics_eligibility_predicate(alias)
 
 
+def _invalid_stored_provenance():
+    return HandProvenance(None, None, None, "unknown", None, None, SourceKind.UNKNOWN, SourceReason.INVALID_STORED, ())
+
+
 def load_hand_provenance(db, hand_id):
     """Keep absent historical evidence distinct from an invalid stored record."""
     if not _storage_available(db):
         return None
     cursor = db.get_cursor()
     try:
-        query = "SELECT sourceProvenance FROM Hands WHERE id=%s"
+        query = "SELECT sourceProvenance, sourceResolved FROM Hands WHERE id=%s"
         if db.sql.query["placeholder"] == "?":
-            query = "SELECT sourceProvenance FROM Hands WHERE id=?"
+            query = "SELECT sourceProvenance, sourceResolved FROM Hands WHERE id=?"
         cursor.execute(query, (hand_id,))
         row = cursor.fetchone()
     finally:
         cursor.close()
-    if not row or row[0] is None:
+    if not row:
         return None
+    if row[0] is None:
+        return None if row[1] is None else _invalid_stored_provenance()
     try:
-        return HandProvenance.from_record(json.loads(row[0]))
+        decision = HandProvenance.from_record(json.loads(row[0]))
+        if row[1] not in (0, 1) or bool(row[1]) != decision.resolved:
+            return _invalid_stored_provenance()
+        return decision
     except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
-        return HandProvenance(None, None, None, "unknown", None, None, SourceKind.UNKNOWN,
-                              SourceReason.INVALID_STORED, ())
+        return _invalid_stored_provenance()
 
 def adapt_queries_for_provenance(db):
     """Keep reports usable when an older database could not be migrated."""
@@ -327,10 +335,7 @@ def adapt_queries_for_provenance(db):
     import re
     from copy import copy
 
-    pattern = re.compile(
-        r"\(h\.sourceResolved = TRUE OR \(h\.sourceResolved IS NULL AND h\.sourceProvenance IS NULL\)\)",
-        re.IGNORECASE,
-    )
+    pattern = re.compile(re.escape(STATISTICS_ELIGIBILITY_H), re.IGNORECASE)
     db._provenance_original_sql = db.sql
     db.sql = copy(db.sql)
     db.sql.query = {

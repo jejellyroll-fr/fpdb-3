@@ -94,7 +94,7 @@ def tournament_graph_queries() -> dict[str, str]:
         INNER JOIN Tourneys t       ON  (t.id = h.tourneyId)
         INNER JOIN TourneyTypes tt  ON  (tt.id = t.tourneyTypeId)
         WHERE pl.id in <player_test>
-        AND (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
+        AND ((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
         AND   pl.siteId in <site_test>
         AND tt.category in <tourney_cat>
         AND tt.limitType in <tourney_lim>
@@ -119,7 +119,7 @@ def tournament_graph_queries() -> dict[str, str]:
         INNER JOIN TourneyTypes tt  ON  (tt.id = t.tourneyTypeId)
         INNER JOIN Players p        ON  (p.id = hp.playerId)
         WHERE hp.playerId in <nametest> <sitetest>
-        AND (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
+        AND ((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
         AND   ((h.startTime > '<startdate_test>' AND h.startTime < '<enddate_test>')
                     OR h.startTime is NULL)
         GROUP BY t.tourneyTypeId, hp.playerId"""
