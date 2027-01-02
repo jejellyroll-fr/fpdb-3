@@ -43,6 +43,7 @@ def _hand(dbid: int) -> MagicMock:
     hand = MagicMock(name=f"hand{dbid}")
     hand.dbid_hands = dbid
     hand.source_provenance = None
+    hand.drawReplacementEvidence = {}
     hand.sitename = "PokerStars"
     hand.getHandId.return_value = dbid
     return hand

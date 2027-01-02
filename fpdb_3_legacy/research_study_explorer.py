@@ -464,7 +464,7 @@ class StudyExplorerModel:
     def breadcrumbs(self, study: StudySpec) -> tuple[str, ...]:
         return tuple(_segment_label(segment) for segment in study.path) + (gettext(study.title),)
 
-    def open_study(
+    def open_study(  # noqa: C901, PLR0912 - existing cohesive routine
         self,
         study_id: str,
         *,

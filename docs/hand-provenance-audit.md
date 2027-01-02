@@ -4,6 +4,9 @@ Run the tool against an explicitly supplied, closed SQLite snapshot. It uses
 SQLite's immutable read-only mode and refuses a nonempty WAL or journal.
 Do not point it at a live database. It never creates a backup or opens the
 application database by default.
+The audit hashes the supplied snapshot before and after review to detect
+same-size rewrites even when timestamps are restored. This requires two
+sequential reads of the snapshot file.
 
 ```sh
 python3 tools/audit_hand_provenance.py --database /path/to/snapshot.sqlite --format json

@@ -5,15 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy.DerivedStats import DerivedStats
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.DerivedStats import DerivedStats
+from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason
 from tests.helpers import analytics_golden as golden
 from tests.helpers.declared_history import add_declared_fixture
 from tests.test_raise_eligibility import _Config
-
 
 HISTORY = """PokerStars Game #990000014480: Omaha Pot Limit ($0.05/$0.10 USD) - 2009/11/25 6:21:05 ET
 Table 'Raise rights' 3-max Seat #1 is the button

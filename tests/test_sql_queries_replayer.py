@@ -6,7 +6,7 @@ from fpdb_3_legacy.sql_queries_replayer import replayer_queries
 
 def test_replayer_queries_are_installed_with_sqlite_placeholders() -> None:
     expected = replayer_queries()
-    assert len(expected) == 13
+    assert len(expected) == 14
     for backend in ("mysql", "postgresql"):
         assert expected.items() <= Sql(db_server=backend).query.items()
     sqlite_expected = {key: value.replace("%s", "?") for key, value in expected.items()}
