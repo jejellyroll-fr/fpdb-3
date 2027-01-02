@@ -13,9 +13,9 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fpdb_3_legacy.hand_provenance import MAX_PROVENANCE_BYTES, decode_hand_provenance
+from fpdb_3_legacy.sqlite_snapshot import SQLITE_HEADER, SnapshotSidecarError, snapshot_stamp
 
 MAX_EVIDENCE_LINE_BYTES = 65536
-SQLITE_HEADER = b"SQLite format 3\x00"
 _AMBIGUOUS = object()
 
 
@@ -29,16 +29,10 @@ def _file_state(path):
 
 
 def _snapshot_state(path):
-    for suffix in ("-wal", "-journal", "-shm"):
-        sidecar = Path(str(path) + suffix)
-        if sidecar.is_symlink():
-            raise AuditError("Snapshot has a SQLite sidecar")
-        if not sidecar.exists():
-            continue
-        if suffix in ("-wal", "-journal") and sidecar.stat().st_size:
-            raise AuditError("Snapshot has a nonempty journal or WAL")
-        raise AuditError("Snapshot has a SQLite sidecar")
-    return _file_state(path)
+    try:
+        return snapshot_stamp(path)
+    except SnapshotSidecarError as exc:
+        raise AuditError(str(exc)) from None
 
 
 def _columns(db):

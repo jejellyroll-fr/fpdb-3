@@ -48,6 +48,11 @@ source. `--expected-revision` checks a previously reviewed revision. Add
 `--show-details` only when private hand facts may be printed to the terminal.
 The default output omits source paths and hand facts.
 
+The copy must be an existing SQLite file without WAL, journal or shared-memory
+sidecars, even empty ones. A sidecar appearing during review invalidates the
+preview. For a live database, arrange a separate consistent backup and close
+that backup before selecting it. The preview does not create one.
+
 To delete all entries in the selected journal, run
 `python -m tools.preview_import_recovery --profile /private/profile --clear`.
 The source files remain untouched. Server database previews and a graphical

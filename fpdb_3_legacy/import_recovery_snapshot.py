@@ -10,17 +10,14 @@ from pathlib import Path
 from fpdb_3_legacy.hand_admission import legacy_hand_number
 from fpdb_3_legacy.hand_provenance import HandProvenance
 from fpdb_3_legacy.import_recovery_preview import SavedRecovery, UnverifiableIdentity
+from fpdb_3_legacy.sqlite_snapshot import SQLITE_HEADER, SnapshotSidecarError, snapshot_stamp
 
 
 def _stamp(path):
-    for suffix in ("-wal", "-journal"):
-        sidecar = Path(str(path) + suffix)
-        if sidecar.exists() and sidecar.stat().st_size:
-            raise UnverifiableIdentity("Snapshot has an active journal")
-    stat = path.stat()
-    # A same-size rewrite can restore mtime. Include ctime to detect it
-    # before accepting a preview from SQLite's immutable connection.
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+    try:
+        return snapshot_stamp(path)
+    except SnapshotSidecarError:
+        raise UnverifiableIdentity("Snapshot has an active journal or sidecar") from None
 
 
 def _revision(connection, hand_id):
@@ -148,6 +145,9 @@ def recovery_snapshot(path, config, *, namespace, room):
     if not path.is_file() or not namespace or not room:
         raise UnverifiableIdentity("An explicit snapshot and namespace are required")
     before = _stamp(path)
+    with path.open("rb") as snapshot:
+        if snapshot.read(len(SQLITE_HEADER)) != SQLITE_HEADER:
+            raise UnverifiableIdentity("An existing SQLite snapshot is required")
     connection = sqlite3.connect(path.as_uri() + "?mode=ro&immutable=1", uri=True)
     try:
         connection.execute("PRAGMA query_only=ON")
