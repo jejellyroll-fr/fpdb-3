@@ -34,3 +34,10 @@ dialogs with a real, uniquely named lock. A busy import retains its owner
 note and no database method runs. Cancellation performs no writes. Confirmed
 operations hold the lock during the write and release it for an independent
 contender afterward. The dialogs and database writes use test doubles.
+
+`test_maintenance_real_write_1620.py` drives the raise-count repair against a
+disposable SQLite database. A second process is refused during the repair,
+then acquires and releases the lock repeatedly after an injected database
+failure. The repair succeeds on retry and a further run makes no changes.
+This covers one real repair on the tested platform, with the dialog response
+simulated. The other maintenance writes and long-running endurance remain open.
