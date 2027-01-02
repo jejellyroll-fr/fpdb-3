@@ -91,7 +91,7 @@ class ResearchActionIndex:
         for number, row in ordered:
             valid = isinstance(number, int) and not isinstance(number, bool) and number > 0 and counts[number] == 1
             raw_street = row.get("street")
-            street_valid = isinstance(raw_street, int) and not isinstance(raw_street, bool) and raw_street >= 0
+            street_valid = isinstance(raw_street, int) and not isinstance(raw_street, bool) and raw_street >= -1
             street = raw_street if street_valid else -1
             raw_player = row.get("player")
             player = raw_player if isinstance(raw_player, str) else ""
@@ -112,7 +112,7 @@ class ResearchActionIndex:
             return None
         if any(not isinstance(key[i], int) or isinstance(key[i], bool) for i in (0, 2, 3, 4)):
             return None
-        if key[0] <= 0 or key[2] < 0 or key[3] < 0 or key[4] <= 0:
+        if key[0] <= 0 or key[2] < -1 or key[3] < 0 or key[4] <= 0:
             return None
         return self._cutoffs.get(key)
 

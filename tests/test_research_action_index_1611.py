@@ -45,6 +45,19 @@ def test_identity_requires_hand_actor_street_local_and_global_number():
     assert index.cutoff((42, "B", True, 3, 14)) is None
 
 
+def test_forced_actions_do_not_invalidate_later_betting_cutoffs():
+    source = [
+        {"actionNo": 1, "street": -1, "player": "A", "actionType": "posts small blind"},
+        {"actionNo": 2, "street": -1, "player": "B", "actionType": "posts big blind"},
+        {"actionNo": 3, "street": 0, "player": "A", "actionType": "calls"},
+    ]
+    index = ResearchActionIndex(42, source)
+    assert index.cutoff((42, "B", -1, 1, 2)) is not None
+    assert [event.source for event in index.before_hand((42, "A", 0, 0, 3))] == source[:2]
+    source[0]["street"] = -2
+    assert ResearchActionIndex(42, source).cutoff((42, "A", 0, 0, 3)) is None
+
+
 @pytest.mark.parametrize("bad", [None, True, 0, 11])
 def test_missing_or_duplicate_identity_never_exposes_later_prefix(bad):
     source = rows()
