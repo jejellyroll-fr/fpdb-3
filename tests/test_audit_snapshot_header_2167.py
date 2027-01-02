@@ -20,7 +20,8 @@ def test_non_snapshot_is_refused_without_writes_or_path_disclosure(tmp_path, con
     script = Path(__file__).resolve().parents[1] / "tools" / "audit_hand_provenance.py"
     # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-audit.dangerous-subprocess-use-audit
     result = subprocess.run(
-        [sys.executable, str(script), "--database", str(path), "--format", "json"],
+        ["python", str(script), "--database", str(path), "--format", "json"],
+        executable=sys.executable,
         capture_output=True, text=True, check=False,
     )
     assert result.returncode == 1 and not result.stdout
