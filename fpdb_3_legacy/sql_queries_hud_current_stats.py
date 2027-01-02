@@ -297,7 +297,7 @@ def hud_current_stats_queries() -> dict[str, str]:
                  INNER JOIN Players p ON (p.id = hp.PlayerId+0)
                  INNER JOIN Gametypes gt ON (gt.id = hc.gametypeId)
             WHERE h.id = %s
-            AND (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
+            AND ((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
             AND   hc.styleKey > %s
                   /* styleKey is currently 'd' (for date) followed by a yyyymmdd
                      date key. Set it to 0000000 or similar to get all records  */

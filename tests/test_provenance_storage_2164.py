@@ -186,6 +186,44 @@ def test_malformed_provenance_is_unresolved(tmp_path, importer, fresh_db, legacy
         cursor.close()
 
 
+def test_missing_or_inconsistent_provenance_flags_do_not_certify_hands(tmp_path, importer, fresh_db):
+    import json
+
+    from fpdb_3_legacy.hand_provenance import statistics_eligibility_sql
+    from fpdb_3_legacy.SQL import Sql
+
+    path = tmp_path / "synthetic.txt"
+    path.write_text(history("PokerStars", 1001))
+    assert importer.addImportFile(str(path), source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SELECT id, sourceProvenance FROM Hands")
+        hand_id, declared = cursor.fetchone()
+        assert json.loads(declared)["reason"] == "declared"
+        predicate = statistics_eligibility_sql(fresh_db)
+        cursor.execute("SELECT siteId FROM Gametypes LIMIT 1")
+        site_id = cursor.fetchone()[0]
+        report_query = Sql(db_server="sqlite").query["getCategoryBySiteAndPlayerRing"]
+        for record, flag, eligible, reason in (
+            (None, None, True, None),
+            (None, 1, False, SourceReason.INVALID_STORED),
+            (None, 0, False, SourceReason.INVALID_STORED),
+            (declared, None, False, SourceReason.INVALID_STORED),
+            (declared, 0, False, SourceReason.INVALID_STORED),
+            (declared, 1, True, SourceReason.DECLARED),
+        ):
+            cursor.execute("UPDATE Hands SET sourceProvenance=?, sourceResolved=? WHERE id=?", (record, flag, hand_id))
+            cursor.execute(f"SELECT h.id FROM Hands h WHERE {predicate}")
+            assert bool(cursor.fetchall()) == eligible
+            cursor.execute(report_query, (site_id, "Aster"))
+            assert bool(cursor.fetchall()) == eligible
+            loaded = load_hand_provenance(fresh_db, hand_id)
+            assert (loaded.reason if loaded else None) == reason
+    finally:
+        cursor.close()
+
+
 def test_format_compatibility_is_not_native_proof_or_statistical_evidence():
     from fpdb_3_legacy.hand_provenance import eligible_for_statistics
 
@@ -230,20 +268,20 @@ def test_compatibility_never_feeds_statistics_even_with_legacy_null_flag(tmp_pat
         hand_id, resolved = cursor.fetchone()
         assert resolved == 0
         predicate = statistics_eligibility_sql(fresh_db)
-        assert predicate == "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
+        assert predicate == "((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
         cursor.execute("SELECT h.id FROM Hands h WHERE "
-                       "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
+                       "((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
         assert cursor.fetchall() == []
         cursor.execute("UPDATE Hands SET sourceResolved=NULL WHERE id=?", (hand_id,))
         cursor.execute("SELECT h.id FROM Hands h WHERE "
-                       "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
+                       "((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
         assert cursor.fetchall() == []
         fresh_db.rebuild_hand_caches()
         cursor.execute("SELECT COUNT(*) FROM HudCache")
         assert cursor.fetchone() == (0,)
         cursor.execute("UPDATE Hands SET sourceProvenance=NULL WHERE id=?", (hand_id,))
         cursor.execute("SELECT h.id FROM Hands h WHERE "
-                       "(h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
+                       "((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))")
         assert cursor.fetchall() == [(hand_id,)]
     finally:
         cursor.close()
@@ -263,7 +301,7 @@ def test_query_fallback_does_not_change_shared_sql():
     from fpdb_3_legacy.hand_provenance import adapt_queries_for_provenance
 
     sql = SimpleNamespace(query={
-        "report": "WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
+        "report": "WHERE ((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))"
     })
     db = SimpleNamespace(sql=sql, is_connected=lambda: True, _get_table_columns=lambda _table: set())
     adapt_queries_for_provenance(db)
@@ -296,7 +334,7 @@ def test_hud_session_query_filters_other_hands_on_all_backends():
         )
         DatabaseHudStatsMixin.get_stats_from_hand_session(db, 1, {}, None, "A", 1, 10, "A", 1, 10)
         assert (
-            "AND (h2.sourceResolved = TRUE OR (h2.sourceResolved IS NULL AND h2.sourceProvenance IS NULL))"
+            "AND ((h2.sourceResolved = TRUE AND h2.sourceProvenance IS NOT NULL) OR (h2.sourceResolved IS NULL AND h2.sourceProvenance IS NULL))"
             in seen[0]
         )
 
