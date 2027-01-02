@@ -218,6 +218,38 @@ def test_direct_package_is_private_from_creation(reviewed, tmp_path, monkeypatch
     assert stat.S_IMODE(target.stat().st_mode) & 0o077 == 0
 
 
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
+def test_worker_publication_is_private_with_permissive_umask(reviewed, tmp_path, monkeypatch):
+    from fpdb_3_legacy.hh_batch import staging
+    from fpdb_3_legacy.hh_batch.client import BatchJob
+
+    source, preview = reviewed
+    original = source.read_bytes()
+    target = tmp_path / "private.zip"
+    publish = staging.publish_file
+    checked = []
+
+    def check_private(source_path, destination):
+        assert stat.S_IMODE(source_path.stat().st_mode) & 0o077 == 0
+        assert stat.S_IMODE(source_path.parent.stat().st_mode) & 0o077 == 0
+        checked.append(True)
+        publish(source_path, destination)
+
+    monkeypatch.setattr(staging, "publish_file", check_private)
+    previous = os.umask(0)
+    try:
+        with BatchJob.start_package(preview, [Selection(1, (1, 2), "M02")], target) as job:
+            result = job.result(30)
+    finally:
+        os.umask(previous)
+    assert checked == [True]
+    assert stat.S_IMODE(target.stat().st_mode) & 0o077 == 0
+    assert source.read_bytes() == original
+    import hashlib
+
+    assert hashlib.sha256(target.read_bytes()).hexdigest() == result.archive_sha256
+
+
 def test_package_does_not_follow_existing_symlink(reviewed, tmp_path):
     _, preview = reviewed
     existing = tmp_path / "existing"
