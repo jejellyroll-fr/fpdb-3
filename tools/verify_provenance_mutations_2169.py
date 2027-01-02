@@ -46,6 +46,18 @@ RECOVERY_CASES = {
 }
 CASES.update(RECOVERY_CASES)
 
+SQL_MUTANTS = ("sql-forced-com", "sql-missing-mpl", "sql-missing-suprema")
+SQL_BACKENDS = ("sqlite", "postgresql", "mariadb", "mysql")
+
+
+def _sql_node(backend):
+    if backend not in SQL_BACKENDS:
+        raise ValueError("Unsupported disposable SQL backend")
+    return f"tests/test_mpl_suprema_matrix_2165.py::test_explicit_rooms_currency_and_plo5_after_restart[{backend}]"
+
+
+ALLOWED_NODES = set(CASES.values()) | {_sql_node(backend) for backend in SQL_BACKENDS}
+
 
 def _replace_function(owner, name, before, after, *, is_property=False):
     original = getattr(owner, name)
@@ -237,7 +249,7 @@ def _run(nodes, mutation, report):
         *nodes,
     ]
     # The executable and pytest node IDs come from this module and the fixed CASES table.
-    if any(node not in CASES.values() for node in nodes):
+    if any(node not in ALLOWED_NODES for node in nodes):
         raise ValueError("Unknown test node")
     process = subprocess.run(command, env=env, capture_output=True, text=True, check=False)  # nosec B603  # nosemgrep
     if not report.exists():
@@ -259,8 +271,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--only", action="append", choices=CASES, default=[])
     parser.add_argument("--group", choices=("provenance", "recovery"), default="provenance")
+    parser.add_argument("--sql-backend", choices=SQL_BACKENDS,
+                        help="Run the explicit-room SQL mutants on one disposable backend")
     args = parser.parse_args()
     selected = args.only or list(PROVENANCE_CASES if args.group == "provenance" else RECOVERY_CASES)
+    if args.sql_backend:
+        if args.group != "provenance" or any(name not in SQL_MUTANTS for name in args.only):
+            parser.error("--sql-backend only supports the explicit-room SQL mutants")
+        selected = args.only or list(SQL_MUTANTS)
+        CASES.update(dict.fromkeys(SQL_MUTANTS, _sql_node(args.sql_backend)))
+        # Pytest collects the requested backend only. Server startup remains
+        # confined to the existing disposable test fixture.
+        os.environ["FPDB_ADMISSION_ENGINES"] = "" if args.sql_backend == "sqlite" else args.sql_backend
     with tempfile.TemporaryDirectory(prefix="fpdb-provenance-mutations-") as directory:
         root = Path(directory)
         baseline, reason = _run([CASES[name] for name in selected], None, root / "baseline.xml")
