@@ -295,7 +295,7 @@ QT_QPA_PLATFORM=offscreen python -m tools.hh_build_dialog_smoke
 ```
 
 Le lanceur construit une seule fois et supprime le paquet après les sondes.
-Pour reproduire dans le conteneur décrit ci-dessus, ajouter au contexte
-`tools/hh_build_dialog_smoke.py`, `tools/hh_samples_frozen_smoke.py` et
-`tools/hh_dialog_frozen_smoke.py`, puis lancer
+Pour reproduire dans le conteneur décrit ci-dessus, utiliser le dépôt complet
+comme contexte de build, avec les ressources et les outils de packaging. Le
+commit indiqué décrit la mesure historique. Lancer ensuite
 `docker run --rm --network none fpdb-history-smoke python -m tools.hh_build_dialog_smoke`.
