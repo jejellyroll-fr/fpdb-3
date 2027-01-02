@@ -453,8 +453,8 @@ class LocalFirstSync:
         """Push the Tourneys and TourneysPlayers this batch's hands reference.
 
         Unlike the referentials these only ever grow with the number of hands
-        played, so they are not re-read in full for every batch. Rows the server
-        already has are left alone: it may know a result this machine does not.
+        played, so they are not re-read in full for every batch. Existing server
+        results are preserved, with missing results filled from this batch.
         A later summary can change a tournament's type. Match a known tournament
         by its room and source number before considering the derived type.
         """
@@ -477,6 +477,40 @@ class LocalFirstSync:
             record["tourneyId"] = self._server_id("Tourneys", record["tourneyId"])
             record["playerId"] = self._server_id("Players", record["playerId"])
             self._find_or_insert(server, "TourneysPlayers", record, ("tourneyId", "playerId", "entryId"), sph)
+            server_id = self._server_id("TourneysPlayers", record["id"])
+            self._fill_tournament_result(server, server_id, record, sph)
+
+    def _fill_tournament_result(self, server: Any, server_id: Any, record: dict, sph: str) -> None:
+        """Fill missing results on a later hand push without replacing server evidence.
+
+        Winnings and their currency are one fact. Conditional updates also protect
+        results written by another client after this batch started.
+        """
+        cursor = server.connection.cursor()
+        try:
+            rank = record.get("rank")
+            if isinstance(rank, int) and not isinstance(rank, bool) and rank > 0:
+                column = self._server_column(server, "rank")
+                cursor.execute(  # nosec B608  # nosemgrep
+                    f"UPDATE TourneysPlayers SET {column} = {sph} WHERE id = {sph} AND {column} IS NULL",
+                    (rank, server_id),
+                )
+            winnings, currency = record.get("winnings"), record.get("winningsCurrency")
+            if winnings is not None and currency:
+                rank_guard = ""
+                params = [winnings, currency, server_id, currency]
+                if isinstance(rank, int) and not isinstance(rank, bool) and rank > 0:
+                    column = self._server_column(server, "rank")
+                    rank_guard = f" AND ({column} IS NULL OR {column} = {sph})"
+                    params.append(rank)
+                cursor.execute(  # nosec B608  # nosemgrep
+                    f"UPDATE TourneysPlayers SET winnings = {sph}, winningsCurrency = {sph} "
+                    f"WHERE id = {sph} AND winnings IS NULL "
+                    f"AND (winningsCurrency IS NULL OR winningsCurrency = {sph}){rank_guard}",
+                    params,
+                )
+        finally:
+            cursor.close()
 
     @staticmethod
     def _existing_tournament(server: Any, record: dict, sph: str) -> tuple | None:
