@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from PySide6.QtCore import QThread, Qt
+from PySide6.QtCore import Qt, QThread
 from PySide6.QtWidgets import (
     QAbstractButton,
     QComboBox,
@@ -26,13 +26,9 @@ from fpdb_3_legacy.import_origin_preview import (
     PreviewStatus,
     preview_stars_origins,
 )
+from fpdb_3_legacy.import_source_revision import MAX_PREVIEW_FILE_BYTES, file_stamp, read_preview_source
 
-MAX_FILE_BYTES = 32 * 1024 * 1024
-
-
-def file_stamp(path):
-    stat = Path(path).stat()
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+MAX_FILE_BYTES = MAX_PREVIEW_FILE_BYTES
 
 
 def _decode_preview(data):
@@ -79,12 +75,7 @@ class OriginPreviewThread(QThread):  # pylint: disable=too-many-instance-attribu
 
     def run(self):
         try:
-            self.stamp = file_stamp(self.path)
-            with Path(self.path).open("rb") as stream:
-                data = stream.read(MAX_FILE_BYTES + 1)
-            if len(data) > MAX_FILE_BYTES:
-                self.too_large = True
-                return
+            self.stamp, data = read_preview_source(self.path)
             text = _decode_preview(data)
             if len(text) > MAX_PREVIEW_CHARACTERS:
                 self.too_large = True
@@ -96,6 +87,9 @@ class OriginPreviewThread(QThread):  # pylint: disable=too-many-instance-attribu
                 self.result = None
                 self.failed = True
         except PreviewCancelled:
+            self.result = None
+        except OverflowError:
+            self.too_large = True
             self.result = None
         except (OSError, UnicodeError, ValueError, TypeError):
             self.result = None
@@ -275,7 +269,7 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
             return
         try:
             unchanged = file_stamp(self.path) == self.stamp
-        except OSError:
+        except (OSError, ValueError, OverflowError):
             unchanged = False
         if not unchanged:
             self._selection_changed()

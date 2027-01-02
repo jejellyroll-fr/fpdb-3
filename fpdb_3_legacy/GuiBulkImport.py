@@ -128,7 +128,7 @@ class BulkImportThread(QThread):
         path, stamp = self.preview_file
         try:
             unchanged = file_stamp(path) == stamp
-        except OSError:
+        except (OSError, ValueError, OverflowError):
             unchanged = False
         if not unchanged:
             raise ValueError("The selected file changed. Preview it again before importing.")
@@ -138,7 +138,14 @@ class BulkImportThread(QThread):
             self._check_preview_file()
             self.importer.clearFileList()
             for import_dir, site in self.import_sources:
-                if self.declared_source and import_dir == self.declared_source[0]:
+                if self.preview_file is not None and import_dir == self.preview_file[0]:
+                    declaration = self.declared_source[1] if self.declared_source else None
+                    if not self.importer.addImportFile(
+                        import_dir, site=site, source_declaration=declaration,
+                        expected_source_digest=self.preview_file[1][-1],
+                    ):
+                        raise ValueError("Could not queue the previewed hand-history file")
+                elif self.declared_source and import_dir == self.declared_source[0]:
                     if not self.importer.addImportFile(import_dir, site=site, source_declaration=self.declared_source[1]):
                         raise ValueError("Could not queue the declared hand-history file")
                 else:
@@ -189,7 +196,7 @@ class GuiBulkImport(QWidget):
 
             try:
                 current = self._origin_preview_stamp == file_stamp(self.importDir.text())
-            except OSError:
+            except (OSError, ValueError, OverflowError):
                 current = False
             if not current or not self._single_preview_file():
                 QMessageBox.warning(self, _("Bulk Import"), _("Preview the selected file again before importing."))
