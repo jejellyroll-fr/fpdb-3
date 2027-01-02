@@ -44,7 +44,7 @@ def decode_replacements(raw):
         if not isinstance(raw, str) or len(raw.encode("utf-8")) > MAX_BYTES:
             return ReplacementLoadState.INVALID, {}
         record = json.loads(raw, object_pairs_hook=_unique_keys, parse_constant=_invalid_constant)
-        if (not isinstance(record, dict) or type(record.get("version")) is not int or record["version"] != 1
+        if (not isinstance(record, dict) or (not isinstance(record.get("version"), int) or isinstance(record.get("version"), bool)) or record["version"] != 1
                 or not isinstance(record.get("draws"), list)):
             return ReplacementLoadState.INVALID, {}
         result = {}
