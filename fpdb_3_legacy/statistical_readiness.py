@@ -71,7 +71,7 @@ def statistical_readiness(rules: Iterable[str], source_revisions: Mapping[int, s
         raise ValueError("Unknown or empty statistical rule selection")
     if any(not isinstance(hand, int) or isinstance(hand, bool) or hand <= 0 for hand in source_revisions):
         raise ValueError("Invalid hand scope")
-    indexed = {}
+    indexed: dict[tuple[str, int], WorkEvidence] = {}
     for item in evidence:
         key = (item.key.rule, item.key.hand_id)
         if not _valid_evidence(item, names, source_revisions, indexed):

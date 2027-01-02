@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from fpdb_3_legacy.statistical_repair import RULES, stale_rules, stored_rule_statuses
+from fpdb_3_legacy.statistical_repair import RULES, preview, stale_rules, stored_rule_statuses
 
 
 def test_stored_versions_distinguish_unknown_old_new_and_invalid(tmp_path):
@@ -39,3 +39,18 @@ def test_missing_metadata_is_unavailable_not_current():
     with closing(sqlite3.connect(":memory:")) as connection:
         with pytest.raises(sqlite3.OperationalError):
             stored_rule_statuses(SimpleNamespace(get_cursor=connection.cursor))
+
+
+@pytest.mark.parametrize("value", ["-1", "+1", " 1", "1 ", "1.0", "9" * 19, "", "１"])
+def test_invalid_versions_cannot_enter_a_preview(value):
+    with closing(sqlite3.connect(":memory:")) as connection:
+        connection.execute("CREATE TABLE AnalyticsMeta (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        connection.execute("INSERT INTO AnalyticsMeta VALUES (?, ?)", ("statistical_rule_squeeze", value))
+        db = SimpleNamespace(get_cursor=connection.cursor)
+        before = tuple(connection.iterdump())
+        assert stored_rule_statuses(db)[0].state == "invalid"
+        with pytest.raises(ValueError, match="Invalid statistical rule version"):
+            stale_rules(db, ["squeeze"])
+        with pytest.raises(ValueError, match="Invalid statistical rule version"):
+            preview(db, ["squeeze"])
+        assert tuple(connection.iterdump()) == before
