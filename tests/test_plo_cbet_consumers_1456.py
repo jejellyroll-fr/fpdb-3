@@ -5,7 +5,7 @@ import pytest
 from fpdb_3_legacy.analytics_query import Query, run_query
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 from tests.test_wave2_cbet import _multiway_hand
 
 
@@ -60,3 +60,6 @@ def test_plo_cbet_response_after_rebuild(study_db, legacy_config, tmp_path, resp
     finally:
         importer.database = None
         importer.close()
+
+
+__all__ = ['study_db']
