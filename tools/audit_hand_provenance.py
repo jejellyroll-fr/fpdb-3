@@ -8,6 +8,12 @@ import sqlite3
 import sys
 from pathlib import Path
 
+if __package__ in (None, ""):
+    # Support invoking this tool directly from any working directory.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from fpdb_3_legacy.hand_provenance import MAX_PROVENANCE_BYTES, decode_hand_provenance
+
 MAX_EVIDENCE_LINE_BYTES = 65536
 _AMBIGUOUS = object()
 
@@ -299,6 +305,31 @@ def _evidence_snapshot(evidence):
     return path, _file_state(path)
 
 
+def _stored_provenance(db, tables):
+    """Count stored evidence states without exporting records or identifiers."""
+    counts = dict.fromkeys(("historical_unknown", "resolved", "unresolved", "invalid"), 0)
+    if not _available(tables, {"hands": "sourceprovenance sourceresolved"}):
+        return {"coverage": "unavailable", "counts": None}
+    # Do not materialize oversized records from a damaged database.
+    query = (
+        "SELECT CASE WHEN length(CAST(sourceProvenance AS BLOB)) > ? THEN '' "
+        "ELSE sourceProvenance END, sourceResolved FROM Hands"
+    )
+    for payload, flag in db.execute(query, (MAX_PROVENANCE_BYTES,)):
+        if payload is None and flag is None:
+            counts["historical_unknown"] += 1
+            continue
+        try:
+            decision = decode_hand_provenance(payload)
+            if type(flag) is not int or flag not in (0, 1) or bool(flag) != decision.resolved:
+                raise ValueError
+        except (ValueError, KeyError, TypeError, AttributeError):
+            counts["invalid"] += 1
+        else:
+            counts["resolved" if decision.resolved else "unresolved"] += 1
+    return {"coverage": "complete", "counts": counts}
+
+
 def audit_snapshot(database, evidence=None):
     try:
         path = Path(database).resolve(strict=True)
@@ -324,6 +355,7 @@ def audit_snapshot(database, evidence=None):
             if row and isinstance(row[0], int):
                 version = row[0]
         checks = _checks(db, tables)
+        stored_provenance = _stored_provenance(db, tables)
         independent = _evidence(db, tables, evidence_path)
     finally:
         db.close()
@@ -332,10 +364,11 @@ def audit_snapshot(database, evidence=None):
     if evidence_path is not None and _file_state(evidence_path) != evidence_before:
         raise AuditError("Evidence changed during the audit")
     return {
-        "report_version": 2,
+        "report_version": 3,
         "engine": "sqlite",
         "schema_version": version,
         "checks": checks,
+        "stored_provenance": stored_provenance,
         "independent_evidence": independent,
         "limitations": [
             "Repeated IDs across rooms and multiple hero seats can be legitimate.",
@@ -344,6 +377,7 @@ def audit_snapshot(database, evidence=None):
             "Unstored hands and missing originals cannot be recovered from SQL.",
             "Explicit room conflicts rely on the supplied evidence being independently verified.",
             "Matched evidence counts comparable records, including conflicts. Ambiguous lookups remain unverifiable.",
+            "Stored provenance validation checks record structure and the resolved flag, not independent origin proof.",
         ],
     }
 
@@ -352,6 +386,7 @@ def summarize(report):
     lines = [f"Engine: {report['engine']}; schema version: {report['schema_version']}"]
     for name, check in report["checks"].items():
         lines.append(f"{name}: {check['count']} ({check['confidence']}, {check['coverage']})")
+    lines.append("Stored provenance: " + json.dumps(report["stored_provenance"], sort_keys=True))
     lines.append("Independent evidence: " + json.dumps(report["independent_evidence"], sort_keys=True))
     lines.extend(report["limitations"])
     return "\n".join(lines)

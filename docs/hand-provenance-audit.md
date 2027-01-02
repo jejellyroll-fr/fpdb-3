@@ -30,6 +30,11 @@ originals can be legitimate. An ID mismatch alone cannot establish truncation.
 Older schemas report unavailable checks. Hands never stored cannot be recovered
 from SQL. Other database engines are unsupported by this tool.
 
+Report version 3 also counts stored provenance as historical unknown, resolved,
+unresolved or invalid. Invalid includes malformed or duplicate-key JSON,
+oversized records and disagreement with the resolved flag. These counts check
+the storage contract and do not independently verify the declared room.
+
 For recovery, retain the original database and independently verified histories.
 Review conflicts and propose any reimport or repair separately on a disposable
 copy. This tool performs no repair, reassignment, deletion, or publication.
