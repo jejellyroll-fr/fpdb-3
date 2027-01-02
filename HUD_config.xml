@@ -4699,6 +4699,33 @@
         <site site_name="PokerNow" network="PokerNow" enabled="False" HH_path="" TS_path="" screen_name="" site_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0">
             <layout_set game_type="all" ls="default"/>
         </site>
+        <site site_name="1WinPoker" enabled="False" screen_name="Hero" site_path="" HH_path="" TS_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" network="1WinPoker">
+            <layout_set game_type="all" ls="default"/>
+        </site>
+        <site site_name="BetPlay" enabled="False" screen_name="Hero" site_path="" HH_path="" TS_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" network="BetPlay">
+            <layout_set game_type="all" ls="default"/>
+        </site>
+        <site site_name="PokerPlanets" enabled="False" screen_name="Hero" site_path="" HH_path="" TS_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" network="PokerPlanets">
+            <layout_set game_type="all" ls="default"/>
+        </site>
+        <site site_name="StockPoker" enabled="False" screen_name="Hero" site_path="" HH_path="" TS_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" network="StockPoker">
+            <layout_set game_type="all" ls="default"/>
+        </site>
+        <site site_name="Weplay" enabled="False" screen_name="Hero" site_path="" HH_path="" TS_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" network="Weplay">
+            <layout_set game_type="all" ls="default"/>
+        </site>
+        <site site_name="ClubGG" enabled="False" screen_name="Hero" site_path="" HH_path="" TS_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" network="ClubGG">
+            <layout_set game_type="all" ls="default"/>
+        </site>
+        <site site_name="PPPoker" enabled="False" screen_name="Hero" site_path="" HH_path="" TS_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" network="PPPoker">
+            <layout_set game_type="all" ls="default"/>
+        </site>
+        <site site_name="Pokerrr 2" enabled="False" screen_name="Hero" site_path="" HH_path="" TS_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" network="Pokerrr 2">
+            <layout_set game_type="all" ls="default"/>
+        </site>
+        <site site_name="RedDragon" enabled="False" screen_name="Hero" site_path="" HH_path="" TS_path="" aux_enabled="False" hud_menu_xshift="0" hud_menu_yshift="0" network="RedDragon">
+            <layout_set game_type="all" ls="default"/>
+        </site>
     </supported_sites>
     <hhcs>
         <hhc site="PokerStars on Betfair" converter="PokerStarsToFpdb" summaryImporter="PokerStarsSummary"/>
@@ -4833,6 +4860,15 @@
         <hhc site="CoinPoker" converter="CoinPokerToFpdb"/>
         <hhc site="BetRivers" converter="BetRiversToFpdb"/>
         <hhc site="PokerNow" converter="PokerNowToFpdb"/>
+        <hhc site="1WinPoker" converter="PokerStarsToFpdb"/>
+        <hhc site="BetPlay" converter="PokerStarsToFpdb"/>
+        <hhc site="PokerPlanets" converter="PokerStarsToFpdb"/>
+        <hhc site="StockPoker" converter="PokerStarsToFpdb"/>
+        <hhc site="Weplay" converter="PokerStarsToFpdb"/>
+        <hhc site="ClubGG" converter="PokerStarsToFpdb"/>
+        <hhc site="PPPoker" converter="PokerStarsToFpdb"/>
+        <hhc site="Pokerrr 2" converter="PokerStarsToFpdb"/>
+        <hhc site="RedDragon" converter="PokerStarsToFpdb"/>
     </hhcs>
     <!-- HUD profile rules: choose which stat set (HUD profile) a table gets,
          the way PokerTracker's "Profile Select" tab does.

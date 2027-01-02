@@ -15,6 +15,8 @@ import pytest
 
 from fpdb_3_legacy import Stats
 from fpdb_3_legacy.disabled_sites import DISABLED_SITES, IMPORT_ONLY_SITES
+from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS
+from fpdb_3_legacy.offline_stars_rooms import OFFLINE_STARS_SITES
 from fpdb_3_legacy.stat_registry import get_registry
 
 TEMPLATE = Path("HUD_config.xml")
@@ -76,7 +78,7 @@ def _seeded_sites() -> set[str]:
     """
     source = Path("fpdb_3_legacy/database_schema.py").read_text(encoding="utf-8")
     body = source[source.index("def fillDefaultData") : source.index("# end def fillDefaultData")]
-    return {
+    return set(EVENBET_ROOMS) | set(OFFLINE_STARS_SITES) | {
         match.group(1)
         for match in re.finditer(r"INSERT INTO Sites \(id,name,code\) VALUES \('\d+',\s*'([^']+)'", body)
     }
@@ -94,7 +96,8 @@ def test_the_shipped_config_declares_every_seeded_site(config_root: ET.Element) 
     """
     declared = {site.get("site_name") for site in config_root.findall("supported_sites/site")}
 
-    assert sorted(_seeded_sites() - declared - DISABLED_SITES) == []
+    # Offline-only identities can be imported without a configurable live site.
+    assert sorted(_seeded_sites() - declared - DISABLED_SITES - set(OFFLINE_STARS_SITES)) == []
 
 
 def test_a_disabled_room_is_seeded_but_not_offered(config_root: ET.Element) -> None:
@@ -120,4 +123,5 @@ def test_an_import_only_room_is_offered_without_a_hud(config_root: ET.Element) -
     for room in IMPORT_ONLY_SITES:
         assert sites[room].get("enabled") == "False"
         assert sites[room].get("aux_enabled") == "False"
-        assert converters[room] == f"{room}ToFpdb"
+        expected = "PokerStarsToFpdb" if room in EVENBET_ROOMS or room in OFFLINE_STARS_SITES else f"{room}ToFpdb"
+        assert converters[room] == expected

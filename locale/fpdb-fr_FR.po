@@ -2972,6 +2972,10 @@ msgid "Auto-play hands"
 msgstr "Enchaîner les mains"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Bottom"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 #| msgid "Calculate equity"
 msgid "Calculated low"
@@ -3009,6 +3013,12 @@ msgstr "Saisir ou appliquer la structure de gains de ce tournoi, pour l'ICM"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "FPDB Hand Replayer"
 msgstr "Rejoueur de mains FPDB"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Session result"
+msgid "Final result"
+msgstr "Résultat de session"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Flush"
@@ -3057,6 +3067,14 @@ msgstr "Main %(position)d/%(total)d"
 msgid "Hand >|"
 msgstr "Main >|"
 
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiStudyDashboard.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Hero"
+msgstr "Héros"
+
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Hide Cards"
 msgstr "Masquer les cartes"
@@ -3073,6 +3091,18 @@ msgstr "%(game)s limit"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "List the hand's actions and jump to one of them (A)"
 msgstr "Lister les actions de la main et aller à l'une d'elles (A)"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Middle color:"
+msgid "Middle"
+msgstr "Couleur intermédiaire :"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Middle color:"
+msgid "Middle or bottom"
+msgstr "Couleur intermédiaire :"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "More options…"
@@ -3144,6 +3174,10 @@ msgid "Play or pause"
 msgstr "Lecture ou pause"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback is unavailable because this capture has no timeline."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Playback speed"
 msgstr "Vitesse de lecture"
 
@@ -3188,6 +3222,12 @@ msgstr "Commandes secondaires du replay et options de table"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Send this hand's preflop decisions to PreflopAdvisor"
 msgstr "Envoyer les décisions préflop de cette main à PreflopAdvisor"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Session Stats"
+msgid "Session total"
+msgstr "Stats de Session"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
 msgid "Share..."
@@ -3278,9 +3318,34 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
+#| msgid "To"
+msgid "Top"
+msgstr "À"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
 #| msgid "Pocket pairs"
 msgid "Two pair"
 msgstr "Paires servies"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Unassigned rows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Unknown"
+msgstr "inconnu"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Unknown"
+msgid "Unknown row"
+msgstr "inconnu"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Use the arrows or space to review the decisions"
@@ -3307,6 +3372,12 @@ msgstr ""
 #, python-format
 msgid "cashout %s"
 msgstr "cashout %s"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid " pt"
+msgid "pts"
+msgstr " pt"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -4055,15 +4126,6 @@ msgid "Try one of these:"
 msgstr "Essayez l'une de celles-ci :"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/longitudinal_curve_widget.py
-#: fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/replay_range_dialog.py
-#: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Unknown"
-msgstr "inconnu"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Dimension(s) de regroupement inconnue(s) : {names}. Connues : {known}."
@@ -4336,14 +4398,6 @@ msgstr "Comparer la stratégie appariée…"
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Decision threshold not applied to hand counts."
 msgstr "Le seuil de décisions ne s’applique pas au nombre de mains."
-
-#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py
-#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Hero"
-msgstr "Héros"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -6351,12 +6405,18 @@ msgid "MIDDLE :"
 msgstr "MIDDLE :"
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
-msgid "Open DB Replayer"
-msgstr "Ouvrir le rejoueur de la base"
-
-#: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "Open Hand Folder"
 msgstr "Ouvrir le dossier des mains"
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+#, fuzzy
+#| msgid "Open in Replayer"
+msgid "Open Replayer"
+msgstr "Ouvrir dans le Replayer"
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Open Replayer to review this saved OFC hand."
+msgstr ""
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "Refresh Hands"
@@ -6397,6 +6457,10 @@ msgstr "SwC Poker - Console de capture et rejoueur"
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "TOP :"
 msgstr "TOP :"
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Use the shared Replayer"
+msgstr ""
 
 #: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/session_guard_dialog.py
 msgid "Apply"
@@ -13517,7 +13581,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 11:33+0100\n"
+"POT-Creation-Date: 2027-01-02 12:32+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -19847,6 +19911,9 @@ msgstr ""
 #~ msgstr ""
 #~ "Seuls le Hold’em No Limit et l’Omaha Pot Limit cash game en tête-à-tête "
 #~ "sont pris en charge"
+
+#~ msgid "Open DB Replayer"
+#~ msgstr "Ouvrir le rejoueur de la base"
 
 #~ msgid "Open in Parser Debugger"
 #~ msgstr "Ouvrir dans le débogueur du parseur"

@@ -15,9 +15,9 @@ Anna: folds
 Boris: raises $2.50 to $3.50
 Cara: folds
 Dave: folds
-Erin: raises $9.00 to $12.50
+Erin: raises $7.50 to $11.00
 Boris: folds
-Uncalled bet ($9.00) returned to Erin
+Uncalled bet ($7.50) returned to Erin
 Erin collected $7.50 from pot
 *** SUMMARY ***
 Total pot $7.50 | Rake $0.00
