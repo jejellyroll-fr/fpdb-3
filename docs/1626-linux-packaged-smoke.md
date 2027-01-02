@@ -24,3 +24,22 @@ offscreen execution and does not establish native desktop rendering or
 Windows behavior. The [native workflow](../.github/workflows/history-packaged-native.yml)
 provides separate platform checks. Windows packaged acceptance remains open
 until a successful native run is recorded.
+
+## XCB run under Xvfb
+
+On 2027-01-02, the ARM64 Linux build passed the same smoke with Qt 6.12.1
+and Python 3.12.16. The probe opened the actual hand-history dialog and
+reported `qt_platform=xcb` and `dialog=visible`. The build environment
+included the Qt XCB libraries, including `libxcb-shape0`. The test container
+had no network during build or execution. Only synthetic histories were used.
+The source copy excluded PT4 and campaign files, so this is a filtered build.
+
+On a Linux host with Xvfb and the build dependencies installed, run
+
+```sh
+xvfb-run -a env FPDB_FROZEN_PROBE_QPA=xcb python -m tools.hh_build_frozen_smoke
+```
+
+The option requires the selected Qt platform and a visible dialog. The default
+probe remains offscreen. Xvfb covers a virtual X11 display; physical desktop
+scaling and Windows packaged acceptance remain unverified.
