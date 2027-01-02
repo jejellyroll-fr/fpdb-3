@@ -694,7 +694,7 @@ class TourHandViewer(QSplitter):
         hero = hand.hero or self.filters.get_hero_for_site(hand.sitename, hand)
         if not hero:
             log.warning(f"Hero not found for site: {hand.sitename}")
-            return
+            return None
 
         log.debug(f"Processing hand: {handid} for hero: {hero}")
         log.debug(f"completed info from hand: {hand!s}")
