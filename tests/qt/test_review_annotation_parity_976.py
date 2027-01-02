@@ -10,15 +10,16 @@ from tools.hand_review_certification.operations import rendered_hand_ids, set_fi
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
+def _tournament_history(number):
+    source = history("PokerStars", number)
+    header = "Hold'em No Limit ($0.05/$0.10 USD) -"
+    assert source.count(header) == 1
+    return source.replace(header, "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -")
+
+
 def _seed_reviews(kind, tmp_path, importer, fresh_db):
     cash = [history("PokerStars", n) for n in range(1001, 1005)]
-    tourney = [
-        history("PokerStars", n).replace(
-            "Hold'em No Limit ($0.05/$0.10 USD) -",
-            "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
-        )
-        for n in range(2001, 2005)
-    ]
+    tourney = [_tournament_history(n) for n in range(2001, 2005)]
     source = tmp_path / "synthetic.txt"
     source.write_text("\n".join(cash + tourney), encoding="utf-8")
     assert importer.addImportFile(str(source))
