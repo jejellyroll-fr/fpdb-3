@@ -38,6 +38,7 @@ CASES = {
 
 PROVENANCE_CASES = CASES.copy()
 RECOVERY_CASES = {
+    "filename-only": "tests/test_import_recovery_preview_2585.py::test_rewrite_never_calls_parser_or_lookup",
     "ignored-source-digest": "tests/test_import_recovery_journal_2585.py::test_exact_bytes_relocation_rewrite_and_missing",
     "ignored-record-boundary": "tests/test_import_recovery_journal_2585.py::test_record_boundary_is_verified_even_when_source_is_unchanged",
     "recovery-namespace": "tests/test_import_recovery_preview_2585.py::test_unproven_or_wrong_identity_is_conflicting[changes0]",
@@ -60,7 +61,15 @@ def _replace_function(owner, name, before, after, *, is_property=False):
 
 
 def _configure_recovery_mutation(mutation):
-    if mutation in ("ignored-source-digest", "ignored-record-boundary"):
+    if mutation == "filename-only":
+        from fpdb_3_legacy import import_recovery_journal
+
+        _replace_function(
+            import_recovery_journal, "verify_record",
+            "source_digest == record.source_digest and record_digest == record.record_digest",
+            "path.name == Path(record.source).name",
+        )
+    elif mutation in ("ignored-source-digest", "ignored-record-boundary"):
         from fpdb_3_legacy import import_recovery_journal
 
         before = "source_digest == record.source_digest and record_digest == record.record_digest"
