@@ -2336,6 +2336,7 @@ def import_file(
     *,
     file_id: int = 0,
     on_stored: Callable[[list[Any]], None] | None = None,
+    before_hand_commit: Callable[[Any, list[int]], None] | None = None,
     tournament: PHHTournamentContext | None = None,
     strict_validation: bool = False,
 ) -> PHHImportResult:
@@ -2379,7 +2380,7 @@ def import_file(
         # or the previous hand's rows would be inserted again.
         db.resetBulkCache()
         try:
-            import_fpdb_hand(hand, db, file_id=file_id)
+            import_fpdb_hand(hand, db, file_id=file_id, before_commit=before_hand_commit)
         except FpdbHandDuplicate:
             result.duplicates += 1
             continue

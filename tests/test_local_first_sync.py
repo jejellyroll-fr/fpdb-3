@@ -229,24 +229,16 @@ def test_gauge_is_reported_in_the_latency_snapshot(monkeypatch) -> None:
     profile.reset()
 
 
-def test_importer_marks_the_outbox_after_each_file(tmp_path) -> None:
-    """The local-first hook registers the hands committed by each file (#680)."""
+def test_importer_passes_the_transaction_hook_to_phh(monkeypatch) -> None:
+    from types import SimpleNamespace
 
-    local = _sqlite_db(tmp_path, "imp_local")
-    importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=local.config, sql=None)
-    importer.database = local
-    importer.setCallHud(False)
-
-    sync = MagicMock()
-    importer._local_first_sync = sync
-    local.hids = [101, 102, 103]
-    importer._mark_outbox()
-    sync.mark.assert_called_once_with([101, 102, 103])
-
-    # no sync configured -> no-op, no crash
-    importer._local_first_sync = None
-    importer._mark_outbox()
-    local.disconnect()
+    importer = SimpleNamespace(database=MagicMock(), config=MagicMock(), phh_results={}, _local_first_sync=MagicMock())
+    import_file = MagicMock()
+    import_file.return_value.errors = []
+    monkeypatch.setattr("fpdb_3_legacy.Importer.import_phh_file", import_file)
+    source = MagicMock(path="synthetic.phh", fileId=0)
+    Importer._import_phh_file(importer, source)
+    assert import_file.call_args.kwargs["before_hand_commit"] is importer._local_first_sync.mark_in_transaction
 
 
 def test_push_metrics_are_recorded(monkeypatch, local_db, server_db) -> None:
@@ -767,28 +759,45 @@ def test_a_failed_batch_leaves_no_hud_cache_behind(local_db, server_db, monkeypa
     srv.disconnect()
 
 
-def test_outbox_gets_the_hands_of_a_file_that_also_holds_summaries(tmp_path) -> None:
-    """The summary resets database.hids: the hands must be registered before it runs."""
+def test_outbox_gets_the_hands_of_a_file_that_also_holds_summaries(tmp_path, monkeypatch) -> None:
+    import sqlite3
+    from contextlib import closing
+
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+    from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
+    from tests.test_stars_room_boundaries_2163 import history
+
     local = _sqlite_db(tmp_path, "both_local")
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=local.config, sql=None)
+    importer.database.disconnect()
     importer.database = local
-    sync = MagicMock()
+    sync = LocalFirstSync(local, lambda: None, local_db_path=local.db_path)
     importer._local_first_sync = sync
+    monkeypatch.setattr(PokerStars, "summaryInFile", True)
+    seen = []
 
-    def import_hands(fpdbfile):
-        local.hids = [101, 102]
-        fpdbfile.ftype = "both"
-        return (2, 0, 0, 0, 0, 0.0, "PokerStars")
+    def summary(_file):
+        with closing(sqlite3.connect(local.db_path)) as observer:
+            hands = observer.execute("SELECT id FROM Hands ORDER BY id").fetchall()
+            queued = observer.execute("SELECT local_hand_id FROM fpdb_sync_outbox ORDER BY local_hand_id").fetchall()
+        seen.append((hands, queued))
+        local.resetBulkCache()
+        return (0, 0, 0, 0, 0, 0.0)
 
-    importer._import_hh_file = import_hands
-    importer._import_summary_file = lambda _fpdbfile: local.resetBulkCache()
-    fpdbfile = MagicMock(ftype="hh", path="tourney.txt")
-    importer._import_despatch(fpdbfile)
-
-    assert not local.hids  # the summary did run and reset the buffer
-    sync.mark.assert_called_once_with([101, 102])
-    importer._local_first_sync = None
-    local.disconnect()
+    monkeypatch.setattr(importer, "_import_summary_file", summary)
+    source = tmp_path / "tourney.txt"
+    source.write_text(history("PokerStars", 1001).replace(
+        "Hold'em No Limit ($0.05/$0.10 USD) -",
+        "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
+    ))
+    try:
+        assert importer.addImportFile(str(source), source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
+        assert importer.runImport()[0] == 1
+        assert len(seen) == 1 and len(seen[0][0]) == 1 and seen[0][0] == seen[0][1]
+    finally:
+        importer._local_first_sync = None
+        sync.stop()
+        local.disconnect()
 
 
 def test_push_keeps_the_results_the_server_already_has(tourney_db, server_db) -> None:

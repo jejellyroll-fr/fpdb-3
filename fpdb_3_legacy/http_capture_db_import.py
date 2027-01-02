@@ -391,17 +391,13 @@ def _enrich_or_rollback(db: Any, hand_data: dict[str, Any], *, doinsert: bool) -
 
 
 def _store_captured_hand(db: Any, hand: Any) -> None:
-    """Queue a committed native capture without losing it if marking fails."""
+    """Commit a native capture and its local-first outbox entry together."""
     with capture_sync(db) as sync:
-        import_fpdb_hand(hand, db, file_id=_ensure_capture_file(db), doinsert=True)
-        # A caller may own an outer transaction. Its eventual commit is
-        # covered by reconciliation; an independent outbox write here could
-        # block on the uncommitted hand or queue a rolled-back ID.
-        if sync is not None and not getattr(db, "_in_transaction", 0) and getattr(hand, "dbid_hands", None):
-            try:
-                sync.mark([hand.dbid_hands])
-            except Exception:  # noqa: BLE001 - reconciliation recovers the committed hand.
-                log.exception("Could not mark captured hand for local-first sync")
+        file_id = _ensure_capture_file(db)
+        if sync is None:
+            import_fpdb_hand(hand, db, file_id=file_id, doinsert=True)
+        else:
+            import_fpdb_hand(hand, db, file_id=file_id, doinsert=True, before_commit=sync.mark_in_transaction)
 
 
 def _import_native_hand(db: Any, hand_data: dict[str, Any], *, doinsert: bool) -> HttpCaptureImportResult:
