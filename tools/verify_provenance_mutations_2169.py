@@ -29,6 +29,7 @@ CASES = {
     "format-only": "tests/test_atomic_hand_admission_2166.py::test_room_and_public_hero_seat_are_part_of_identity",
     "early-tournament": "tests/test_atomic_hand_admission_2166.py::test_conflicting_tournament_does_not_create_tournament_rows",
     "leaked-selection": "tests/test_provenance_matrix_2169.py::test_declared_mixed_file_permutations_and_retry",
+    "converted-admission": "tests/test_import_source_declarations_2164.py::test_converted_declaration_is_refused_at_import",
 }
 
 PROVENANCE_CASES = CASES.copy()
@@ -132,6 +133,11 @@ def _configure_provenance_mutation(mutation):  # noqa: C901, PLR0912
     elif mutation == "lost-declaration":
         _replace_function(
             PokerStars, "_resolve_hand_provenance", "declaration = self.source_declaration", "declaration = None"
+        )
+    elif mutation == "converted-admission":
+        _replace_function(
+            PokerStars, "_resolve_hand_provenance",
+            "if declaration and declaration.kind == SourceKind.CONVERTED:", "if False:",
         )
     elif mutation == "unknown-resolved":
         _replace_function(
