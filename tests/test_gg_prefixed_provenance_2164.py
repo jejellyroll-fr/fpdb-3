@@ -7,7 +7,9 @@ from fpdb_3_legacy.GGPokerToFpdb import GGPoker
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason
 from fpdb_3_legacy.Importer import Importer
 from tests.test_gg_button_straddle_2205 import history
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
+
+__all__ = ["study_db"]
 
 
 @pytest.mark.parametrize("prefix", ["SD", "OM"])
@@ -64,7 +66,7 @@ def test_prefixed_provenance_survives_import_and_reload(tmp_path, legacy_config,
         from fpdb_3_legacy.hand_provenance import statistics_eligibility_sql
 
         cursor = restarted.get_cursor()
-        cursor.execute("SELECT COUNT(*) FROM Hands h WHERE " + statistics_eligibility_sql(restarted, "h"))
+        cursor.execute("SELECT COUNT(*) FROM Hands h WHERE " + statistics_eligibility_sql(restarted, "h"))  # nosemgrep - repository SQL with fixed alias
         assert cursor.fetchone()[0] == 1
         cursor.close()
     finally:
