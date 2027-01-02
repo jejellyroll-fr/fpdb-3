@@ -125,6 +125,13 @@ def _hand_capability_restriction(hand: Any, game: Mapping[str, Any], variant: st
     )
 
 
+def _unnamed_discard_from_known_hand(before: list[str], action: Any) -> bool:
+    if not before or _UNKNOWN_CARDS.intersection(before):
+        return False
+    named = str(action[3]).split() if len(action) > 3 and action[3] else []
+    return len(named) < action[2]
+
+
 def _draw_evidence_restriction(hand: Any) -> str | None:
     """Refuse to silently lose known cards when their draw provenance was not stored."""
     from fpdb_3_legacy.draw_replacement_storage import recorded_replacements
@@ -138,11 +145,18 @@ def _draw_evidence_restriction(hand: Any) -> str | None:
             name, kind = action[:2]
             if kind not in {"discards", "stands pat"}:
                 continue
+            before = previous.get(name, [])
+            if kind == "discards" and _unnamed_discard_from_known_hand(before, action):
+                return "PHH cannot express an unnamed discard from a fully known holding"
             entry = hand.holecards.get(street, {}).get(name)
             if not entry:
                 continue
             drawn, kept = entry
             before = previous.get(name) or ["0x"] * len(kept)
+            if kind == "stands pat" and before and not _UNKNOWN_CARDS.intersection(before) and not (
+                set(drawn + kept) - _UNKNOWN_CARDS
+            ):
+                continue
             full_discard = kind == "discards" and action[2] == len(before) == len(kept) and len(before) in (4, 5)
             recorded = recorded_replacements(hand, street, name, action[2]) if kind == "discards" else None
             if kind == "discards" and (street, name) in getattr(hand, "drawReplacementEvidence", {}) and recorded is None:

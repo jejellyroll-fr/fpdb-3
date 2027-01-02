@@ -130,6 +130,13 @@ From ACR Poker's [Security & Game Integrity Policies](https://www.acrpoker.eu/se
 read 27 November 2026 (#719). This is how fpdb reads them, **not an approval by
 ACR**: their rules prevail and may change.
 
+On 2 January 2027, the public policy landing page announced a new §4.3
+entitled “Forbidden Non-Poker-Related Tools”. Subsequent access redirected to a
+geographic restriction page, so the complete revised section could not be
+verified. The section references below reflect the earlier review. Recheck
+them with ACR before relying on them. Written clarification remains pending
+and no live permissions have been expanded.
+
 | Rule | What it says | What fpdb does | Status |
 | --- | --- | --- | --- |
 | §4.1.3 | HUDs with numeric statistics, only from hands you took part in, nothing from the hand in play | Static HUD only at WPN tables. Its statistics come from completed, imported hands that one of **your configured WPN screen names** played. Any other hand (an imported archive, someone else's history, which names its own hero) is kept but feeds no HUD statistic: not at import, not in session statistics, not when the HUD cache is rebuilt, and a database imported before this rule has its WPN rows refilled once. Without a configured WPN screen name, no WPN hand feeds the HUD | Allowed, enforced |

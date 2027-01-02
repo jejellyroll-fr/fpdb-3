@@ -7,7 +7,7 @@ door-rank conditioning and full HUD aggregation are separate consumers.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -24,6 +24,21 @@ class StudBringInPolicy:
     lowest_posts: bool
     suits: str | None
     provenance: str
+
+
+def pokerstars_public_bring_in_policy(variant: str) -> StudBringInPolicy | None:
+    """Return the public PokerStars rule, without claiming historical coverage."""
+    sources = {
+        "studhi": "https://www.pokerstars.com/poker/games/stud/",
+        "studhilo": "https://www.pokerstars.com/poker/games/stud/high-low/",
+        "razz": "https://www.pokerstars.com/poker/games/razz/",
+    }
+    if variant not in sources:
+        return None
+    return StudBringInPolicy(
+        variant, "A23456789TJQK" if variant == "razz" else "23456789TJQKA",
+        variant != "razz", "CDHS", sources[variant],
+    )
 
 
 @dataclass(frozen=True)
@@ -59,10 +74,29 @@ def _parse_doors(doors: Mapping[str, str | None], ranks: str) -> tuple[dict, str
     return parsed, "duplicate_door" if len(set(known_cards)) != len(known_cards) else None
 
 
+def _bring_in_after_antes(expected, parsed, ante_all_in, clockwise):
+    all_in = set(ante_all_in)
+    if not all_in <= set(parsed):
+        return None, "ante_all_in_unknown"
+    if expected not in all_in:
+        return expected, "door_order_verified"
+    if clockwise is None or len(clockwise) != len(parsed) or set(clockwise) != set(parsed):
+        return None, "seat_order_unknown"
+    start = clockwise.index(expected)
+    next_player = next((clockwise[(start + offset) % len(clockwise)] for offset in range(1, len(clockwise))
+                        if clockwise[(start + offset) % len(clockwise)] not in all_in), None)
+    return next_player, "ante_all_in_clockwise" if next_player is not None else "bring_in_player_unknown"
+
+
 def audit_stud_bring_in(
-    doors: Mapping[str, str | None], observed: str, policy: StudBringInPolicy | None
+    doors: Mapping[str, str | None], observed: str, policy: StudBringInPolicy | None,
+    *, ante_all_in: Collection[str] = (), clockwise: Sequence[str] | None = None,
 ) -> StudBringInAudit:
-    """Check a recorded bring-in against public doors and an explicitly supplied policy."""
+    """Check public doors against a supplied policy and known ante all-ins.
+
+    An empty ante_all_in asserts that no player was all-in for the ante.
+    Clockwise seat order is required when the nominal poster was all-in.
+    """
     provenance = policy.provenance if policy else None
 
     def unknown(reason: str) -> StudBringInAudit:
@@ -86,8 +120,10 @@ def audit_stud_bring_in(
         candidates = [player for player in candidates if suit_scores[player] == best_suit]
     if len(candidates) != 1:
         return unknown("duplicate_door")
-    expected = candidates[0]
-    return StudBringInAudit(observed, expected, observed == expected, "door_order_verified", provenance)
+    expected, reason = _bring_in_after_antes(candidates[0], parsed, ante_all_in, clockwise)
+    if expected is None:
+        return unknown(reason)
+    return StudBringInAudit(observed, expected, observed == expected, reason, provenance)
 
 
 def _wager_target(raw: Sequence[Any]) -> Decimal | None:

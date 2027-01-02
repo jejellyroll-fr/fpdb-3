@@ -13,7 +13,7 @@ pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_review_pages_sort_and_follow_replay(tmp_path, qapp, monkeypatch):
+def test_review_pages_sort_and_follow_replay(tmp_path, qapp, monkeypatch):  # noqa: PLR0915 - existing cohesive routine
     build_fixture(ROOT, tmp_path, cash_hands=12, tournament_hands=64)
     config = make_config(ROOT, tmp_path / "fixture.sqlite3", tmp_path / "config")
     database = open_database(config)
