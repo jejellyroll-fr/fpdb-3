@@ -149,6 +149,7 @@ def _stacks(hand: Any) -> dict[str, Decimal] | None:
 def stud_first_in_for_hand(
     hand: Any, *, rules_by_street: Mapping[int, FixedLimitRules] | None = None,
     bring_in_policy: StudBringInPolicy | None = None,
+    ante_all_in: Mapping[str, bool] | None = None, clockwise_order: Sequence[str] | None = None,
 ) -> StudFirstInLedger | None:
     """Build a drillable ledger from one parsed fixed limit Stud hand.
 
@@ -240,7 +241,9 @@ def stud_first_in_for_hand(
     audit = None
     if bring_in_policy is not None:
         policy = bring_in_policy if bring_in_policy.variant == variant else None
-        audit = audit_stud_bring_in(doors, posters[0], policy)
+        audit = audit_stud_bring_in(
+            doors, posters[0], policy, ante_all_in=ante_all_in, clockwise_order=clockwise_order
+        )
     return StudFirstInLedger(tuple(first_in), tuple(defence), audit)
 
 

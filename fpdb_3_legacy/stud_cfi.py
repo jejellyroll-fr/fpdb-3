@@ -24,6 +24,25 @@ class StudBringInPolicy:
     lowest_posts: bool
     suits: str | None
     provenance: str
+    skip_ante_all_in: bool = False
+
+
+def stud_bring_in_policy(room: str, variant: str) -> StudBringInPolicy | None:
+    """Return rules for the explicitly identified room, with public source links."""
+    if room != "PokerStars.COM":
+        return None
+    sources = {
+        "studhi": "https://www.pokerstars.com/poker/games/stud/",
+        "studhilo": "https://www.pokerstars.com/poker/games/stud/high-low/",
+        "razz": "https://www.pokerstars.com/poker/games/razz/",
+    }
+    if variant not in sources:
+        return None
+    razz = variant == "razz"
+    return StudBringInPolicy(
+        variant, "A23456789TJQK" if razz else "23456789TJQKA",
+        not razz, "CDHS", sources[variant], skip_ante_all_in=True,
+    )
 
 
 @dataclass(frozen=True)
@@ -59,8 +78,28 @@ def _parse_doors(doors: Mapping[str, str | None], ranks: str) -> tuple[dict, str
     return parsed, "duplicate_door" if len(set(known_cards)) != len(known_cards) else None
 
 
+def _after_antes(expected, parsed, ante_all_in, clockwise_order):
+    """Resolve the documented clockwise exception using explicit ante evidence."""
+    if ante_all_in is None or not isinstance(ante_all_in.get(expected), bool):
+        return None, "ante_status_unknown"
+    if not ante_all_in[expected]:
+        return expected, None
+    order = tuple(clockwise_order or ())
+    if len(order) != len(parsed) or set(order) != set(parsed):
+        return None, "seat_order_unknown"
+    start = order.index(expected)
+    for offset in range(1, len(order)):
+        player = order[(start + offset) % len(order)]
+        if not isinstance(ante_all_in.get(player), bool):
+            return None, "ante_status_unknown"
+        if not ante_all_in[player]:
+            return player, None
+    return None, "no_eligible_poster"
+
+
 def audit_stud_bring_in(
-    doors: Mapping[str, str | None], observed: str, policy: StudBringInPolicy | None
+    doors: Mapping[str, str | None], observed: str, policy: StudBringInPolicy | None,
+    *, ante_all_in: Mapping[str, bool] | None = None, clockwise_order: Sequence[str] | None = None,
 ) -> StudBringInAudit:
     """Check a recorded bring-in against public doors and an explicitly supplied policy."""
     provenance = policy.provenance if policy else None
@@ -87,6 +126,10 @@ def audit_stud_bring_in(
     if len(candidates) != 1:
         return unknown("duplicate_door")
     expected = candidates[0]
+    if policy.skip_ante_all_in:
+        expected, error = _after_antes(expected, parsed, ante_all_in, clockwise_order)
+        if error:
+            return unknown(error)
     return StudBringInAudit(observed, expected, observed == expected, "door_order_verified", provenance)
 
 
