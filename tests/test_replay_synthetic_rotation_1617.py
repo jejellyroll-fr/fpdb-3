@@ -2,6 +2,8 @@
 
 import copy
 
+import pytest
+
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
@@ -26,6 +28,7 @@ def signature(hand):
     return exchanges, frames
 
 
+@pytest.mark.qt
 def test_draw_holdem_rotation_matches_direct_and_reloaded(tmp_path, importer, fresh_db, legacy_config, qapp):
     draw = _history(True)
     holdem = history("PokerStars", 991000001615)
