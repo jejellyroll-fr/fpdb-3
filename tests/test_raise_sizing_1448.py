@@ -1,5 +1,6 @@
 """Independent boundary checks for the explicit NLHE and PLO4 policies."""
 
+from dataclasses import replace
 from decimal import Decimal as D
 from types import SimpleNamespace
 
@@ -96,6 +97,21 @@ def test_pot_boundary_with_call_only_and_short_all_in(variant, stack):
     if stack == 100:
         assert decision.permits_raise_to(D(25)) is True
         assert decision.permits_raise_to(D(26)) is (variant == "NLHE")
+
+
+def test_missing_raise_bounds_remain_unknown():
+    state = _state("NLHE", {"A": 100, "B": 100})
+    state.apply(BettingAction("A", "bet", D(10)))
+    decision = replace(state.decision("B"), minimum_full_raise_to=None)
+    assert decision.can_raise is True
+    assert decision.can_full_raise is None
+    assert decision.can_short_all_in_raise is None
+    assert decision.permits_raise_to(D(20)) is None
+    assert decision.permits_raise_to(D(10)) is False
+    denied = replace(decision, actions=replace(decision.actions, can_raise=False))
+    assert denied.can_full_raise is False
+    assert denied.can_short_all_in_raise is False
+    assert denied.permits_raise_to(D(20)) is False
 
 
 def _hand(outcome, later):
