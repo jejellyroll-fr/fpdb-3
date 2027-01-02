@@ -111,7 +111,8 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
 
     @classmethod
     def from_record(cls, record: dict) -> "HandProvenance":
-        if not isinstance(record, dict) or type(record.get("version")) is not int or record["version"] != 1:
+        version = record.get("version") if isinstance(record, dict) else None
+        if not isinstance(version, int) or isinstance(version, bool) or version != 1:
             raise ValueError("Unsupported hand provenance version")
         optional_strings = ("room", "network", "id_namespace", "format_version", "producer")
         if (
