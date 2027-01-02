@@ -1,7 +1,10 @@
 # Read-only hand provenance audit
 
 Run the tool against an explicitly supplied, closed SQLite snapshot. It uses
-SQLite's immutable read-only mode and refuses a nonempty WAL or journal.
+SQLite's immutable read-only mode and refuses WAL, journal or shared-memory
+sidecars, including empty files and symlinks. Supply a closed standalone
+snapshot. A live database may have uncheckpointed changes that immutable
+mode cannot see.
 Empty files and files without a SQLite header are refused. A valid older
 snapshot without hand tables reports the relevant checks as unavailable.
 Do not point it at a live database. It never creates a backup or opens the
