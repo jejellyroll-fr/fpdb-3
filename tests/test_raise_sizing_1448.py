@@ -130,6 +130,16 @@ def _hand(outcome, later):
     )
 
 
+@pytest.mark.parametrize("category", ["6_holdem", "aof_holdem", "2_holdem", "fusion", "shortdeck", "omahahilo"])
+def test_unknown_no_limit_variants_do_not_inherit_nlhe_rights(category):
+    hand = _hand(("B", "calls", D(4), False), [])
+    assert hand_decision_timeline(hand).unsupported_reason is None
+    hand.gametype["category"] = category
+    timeline = hand_decision_timeline(hand)
+    assert timeline.decisions is None
+    assert timeline.unsupported_reason == "unsupported_betting_structure"
+
+
 def test_current_outcome_and_future_do_not_change_pre_action_rights():
     outcomes = [
         (("B", "folds"), []),

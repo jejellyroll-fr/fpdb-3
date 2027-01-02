@@ -11,6 +11,7 @@ from uuid import uuid4
 from .Configuration import CONFIG_PATH
 from .research_export_manifest import content_hash
 from .research_study_layouts import LayoutPanel, StudyLayout, _definition_reference, encode_layout
+from .study_store_lock import study_store_lock
 
 
 @dataclass(frozen=True)
@@ -123,6 +124,10 @@ class StudyShortcutStore:
 
     def save(self, shortcut, *, replace_existing=False):
         _validate(shortcut)
+        with study_store_lock(self.path):
+            self._save_locked(shortcut, replace_existing=replace_existing)
+
+    def _save_locked(self, shortcut, *, replace_existing):
         entries = {item.id: item for item in self.read()}
         if shortcut.id in entries and not replace_existing:
             raise ValueError("Shortcut ID already exists")
