@@ -111,3 +111,14 @@ def evaluate_lowball(cards, rule):
            for card in cards) or len(set(cards)) != len(cards):
         return None
     return min((_five(subset, rule) for subset in combinations(cards, 5)), key=lambda result: result.key)
+
+
+def stud_lowball_showdown(cards, variant):
+    """Return a displayable value only for a complete seven-card lowball reveal."""
+    rule = {"27_razz": "27", "razz": "a5"}.get(variant)
+    if rule is None or cards is None or len(cards) != 7:
+        return None
+    evidence = evaluate_lowball_evidence(
+        cards, rule, variant=variant, cutoff=7, component_id="low", source="known_cards",
+    )
+    return evidence if evidence.status == "known" else None

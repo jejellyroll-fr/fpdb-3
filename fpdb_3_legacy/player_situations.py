@@ -36,6 +36,7 @@ Units, the fact-by-fact vocabulary and the rule table: ``docs/situation-model.md
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, replace
@@ -365,6 +366,28 @@ def _fixed_limit_facts(legal: Any) -> dict[str, object] | None:
     return facts() if callable(facts) else None
 
 
+def _context_row_positions(rows, has_draws):
+    """Index source positions, first folds and draw events in one pass."""
+    row_positions: dict[int, list[int]] = {}
+    street_offsets: list[int] = []
+    street_counts: dict[Any, int] = {}
+    first_fold_positions: dict[str, int] = {}
+    draw_positions: list[int] = []
+    draw_rows: list[dict[str, Any]] = []
+    for index, row in enumerate(rows):
+        row_positions.setdefault(int(row["actionNo"]), []).append(index)
+        word = _word(row)
+        if word == "folds":
+            first_fold_positions.setdefault(str(row.get("player")), index)
+        elif has_draws and word in ("discards", "stands pat"):
+            draw_positions.append(index)
+            draw_rows.append(row)
+        street = row.get("street")
+        street_offsets.append(street_counts.get(street, 0))
+        street_counts[street] = street_offsets[-1] + 1
+    return row_positions, street_offsets, first_fold_positions, draw_positions, tuple(draw_rows)
+
+
 def decision_contexts(
     hand: Any,
     handsplayers: dict[str, dict[str, Any]] | None = None,
@@ -399,17 +422,9 @@ def decision_contexts(
     draw_round_by_name = {name: index + 1 for index, name in enumerate(draw_streets)}
     variant = str((getattr(hand, "gametype", {}) or {}).get("category") or "")
     contexts: list[DecisionContext] = []
-    row_positions: dict[int, list[int]] = {}
-    street_offsets: list[int] = []
-    street_counts: dict[Any, int] = {}
-    first_fold_positions: dict[str, int] = {}
-    for index, row in enumerate(rows):
-        row_positions.setdefault(int(row["actionNo"]), []).append(index)
-        if _word(row) == "folds":
-            first_fold_positions.setdefault(str(row.get("player")), index)
-        street = row.get("street")
-        street_offsets.append(street_counts.get(street, 0))
-        street_counts[street] = street_offsets[-1] + 1
+    row_positions, street_offsets, first_fold_positions, draw_positions, shared_draw_rows = _context_row_positions(
+        rows, bool(draw_round_by_name)
+    )
     for situation in situations:
         # A supplied actionNo is authoritative where present, but fallback IDs
         # on legacy/mixed input shapes are only positional. Slice by the
@@ -441,6 +456,7 @@ def decision_contexts(
             draw_round_by_name,
             street_names,
             variant,
+            PrefixView(shared_draw_rows, range(bisect_left(draw_positions, decision_position))) if draw_prefix else (),
         )
         street_action_index = street_offsets[decision_position]
         decision_key = (
@@ -542,6 +558,7 @@ def _draw_context_facts(
     draw_round_by_name: dict[str, int],
     street_names: tuple[str, ...],
     variant: str,
+    draw_prefix: Sequence[dict[str, Any]] | None = None,
 ) -> tuple[
     int | None,
     int | None,
@@ -552,7 +569,9 @@ def _draw_context_facts(
     observations: list[DrawObservation] = []
     by_player_round: dict[tuple[str, int], list[DrawObservation]] = {}
     # Without a named draw street no row can produce an observation.
-    for row in prefix if draw_round_by_name else ():
+    # The per-hand index contains only draw events. The full prefix remains
+    # available to callers that do not supply the index.
+    for row in (draw_prefix if draw_prefix is not None else prefix) if draw_round_by_name else ():
         word = _word(row)
         if word not in ("discards", "stands pat"):
             continue
