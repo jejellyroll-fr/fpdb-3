@@ -182,10 +182,12 @@ class ExternalIdentityStore:
         rows = self._query(_OWNED[kind], (owner_id,))
         result = []
         for site, fmt, scope, comparison, raw, seat, derived in rows:
-            token = bytes(raw).decode("utf-8")
-            key = bytes(comparison).decode("utf-8")
-            result.append(
-                ExternalIdentity(
+            try:
+                if derived not in (0, 1) or not _integer(seat) or seat < -1:
+                    raise ValueError("Invalid stored provenance or seat")
+                token = bytes(raw).decode("utf-8")
+                key = bytes(comparison).decode("utf-8")
+                identity = ExternalIdentity(
                     kind,
                     int(site),
                     bytes(fmt).decode("utf-8"),
@@ -195,7 +197,11 @@ class ExternalIdentityStore:
                     None if seat == -1 else int(seat),
                     bool(derived),
                 )
-            )
+                if identity.key() != (int(site), bytes(fmt), bytes(scope), bytes(comparison), int(seat)):
+                    raise ValueError("Stored comparison differs from source identity")
+            except (TypeError, ValueError, OverflowError) as exc:
+                raise ExternalIdentityConflict("Invalid stored external identity") from exc
+            result.append(identity)
         return tuple(result)
 
     def bind(self, identity: ExternalIdentity, owner_id: int) -> None:
