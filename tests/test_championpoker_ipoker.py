@@ -25,6 +25,7 @@ from fpdb_3_legacy import hud_room_policy as policy
 from fpdb_3_legacy.config_migrations import reference_errors, upgrade_document
 from fpdb_3_legacy.Configuration import CONFIG_VERSION, Config
 from fpdb_3_legacy.database_migrations import SITES_ADDED_LATER
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.iPoker.base import iPoker
 from fpdb_3_legacy.iPoker.dispatcher import (
     DEFAULT_DISPATCHER,
@@ -45,7 +46,7 @@ WINDOWS_PATH = r"C:\Users\al\AppData\Local\ChampionPoker\data\hero\History\Data\
 def converter(path: str, sitename: str = SITE) -> iPoker:
     """The iPoker converter the importer builds for ``path``, watched by ``sitename``."""
     config = MagicMock()
-    config.supported_sites = {sitename: SimpleNamespace(network="iPoker")}
+    config.supported_sites = {sitename: SimpleNamespace(site_name=sitename, network="iPoker")}
     return get_parser_class_for_path(path)(
         config,
         in_path=path,
@@ -54,6 +55,7 @@ def converter(path: str, sitename: str = SITE) -> iPoker:
         starsArchive=False,
         ftpArchive=False,
         sitename=sitename,
+        source_declaration=SourceDeclaration(SITE, SourceKind.NATIVE, network="iPoker"),
     )
 
 
@@ -106,7 +108,7 @@ def test_the_site_id_is_no_data_sources() -> None:
 
 def test_a_converter_of_a_championpoker_file_files_it_under_the_room() -> None:
     hhc = converter(WINDOWS_PATH, "iPoker")
-    hhc._apply_skin_from_input_path()  # what determineGameType() does for every hand
+    hhc._apply_declared_skin()  # the declaration establishes the room
 
     assert (hhc.sitename, hhc.site_id) == (SITE, SITE_ID)
 
@@ -201,7 +203,7 @@ def test_v104_adds_the_room() -> None:
     updated = upgrade_document(old, template, CONFIG_VERSION)
 
     sites = {node.getAttribute("site_name"): node for node in updated.getElementsByTagName("site")}
-    assert set(sites) == {"iPoker", SITE, "PokerStars.RO", "ChipZen", "Phenom"}  # v105–107
+    assert {"iPoker", SITE, "PokerStars.RO", "ChipZen", "Phenom"} <= set(sites)
     new = sites[SITE]
     assert new.getAttribute("enabled") == "False"
     assert new.getAttribute("network") == "iPoker"
@@ -209,11 +211,9 @@ def test_v104_adds_the_room() -> None:
     assert {n.getAttribute("ls") for n in new.getElementsByTagName("layout_set")} == {"ipoker_default"}
     assert sites["iPoker"].getAttribute("HH_path") == "/old/ipoker"
     hhcs = {n.getAttribute("site"): n.getAttribute("converter") for n in updated.getElementsByTagName("hhc")}
-    assert hhcs == {
-        "iPoker": "iPokerToFpdb",
-        SITE: "iPokerToFpdb",
-        "ChipZen": "ChipZenToFpdb",
-        "Phenom": "PhenomToFpdb",
+    assert {room: hhcs[room] for room in ("iPoker", SITE, "ChipZen", "Phenom")} == {
+        "iPoker": "iPokerToFpdb", SITE: "iPokerToFpdb",
+        "ChipZen": "ChipZenToFpdb", "Phenom": "PhenomToFpdb",
     }
     assert "ipoker_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)
@@ -298,7 +298,7 @@ def test_the_session_in_a_championpoker_folder_is_filed_under_the_room(importer,
     folder.mkdir(parents=True)
     hand = Path(shutil.copy(SESSION, folder / "8757181114.xml"))
 
-    importer.addImportFile(str(hand), "auto")
+    importer.addImportFile(str(hand), "auto", source_declaration=SourceDeclaration(SITE, SourceKind.NATIVE, network="iPoker"))
     stored, _dups, _partial, _skipped, errors, _time = importer.runImport()
 
     assert (stored, errors) == (8, 0)

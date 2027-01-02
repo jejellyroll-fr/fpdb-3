@@ -380,6 +380,8 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         """Initialize the network identity until a native skin is declared."""
         super().__init__(*args, **kwargs)
+        self._session_index_source = None
+        self._session_index = ([], {})
         self._apply_declared_skin()
 
     def detectSkin(self, path: str) -> str:
