@@ -1,6 +1,9 @@
 """Check voluntary PAT scope against real reconstructed triple-draw actions."""
 
+import os
+import tempfile
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -23,6 +26,7 @@ from fpdb_3_legacy.research_draw_advantage import run_draw_advantage_research
 from tests.helpers.declared_history import NATIVE_POKERSTARS
 from tests.test_closure_wave1_1565_reconciliation import _triple_with_raise
 from tests.test_wave10_backend_parity import _config
+from tools.wave9_database_parity import _server
 
 # Read from the synthetic source, including the global source action numbers.
 ROUNDS = {
@@ -46,7 +50,7 @@ def _check(db, config):
     cursor = db.get_cursor()
     cursor.execute(
         "SELECT S.name FROM Hands H JOIN Gametypes G ON G.id = H.gametypeId "
-        "JOIN Sites S ON S.id = G.siteId WHERE H.id = ?", (1,),
+        "JOIN Sites S ON S.id = G.siteId WHERE H.id = 1",
     )
     site = cursor.fetchone()[0]
     cursor.close()
@@ -106,8 +110,7 @@ def _check(db, config):
     return report
 
 
-def test_round_scoped_causes_survive_reconstruction_without_leaking(tmp_path):
-    config = _config(tmp_path, "sqlite")
+def _exercise(tmp_path, config):
     db = Database(config)
     db.recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
@@ -132,3 +135,20 @@ def test_round_scoped_causes_survive_reconstruction_without_leaking(tmp_path):
     finally:
         importer.close()
         db.disconnect()
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("backend", ["sqlite", "postgresql", "mariadb", "mysql"])
+def test_round_scoped_causes_survive_reconstruction_without_leaking(tmp_path, backend):
+    engines = os.environ.get("FPDB_DRAW_SQL_ENGINES", "sqlite").split(",")
+    assert set(engines) <= {"sqlite", "postgresql", "mariadb", "mysql"} and all(engines)
+    if backend not in engines:
+        pytest.skip("local disposable engine not requested")
+    config = _config(tmp_path, "sqlite")
+    with (
+        tempfile.TemporaryDirectory(prefix="fpdb-pat-round-", dir="/tmp" if os.name == "posix" else None) as directory,
+        _server(backend, Path(directory), os.environ.get("FPDB_DRAW_MYSQL_BINARY")) as params,
+    ):
+        if backend != "sqlite":
+            config.get_db_parameters = lambda: params
+        _exercise(tmp_path, config)
