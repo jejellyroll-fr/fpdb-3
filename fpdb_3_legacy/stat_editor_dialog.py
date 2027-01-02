@@ -305,6 +305,9 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
         self.results = QTableWidget(0, 5)
+        # Keep paging visible in short windows. The table owns its scrollbars;
+        # scrolling the entire page can otherwise hide its navigation controls.
+        self.results.setMinimumHeight(120)
         self.results.setHorizontalHeaderLabels([_("Hand"), _("Player"), _("Decision"), _("Classification"), _("Reason")])
         self.results.setColumnHidden(4, True)
         self.results.verticalHeader().hide()
@@ -312,8 +315,12 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.results.horizontalHeader().setStretchLastSection(True)
         preview_page = QWidget()
         preview_layout = QVBoxLayout(preview_page)
-        preview_layout.addWidget(self.status)
-        preview_layout.addWidget(self.results)
+        content = QWidget()
+        content_layout = QVBoxLayout(content)
+        content_layout.setContentsMargins(0, 0, 0, 0)
+        content_layout.addWidget(self.status)
+        content_layout.addWidget(self.results, 1)
+        preview_layout.addWidget(scroll_page(content), 1)
         self.previous_page = QPushButton(_("Previous page"))
         self.next_page = QPushButton(_("Next page"))
         self.previous_page.clicked.connect(lambda: self.show_page(self.page_index - 1))
@@ -324,7 +331,7 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         preview_layout.addLayout(paging)
         self.previous_page.setEnabled(False)
         self.next_page.setEnabled(False)
-        self.tabs.addTab(scroll_page(preview_page), _("Preview results"))
+        self.tabs.addTab(preview_page, _("Preview results"))
 
     def _build_actions(self, top: QHBoxLayout, db: Any) -> None:
         self.section_selector = QComboBox()

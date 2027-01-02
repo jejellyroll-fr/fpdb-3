@@ -54,6 +54,11 @@ def test_compact_preview_pages_and_keyboard(qtbot, tmp_path, monkeypatch, theme)
             assert dialog.results.columnWidth(column) >= header.fontMetrics().horizontalAdvance(title) + 20
         assert dialog.results.item(0, 4).toolTip() == dialog.results.item(0, 4).text()
         assert not dialog.previous_page.isEnabled() and dialog.next_page.isEnabled()
+        # Paging remains in the dialog even when the preview content scrolls.
+        for button in (dialog.previous_page, dialog.next_page):
+            assert button.isVisible()
+            assert button.visibleRegion().boundingRect() == button.rect()
+            assert dialog.rect().contains(button.rect().translated(button.mapTo(dialog, button.rect().topLeft())))
         if output := os.environ.get("FPDB_STAT_EDITOR_CAPTURE_DIR"):
             assert dialog.grab().save(str(Path(output) / f"preview-{theme}.png"))
         dialog.next_page.setFocus()
