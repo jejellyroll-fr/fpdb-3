@@ -593,7 +593,7 @@ class PartyPoker(HandHistoryConverter):
             hand = super().processHand(handText)
         finally:
             self.sitename, self.site_id = previous
-        if str(hand.handid) != header["HID"]:
+        if str(hand.handid) != self._normalized_hand_id(hand, header["HID"]):
             raise FpdbParseError("Conflicting PartyPoker hand identifier")
         decision = resolve_provenance(text_format="PartyPoker", compatible_room=room, declaration=declaration)
         if declaration is None and marker:
@@ -1018,9 +1018,7 @@ class PartyPoker(HandHistoryConverter):
             msg = "Error parsing date"
             raise FpdbParseError(msg)
 
-    def _processHID(self, hand, hid) -> None:
-        log.debug(f"Processing hand ID raw_hid: {hid}")
-
+    def _normalized_hand_id(self, hand, hid) -> str:
         if str(hid) == "1111111111":
             import hashlib
 
@@ -1036,22 +1034,15 @@ class PartyPoker(HandHistoryConverter):
             source_text = getattr(hand, "handText", None) or getattr(self, "handText", None)
             if source_text:
                 h = hashlib.md5(source_text.encode("utf-8")).hexdigest()
-                hand.handid = str(int(h[:12], 16))
-            else:
-                hand.handid = "1779858996758"
+                return str(int(h[:12], 16))
+            return "1779858996758"
+        return hid[:13] if re.search("[a-z]", hid) else hid
 
+    def _processHID(self, hand, hid) -> None:
+        log.debug(f"Processing hand ID raw_hid: {hid}")
+        hand.handid = self._normalized_hand_id(hand, hid)
+        if str(hid) == "1111111111" or re.search("[a-z]", hid):
             hand.roundPenny = True
-            log.debug(f"Generated deterministic hand ID hand_id: {hand.handid}, round_penny: True")
-        else:
-            if re.search("[a-z]", hid):
-                hand.handid = hid[:13]
-                hand.roundPenny = True
-            else:
-                hand.handid = hid
-
-            log.debug(
-                f"Set hand ID hand_id: {hand.handid}, round_penny: {hand.roundPenny}",
-            )
 
     def _processTable(self, hand, info) -> None:
         log.debug("Processing table info")

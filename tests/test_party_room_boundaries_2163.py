@@ -52,6 +52,15 @@ def test_party_declaration_cannot_override_foreign_marker(legacy_config):
         parser.processHand(history(1003))
 
 
+@pytest.mark.parametrize("raw", ["1111111111", "abc123456789012345"])
+def test_normalized_hand_ids_retain_raw_provenance(legacy_config, raw):
+    parser = PartyPoker(legacy_config, in_path="synthetic.txt", autostart=False)
+    hand = parser.processHand(history(raw))
+    assert hand.source_provenance.source_hand_id == raw
+    assert hand.handid != raw
+    assert hand.handid == parser._normalized_hand_id(hand, raw)
+
+
 def test_party_and_foreign_marker_same_number_remain_distinct(tmp_path, legacy_config, study_db):
     importer = Importer(None, {"testData": False, "threads": 1}, legacy_config)
     importer.database.disconnect()
