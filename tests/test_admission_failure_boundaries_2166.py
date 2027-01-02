@@ -27,13 +27,37 @@ PHASES = (
 )
 
 
+BUSINESS_QUERIES = {
+    "Hands": "SELECT * FROM Hands",
+    "Players": "SELECT * FROM Players",
+    "Gametypes": "SELECT * FROM Gametypes",
+    "Tourneys": "SELECT * FROM Tourneys",
+    "TourneyTypes": "SELECT * FROM TourneyTypes",
+    "TourneysPlayers": "SELECT * FROM TourneysPlayers",
+    "HandsPlayers": "SELECT * FROM HandsPlayers",
+    "HandsActions": "SELECT * FROM HandsActions",
+    "HandsPots": "SELECT * FROM HandsPots",
+    "Boards": "SELECT * FROM Boards",
+    "BoardFeatures": "SELECT * FROM BoardFeatures",
+    "HandsSituations": "SELECT * FROM HandsSituations",
+    "HandStates": "SELECT * FROM HandStates",
+    "HandsShowdown": "SELECT * FROM HandsShowdown",
+    "HandsCashout": "SELECT * FROM HandsCashout",
+    "HandsStove": "SELECT * FROM HandsStove",
+    "HudCache": "SELECT * FROM HudCache",
+    "CardsCache": "SELECT * FROM CardsCache",
+    "PositionsCache": "SELECT * FROM PositionsCache",
+    "SessionsCache": "SELECT * FROM SessionsCache",
+    "Sessions": "SELECT * FROM Sessions",
+}
+
 def business_rows(database):
     cursor = database.get_cursor()
     try:
         rows = {}
         for table in TABLES:
             # Fixed table names above, never user input.
-            cursor.execute(f"SELECT * FROM {table}")  # nosec B608
+            cursor.execute(BUSINESS_QUERIES[table])
             rows[table] = sorted(cursor.fetchall(), key=repr)
         return rows
     finally:
@@ -82,9 +106,9 @@ def test_each_write_phase_rolls_back_and_retry_is_clean(tmp_path, backend, reque
             original = getattr(Hand, phase)
             reached = []
 
-            def fail_after_write(self, *args, _original=original, **kwargs):
+            def fail_after_write(self, *args, _original=original, _reached=reached, **kwargs):
                 _original(self, *args, **kwargs)
-                reached.append(True)
+                _reached.append(True)
                 raise RuntimeError("synthetic phase failure")
 
             with monkeypatch.context() as patch:
