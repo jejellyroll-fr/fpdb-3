@@ -4925,6 +4925,16 @@ msgid "Check the selected filter."
 msgstr "Nicio mână nu corespunde filtrelor selectate."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Choose a layout"
+msgstr "Alege mâinile…"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Choose a shortcut"
+msgstr "Alege mâinile…"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Clear question"
 msgstr ""
 
@@ -5033,11 +5043,19 @@ msgid "Min stake"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No local layouts saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No matching studies. Change the search or spot."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No studies in this view. Change the search or choose All studies."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No study shortcuts saved."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -5074,12 +5092,38 @@ msgid "Reset discovery preferences"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Room name (optional)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Room verification requires an open database."
+msgstr "Nici un joc returnat de baza de date"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Save layout shortcut…"
+msgstr "Salveaza amplasarea HUD"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Save study shortcut…"
+msgstr "Salveaza amplasarea HUD"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Shortcut name"
+msgstr "Turnee"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Stake"
@@ -5110,6 +5154,24 @@ msgstr ""
 #, python-brace-format
 msgid "Study requires table size: {size}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Study shortcut"
+msgstr "Salveaza amplasarea HUD"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Study shortcuts"
+msgstr "Salveaza amplasarea HUD"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Study shortcuts…"
+msgstr "Salveaza amplasarea HUD"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Study-defined constraints remain in effect."
@@ -5146,6 +5208,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Unable to verify the requested room."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -5395,6 +5461,18 @@ msgstr "Populația dvs."
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Prepare gallery submission…"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Rename"
+msgstr "Nume fisier:"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Rename layout"
+msgstr "Salveaza amplasarea HUD"
 
 #: fpdb_3_legacy/GuiStudyLayouts.py
 #, fuzzy
@@ -10595,6 +10673,10 @@ msgid "Export the whole database to a text file (slow)"
 msgstr "Exportă întreaga bază de date într-un fișier text (lent)"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Find a screen…"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "From Another Tracker…"
 msgstr ""
 
@@ -12202,11 +12284,6 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid "Rename"
-msgstr "Nume fisier:"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
 msgid "Rename Imported Profile"
 msgstr "Profil nou"
 
@@ -12913,6 +12990,38 @@ msgstr ""
 #, fuzzy
 msgid "Study explorer"
 msgstr "Study Explorer"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Choose a screen and press Enter."
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Find a screen"
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "No available screens match."
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Screen unavailable"
+msgstr "Actualizează previzualizarea"
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Screens"
+msgstr "Nume de jucător:"
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Search screens"
+msgstr "Caută site-uri..."
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "This screen is unavailable."
+msgstr "Este necesar un nume de bază de date."
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
 #, python-format
@@ -14321,7 +14430,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 16:54+0100\n"
+"POT-Creation-Date: 2027-01-02 09:56+0100\n"
 "PO-Revision-Date: 2011-05-13 08:55+0000\n"
 "Last-Translator: jax <jax@netmagnet.ro>\n"
 "Language-Team: Romanian (Romania) (http://www.transifex.net/projects/p/fpdb/"
@@ -15929,6 +16038,11 @@ msgstr "Cameră de poker"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Poker room ID"
+msgstr "Cameră de poker"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Position and stack"
 msgstr "Poziție și stack"
 
@@ -16153,6 +16267,11 @@ msgstr "Strada board-ului ca număr, flopul fiind unu."
 #, fuzzy
 msgid "The currency the game was played in."
 msgstr "Moneda în care s-a jucat."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "The database ID of the poker room where the hands were played."
+msgstr "În ce cameră de poker s-au jucat mâinile."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -18093,6 +18212,16 @@ msgstr "Copiază istoricul mâinii"
 #| msgid "Stat Name"
 msgid "Statistic formula"
 msgstr "Nume Statistica"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Unavailable evidence: "
+msgstr "Actualizează previzualizarea"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+msgid "Unavailable filter: %s"
+msgstr "Regulă duplicată"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Value (JSON)"
@@ -21113,10 +21242,6 @@ msgstr ""
 
 #~ msgid "No player ids found"
 #~ msgstr "Nu gasesc identificatoarele jucatorilor"
-
-#, fuzzy
-#~ msgid "No positions returned from database"
-#~ msgstr "Nici un joc returnat de baza de date"
 
 #~ msgid "No tourney types returned from database"
 #~ msgstr "Nici un tip de turneu returnat de baza de date"

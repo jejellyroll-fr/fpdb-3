@@ -119,7 +119,7 @@ class FilterSpec:
 
 _GROUP_OF: Final = {
     "single_board": "board", "bomb_pot": "game", "splash_pot": "game", "seat_role": "seat",
-    "site": "game", "game": "game", "game_base": "game", "limit": "game", "currency": "game",
+    "site": "game", "site_id": "game", "game": "game", "game_base": "game", "limit": "game", "currency": "game",
     "tournament": "game", "knockout": "game", "big_blind": "game", "stake_bb": "game", "stakes": "game",
     "format": "game",
     "seats": "game", "max_seats": "game", "session": "game",
