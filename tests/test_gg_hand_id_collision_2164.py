@@ -6,7 +6,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hand_provenance import HandProvenance, SourceDeclaration, SourceKind, load_hand_provenance
 from fpdb_3_legacy.Importer import Importer
 from tests.test_gg_button_straddle_2205 import history
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 
 
 @pytest.mark.parametrize("invalid", ["", 123, True, "x" * 513, "a\0b"])
@@ -57,3 +57,6 @@ def test_distinct_prefixes_cannot_be_silently_merged(tmp_path, legacy_config, st
             retry.close()
     finally:
         reopened.disconnect()
+
+
+__all__ = ['study_db']
