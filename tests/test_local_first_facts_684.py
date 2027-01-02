@@ -8,7 +8,7 @@ from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.local_first_sync import LocalFirstSync
 from tests.helpers import analytics_golden as golden
 from tests.test_stars_room_boundaries_2163 import history
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 
 
 def assert_facts_match(local, server):
@@ -113,3 +113,6 @@ def test_push_preserves_board_and_decision_facts(study_db, legacy_config, tmp_pa
         importer.close()
         sync.stop()
         local.disconnect()
+
+
+__all__ = ['study_db']
