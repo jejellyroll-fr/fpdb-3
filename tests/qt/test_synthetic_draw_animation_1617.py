@@ -11,8 +11,9 @@ from fpdb_3_legacy.replay_scene import ReplayScenePainter
 pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
+@pytest.mark.usefixtures("qapp")
 def test_synthetic_draw_animation_is_deterministic_for_visible_and_hidden_cards(
-    qapp, importer, fresh_db, legacy_config, tmp_path
+    importer, fresh_db, legacy_config, tmp_path
 ):
     source = tmp_path / "synthetic.txt"
     source.write_text(EIGHT_GAME, encoding="utf-8")
@@ -36,7 +37,7 @@ def test_synthetic_draw_animation_is_deterministic_for_visible_and_hidden_cards(
         else:
             assert any(card not in {"0", "0x"} for card in player.holecards)
 
-        def image(progress):
+        def image(progress, actor=actor, index=index):
             options = RenderOptions(logical_width=960, logical_height=640, locale="",
                                     discard_progress={actor: progress})
             return render_frame_image(hand, index, options).image
@@ -45,6 +46,6 @@ def test_synthetic_draw_animation_is_deterministic_for_visible_and_hidden_cards(
         still = render_frame_image(hand, index, RenderOptions(logical_width=960, logical_height=640, locale="")).image
         assert ReplayScenePainter.arrival_progress(0.0) == 0.0
         assert 0.0 < ReplayScenePainter.arrival_progress(0.7) < 1.0
-        assert start != middle and middle != landed
+        assert middle not in (start, landed)
         assert image(0.7) == middle
         assert landed == still
