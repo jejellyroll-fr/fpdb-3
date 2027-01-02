@@ -77,6 +77,7 @@ def test_documentation_does_not_imply_historical_verification():
         ({"supported_rules": "prefix_" + STRAIGHT}, "unsupported_engine"),
         ({"supported_rules": None}, "unsupported_engine"),
         ({"supported_rules": STRAIGHT.encode()}, "unsupported_engine"),
+        ({"supported_rules": {STRAIGHT: False}}, "unsupported_engine"),
         ({"engine": ""}, "unsupported_engine"),
     ],
 )
@@ -157,6 +158,16 @@ def test_verified_requires_effective_date_and_native_evidence(registry):
 def test_malformed_registry_is_rejected(value):
     with pytest.raises(ValueError):
         validate_registry(value)
+
+
+@pytest.mark.parametrize("prefix", ['"schema_version": 0,', '"extra": NaN,'])
+def test_registry_rejects_ambiguous_or_nonstandard_json(tmp_path, prefix):
+    import json
+
+    path = tmp_path / "registry.json"
+    path.write_text("{" + prefix + json.dumps({"schema_version": 1, "rules": []})[1:], encoding="utf-8")
+    with pytest.raises(ValueError):
+        load_registry(path)
 
 
 @pytest.mark.parametrize(("field", "value"), [

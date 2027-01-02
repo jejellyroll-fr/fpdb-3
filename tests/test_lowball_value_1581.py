@@ -58,10 +58,20 @@ def test_evidence_keeps_rule_cutoff_component_and_provenance():
 )
 def test_evidence_does_not_turn_missing_or_unsupported_into_a_loss(cards, rule, status, reason, qualifier):
     evidence = evaluate_lowball_evidence(
-        cards, rule, variant="test", cutoff=1, component_id="low", source="known_cards"
+        cards, rule, variant="a5_3draw", cutoff=1, component_id="low", source="known_cards"
     )
     assert (evidence.status, evidence.reason, evidence.qualifier) == (status, reason, qualifier)
     assert evidence.result is None
+
+
+@pytest.mark.parametrize(("variant", "rule"), [("studhilo", "a5"), ("27_razz", "a5"), ("razz", "27"), ("unknown", "27")])
+def test_unrestricted_evidence_cannot_certify_another_variant(variant, rule):
+    evidence = evaluate_lowball_evidence(
+        "As 2d 3c 4h 5s".split(), rule, variant=variant, cutoff=1, component_id="low", source="known_cards"
+    )
+    assert (evidence.status, evidence.reason, evidence.qualifier, evidence.result) == (
+        "unsupported", "incompatible_variant", "unknown", None
+    )
 
 
 @pytest.mark.parametrize(("rule", "game"), [("27", "27_triple_draw"), ("a5", "lowball")])
@@ -108,6 +118,7 @@ def test_best_five_values_match_explicit_native_ranking(rule, size):
 
 def test_native_a5_values_survive_import_and_cache_rebuild(tmp_path):
     from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
     from fpdb_3_legacy.Importer import Importer
     from tests.helpers.analytics_golden import build_config
 
@@ -120,7 +131,9 @@ def test_native_a5_values_survive_import_and_cache_rebuild(tmp_path):
     for expected in ((1, 0), (0, 1)):
         importer = Importer(None, {"testData": False, "threads": 1}, config)
         try:
-            importer.addImportFile(str(source), "KingsClub")
+            importer.addImportFile(
+                str(source), "KingsClub", source_declaration=SourceDeclaration("KingsClub", SourceKind.NATIVE)
+            )
             assert importer.runImport()[:2] == expected
         finally:
             importer.close()
