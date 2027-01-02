@@ -222,6 +222,37 @@ def test_symlink_loop_and_journal_are_safe(tmp_path):
         audit_snapshot(path)
 
 
+@pytest.mark.parametrize("replace", [False, True])
+def test_evidence_changed_during_audit_is_refused(tmp_path, monkeypatch, replace):
+    from tools import audit_hand_provenance as audit
+
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    evidence = tmp_path / "private.jsonl"
+    original = b'{"hand_id":1,"room":"Room A"}\n'
+    evidence.write_bytes(original)
+    before = digest(path)
+    parse = audit._evidence_record
+
+    def change_after_read(line, seen):
+        changed = original.replace(b"Room A", b"Room B")
+        if replace:
+            replacement = tmp_path / "replacement.jsonl"
+            replacement.write_bytes(changed)
+            try:
+                replacement.replace(evidence)
+            except PermissionError:
+                pytest.skip("Filesystem prevents replacing an open file")
+        else:
+            evidence.write_bytes(changed)
+        return parse(line, seen)
+
+    monkeypatch.setattr(audit, "_evidence_record", change_after_read)
+    with pytest.raises(AuditError, match="Evidence changed during the audit"):
+        audit_snapshot(path, evidence)
+    assert digest(path) == before
+
+
 def test_audit_has_no_network_or_publisher_imports(tmp_path, monkeypatch):
     import socket
 

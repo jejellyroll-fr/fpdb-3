@@ -4,7 +4,9 @@
 import argparse
 import errno
 import json
+import os
 import sqlite3
+import stat
 import sys
 from pathlib import Path
 
@@ -206,6 +208,13 @@ def _evidence_lines(evidence_path):
     if not path.is_file():
         raise AuditError("Evidence must be a regular file")
     with path.open("rb") as evidence:
+        def identity(info):
+            return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+        initial = os.fstat(evidence.fileno())
+        if not stat.S_ISREG(initial.st_mode):
+            raise AuditError("Evidence must be a regular file")
+        before = identity(initial)
         for raw in iter(lambda: evidence.readline(MAX_EVIDENCE_LINE_BYTES + 1), b""):
             if len(raw) > MAX_EVIDENCE_LINE_BYTES:
                 raise AuditError("Invalid or repeated evidence record")
@@ -215,6 +224,12 @@ def _evidence_lines(evidence_path):
                 raise AuditError("Invalid or repeated evidence record") from None
             if line.strip():
                 yield line
+        try:
+            unchanged = before == identity(os.fstat(evidence.fileno())) == identity(path.stat())
+        except OSError:
+            unchanged = False
+        if not unchanged:
+            raise AuditError("Evidence changed during the audit")
 
 
 def _evidence(db, tables, evidence_path):
