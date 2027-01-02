@@ -22,7 +22,8 @@ def mixed_game_studies(locale: str = "en") -> tuple[StudySpec, ...]:
             label = definition.display.label_for(locale) or definition.name
             kind = "frequency" if definition.display.fmt == "percentage" else "headline"
             panel = StudyPanelSpec(id="overview", title=label, kind=kind, metric=definition.metric,
-                                   numerator=definition.numerator, min_sample=definition.display.min_sample)
+                                   numerator=definition.numerator, group_by=definition.group_by,
+                                   min_sample=definition.display.min_sample)
             hands = StudyPanelSpec(id="hands", title=gettext("Hands"), kind="hands", metric=definition.metric,
                                    numerator=definition.numerator)
             studies.append(StudySpec(

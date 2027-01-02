@@ -68,6 +68,20 @@ def test_study_registry_uses_the_active_display_locale():
     assert "Second draw" in study_explorer_registry("en_US").get("mixed-27_3draw-pat_2").title
 
 
+def test_study_overview_preserves_definition_grouping(monkeypatch):
+    from dataclasses import replace
+
+    from fpdb_3_legacy import mixed_game_studies
+
+    catalog = builtin_mixed_game_definitions()
+    item = next(row for row in catalog["27_3draw"] if row.definition.name == "pat_2")
+    grouped = replace(item, definition=replace(item.definition, group_by=("site", "player")))
+    monkeypatch.setattr(mixed_game_studies, "builtin_mixed_game_definitions", lambda: {**catalog, "27_3draw": (grouped,)})
+    study = next(s for s in mixed_game_studies.mixed_game_studies() if s.id == "mixed-27_3draw-pat_2")
+    assert study.panel("overview").query.group_by == ("site", "player")
+    assert study.panel("hands").query.group_by == ()
+
+
 def test_hud_and_offline_study_agree_on_imported_draw_hands(tmp_path):
     from dataclasses import replace
 
