@@ -545,12 +545,25 @@ def _remove(path: Path) -> None:
 
 
 def journal(stage: Path, partial: Path) -> None:
-    """Note a temporary copy made outside the job, so a sweep can remove it."""
-    descriptor = os.open(stage / _JOURNAL, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-    with os.fdopen(descriptor, "a", encoding="utf-8") as handle:
-        handle.write(json.dumps({"path": str(partial), "identity": _identity(partial)}) + "\n")
-        handle.flush()
-        os.fsync(handle.fileno())
+    """Atomically record a temporary copy so interruption preserves prior entries."""
+    identity = _identity(partial)
+    if identity is None:
+        raise OSError("Temporary copy disappeared")
+    entry = (json.dumps({"path": str(partial), "identity": identity}) + "\n").encode("utf-8")
+    target = stage / _JOURNAL
+    with _locked(stage / (_JOURNAL + ".lock")):
+        previous = target.read_bytes() if target.exists() else b""
+        descriptor, name = tempfile.mkstemp(prefix=_JOURNAL + "-", dir=stage)
+        temporary = Path(name)
+        try:
+            with os.fdopen(descriptor, "wb") as handle:
+                handle.write(previous)
+                handle.write(entry)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary, target)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def record_inputs(stage: Path, paths: Iterable[Path]) -> None:
