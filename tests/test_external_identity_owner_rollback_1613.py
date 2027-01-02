@@ -106,10 +106,12 @@ def test_concurrent_claim_rolls_back_losing_owner_and_retries(backend):
         connection = connect()
         cursor = connection.cursor()
         try:
-            owner_type = "BIGINT UNSIGNED" if backend in ("mysql", "mariadb") else "BIGINT"
-            tour_type = "INT UNSIGNED" if backend in ("mysql", "mariadb") else "INTEGER"
-            cursor.execute(f"CREATE TABLE Hands (id {owner_type} PRIMARY KEY)")
-            cursor.execute(f"CREATE TABLE Tourneys (id {tour_type} PRIMARY KEY)")
+            if backend in ("mysql", "mariadb"):
+                cursor.execute("CREATE TABLE Hands (id BIGINT UNSIGNED PRIMARY KEY)")
+                cursor.execute("CREATE TABLE Tourneys (id INT UNSIGNED PRIMARY KEY)")
+            else:
+                cursor.execute("CREATE TABLE Hands (id BIGINT PRIMARY KEY)")
+                cursor.execute("CREATE TABLE Tourneys (id INTEGER PRIMARY KEY)")
             for statement in schema_statements(backend):
                 cursor.execute(statement)
             connection.commit()
