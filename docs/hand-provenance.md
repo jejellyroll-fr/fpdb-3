@@ -44,6 +44,9 @@ This records the user's declaration. Undeclared imports remain available for
 hand review and do not contribute to statistical caches or live HUD updates.
 No historical records are relabelled automatically.
 
+Converters without a source contract retain hands for review as provisional.
+They do not contribute to canonical statistics or live HUD publication.
+
 The room must match the format and any explicit room marker. Supported
 declarations include PokerStars skins, Full Tilt, PartyPoker, Unibet, KingsClub, Merge, mapped EvenBet and iPoker rooms,
 GGPoker, Winamax, BetRivers, CoinPoker, BetOnline Poker, Tiger Gaming and the
