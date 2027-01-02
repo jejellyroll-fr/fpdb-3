@@ -4499,10 +4499,8 @@ msgid "6-max"
 msgstr "6 joueurs maximum"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
-#| msgid "A layout with this name already exists. Replace it?"
 msgid "A shortcut for this layout already exists. Replace it?"
-msgstr "Une disposition porte déjà ce nom. La remplacer ?"
+msgstr "Un raccourci existe déjà pour cette disposition. Le remplacer ?"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All questions"
@@ -4719,10 +4717,8 @@ msgid "Remove criterion"
 msgstr "Retirer un critère"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
-#, fuzzy
-#| msgid "Replace layout?"
 msgid "Replace shortcut?"
-msgstr "Remplacer la disposition ?"
+msgstr "Remplacer le raccourci ?"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 msgid "Research"
