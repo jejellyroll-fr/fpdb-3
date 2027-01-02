@@ -73,7 +73,7 @@ def native_room_names(config=None) -> frozenset[str]:
     from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
     from fpdb_3_legacy.WinningToFpdb import WPN_ROOMS
 
-    return frozenset((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, *EXPLICIT_STARS_SITES, "Full Tilt Poker", "PartyPoker", "Unibet", "GGPoker", "Winamax", "BetRivers", "CoinPoker",
+    return frozenset((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, *EXPLICIT_STARS_SITES, "Full Tilt Poker", "PartyPoker", "Unibet", "KingsClub", "GGPoker", "Winamax", "BetRivers", "CoinPoker",
                       *BETONLINE_ROOMS, *WPN_ROOMS, *ipoker_native_rooms(config)))
 
 
