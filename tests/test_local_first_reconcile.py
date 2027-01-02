@@ -193,3 +193,17 @@ def test_the_worker_reconciles_before_its_first_push(local, monkeypatch) -> None
     local.sync._loop()
 
     assert seen == [[1, 2, 3]]
+
+
+def test_full_reconciliation_is_paged_and_preserves_newer_hands(start, monkeypatch) -> None:
+    monkeypatch.setattr(local_first_sync, "RECONCILE_PAGE_SIZE", 3)
+    monkeypatch.setattr(local_first_sync, "RECONCILE_MARGIN", 2)
+    local = start(1, 2)
+    _store(local, *range(3, 12))
+    assert local.sync.reconcile() == 3
+    assert _outbox(local) == [3, 4, 5]
+    _store(local, *range(12, 22))
+    assert local.sync.reconcile() == 3
+    assert local.sync.reconcile() == 3
+    assert local.sync.reconcile() == 10
+    assert _outbox(local) == list(range(3, 22))
