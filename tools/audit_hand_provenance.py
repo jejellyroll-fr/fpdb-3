@@ -305,6 +305,13 @@ def _evidence_snapshot(evidence):
     return path, _file_state(path)
 
 
+def _validated_stored_decision(payload, flag):
+    decision = decode_hand_provenance(payload)
+    if not isinstance(flag, int) or isinstance(flag, bool) or flag not in (0, 1) or bool(flag) != decision.resolved:
+        raise ValueError("Invalid stored resolution flag")
+    return decision
+
+
 def _stored_provenance(db, tables):
     """Count stored evidence states without exporting records or identifiers."""
     counts = dict.fromkeys(("historical_unknown", "resolved", "unresolved", "invalid"), 0)
@@ -320,13 +327,45 @@ def _stored_provenance(db, tables):
             counts["historical_unknown"] += 1
             continue
         try:
-            decision = decode_hand_provenance(payload)
-            if type(flag) is not int or flag not in (0, 1) or bool(flag) != decision.resolved:
-                raise ValueError
+            decision = _validated_stored_decision(payload, flag)
         except (ValueError, KeyError, TypeError, AttributeError):
             counts["invalid"] += 1
         else:
             counts["resolved" if decision.resolved else "unresolved"] += 1
+    return {"coverage": "complete", "counts": counts}
+
+
+def _stored_room_comparison(db, tables):
+    """Compare resolved declarations with the stored game site at hand grain."""
+    required = {"hands": "gametypeid sourceprovenance sourceresolved",
+                "gametypes": "id siteid", "sites": "id name"}
+    if not _available(tables, required):
+        return {"coverage": "unavailable", "counts": None}
+    counts = dict.fromkeys(("consistent", "mismatch_candidate", "unverifiable", "ambiguous"), 0)
+    # Group the lookup tables first so duplicate IDs cannot multiply hands.
+    query = """
+        SELECT CASE WHEN length(CAST(h.sourceProvenance AS BLOB)) > ? THEN ''
+                    ELSE h.sourceProvenance END, h.sourceResolved, g.n, s.n, s.name
+        FROM Hands h
+        LEFT JOIN (SELECT id, COUNT(*) n, MIN(siteId) siteId FROM Gametypes GROUP BY id) g ON g.id=h.gametypeId
+        LEFT JOIN (SELECT id, COUNT(*) n, MIN(name) name FROM Sites GROUP BY id) s ON s.id=g.siteId
+        WHERE h.sourceResolved=1
+    """
+    for payload, flag, games, sites, name in db.execute(query, (MAX_PROVENANCE_BYTES,)):
+        try:
+            decision = _validated_stored_decision(payload, flag)
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+        if not decision.resolved:
+            continue
+        if (games or 0) > 1 or (sites or 0) > 1:
+            counts["ambiguous"] += 1
+        elif not _room_key(name):
+            counts["unverifiable"] += 1
+        elif _room_key(decision.room) != _room_key(name):
+            counts["mismatch_candidate"] += 1
+        else:
+            counts["consistent"] += 1
     return {"coverage": "complete", "counts": counts}
 
 
@@ -356,6 +395,7 @@ def audit_snapshot(database, evidence=None):
                 version = row[0]
         checks = _checks(db, tables)
         stored_provenance = _stored_provenance(db, tables)
+        stored_room_comparison = _stored_room_comparison(db, tables)
         independent = _evidence(db, tables, evidence_path)
     finally:
         db.close()
@@ -369,6 +409,7 @@ def audit_snapshot(database, evidence=None):
         "schema_version": version,
         "checks": checks,
         "stored_provenance": stored_provenance,
+        "stored_room_comparison": stored_room_comparison,
         "independent_evidence": independent,
         "limitations": [
             "Repeated IDs across rooms and multiple hero seats can be legitimate.",
@@ -378,6 +419,7 @@ def audit_snapshot(database, evidence=None):
             "Explicit room conflicts rely on the supplied evidence being independently verified.",
             "Matched evidence counts comparable records, including conflicts. Ambiguous lookups remain unverifiable.",
             "Stored provenance validation checks record structure and the resolved flag, not independent origin proof.",
+            "A declared room differing from the stored site is a candidate; aliases require independent review.",
         ],
     }
 
@@ -387,6 +429,7 @@ def summarize(report):
     for name, check in report["checks"].items():
         lines.append(f"{name}: {check['count']} ({check['confidence']}, {check['coverage']})")
     lines.append("Stored provenance: " + json.dumps(report["stored_provenance"], sort_keys=True))
+    lines.append("Stored room comparison: " + json.dumps(report["stored_room_comparison"], sort_keys=True))
     lines.append("Independent evidence: " + json.dumps(report["independent_evidence"], sort_keys=True))
     lines.extend(report["limitations"])
     return "\n".join(lines)
