@@ -41,3 +41,7 @@ then acquires and releases the lock repeatedly after an injected database
 failure. The repair succeeds on retry and a further run makes no changes.
 This covers one real repair on the tested platform, with the dialog response
 simulated. The other maintenance writes and long-running endurance remain open.
+
+The same test module exercises a real HUD cache rebuild. An injected insert
+failure preserves the previous cache and releases the lock. A retry rebuilds
+the cache and releases the lock again. The confirmation dialog is simulated.

@@ -2,6 +2,7 @@
 
 import multiprocessing
 import sqlite3
+from functools import partial
 from pathlib import Path
 from types import MethodType, SimpleNamespace
 from unittest.mock import MagicMock
@@ -34,15 +35,29 @@ def _contender_process(directory, name, connection):
         connection.close()
 
 
-def maintenance_action(lock, db):
+def maintenance_action(lock, db, dialog="dia_repair_hand_raises"):
     box = MagicMock()
     box.Yes, box.No = 1, 0
     box.return_value.exec.return_value = box.Yes
-    namespace = {"QMessageBox": box, "log": MagicMock(), "_": str}
+    namespace = {"QMessageBox": box, "log": MagicMock(), "_": str, "partial": partial}
+    for name in (
+        "QDialog",
+        "QVBoxLayout",
+        "QHBoxLayout",
+        "QLabel",
+        "QDateEdit",
+        "QDate",
+        "QPushButton",
+        "QDialogButtonBox",
+    ):
+        namespace[name] = MagicMock()
+    namespace["QDialog"].return_value.exec.return_value = 1
+    namespace["QDateEdit"].return_value.date.return_value.toString.return_value = "2000-01-01"
     window = SimpleNamespace(lock=lock, lockTakenBy=None, db=db, warning_box=MagicMock(), info_box=MagicMock())
+    window._fpdb__calendar_dialog = MagicMock()
     for method in ("obtain_global_lock", "release_global_lock"):
         setattr(window, method, MethodType(_method(method, namespace), window))
-    action = MethodType(_method("dia_repair_hand_raises", namespace), window)
+    action = MethodType(_method(dialog, namespace), window)
     return action, window
 
 
@@ -124,3 +139,51 @@ def test_raise_repair_releases_after_failure_and_can_retry(tmp_path, monkeypatch
             process.join(10)
         parent.close()
         assert process.exitcode == 0
+
+
+def test_hud_cache_rebuild_failure_preserves_cache_and_releases_lock(tmp_path, monkeypatch, importer, fresh_db):
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+
+    source = tmp_path / "synthetic.txt"
+    source.write_text(history("PokerStars", 6301), encoding="utf-8")
+    assert importer.addImportFile(
+        str(source), source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+    )
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    cursor.execute("SELECT * FROM HudCache ORDER BY id")
+    before = cursor.fetchall()
+    assert before
+    cursor.execute(
+        "CREATE TRIGGER reject_cache BEFORE INSERT ON HudCache BEGIN SELECT RAISE(ABORT, 'cache failure'); END"
+    )
+    fresh_db.commit()
+    monkeypatch.setattr(interlocks, "LOCK_FILE_DIRECTORY", str(tmp_path))
+    monkeypatch.setattr(interlocks, "owner_file_path", lambda name: str(tmp_path / f"{name}.owner"))
+    name = f"fpdb_cache_{uuid4().hex}"
+    lock, contender = interlocks.InterProcessLock(name), interlocks.InterProcessLock(name)
+    action, _window = maintenance_action(lock, fresh_db, "dia_recreate_hudcache")
+    rebuild = fresh_db.rebuild_cache
+
+    def checked_rebuild(*args, **kwargs):
+        assert lock.heldBy and not contender.acquire("other operation")
+        return rebuild(*args, **kwargs)
+
+    monkeypatch.setattr(fresh_db, "rebuild_cache", checked_rebuild)
+    try:
+        with pytest.raises(sqlite3.IntegrityError, match="cache failure"):
+            action(None)
+        cursor.execute("SELECT * FROM HudCache ORDER BY id")
+        assert cursor.fetchall() == before
+        assert contender.acquire("after failure")
+        contender.release()
+        cursor.execute("DROP TRIGGER reject_cache")
+        fresh_db.commit()
+        action(None)
+        cursor.execute("SELECT COUNT(*) FROM HudCache")
+        assert cursor.fetchone()[0] > 0
+        assert contender.acquire("after retry")
+    finally:
+        lock.release()
+        contender.release()
+        cursor.close()
