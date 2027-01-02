@@ -31,7 +31,7 @@ from dataclasses import dataclass, field
 from typing import Any, Final
 
 from . import research_browser as rb
-from .analytics_query import Cutoff, Query, run_query
+from .analytics_query import Cutoff, Query, binary_frequency, run_query
 from .research_studies import StudySpec
 from .research_uncertainty import (
     DEFAULT_ICC,
@@ -66,19 +66,26 @@ class ResponseTally:
     """One outcome of a population: its numerator, its denominator, its interval."""
 
     response: str
-    actions: int
-    opportunities: int
+    actions: int | None
+    opportunities: int | None
     interval: Interval | None = None
 
     @property
     def rate(self) -> float | None:
         """The share of the opportunities that took this outcome, or ``None``."""
-        return self.actions / self.opportunities if self.opportunities else None
+        _, reason = binary_frequency(self.actions, self.opportunities)
+        return None if reason else self.actions / self.opportunities
+
+    @property
+    def frequency_reason(self) -> str | None:
+        return binary_frequency(self.actions, self.opportunities)[1]
 
     def as_text(self) -> str:
         """The outcome in one line: numerator, denominator and its interval."""
-        if not self.opportunities:
+        if self.frequency_reason == "no_opportunity":
             return f"{self.response}: no opportunity in this population"
+        if self.frequency_reason is not None:
+            return f"{self.response}: rate unavailable ({self.frequency_reason})"
         text = f"{self.response}: {self.actions}/{self.opportunities}"
         if self.rate is not None:
             text += f" ({self.rate * 100:.1f}%)"
@@ -146,6 +153,7 @@ class StudyEvidence:  # pylint: disable=too-many-instance-attributes  # one popu
                     "actions": tally.actions,
                     "opportunities": tally.opportunities,
                     "rate": tally.rate,
+                    "frequency_reason": tally.frequency_reason,
                 }
                 for tally in self.responses
             ],
@@ -196,13 +204,18 @@ def _tally(
     if metric is None:
         raise KeyError(f"unknown response {response!r}; known: {sorted(RESPONSE_METRICS)}")
     result = run_query(db, Query(metric=metric, filters=dict(filters), cutoff=cutoff))
-    opportunities = sum(row.opportunities for row in result.rows)
-    actions = sum(row.actions for row in result.rows)
+    opportunities = None if any(row.frequency_reason == "missing_denominator" for row in result.rows) else sum(
+        row.opportunities for row in result.rows
+    )
+    actions = None if any(row.frequency_reason == "missing_numerator" for row in result.rows) else sum(
+        row.actions for row in result.rows
+    )
+    _, reason = binary_frequency(actions, opportunities)
     return ResponseTally(
         response=response,
         actions=actions,
         opportunities=opportunities,
-        interval=sample.interval(actions, icc=icc) if sample.uncertainty_available else None,
+        interval=sample.interval(actions, icc=icc) if reason is None and sample.uncertainty_available else None,
     )
 
 
@@ -234,11 +247,15 @@ def _notes(
             f"Actor cards unknown for {sample.decisions - actor_known} of {sample.decisions} "
             "decisions: the actor folded without showing, or the hand was never classified.",
         )
-    if any(not tally.opportunities for tally in responses):
-        empty = ", ".join(tally.response for tally in responses if not tally.opportunities)
+    if any(tally.frequency_reason == "no_opportunity" for tally in responses):
+        empty = ", ".join(tally.response for tally in responses if tally.frequency_reason == "no_opportunity")
         notes.append(
             f"No opportunity for {empty} in this population: an absent outcome is not a 0% rate.",
         )
+    for reason in ("missing_denominator", "missing_numerator"):
+        missing = ", ".join(tally.response for tally in responses if tally.frequency_reason == reason)
+        if missing:
+            notes.append(f"Rate unavailable for {missing} ({reason}).")
     if 0 < sample.decisions < SPARSE_DECISIONS or (0 < sample.clusters < 3):  # noqa: PLR2004 - two clusters is the floor
         notes.append(
             f"Sparse sample: {sample.decisions} decisions from {sample.clusters} independent "
