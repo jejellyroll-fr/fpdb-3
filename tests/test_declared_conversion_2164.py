@@ -2,6 +2,7 @@
 
 import os
 from contextlib import ExitStack
+from dataclasses import replace
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -14,6 +15,7 @@ from fpdb_3_legacy.import_origin_preview import preview_stars_origins
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.helpers.analytics_golden import build_config
+from tests.test_atomic_hand_admission_2166 import counts
 from tests.test_stars_room_boundaries_2163 import history
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,8 +72,6 @@ def test_attested_conversion_preview_import_and_reload(tmp_path, backend):
 
 
 def test_conversion_requires_attestation_and_rejects_conflicting_headers(legacy_config):
-    from dataclasses import replace
-
     for declaration in (replace(DECLARATION, preserves_source_ids=False), replace(DECLARATION, id_namespace=None)):
         parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False, source_declaration=declaration)
         with pytest.raises(FpdbParseError, match="lossless provenance"):
@@ -88,3 +88,32 @@ def test_conversion_refuses_ids_that_cannot_be_stored_losslessly(legacy_config, 
     preview = preview_stars_origins(text, legacy_config, DECLARATION)
     assert preview.counts["declared"] == 0
     assert preview.counts["conflicting"] + preview.counts["unsupported"] == 1
+
+
+@pytest.mark.parametrize("declaration,changed,expected", [
+    (replace(DECLARATION, producer="Another synthetic converter"), False, "duplicate"),
+    (replace(DECLARATION, id_namespace="Different ID system"), False, "conflicting"),
+    (DECLARATION, True, "conflicting"),
+])
+def test_conversion_reimport_after_restart_preserves_identity(
+    tmp_path, legacy_config, importer, fresh_db, declaration, changed, expected
+):
+    source = tmp_path / "first.txt"
+    source.write_text(history("PokerStars", 1001))
+    assert importer.addImportFile(str(source), source_declaration=DECLARATION)
+    assert importer.runImport()[0] == 1
+    before = counts(fresh_db)
+    repeat = tmp_path / "repeat.txt"
+    repeat.write_text(source.read_text().replace("Aster", "OtherA") if changed else source.read_text())
+    restarted = Importer(None, {"testData": False, "threads": 1}, legacy_config, sql=None)
+    try:
+        preview = preview_stars_origins(repeat.read_text(), legacy_config, declaration,
+                                       lookup_stored=restarted.database.stored_hand_identities)
+        assert preview.counts[expected] == 1
+        assert counts(fresh_db) == before
+        assert restarted.addImportFile(str(repeat), source_declaration=declaration)
+        result = restarted.runImport()
+        assert result[:3] == ((0, 1, 0) if expected == "duplicate" else (0, 0, 1))
+        assert counts(fresh_db) == before
+    finally:
+        restarted.close()
