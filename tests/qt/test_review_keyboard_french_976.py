@@ -29,15 +29,15 @@ def test_french_review_controls_and_keyboard_menu(
         viewer.resize(1200, 800)
         viewer.show()
         viewer.activateWindow()
-        bar = viewer.review_bar
-        assert bar.accessibleName() == "Filtre de revue"
-        assert [button.text() for button in bar.buttons.values()] == [
+        review_bar = viewer.review_bar
+        assert review_bar.accessibleName() == "Filtre de revue"
+        assert [button.text() for button in review_bar.buttons.values()] == [
             "Toutes les mains",
             "Favoris",
             "À revoir",
             "Revue faite",
         ]
-        favorite = bar.buttons["favorites"]
+        favorite = review_bar.buttons["favorites"]
         favorite.setFocus()
         qtbot.keyClick(favorite, Qt.Key.Key_Space)
         assert set(viewer.all_handids) == set(hands[:3])
