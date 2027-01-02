@@ -2134,7 +2134,8 @@ class Importer:
                         )
                         if eligible_for_statistics(hand):
                             hand.insertPlayerAutoNotes(self.database, i == last_statistical_index)
-                        hand.updateTourneyResults(self.database)
+                        if eligible_for_statistics(hand):
+                            hand.updateTourneyResults(self.database)
                         hand.insertHandsActions(
                             self.database,
                             doinsert,
