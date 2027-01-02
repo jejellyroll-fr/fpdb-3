@@ -48,7 +48,7 @@ def _owners(config):
 
 
 @pytest.mark.parametrize("backend", ENGINES)
-def test_mixed_rooms_restart_and_colliding_ids(tmp_path, backend):
+def test_mixed_rooms_restart_and_colliding_ids(tmp_path, backend):  # noqa: PLR0915 - existing cohesive routine
     if backend not in {"sqlite", "postgresql", "mariadb", "mysql"}:
         pytest.fail("Unsupported disposable backend")
     with ExitStack() as stack:
