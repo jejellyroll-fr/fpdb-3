@@ -3236,7 +3236,7 @@ msgstr ""
 msgid "%s (wins)"
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_render.py
 msgid "2-7 low"
 msgstr ""
 
@@ -3254,6 +3254,10 @@ msgstr ""
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Automatiškai įrašyti pakeitimus"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Bottom"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Calculated low"
@@ -3297,6 +3301,11 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "FPDB rankų grotuvas"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Final result"
+msgstr "Grynasis rezultatas (BB)"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Flush"
@@ -3344,6 +3353,15 @@ msgstr ""
 msgid "Hand >|"
 msgstr "Ranka"
 
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiStudyDashboard.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Hero"
+msgstr "Herojus"
+
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Hide Cards"
@@ -3361,6 +3379,16 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "List the hand's actions and jump to one of them (A)"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Middle"
+msgstr "Vidurinė spalva:"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Middle or bottom"
+msgstr "Vidurinė spalva:"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3432,6 +3460,10 @@ msgid "Play or pause"
 msgstr "Naudotojo vardas"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback is unavailable because this capture has no timeline."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Playback speed"
 msgstr ""
 
@@ -3481,6 +3513,11 @@ msgstr ""
 #, fuzzy
 msgid "Send this hand's preflop decisions to PreflopAdvisor"
 msgstr "Siųsti šios rankos preflopo sprendimus į PreflopAdvisor"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Session total"
+msgstr "Sesijų statistika"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -3575,8 +3612,32 @@ msgid "Three of a kind"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Top"
+msgstr "Iki:"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Two pair"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Unassigned rows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Unknown"
+msgstr "Nežinoma svetainė"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Unknown row"
+msgstr "Nežinoma svetainė"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3601,6 +3662,11 @@ msgstr ""
 #, fuzzy, python-format
 msgid "cashout %s"
 msgstr "EV cashout"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "pts"
+msgstr "Veiksmai"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -4399,16 +4465,6 @@ msgid "Try one of these:"
 msgstr "Išbandykite vieną iš šių:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/longitudinal_curve_widget.py
-#: fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/replay_range_dialog.py
-#: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Unknown"
-msgstr "Nežinoma svetainė"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Nežinoma (-os) grupavimo dimensija (-os): {names}. Žinomos: {known}."
@@ -4700,15 +4756,6 @@ msgstr "Palyginti su lauku"
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Decision threshold not applied to hand counts."
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py
-#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Hero"
-msgstr "Herojus"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -6842,13 +6889,17 @@ msgstr "VIDURYS:"
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
-msgid "Open DB Replayer"
-msgstr "Atidaryti DB grotuvą"
+msgid "Open Hand Folder"
+msgstr "Atidaryti rankų aplanką"
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
-msgid "Open Hand Folder"
-msgstr "Atidaryti rankų aplanką"
+msgid "Open Replayer"
+msgstr "Atidaryti DB grotuvą"
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Open Replayer to review this saved OFC hand."
+msgstr ""
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
@@ -6899,6 +6950,10 @@ msgstr "SwC Poker - fiksavimo konsolė ir grotuvas"
 #, fuzzy
 msgid "TOP :"
 msgstr "VIRŠUS:"
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Use the shared Replayer"
+msgstr ""
 
 #: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
@@ -14441,7 +14496,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 11:33+0100\n"
+"POT-Creation-Date: 2027-01-02 12:33+0100\n"
 "PO-Revision-Date: 2011-07-09 14:23+0000\n"
 "Last-Translator: OvidijusSv <OvidijusSv@gmail.com>\n"
 "Language-Team: Lithuanian (Lithuania) (http://www.transifex.net/projects/p/"

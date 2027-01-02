@@ -3201,7 +3201,7 @@ msgstr ""
 msgid "%s (wins)"
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_render.py
 msgid "2-7 low"
 msgstr ""
 
@@ -3219,6 +3219,10 @@ msgstr ""
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Változások automatikus mentése"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Bottom"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Calculated low"
@@ -3264,6 +3268,11 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "FPDB leosztás-visszajátszó"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Final result"
+msgstr "Nettó eredmény (BB)"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Flush"
@@ -3313,6 +3322,15 @@ msgstr ""
 msgid "Hand >|"
 msgstr "Leosztás"
 
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiStudyDashboard.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Hero"
+msgstr "Hős"
+
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Hide Cards"
@@ -3330,6 +3348,16 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "List the hand's actions and jump to one of them (A)"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Middle"
+msgstr "Középső szín:"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Middle or bottom"
+msgstr "Középső szín:"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3404,6 +3432,10 @@ msgid "Play or pause"
 msgstr "Játékosok"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback is unavailable because this capture has no timeline."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Playback speed"
 msgstr ""
 
@@ -3453,6 +3485,12 @@ msgstr ""
 #, fuzzy
 msgid "Send this hand's preflop decisions to PreflopAdvisor"
 msgstr "A leosztás preflop döntéseinek elküldése a PreflopAdvisornak"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Session Stats"
+msgid "Session total"
+msgstr "Session statisztikák"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -3548,9 +3586,35 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
+msgid "Top"
+msgstr "Eddig:"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
 #| msgid "Pocket pairs"
 msgid "Two pair"
 msgstr "Osztott párok"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Unassigned rows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown"
+msgstr "Ismeretlen terem"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown row"
+msgstr "Ismeretlen terem"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3575,6 +3639,11 @@ msgstr ""
 #, fuzzy, python-format
 msgid "cashout %s"
 msgstr "EV-kifizetés"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "pts"
+msgstr "Műveletek"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -4378,17 +4447,6 @@ msgid "Try one of these:"
 msgstr "Próbálja ki ezek egyikét:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/longitudinal_curve_widget.py
-#: fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/replay_range_dialog.py
-#: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-#| msgid "Unknown Site"
-msgid "Unknown"
-msgstr "Ismeretlen terem"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Ismeretlen csoportosítási dimenzió(k): {names}. Ismertek: {known}."
@@ -4680,15 +4738,6 @@ msgstr "Összevetés a fielddel"
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Decision threshold not applied to hand counts."
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py
-#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Hero"
-msgstr "Hős"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -6834,13 +6883,17 @@ msgstr "MIDDLE:"
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
-msgid "Open DB Replayer"
-msgstr "Adatbázis-visszajátszó megnyitása"
+msgid "Open Hand Folder"
+msgstr "Leosztásmappa megnyitása"
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
-msgid "Open Hand Folder"
-msgstr "Leosztásmappa megnyitása"
+msgid "Open Replayer"
+msgstr "Adatbázis-visszajátszó megnyitása"
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Open Replayer to review this saved OFC hand."
+msgstr ""
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
@@ -6891,6 +6944,10 @@ msgstr "SwC Poker - Rögzítőkonzol és visszajátszó"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Use the shared Replayer"
+msgstr ""
 
 #: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
@@ -14527,7 +14584,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 11:33+0100\n"
+"POT-Creation-Date: 2027-01-02 12:33+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"

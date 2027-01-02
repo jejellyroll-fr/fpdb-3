@@ -3232,7 +3232,7 @@ msgstr ""
 msgid "%s (wins)"
 msgstr ""
 
-#: fpdb_3_legacy/GuiReplayer.py
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_render.py
 msgid "2-7 low"
 msgstr ""
 
@@ -3250,6 +3250,10 @@ msgstr ""
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Salvar alterações automaticamente"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Bottom"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Calculated low"
@@ -3294,6 +3298,11 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "Replayer de mãos FPDB"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Final result"
+msgstr "Resultado líquido (BB)"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Flush"
@@ -3341,6 +3350,15 @@ msgstr ""
 msgid "Hand >|"
 msgstr "Mão"
 
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiStudyDashboard.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Hero"
+msgstr "Herói"
+
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Hide Cards"
@@ -3358,6 +3376,16 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "List the hand's actions and jump to one of them (A)"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Middle"
+msgstr "Cor intermediária:"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Middle or bottom"
+msgstr "Cor intermediária:"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3429,6 +3457,10 @@ msgid "Play or pause"
 msgstr "Nome de Usuário"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback is unavailable because this capture has no timeline."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Playback speed"
 msgstr ""
 
@@ -3478,6 +3510,11 @@ msgstr ""
 #, fuzzy
 msgid "Send this hand's preflop decisions to PreflopAdvisor"
 msgstr "Enviar as decisões pré-flop desta mão ao PreflopAdvisor"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Session total"
+msgstr "Estatísticas de sessão"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -3572,8 +3609,32 @@ msgid "Three of a kind"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Top"
+msgstr "Para:"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Two pair"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Unassigned rows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Unknown"
+msgstr "Sala desconhecida"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Unknown row"
+msgstr "Sala desconhecida"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3598,6 +3659,11 @@ msgstr ""
 #, fuzzy, python-format
 msgid "cashout %s"
 msgstr "Cashout por EV"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "pts"
+msgstr "Ações"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -4398,16 +4464,6 @@ msgid "Try one of these:"
 msgstr "Experimente uma destas:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/longitudinal_curve_widget.py
-#: fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/replay_range_dialog.py
-#: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Unknown"
-msgstr "Sala desconhecida"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr ""
@@ -4699,15 +4755,6 @@ msgstr "Comparar com o field"
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Decision threshold not applied to hand counts."
 msgstr ""
-
-#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py
-#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Hero"
-msgstr "Herói"
 
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
@@ -6842,13 +6889,17 @@ msgstr "MIDDLE:"
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
-msgid "Open DB Replayer"
-msgstr "Abrir replayer do BD"
+msgid "Open Hand Folder"
+msgstr "Abrir pasta de mãos"
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
-msgid "Open Hand Folder"
-msgstr "Abrir pasta de mãos"
+msgid "Open Replayer"
+msgstr "Abrir replayer do BD"
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Open Replayer to review this saved OFC hand."
+msgstr ""
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
@@ -6899,6 +6950,10 @@ msgstr "SwC Poker - Console de captura e replayer"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Use the shared Replayer"
+msgstr ""
 
 #: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
@@ -14445,7 +14500,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 11:33+0100\n"
+"POT-Creation-Date: 2027-01-02 12:33+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"

@@ -65,3 +65,24 @@ was scanned. For #1457, stored pre-fix all-in EV rows for affected draw hands
 may differ from a fresh calculation, while hands without eligible complete
 showdowns cannot be reconstructed from these tests. Historical impact counts
 and any repair require a separate authorized audit and repair process.
+
+## Native-format synthetic replay and SQL · 2 January 2027
+
+An independently written KingsClub-format 2-7 Razz hand exercises complete
+and unrevealed holdings. The queen-low and seven-low results are checked
+against the stored values and selected ranks. The tests verify the 90-unit
+pot, equal 45-unit contributions, duplicate import, reconnect, and fresh
+imports with the external evaluator enabled and disabled. SQLite, PostgreSQL,
+MariaDB and MySQL passed on macOS ARM64.
+
+The replay now highlights the selected five cards for a contested winner
+with seven valid known cards. Incomplete holdings and uncontested awards do
+not produce a calculated combination. Existing room descriptions take priority.
+Stud completions also debit the correct increment in replay. The visual
+review used private offscreen renders at 1100×700 and 640×480. Real-room
+histories, native Windows rendering and 2-7 Razz equity remain unverified.
+
+```sh
+QT_QPA_PLATFORM=offscreen python -m pytest -o addopts= -q \
+  tests/test_kingsclub_razz27_display_1581.py tests/test_replay_hud_layout.py
+```

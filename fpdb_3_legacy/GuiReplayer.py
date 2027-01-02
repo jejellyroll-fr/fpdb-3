@@ -703,7 +703,7 @@ def action_colors(action: str | None, highlighted: bool = False) -> tuple[QColor
     normalized = (action or "").lower()
     if normalized == "folds":
         return QColor("#2a2226"), QColor("#ff6f79"), QColor("#ff6f79")
-    if normalized in {"bets", "raises"}:
+    if normalized in {"bets", "raises", "completes"}:
         return QColor("#202735"), QColor("#d45aff"), QColor("#ffe769")
     if normalized in {"calls", "checks"}:
         return QColor("#17252a"), QColor("#58d68d"), QColor("#9ee8b6")
@@ -2159,7 +2159,8 @@ class GuiReplayer(QWidget):
                 top = QRectF(name_rect.x(), name_rect.y(), name_rect.width(), name_rect.height() / 2)
                 bottom = top.translated(0, top.height())
                 precision = max(0, -score.normalize().as_tuple().exponent) if score is not None else 0
-                score_text = _("Unknown") if score is None else f"{format_number(score, precision, show_plus=True)} { _('pts')}"
+                points_label = _("pts")
+                score_text = _("Unknown") if score is None else f"{format_number(score, precision, show_plus=True)} {points_label}"
             else:
                 top, bottom, score_text = name_rect, None, ""
             title = QFontMetrics(painter.font()).elidedText(title, Qt.TextElideMode.ElideRight, int(top.width()))
@@ -2213,7 +2214,8 @@ class GuiReplayer(QWidget):
         if state.phase == "result":
             lines = [f"{name}: {points} pts" for name, points in state.scores.items()]
             lines.extend(f"{name}: payout {amount}" for name, amount in state.payouts.items())
-            lines.extend(f"{name}: {_('Session total')} {points}" for name, points in state.session_totals.items())
+            session_label = _("Session total")
+            lines.extend(f"{name}: {session_label} {points}" for name, points in state.session_totals.items())
             if layout.timeline_mode == "compact":
                 painter.drawText(rect.adjusted(10, 5, -10, -5),
                                  Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap, " · ".join(lines))
@@ -2306,8 +2308,9 @@ class GuiReplayer(QWidget):
                 if state.phase == "result":
                     details.extend(f"{name}: {score} pts" for name, score in state.scores.items())
                     details.extend(f"{name}: {amount}" for name, amount in state.payouts.items())
-                    details.extend(f"{name}: {_('Session total')} {score}" for name, score in state.session_totals.items())
-                    details.extend(f"{_('Unassigned rows')}: {' '.join(row)}" for row in state.unassigned_rows)
+                    session_label, unassigned_label = _("Session total"), _("Unassigned rows")
+                    details.extend(f"{name}: {session_label} {score}" for name, score in state.session_totals.items())
+                    details.extend(f"{unassigned_label}: {' '.join(row)}" for row in state.unassigned_rows)
                 description = "\n".join(details)
                 self.canvas.setToolTip(description)
                 self.canvas.setAccessibleDescription(description)
@@ -4449,7 +4452,7 @@ class TableState:
         if action[1] == "folds" or action[1] == "checks":
             if action[1] == "folds":
                 player.folded = True
-        elif action[1] == "raises" or action[1] == "bets":
+        elif action[1] in ("raises", "bets", "completes"):
             if self.allinThisStreet:
                 self.called = Decimal(self.bet)
             else:
