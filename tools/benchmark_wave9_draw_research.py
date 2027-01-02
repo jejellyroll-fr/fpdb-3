@@ -73,6 +73,7 @@ def _populate(root: Path, folder: Path, count: int, config, db):
 
     folder.mkdir(parents=True, exist_ok=True)
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
+    importer.setCallHud(False)
     importer.database = db
     source = (root / FIXTURE).read_text(encoding="utf-8")
     if SOURCE_ID not in source:

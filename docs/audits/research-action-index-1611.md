@@ -230,3 +230,26 @@ These local repeated-fixture measurements exclude database server CPU and do
 not establish a production latency budget. Reproduce with the disposable SQL
 command above and `FPDB_1611_PROFILE_HANDS=128`,
 `FPDB_1611_PROFILE_RUNS=3`, `FPDB_1611_PROFILE_MEMORY=1`.
+
+## Repeated isolated SQLite measurements
+
+The benchmark now disables HUD notifications before importing its synthetic
+fixture copies. A regression test rejects any attempt to create a HUD sender.
+On macOS ARM64, Python 3.12.14 and SQLite 3.53.1, three uninstrumented runs
+were timed after the counted pass. A separate traced run measured allocations.
+Every run matched the report digest. The host was shared and no dedicated
+latency budget is inferred.
+
+| Hands | Decisions | SELECTs | Indexes | Normalizations | CPU ms | Elapsed ms | Peak traced bytes |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 7,000 | 73 | 1,000 | 1,000 | 4,145.306 | 4,146.669 | 161,411,890 |
+| 2,000 | 14,000 | 145 | 2,000 | 2,000 | 8,563.364 | 8,566.259 | 321,646,386 |
+
+The report digests match the earlier 1,000 and 2,000 hand samples above.
+The corpus repeats one repository fixture with distinct synthetic identifiers.
+It cannot establish diverse-history throughput.
+
+```sh
+QT_QPA_PLATFORM=offscreen python -m tools.benchmark_research_index_pipeline \
+  --hands 1000 2000 --runs 3 --memory
+```
