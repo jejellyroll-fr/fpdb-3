@@ -1035,7 +1035,10 @@ def _hand_timeline_context(
     players: set[str] = set()
     unsupported_reason = None
 
-    is_nlhe = isinstance(gametype, dict) and gametype.get("base") == "hold" and gametype.get("limitType") == "nl"
+    is_nlhe = (
+        isinstance(gametype, dict) and gametype.get("base") == "hold"
+        and canonical_variant(gametype.get("category", ""), gametype.get("limitType", "")) == "NLHE"
+    )
     is_plo4 = (
         isinstance(gametype, dict) and gametype.get("base") == "hold"
         and canonical_variant(gametype.get("category", ""), gametype.get("limitType", "")) == "PLO4"
