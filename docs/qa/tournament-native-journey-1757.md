@@ -20,3 +20,32 @@ QT_QPA_PLATFORM=cocoa python -m pytest -q -rs \
   tests/qt/test_tournament_replay_sync.py
 QT_QPA_PLATFORM=offscreen python -m pytest -q tests/qt/test_tournament_replay_sync.py
 ```
+
+## Linux ARM64 with X11
+
+The cash, tournament and keyboard-palette journeys passed on Debian Trixie
+ARM64 using Qt's XCB backend, Xvfb and Openbox. Both virtual screen sizes,
+1280 × 720 and 1024 × 768, passed all seven tests with networking disabled.
+The test for forwarding a tournament preview now mocks the filtered replay
+population and checks that the selected hand also updates the chip series.
+
+Run on a Linux test installation with the project dependencies, pytest-qt,
+Xvfb and Openbox available.
+
+```sh
+Xvfb :99 -screen 0 1280x720x24 -ac &
+xvfb_pid=$!
+export DISPLAY=:99 QT_QPA_PLATFORM=xcb FPDB_HUD_NOTIFY=0
+sleep 2
+openbox &
+openbox_pid=$!
+sleep 1
+python -m pytest -q -o addopts= -p no:cacheprovider \
+  tests/qt/test_cash_navigation_journey_1757.py \
+  tests/qt/test_tourney_navigation_journey_1757.py \
+  tests/qt/test_navigation_palette_1757.py
+kill "$openbox_pid" "$xvfb_pid"
+```
+
+The virtual screens exercise X11 focus and navigation. Physical scaling,
+Windows Snap and screen readers remain unverified.
