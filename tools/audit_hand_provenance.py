@@ -29,10 +29,15 @@ def _file_state(path):
 
 
 def _snapshot_state(path):
-    for suffix in ("-wal", "-journal"):
+    for suffix in ("-wal", "-journal", "-shm"):
         sidecar = Path(str(path) + suffix)
-        if sidecar.exists() and sidecar.stat().st_size:
+        if sidecar.is_symlink():
+            raise AuditError("Snapshot has a SQLite sidecar")
+        if not sidecar.exists():
+            continue
+        if suffix in ("-wal", "-journal") and sidecar.stat().st_size:
             raise AuditError("Snapshot has a nonempty journal or WAL")
+        raise AuditError("Snapshot has a SQLite sidecar")
     return _file_state(path)
 
 
