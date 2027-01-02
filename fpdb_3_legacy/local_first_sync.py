@@ -67,6 +67,9 @@ PUSH_TABLES = ("Hands", "HandsPlayers", "HandsActions")
 RECONCILE_MARGIN = 1000
 # Polls between two passes (about 30 s at the default poll_s).
 RECONCILE_EVERY = 15
+# A transaction may commit after arbitrarily many newer IDs. Revisit the
+# entire eligible range periodically, while keeping ordinary passes small.
+RECONCILE_FULL_EVERY = 120
 STATE_DDL = "CREATE TABLE IF NOT EXISTS fpdb_sync_state (name VARCHAR(64) PRIMARY KEY, value BIGINT NOT NULL)"
 STATE_FLOOR_NAME = "reconcile_floor"
 STATE_GET_SQLITE = "SELECT value FROM fpdb_sync_state WHERE name = ?"
@@ -138,6 +141,7 @@ class LocalFirstSync:
         # import of this process can commit a hand.
         self._reconcile_floor: int | None = None
         self._reconciled_up_to = 0
+        self._reconcile_passes = 0
         try:
             with self._outbox_transaction() as c:
                 self._reconcile_floor = self._persisted_floor(c)
@@ -228,7 +232,8 @@ class LocalFirstSync:
         Returns how many hands were added. A worker's first pass searches from
         the floor kept in ``fpdb_sync_state``; later ones from
         :data:`RECONCILE_MARGIN` ids below the newest hand the previous pass
-        saw, never below that floor. A local database with no Hands table yet
+        saw, never below that floor. Periodic full passes also find older late
+        commits. A local database with no Hands table yet
         adds nothing.
         """
         insert = RECONCILE_SQLITE if self.local_db.backend == 4 else RECONCILE_MYSQL
@@ -236,17 +241,19 @@ class LocalFirstSync:
             with self._outbox_transaction() as c:
                 if self._reconcile_floor is None:
                     self._reconcile_floor = self._persisted_floor(c)
-                if self._reconciled_up_to == 0:
+                if self._reconciled_up_to == 0 or self._reconcile_passes % RECONCILE_FULL_EVERY == 0:
                     lower = self._reconcile_floor
                 else:
                     lower = max(self._reconciled_up_to - RECONCILE_MARGIN, self._reconcile_floor)
                 c.execute(insert, (lower,))
                 added = max(c.rowcount, 0)
                 c.execute(RECONCILE_NEWEST)
-                self._reconciled_up_to = int(c.fetchone()[0] or 0)
+                newest = int(c.fetchone()[0] or 0)
         except Exception:  # noqa: BLE001 - a missing table or a busy file: the next pass retries.
             log.debug("Outbox reconciliation skipped", exc_info=True)
             return 0
+        self._reconciled_up_to = newest
+        self._reconcile_passes += 1
         if added:
             log.info("Local-first outbox: %d hand(s) stored without a mark are queued for the server", added)
         latency_profile.count("sync_outbox_reconciled", added)
