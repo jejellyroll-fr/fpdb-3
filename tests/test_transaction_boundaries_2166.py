@@ -24,6 +24,10 @@ TABLES = (
     ("TourneyTypes", "SELECT * FROM TourneyTypes"), ("TourneysPlayers", "SELECT * FROM TourneysPlayers"),
     ("HudCache", "SELECT * FROM HudCache"), ("CardsCache", "SELECT * FROM CardsCache"),
     ("PositionsCache", "SELECT * FROM PositionsCache"),
+    ("Boards", "SELECT * FROM Boards"), ("BoardFeatures", "SELECT * FROM BoardFeatures"),
+    ("PlayerAutoNotes", "SELECT * FROM PlayerAutoNotes"),
+    ("Sessions", "SELECT * FROM Sessions"), ("SessionsCache", "SELECT * FROM SessionsCache"),
+    ("TourneysCache", "SELECT * FROM TourneysCache"),
 )
 
 
@@ -58,7 +62,12 @@ def test_import_failure_boundaries_leave_no_partial_rows(tmp_path, backend, monk
 
             folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-rollback-", dir="/tmp"))
             params = stack.enter_context(_server(backend, Path(folder), os.environ.get("FPDB_ADMISSION_MYSQL_BINARY")))
-            config.get_db_parameters().update(params)
+            db_params = config.get_db_parameters()
+            db_params.update(params)
+            config.get_db_parameters = lambda: db_params
+        import_params = config.get_import_parameters()
+        import_params["cacheSessions"] = True
+        config.get_import_parameters = lambda: import_params
         db = Database(config)
         try:
             db.recreate_tables()
