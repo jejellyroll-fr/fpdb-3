@@ -1,8 +1,23 @@
 """Controls for the Research profiling workloads."""
 
+from importlib import import_module
 from pathlib import Path
 
 from tools.benchmark_research_action_index import history, indexed, legacy, verify
+
+
+def test_benchmark_import_never_starts_hud(tmp_path, monkeypatch):
+    from tools.benchmark_wave9_draw_research import _database
+
+    def forbidden_sender():
+        raise AssertionError("Benchmark imports must not publish to the HUD")
+
+    monkeypatch.setattr(import_module("fpdb_3_legacy.Importer"), "ZMQSender", forbidden_sender)
+    db = _database(Path(__file__).resolve().parents[1], tmp_path / "isolated", 2)
+    try:
+        assert db.connection is not None
+    finally:
+        db.disconnect()
 
 
 def test_multistreet_benchmark_compares_all_short_prefixes():
