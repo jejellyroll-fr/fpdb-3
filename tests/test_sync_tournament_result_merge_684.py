@@ -144,8 +144,31 @@ def test_summary_queue_commits_retries_and_keeps_newer_versions(monkeypatch):
         sync.queue_tournament_result(local, 4)
     assert sync.push_tournament_results_once()
     assert remote.execute("SELECT prizepool FROM Tourneys").fetchone() == (None,)
+    _assert_queue_fairness(monkeypatch, sync, local)
     local.close()
     remote.close()
+
+
+def _assert_queue_fairness(monkeypatch, sync, local):
+    with local:
+        local.execute("INSERT INTO Tourneys VALUES (6, 3, NULL, 456, NULL)")
+        sync.queue_tournament_result(local, 4)
+        sync.queue_tournament_result(local, 6)
+    push_records = sync._push_tournament_records
+
+    def fail_one(server, tourney_ids, player_ids, placeholder):
+        if tourney_ids == [6]:
+            raise OSError("unavailable tournament")
+        return push_records(server, tourney_ids, player_ids, placeholder)
+
+    monkeypatch.setattr(sync, "_push_tournament_records", fail_one)
+    with pytest.raises(OSError):
+        sync.push_tournament_results_once()
+    assert sync.push_tournament_results_once()
+    assert local.execute("SELECT local_tourney_id FROM fpdb_sync_tourney_results").fetchall() == [(6,)]
+    monkeypatch.setattr(sync, "_push_tournament_records", push_records)
+    assert sync.push_tournament_results_once()
+    assert not sync.push_tournament_results_once()
 
 
 def test_result_merge_on_disposable_servers():

@@ -134,6 +134,7 @@ class LocalFirstSync:
             self._own_conn.execute("PRAGMA busy_timeout=60000")
         self._id_maps: dict[str, dict[Any, int]] = {}
         self._tourney_types: dict[int, int] = {}  # server tourney id -> server type id
+        self._last_tourney_result_id = 0
         self._batch_hero_ids: set[int] | None = None
         self._ensure_outbox()
         self._users = 0
@@ -335,13 +336,23 @@ class LocalFirstSync:
         ph = self._ph()
         cursor = self._local_conn().cursor()
         try:
-            cursor.execute("SELECT local_tourney_id, token FROM fpdb_sync_tourney_results ORDER BY local_tourney_id LIMIT 1")
+            last_id = getattr(self, "_last_tourney_result_id", 0)
+            cursor.execute(
+                f"SELECT local_tourney_id, token FROM fpdb_sync_tourney_results WHERE local_tourney_id > {ph} "
+                "ORDER BY local_tourney_id LIMIT 1",  # nosec B608  # nosemgrep
+                (last_id,),
+            )
             job = cursor.fetchone()
+            if job is None:
+                cursor.execute("SELECT local_tourney_id, token FROM fpdb_sync_tourney_results ORDER BY local_tourney_id LIMIT 1")
+                job = cursor.fetchone()
         finally:
             cursor.close()
         if job is None:
             return False
         tourney_id, token = job
+        # A permanently failing entry must not starve the rest of the queue.
+        self._last_tourney_result_id = tourney_id
         server = self.server_db_factory()
         try:
             sph = server.sql.query["placeholder"]
