@@ -159,10 +159,12 @@ def _assert_report_filters(cursor, resolved_id):
     assert cursor.fetchall() == []
     cursor.execute(session_query)
     assert cursor.fetchall() == []
-def test_malformed_provenance_is_ignored(tmp_path, importer, fresh_db):
+def test_malformed_provenance_remains_unresolved_on_reload(tmp_path, importer, fresh_db, legacy_config):
+    import json
+
     import pytest
 
-    from fpdb_3_legacy.hand_provenance import HandProvenance
+    from fpdb_3_legacy.hand_provenance import HandProvenance, eligible_for_statistics
 
     for record in ([], None, "invalid"):
         with pytest.raises((ValueError, AttributeError)):
@@ -175,8 +177,25 @@ def test_malformed_provenance_is_ignored(tmp_path, importer, fresh_db):
     try:
         cursor.execute("SELECT id FROM Hands")
         hand_id = cursor.fetchone()[0]
-        cursor.execute("UPDATE Hands SET sourceProvenance = '[]'")
+        record = resolve_provenance(
+            text_format="PokerStars", declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+        ).to_record()
+        malformed = ["[]", "", "{", '{"version": 2}', '{"version": 1}']
+        malformed.extend(json.dumps({**record, key: value}) for key, value in (
+            ("version", True), ("room", 17), ("text_format", None), ("evidence", "header"),
+            ("evidence", [None]), ("kind", "invalid"),
+        ))
+        for value in malformed:
+            cursor.execute("UPDATE Hands SET sourceProvenance = ?, sourceResolved = FALSE", (value,))
+            decision = load_hand_provenance(fresh_db, hand_id)
+            assert decision.reason == SourceReason.INVALID_STORED
+            assert not decision.resolved
+            hand = hand_factory(hand_id, legacy_config, fresh_db)
+            assert hand.source_provenance == decision
+            assert not eligible_for_statistics(hand)
+        cursor.execute("UPDATE Hands SET sourceProvenance = NULL, sourceResolved = NULL")
         assert load_hand_provenance(fresh_db, hand_id) is None
+        assert eligible_for_statistics(hand_factory(hand_id, legacy_config, fresh_db))
     finally:
         cursor.close()
 

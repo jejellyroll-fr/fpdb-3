@@ -155,7 +155,7 @@ def _configure_provenance_mutation(mutation):  # noqa: C901, PLR0912
         _replace_function(
             HandProvenance,
             "resolved",
-            "return self.reason == SourceReason.DECLARED and self.kind != SourceKind.UNKNOWN",
+            "return self.reason == SourceReason.DECLARED and self.kind != SourceKind.UNKNOWN and bool(self.room)",
             "return True",
             is_property=True,
         )

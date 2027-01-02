@@ -20,6 +20,7 @@ class SourceReason(StrEnum):
     UNSUPPORTED = "unsupported_room"
     REFUSED = "conversion_requires_storage"
     UNVERIFIED = "unverified_declaration"
+    INVALID_STORED = "invalid_stored_provenance"
 
 
 def summarize_provenance_counts(counts):
@@ -81,7 +82,7 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
 
     @property
     def resolved(self) -> bool:
-        return self.reason == SourceReason.DECLARED and self.kind != SourceKind.UNKNOWN
+        return self.reason == SourceReason.DECLARED and self.kind != SourceKind.UNKNOWN and bool(self.room)
 
     @property
     def certainty(self) -> SourceCertainty:
@@ -114,8 +115,20 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
 
     @classmethod
     def from_record(cls, record: dict) -> "HandProvenance":
-        if record.get("version") != 1:
+        version = record.get("version") if isinstance(record, dict) else None
+        if not isinstance(version, int) or isinstance(version, bool) or version != 1:
             raise ValueError("Unsupported hand provenance version")
+        optional_strings = ("room", "network", "id_namespace", "format_version", "producer")
+        if (
+            any(record[key] is not None and not isinstance(record[key], str) for key in optional_strings)
+            or not isinstance(record["text_format"], str) or not record["text_format"]
+            or not isinstance(record["evidence"], list)
+            or not all(isinstance(item, str) for item in record["evidence"])
+        ):
+            raise ValueError("Invalid hand provenance fields")
+        kind, reason = SourceKind(record["kind"]), SourceReason(record["reason"])
+        if reason == SourceReason.DECLARED and (not record["room"] or not record["room"].strip() or kind == SourceKind.UNKNOWN):
+            raise ValueError("Declared provenance requires a room and source kind")
         source_hand_id = record.get("source_hand_id")
         if source_hand_id is not None and (
             not isinstance(source_hand_id, str) or not source_hand_id
@@ -129,8 +142,8 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
             record["text_format"],
             record["format_version"],
             record["producer"],
-            SourceKind(record["kind"]),
-            SourceReason(record["reason"]),
+            kind,
+            reason,
             tuple(record["evidence"]),
             source_hand_id,
         )
@@ -285,7 +298,12 @@ def load_hand_provenance(db, hand_id):
     try:
         return HandProvenance.from_record(json.loads(row[0]))
     except (ValueError, KeyError, TypeError, AttributeError):
-        return None
+        # A present but unreadable decision is not a legacy row with no
+        # provenance. Preserve that distinction for reload and its consumers.
+        return HandProvenance(
+            None, None, None, "unknown", None, None,
+            SourceKind.UNKNOWN, SourceReason.INVALID_STORED, (),
+        )
 
 def adapt_queries_for_provenance(db):
     """Keep reports usable when an older database could not be migrated."""
