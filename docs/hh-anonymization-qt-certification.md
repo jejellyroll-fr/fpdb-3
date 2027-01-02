@@ -274,3 +274,28 @@ docker run --rm --network none fpdb-history-smoke
 Le résultat attendu se termine par un objet JSON dont `status` vaut `passed`.
 Supprimer ensuite le contexte temporaire et l’image si leur conservation est
 inutile.
+
+## Aperçu et dialogue empaquetés sous Linux · #1683 et #1630
+
+Sur Debian Trixie ARM64, Python 3.11.18 et PySide6 6.11.1, les deux sondes ont
+réussi sur un même paquet PyInstaller jetable. Qt fonctionnait hors écran et
+le conteneur n’avait pas d’accès réseau pendant les sondes. Le code applicatif
+provenait de `aea36fc2c`, avec les fichiers nommés PT4 exclus du contexte.
+
+Les exemples intégrés ont été validés et bloqués pour l’export. Le fichier
+synthétique local a été masqué, puis l’aperçu réinitialisé sans modifier la
+source. Le dialogue de lot a validé et enregistré une sortie revue.
+Ces résultats ne couvrent pas Windows, Linux x86-64 ni les lecteurs d’écran.
+
+Pour reconstruire et exécuter les deux sondes sur un poste disposant des
+dépendances de build
+
+```sh
+QT_QPA_PLATFORM=offscreen python -m tools.hh_build_dialog_smoke
+```
+
+Le lanceur construit une seule fois et supprime le paquet après les sondes.
+Pour reproduire dans le conteneur décrit ci-dessus, ajouter au contexte
+`tools/hh_build_dialog_smoke.py`, `tools/hh_samples_frozen_smoke.py` et
+`tools/hh_dialog_frozen_smoke.py`, puis lancer
+`docker run --rm --network none fpdb-history-smoke python -m tools.hh_build_dialog_smoke`.
