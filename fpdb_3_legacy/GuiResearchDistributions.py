@@ -47,7 +47,7 @@ class DistributionChartWidget(QWidget):
         self.plot.scene().sigMouseClicked.connect(self._scene_clicked)
         layout.addWidget(self.plot)
 
-    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override  # pylint: disable=invalid-name
         super().resizeEvent(event)
         if self._adaptive_labels and self._bins:
             self._set_axis_labels()
