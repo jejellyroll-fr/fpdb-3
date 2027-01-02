@@ -22,12 +22,14 @@ def test_ownership_audit_preserves_rows_and_checks_both_roots(backend):
             cursor = connection.cursor()
             try:
                 mysql = backend in ("mysql", "mariadb")
-                hand_type = "BIGINT UNSIGNED" if mysql else "BIGINT"
-                tour_type = "INT UNSIGNED" if mysql else "INTEGER"
                 cursor.execute("CREATE TABLE Gametypes (id INTEGER PRIMARY KEY, siteId INTEGER)")
                 cursor.execute("CREATE TABLE TourneyTypes (id INTEGER PRIMARY KEY, siteId INTEGER)")
-                cursor.execute(f"CREATE TABLE Hands (id {hand_type} PRIMARY KEY, gametypeId INTEGER)")
-                cursor.execute(f"CREATE TABLE Tourneys (id {tour_type} PRIMARY KEY, tourneyTypeId INTEGER)")
+                if mysql:
+                    cursor.execute("CREATE TABLE Hands (id BIGINT UNSIGNED PRIMARY KEY, gametypeId INTEGER)")
+                    cursor.execute("CREATE TABLE Tourneys (id INT UNSIGNED PRIMARY KEY, tourneyTypeId INTEGER)")
+                else:
+                    cursor.execute("CREATE TABLE Hands (id BIGINT PRIMARY KEY, gametypeId INTEGER)")
+                    cursor.execute("CREATE TABLE Tourneys (id INTEGER PRIMARY KEY, tourneyTypeId INTEGER)")
                 for statement in schema_statements(backend):
                     cursor.execute(statement)
                 cursor.execute("INSERT INTO Gametypes VALUES (1,154),(2,NULL)")
