@@ -116,7 +116,8 @@ def test_failure_after_write_stage_rolls_back(tmp_path, importer, fresh_db, monk
 
 
 @pytest.mark.parametrize("backend", ["sqlite", *filter(None, os.environ.get("FPDB_ADMISSION_ENGINES", "").split(","))])
-def test_rollback_stages_on_disposable_backends(tmp_path, monkeypatch, backend):
+@pytest.mark.parametrize("converted", [False, True], ids=["native", "converted"])
+def test_rollback_stages_on_disposable_backends(tmp_path, monkeypatch, backend, converted):
     if backend not in {"sqlite", "postgresql", "mariadb", "mysql"}:
         pytest.fail("Unsupported disposable backend")
     with ExitStack() as stack:
@@ -134,6 +135,14 @@ def test_rollback_stages_on_disposable_backends(tmp_path, monkeypatch, backend):
             importer.database.disconnect()
             importer.database = db
             declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+            incoming = (
+                SourceDeclaration(
+                    "PokerBros", SourceKind.CONVERTED, network="Synthetic network",
+                    producer="Synthetic converter", id_namespace="PokerBros original hand IDs",
+                    preserves_source_ids=True,
+                )
+                if converted else declaration
+            )
             seed = tmp_path / "existing.txt"
             seed.write_text(history("PokerStars", 1000), encoding="utf-8")
             assert importer.addImportFile(str(seed), source_declaration=declaration)
@@ -167,7 +176,7 @@ def test_rollback_stages_on_disposable_backends(tmp_path, monkeypatch, backend):
                     patch.setattr(import_module("fpdb_3_legacy.Importer"), "ZMQSender", sender)
                     importer.hand_data_reporter = MagicMock()
                     importer.callHud = True
-                    assert importer.addImportFile(str(path), source_declaration=declaration)
+                    assert importer.addImportFile(str(path), source_declaration=incoming)
                     assert importer.runImport()[0] == 0
                     assert reached, stage
                     assert business_state(db) == before, stage
