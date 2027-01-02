@@ -5,7 +5,7 @@ import pytest
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason, eligible_for_statistics
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.iPoker.base import iPoker
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests import test_study_provenance_2164
 
 
 def history():
@@ -127,3 +127,6 @@ def test_import_and_reload_do_not_assign_filename_skin(tmp_path, legacy_config, 
     finally:
         importer.database = None
         importer.close()
+
+
+study_db = test_study_provenance_2164.study_db
