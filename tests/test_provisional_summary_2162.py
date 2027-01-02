@@ -4,7 +4,7 @@ from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.test_stars_room_boundaries_2163 import history
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 
 
 def test_embedded_summary_is_scheduled_only_for_resolved_hands(tmp_path, monkeypatch, legacy_config, study_db):
@@ -67,3 +67,6 @@ def test_mixed_provenance_cannot_schedule_a_whole_file_summary(tmp_path, monkeyp
     finally:
         importer.database = None
         importer.close()
+
+
+__all__ = ['study_db']
