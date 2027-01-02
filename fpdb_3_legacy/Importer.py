@@ -900,6 +900,7 @@ class Importer:
                     or (filter_name == "GGPoker" and folder_source_declaration.room == "GGPoker")
                     or (filter_name == "Winamax" and folder_source_declaration.room == "Winamax")
                     or (filter_name == "BetRivers" and folder_source_declaration.room == "BetRivers")
+                    or (filter_name == "CoinPoker" and folder_source_declaration.room == "CoinPoker")
                     or (filter_name == "iPoker" and folder_source_declaration.room in ipoker_native_rooms(self.config))):
                 source_declaration = folder_source_declaration
         if source_declaration is None:
@@ -914,9 +915,10 @@ class Importer:
             )
             winamax_declaration = filter_name == "Winamax" and source_declaration.room == "Winamax"
             betrivers_declaration = filter_name == "BetRivers" and source_declaration.room == "BetRivers"
+            coinpoker_declaration = filter_name == "CoinPoker" and source_declaration.room == "CoinPoker"
             ipoker_declaration = filter_name == "iPoker" and source_declaration.room in ipoker_native_rooms(self.config)
             if (filter_name != "PokerStars" and not gg_declaration and not winamax_declaration
-                    and not betrivers_declaration and not ipoker_declaration):
+                    and not betrivers_declaration and not coinpoker_declaration and not ipoker_declaration):
                 raise ValueError("Source declaration is unsupported for this text format")
         if source_declaration is not None and fpdbfile.ftype != "hh":
             raise ValueError("Source declarations require a hand-history-only file")
