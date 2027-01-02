@@ -38,7 +38,7 @@ class WorkStatus:
 def _state(expected_revision, evidence):
     if evidence is None:
         return "pending"
-    if (evidence.key.version != RULES[evidence.key.rule].version or not expected_revision
+    if (evidence.key.version != RULES[evidence.key.rule].version or not _revision_present(expected_revision)
             or evidence.source_revision != expected_revision):
         return "stale"
     if evidence.outcome == "calculated":
@@ -48,15 +48,26 @@ def _state(expected_revision, evidence):
     return evidence.outcome
 
 
+def _revision_present(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _positive_integer(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
 def _valid_evidence(item, names, source_revisions, indexed):
     key = (item.key.rule, item.key.hand_id)
-    if key in indexed or key[0] not in names or key[1] not in source_revisions or isinstance(key[1], bool):
+    if (not isinstance(key[0], str) or not _positive_integer(key[1])
+            or key[0] not in names or key[1] not in source_revisions or key in indexed):
         return False
     if not isinstance(item.key.version, int) or isinstance(item.key.version, bool) or item.key.version < 1:
         return False
     if item.outcome not in {"calculated", "pending", "failed", "excluded"}:
         return False
-    return item.outcome != "excluded" or bool(item.exclusion_reason)
+    if item.source_revision is not None and not isinstance(item.source_revision, str):
+        return False
+    return item.outcome != "excluded" or _revision_present(item.exclusion_reason)
 
 
 def statistical_readiness(rules: Iterable[str], source_revisions: Mapping[int, str | None],
@@ -69,8 +80,10 @@ def statistical_readiness(rules: Iterable[str], source_revisions: Mapping[int, s
     names = tuple(sorted(set(rules)))
     if not names or any(name not in RULES for name in names):
         raise ValueError("Unknown or empty statistical rule selection")
-    if any(not isinstance(hand, int) or isinstance(hand, bool) or hand <= 0 for hand in source_revisions):
+    if any(not _positive_integer(hand) for hand in source_revisions):
         raise ValueError("Invalid hand scope")
+    if any(revision is not None and not isinstance(revision, str) for revision in source_revisions.values()):
+        raise ValueError("Invalid source revision")
     indexed = {}
     for item in evidence:
         key = (item.key.rule, item.key.hand_id)

@@ -43,3 +43,30 @@ def test_readiness_requires_matching_version_source_and_evaluated_exclusion():
         statistical_readiness([rule], {1: "original"}, [replace(item, outcome="excluded")])
     with pytest.raises(ValueError):
         statistical_readiness(["unknown"], {1: "original"}, [])
+
+
+@pytest.mark.parametrize("revision", [None, "", "  "])
+def test_missing_revision_never_marks_work_ready(revision):
+    rule = "squeeze"
+    key = WorkKey(rule, RULES[rule].version, 1)
+    item = WorkEvidence(key, revision, "calculated")
+    assert statistical_readiness([rule], {1: revision}, [item])[0].state == "stale"
+
+
+@pytest.mark.parametrize("hand", [True, 1.0, "1", 0, -1])
+def test_evidence_requires_exact_integer_hand_identity(hand):
+    rule = "squeeze"
+    item = WorkEvidence(WorkKey(rule, RULES[rule].version, hand), "source", "calculated")
+    with pytest.raises(ValueError):
+        statistical_readiness([rule], {1: "source"}, [item])
+
+
+def test_invalid_revision_and_blank_exclusion_are_refused():
+    rule = "squeeze"
+    item = WorkEvidence(WorkKey(rule, RULES[rule].version, 1), "source", "excluded", "  ")
+    with pytest.raises(ValueError):
+        statistical_readiness([rule], {1: "source"}, [item])
+    with pytest.raises(ValueError):
+        statistical_readiness([rule], {1: 123}, [])
+    with pytest.raises(ValueError):
+        statistical_readiness([rule], {1: "source"}, [replace(item, source_revision=123)])
