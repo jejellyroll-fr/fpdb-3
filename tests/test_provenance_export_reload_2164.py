@@ -15,6 +15,22 @@ from tests.test_stars_room_boundaries_2163 import history
 from tests.test_study_provenance_2164 import study_db as study_db
 
 
+def assert_report_money_matches_resolved_rows(db):
+    cursor = db.get_cursor()
+    try:
+        cursor.execute(
+            "SELECT s.name,p.name,SUM(hp.totalProfit) FROM HandsPlayers hp "
+            "JOIN Hands h ON h.id=hp.handId JOIN Gametypes g ON g.id=h.gametypeId "
+            "JOIN Sites s ON s.id=g.siteId JOIN Players p ON p.id=hp.playerId "
+            "WHERE h.sourceResolved=TRUE GROUP BY s.name,p.name"
+        )
+        expected = {(site, player): profit for site, player, profit in cursor.fetchall()}
+    finally:
+        cursor.close()
+    money = run_query(db, Query("total_profit", group_by=("site", "player")))
+    assert {(row.group["site"], row.group["player"]): row.value for row in money.rows} == expected
+
+
 @pytest.mark.parametrize(
     ("header", "room", "attested"),
     [("PokerStars", "PokerMaster", False), ("PokerBros", "PokerMaster", True), ("PokerStars", "Unknown room", True)],
@@ -84,19 +100,7 @@ def test_reloaded_sources_remain_distinct_through_export(tmp_path, legacy_config
         assert {row[0] for row in run_decision_ids(reopened, query)} == set(ids[:3])
         for index, room in enumerate(("PokerBros", "PokerMaster", "PokerStars.COM")):
             assert run_hand_ids(reopened, Query("opportunities", {"site": room})) == [ids[index]]
-        cursor = reopened.get_cursor()
-        try:
-            cursor.execute(
-                "SELECT s.name,p.name,SUM(hp.totalProfit) FROM HandsPlayers hp "
-                "JOIN Hands h ON h.id=hp.handId JOIN Gametypes g ON g.id=h.gametypeId "
-                "JOIN Sites s ON s.id=g.siteId JOIN Players p ON p.id=hp.playerId "
-                "WHERE h.sourceResolved=TRUE GROUP BY s.name,p.name"
-            )
-            expected_money = {(site, player): profit for site, player, profit in cursor.fetchall()}
-        finally:
-            cursor.close()
-        money = run_query(reopened, Query("total_profit", group_by=("site", "player")))
-        assert {(row.group["site"], row.group["player"]): row.value for row in money.rows} == expected_money
+        assert_report_money_matches_resolved_rows(reopened)
         opportunities = run_query(reopened, query).total_opportunities
         for hand_id in ids:
             hand = hand_factory(hand_id, legacy_config, reopened)
