@@ -218,6 +218,66 @@ class Preview:
 
 
 @dataclass(frozen=True)
+class WorkEvidence:
+    """Latest assessment for one rule and hand, with its evaluated rule version."""
+
+    rule: str
+    hand_id: int
+    version: int
+    state: Literal["ready", "pending", "failed", "excluded"]
+    reason: str
+
+
+def summarize_work(
+    requested: Iterable[tuple[str, int]],
+    versions: Mapping[str, int],
+    evidence: Iterable[WorkEvidence],
+) -> dict:
+    """Count work at rule/hand grain. Missing evidence remains pending.
+
+    Evidence for a different version is stale, regardless of its prior state.
+    Callers supply only the latest evidence per pair, so retries cannot inflate
+    the denominator. Exclusion requires an explicit evaluated reason.
+    """
+    if not versions or any(
+        name not in RULES or not isinstance(version, int) or isinstance(version, bool) or version < 1
+        for name, version in versions.items()
+    ):
+        raise ValueError("Invalid statistical work versions")
+    scope = set()
+    for rule, hand_id in requested:
+        key = (rule, hand_id)
+        if rule not in versions or not isinstance(hand_id, int) or isinstance(hand_id, bool) or key in scope:
+            raise ValueError("Invalid or repeated statistical work item")
+        scope.add(key)
+    latest = {}
+    for item in evidence:
+        key = (item.rule, item.hand_id)
+        if (
+            not isinstance(item.hand_id, int) or isinstance(item.hand_id, bool)
+            or key not in scope or key in latest
+            or item.state not in ("ready", "pending", "failed", "excluded")
+            or not isinstance(item.version, int) or isinstance(item.version, bool) or item.version < 1
+            or not isinstance(item.reason, str) or not item.reason.strip()
+        ):
+            raise ValueError("Invalid or repeated statistical work evidence")
+        latest[key] = item
+    states = ("ready", "pending", "failed", "stale", "excluded")
+    by_rule = {rule: dict.fromkeys(states, 0) for rule in sorted(versions)}
+    for key in scope:
+        item = latest.get(key)
+        state = "pending" if item is None else "stale" if item.version != versions[key[0]] else item.state
+        by_rule[key[0]][state] += 1
+    return {
+        "grain": "rule_hand",
+        "versions": dict(sorted(versions.items())),
+        "total": len(scope),
+        "counts": {state: sum(counts[state] for counts in by_rule.values()) for state in states},
+        "by_rule": by_rule,
+    }
+
+
+@dataclass(frozen=True)
 class StoredRuleStatus:
     name: str
     expected: int
