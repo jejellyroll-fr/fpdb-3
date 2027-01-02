@@ -5,7 +5,7 @@ import pytest
 from fpdb_3_legacy.BetRiversToFpdb import BetRivers
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason, eligible_for_statistics
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests import test_study_provenance_2164
 
 
 def history(number):
@@ -69,3 +69,6 @@ def test_import_persists_provisional_and_declared_sources(tmp_path, legacy_confi
     finally:
         importer.database = None
         importer.close()
+
+
+study_db = test_study_provenance_2164.study_db
