@@ -366,6 +366,8 @@ class TourHandViewer(QSplitter):
             # Only a load that went through describes what is shown: an aborted one
             # leaves a partly read table, which is nobody's population (#1087).
             self.filters.mark_displayed(request)
+        elif getattr(self, "_last_load_failed", False):
+            self.filters.mark_failed(request)
         else:
             self.filters.mark_cancelled(request)
 
@@ -430,13 +432,16 @@ class TourHandViewer(QSplitter):
 
     def reload_hands(self, handids) -> bool:
         """Load the population and reconstruct only its first page."""
+        self._last_load_failed = False
         if self._loading_page:
             return False
         base_ids = self._ordered_tourney_ids(list(dict.fromkeys(handids)))
         if base_ids is None:
+            self._last_load_failed = True
             return False
         handids = self._filter_tourney_cards(base_ids)
         if handids is None:
+            self._last_load_failed = True
             return False
         if len(handids) == 0:
             self._base_handids = base_ids
@@ -529,6 +534,10 @@ class TourHandViewer(QSplitter):
         if aborted:
             cache.trim(cache_limit(self.page_size), keep=self.displayed_hand_ids())
             return False
+        prepared = self._prepare_tourney_page(page_ids, loaded)
+        if prepared is None:
+            cache.trim(cache_limit(self.page_size), keep=self.displayed_hand_ids())
+            return False
         if handids is not None:
             self._close_chip_graph()
         if self._sort_column is not None and self._sort_column not in SORTABLE:
@@ -538,13 +547,22 @@ class TourHandViewer(QSplitter):
         cache.trim(cache_limit(self.page_size), keep=page_ids)
         self.filterModel.sort(-1)
         self.model.removeRows(0, self.model.rowCount())
-        self.annotation_column.load(page_ids)
         self._say_what_the_targets_carry()
-        for handid, hand in loaded:
-            self.addHandRow(handid, hand)
+        for row in prepared:
+            self.model.appendRow(row)
         self._fit_columns()
         self._update_tourney_pager()
         return True
+
+    def _prepare_tourney_page(self, page_ids, loaded):
+        """Prepare rows before changing the displayed population."""
+        try:
+            self.annotation_column.load(page_ids)
+            return [row for handid, hand in loaded if (row := self._prepare_hand_row(handid, hand)) is not None]
+        except Exception:  # noqa: BLE001 - preserve the displayed page on preparation failure
+            log.exception("Tournament Hand Viewer could not prepare the requested page")
+            self._last_load_failed = True
+            return None
 
     def _update_tourney_pager(self) -> None:
         pages = max(1, (len(self.all_handids) + self.page_size - 1) // self.page_size)
@@ -574,6 +592,10 @@ class TourHandViewer(QSplitter):
         return sorted_hand_ids(handids, keys, column, self._sort_descending)
 
     def _sort_page_population(self, index: int) -> None:
+        # Qt can change the indicator before sectionClicked is delivered.
+        committed_index = self.colnum.get(self._sort_column, -1)
+        committed_order = Qt.SortOrder.DescendingOrder if self._sort_descending else Qt.SortOrder.AscendingOrder
+        self.view.horizontalHeader().setSortIndicator(committed_index, committed_order)
         if self._loading_page:
             return
         column = next((name for name, value in self.colnum.items() if value == index), None)
@@ -664,6 +686,11 @@ class TourHandViewer(QSplitter):
             self.view.resizeColumnsToContents()
 
     def addHandRow(self, handid, hand) -> None:
+        row = self._prepare_hand_row(handid, hand)
+        if row is not None:
+            self.model.appendRow(row)
+
+    def _prepare_hand_row(self, handid, hand):
         hero = hand.hero or self.filters.get_hero_for_site(hand.sitename, hand)
         if not hero:
             log.warning(f"Hero not found for site: {hand.sitename}")
@@ -846,7 +873,7 @@ class TourHandViewer(QSplitter):
         log.debug(f"Row added to model: {row}")
         # The Annotations cell, from the metadata the population read in advance.
         modelrow.append(self.annotation_column.item(handid))
-        self.model.appendRow(modelrow)
+        return modelrow
 
     def copyHandToClipboard(self, checkState, hand) -> None:
         handText = StringIO()

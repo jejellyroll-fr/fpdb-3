@@ -4,8 +4,24 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from PySide6.QtCore import Qt
 
 from fpdb_3_legacy.GuiTourHandViewer import TourHandViewer
+
+
+def test_failed_sort_read_reports_failure_to_filter_bar():
+    filters = MagicMock()
+    viewer = SimpleNamespace(
+        filters=filters,
+        _loading_page=False,
+        _ordered_tourney_ids=MagicMock(return_value=None),
+        get_hand_ids_from_date_range=MagicMock(return_value=[1, 2]),
+    )
+    viewer.reload_hands = lambda ids: TourHandViewer.reload_hands(viewer, ids)
+    TourHandViewer.loadHands(viewer, None)
+    filters.mark_failed.assert_called_once_with(filters.mark_applied.return_value)
+    filters.mark_cancelled.assert_not_called()
+    filters.mark_displayed.assert_not_called()
 
 
 @pytest.mark.parametrize("failure", ["sort", "filter", "empty", "cancelled_page", "busy", "exception"])
@@ -36,7 +52,7 @@ def test_failed_sort_preserves_the_previous_sort(failure):
         TourHandViewer._sort_page_population(viewer, 1)
     assert (viewer._sort_column, viewer._sort_descending) == ("HandId", True)
     assert viewer.all_handids == viewer._base_handids == [3, 2, 1]
-    viewer.view.horizontalHeader().setSortIndicator.assert_not_called()
+    viewer.view.horizontalHeader().setSortIndicator.assert_called_with(0, Qt.SortOrder.DescendingOrder)
     if failure == "busy":
         viewer._ordered_tourney_ids.assert_not_called()
 
@@ -63,6 +79,18 @@ def test_cancelled_sort_keeps_real_viewer_page(qtbot, tmp_path, legacy_config, i
         viewer._sort_page_population(viewer.colnum["HandId"])
         viewer._sort_page_population(viewer.colnum["HandId"])
         before = (viewer._sort_column, viewer._sort_descending, list(viewer.all_handids), viewer.displayed_hand_ids())
+        before_page = viewer.page
+        with monkeypatch.context() as patch:
+            def fail_preparation(*_args):
+                raise RuntimeError("synthetic row preparation failure")
+
+            patch.setattr(viewer, "_prepare_hand_row", fail_preparation)
+            viewer._sort_page_population(viewer.colnum["Total Pot"])
+        assert (viewer._sort_column, viewer._sort_descending, viewer.all_handids, viewer.displayed_hand_ids()) == before
+        assert viewer.page == before_page
+        header = viewer.view.horizontalHeader()
+        assert header.sortIndicatorSection() == viewer.colnum["HandId"]
+        assert header.sortIndicatorOrder() == Qt.SortOrder.DescendingOrder
         monkeypatch.setattr(viewer, "_show_tourney_page", lambda *_args, **_kwargs: False)
         viewer._sort_page_population(viewer.colnum["Total Pot"])
         assert (viewer._sort_column, viewer._sort_descending, viewer.all_handids, viewer.displayed_hand_ids()) == before
