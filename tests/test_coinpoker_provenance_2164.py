@@ -13,7 +13,7 @@ from fpdb_3_legacy.hand_provenance import (
 )
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.Importer import Importer
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 
 
 def history(number):
@@ -97,3 +97,6 @@ def test_coinpoker_folder_and_manual_import(tmp_path, legacy_config, study_db):
     finally:
         importer.database = None
         importer.close()
+
+
+__all__ = ['study_db']
