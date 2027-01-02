@@ -215,11 +215,40 @@ def _room_key(value):
     return value.strip().casefold() or None
 
 
+def _open_evidence(path):
+    if sys.platform != "win32":
+        return path.open("rb")
+
+    # Deny concurrent writers while allowing replacement to be detected by
+    # the final pathname identity check.
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    create = kernel.CreateFileW
+    create.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                       wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    create.restype = wintypes.HANDLE
+    close = kernel.CloseHandle
+    close.argtypes = (wintypes.HANDLE,)
+    close.restype = wintypes.BOOL
+    handle = create(str(path), 0x80000000, 0x00000001 | 0x00000004, None, 3, 0x80, None)
+    if handle == ctypes.c_void_p(-1).value:
+        raise AuditError("Evidence cannot be opened safely")
+    try:
+        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+    except OSError:
+        close(handle)
+        raise AuditError("Evidence cannot be opened safely") from None
+    return os.fdopen(fd, "rb")
+
+
 def _evidence_lines(evidence_path):
     path = Path(evidence_path)
     if not path.is_file():
         raise AuditError("Evidence must be a regular file")
-    with path.open("rb") as evidence:
+    with _open_evidence(path) as evidence:
         def identity(info):
             return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
@@ -237,7 +266,11 @@ def _evidence_lines(evidence_path):
             if line.strip():
                 yield line
         try:
-            unchanged = before == identity(os.fstat(evidence.fileno())) == identity(path.stat())
+            # Windows pathname and descriptor stats can expose different
+            # timestamp meanings. Compare timestamps on the descriptor only.
+            final = os.fstat(evidence.fileno())
+            named = path.stat()
+            unchanged = before == identity(final) and (final.st_dev, final.st_ino) == (named.st_dev, named.st_ino)
         except OSError:
             unchanged = False
         if not unchanged:
