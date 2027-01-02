@@ -38,6 +38,14 @@ def test_header_and_declaration_remain_distinct(legacy_config):
     assert eligible_for_statistics(parser.processHand(history(1001)))
 
 
+def test_native_preview_routes_betrivers_to_its_parser(legacy_config):
+    from fpdb_3_legacy.import_origin_preview import preview_stars_origins
+
+    declaration = SourceDeclaration("BetRivers", SourceKind.NATIVE)
+    preview = preview_stars_origins(history(1001), legacy_config, declaration)
+    assert preview.counts["declared"] == 1
+
+
 def test_import_persists_provisional_and_declared_sources(tmp_path, legacy_config, study_db):
     from fpdb_3_legacy.hand_provenance import load_hand_provenance
     from fpdb_3_legacy.Importer import Importer
