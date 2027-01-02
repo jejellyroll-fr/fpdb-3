@@ -37,6 +37,32 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def test_stored_provenance_is_compared_without_disclosing_claims(tmp_path):
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("ALTER TABLE Hands ADD COLUMN sourceProvenance TEXT")
+        records = [
+            json.dumps({"version": 1, "room": " room a ", "reason": "declared"}),
+            json.dumps({"version": 1, "room": "Room A", "reason": "explicit_header"}),
+            json.dumps({"version": 1, "room": None, "reason": "missing_evidence"}),
+            '{"version":1,"version":1,"room":"Room B","reason":"declared"}',
+        ]
+        db.executemany("UPDATE Hands SET sourceProvenance=? WHERE id=?", ((raw, i) for i, raw in enumerate(records, 1)))
+        db.execute("INSERT INTO Hands VALUES (5,300,1,NULL,1,NULL)")
+        db.execute("INSERT INTO Hands VALUES (6,301,1,NULL,1,?)", ("x" * 16385,))
+        db.commit()
+    before = digest(path)
+    report = audit_snapshot(path)
+    assert report["stored_provenance"] == {
+        "coverage": "available", "missing": 1, "invalid": 2, "unverifiable": 1,
+        "compared": 2, "room_mismatch_candidates": 1,
+    }
+    assert digest(path) == before
+    output = json.dumps(report) + summarize(report)
+    assert "Room A" not in output and "Room B" not in output
+
+
 def test_snapshot_rewrite_with_restored_mtime_is_refused(tmp_path, monkeypatch):
     path = tmp_path / "snapshot.sqlite"
     snapshot(path)
