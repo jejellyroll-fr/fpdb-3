@@ -2178,7 +2178,8 @@ class Importer:
                             log.exception("Exception in report_hand_success")
 
                 for hand in ihands:
-                    self._note_tourney(hand.tourneyId)
+                    if eligible_for_statistics(hand):
+                        self._note_tourney(hand.tourneyId)
 
                 # Notify the HUD only after the transaction above has committed.
                 # The HUD reads each hand on its own DB connection; sending while
@@ -2222,7 +2223,15 @@ class Importer:
             log.debug(f"  hhc type: {type(hhc)}")
             log.debug(f"  hhc sitename: {getattr(hhc, 'sitename', 'NOT_FOUND')}")
 
-            if gametype.get("type") == "tour" and getattr(hhc, "summaryInFile", False):
+            from fpdb_3_legacy.hand_provenance import eligible_for_statistics
+
+            parsed_hands = hhc.getProcessedHands()
+            summary_source_ok = (
+                not (partial or errors or skipped)
+                and len({hand.siteId for hand in parsed_hands}) == 1
+                and all(eligible_for_statistics(hand) for hand in parsed_hands)
+            )
+            if gametype.get("type") == "tour" and getattr(hhc, "summaryInFile", False) and summary_source_ok:
                 fpdbfile.ftype = "both"
                 log.info(f"File {fpdbfile.path} marked as 'both' for summary processing")
             else:
@@ -2236,6 +2245,8 @@ class Importer:
                     reasons.append(f"type is {gametype.get('type')!r}, not 'tour'")
                 if not getattr(hhc, "summaryInFile", False):
                     reasons.append("the file holds no tournament summary")
+                if not summary_source_ok:
+                    reasons.append("hand provenance or parsing is incomplete")
                 log.debug(
                     "File %s not marked for summary processing: %s",
                     fpdbfile.path,
