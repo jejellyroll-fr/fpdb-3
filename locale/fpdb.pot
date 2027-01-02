@@ -2978,6 +2978,10 @@ msgstr ""
 msgid "Hero"
 msgstr ""
 
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "pts"
+msgstr ""
+
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
 #: fpdb_3_legacy/longitudinal_curve_widget.py
 #: fpdb_3_legacy/native_room_totals_dialog.py
@@ -2985,10 +2989,6 @@ msgstr ""
 #: fpdb_3_legacy/research_decision_dialog.py
 #: fpdb_3_legacy/research_shared_dialog.py
 msgid "Unknown"
-msgstr ""
-
-#: fpdb_3_legacy/GuiReplayer.py
-msgid "pts"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -12919,7 +12919,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 12:31+0100\n"
+"POT-Creation-Date: 2027-01-02 12:32+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
