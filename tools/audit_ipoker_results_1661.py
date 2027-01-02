@@ -6,14 +6,34 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sqlite3
 from collections import Counter
 from contextlib import closing
 from decimal import Decimal
 from pathlib import Path
 
+from defusedxml import ElementTree as ET
+
 FIELDS = ("rank", "buyin", "fee", "entry_currency", "prize", "prize_currency")
 CURRENCIES = {"USD", "EUR", "GBP", "CAD", "AUD", "SEK", "NOK", "DKK"}
+
+
+def verify_session_header(raw: bytes, *, player: str, tournament: str, rank: int, prize: str,
+                          buyin: str, currency: str) -> None:
+    """Verify evidence within one session header before the first game."""
+    header = re.search(rb"<general>(.*?)</general>", raw, re.DOTALL)
+    if header is None or b"<game" in raw[:header.start()]:
+        raise ValueError("Missing session header")
+    root = ET.fromstring(header.group(0))
+    expected = {"nickname": player, "place": str(rank), "win": prize, "buyin": buyin, "currency": currency}
+    for field, value in expected.items():
+        nodes = root.findall(field)
+        if len(nodes) != 1 or (nodes[0].text or "").strip() != value:
+            raise ValueError(f"Unverified session field: {field}")
+    tables = root.findall("tablename")
+    if len(tables) != 1 or not re.search(r"\b" + re.escape(tournament) + r"\b", tables[0].text or ""):
+        raise ValueError("Unverified session tournament")
 
 
 def fingerprint(path: Path) -> str:
