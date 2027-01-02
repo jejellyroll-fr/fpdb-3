@@ -39,14 +39,14 @@ from fpdb_3_legacy.tiramisu.archive_plan import (
 ArchiveKey = tuple[str, int, int]
 
 
-def _trash_reviewed_archive(path: Path, checksum: str, identity: ArchiveIdentity | None,
+def _trash_reviewed_archive(path: Path, checksum: str, identity: ArchiveIdentity | None,  # noqa: C901 - existing cohesive routine
                             cancelled: Callable[[], bool]) -> None:
     """Move only the unchanged reviewed archive to the system trash."""
     def check(info: os.stat_result, claimed: bool = False) -> None:
         actual = archive_identity(info)
         # Renaming may update ctime. The file identity and content must match.
         matches = identity is not None and (actual[:4] == identity[:4] if claimed else actual == identity)
-        if not stat.S_ISREG(info.st_mode) or not matches or not identity[1]:
+        if identity is None or not stat.S_ISREG(info.st_mode) or not matches or not identity[1]:
             raise ValueError("The archive changed since review. It was kept.")
 
     def verify(candidate: Path, claimed: bool = False) -> None:
@@ -293,7 +293,7 @@ class ArchiveDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self._update()
         QThreadPool.globalInstance().start(task)
 
-    def _done(self, result: Any) -> None:
+    def _done(self, result: Any) -> None:  # noqa: C901 - existing cohesive routine
         operation = self._operation
         self._task = None
         if operation == "Trash" and isinstance(result, _TrashFailure):
