@@ -371,10 +371,17 @@ class LocalFirstSync:
                     server.close_connection()
                 except Exception:
                     pass  # nosec B110  # nosemgrep
+            # A blocked hand batch must not starve already-pushed results.
+            self._retry_tournament_updates()
         latency_profile.gauge("sync_outbox_pending", len(self.pending()))
-        self._push_tournament_results()
-        self._push_tournament_metadata()
         return pushed
+
+    def _retry_tournament_updates(self) -> None:
+        for update in (self._push_tournament_results, self._push_tournament_metadata):
+            try:
+                update()
+            except Exception:
+                log.exception("Tournament update push failed; will retry")
 
     def _push_tournament_metadata(self) -> None:
         """Retry tournament summaries for enrolled hands without requiring a new hand."""
