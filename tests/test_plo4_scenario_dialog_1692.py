@@ -7,6 +7,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from fpdb_3_legacy import plo4_scenario_dialog as dialog
+from fpdb_3_legacy.plo4_scenario_review import ScenarioRefusal
 from tests.test_plo4_scenario_review_1692 import FIXTURE, bundle_for
 
 
@@ -79,6 +80,28 @@ def test_selection_changed_during_file_picker_never_seeks_another_hand(monkeypat
     seek.assert_not_called()
     extract.assert_not_called()
     warning.warning.assert_called_once()
+
+
+@pytest.mark.parametrize("reason", ["unpriced_result", "missing_result", "stale_prefix", "selection_changed"])
+def test_refusal_explains_the_problem_without_saving(monkeypatch, reason):
+    repo = MagicMock()
+    owner = SimpleNamespace(
+        shared_hand=object(), shared_hand_id=1, Heroes="Hero",
+        review_pane=SimpleNamespace(repo=repo, dirty=False),
+        _pause_playback=lambda: None, _frame_on_screen=lambda: 3,
+    )
+    monkeypatch.setattr(dialog, "_choose_inputs", lambda _: ("private.json", "private.key"))
+
+    def refuse(*_args):
+        raise ScenarioRefusal(reason)
+
+    monkeypatch.setattr(dialog, "_load_review", refuse)
+    prompt = MagicMock()
+    monkeypatch.setattr(dialog, "QMessageBox", prompt)
+    dialog.review_scenario(owner)
+    assert prompt.warning.call_args.args[2] == dialog.scenario_refusal_message(reason)
+    assert "private" not in prompt.warning.call_args.args[2]
+    repo.append_note_if_unchanged.assert_not_called()
 
 
 @pytest.mark.parametrize("failure", ["write", "refresh", "navigation"])

@@ -226,6 +226,11 @@ def load_scenario(path: Path, public: dict) -> ScenarioReview:
         bundle = json.loads(
             raw, object_pairs_hook=_unique_fields, parse_constant=lambda _value: _require(False, "invalid_number")
         )
+        if isinstance(bundle, dict) and bundle.get("schema") == "fpdb-plo4-review-bundle/v1":
+            trace = bundle.get("trace")
+            if isinstance(trace, dict) and trace.get("status") in ("abstained", "refused"):
+                raise ScenarioRefusal("unpriced_result")
+            _require(bundle.get("result") is not None, "missing_result")
         _require(set(bundle) == {"schema", "model", "trace", "result"}, "unexpected_bundle_fields")
         _require(bundle["schema"] == "fpdb-plo4-review-bundle/v1", "unsupported_bundle")
         prefix = project_scenario_prefix(public)

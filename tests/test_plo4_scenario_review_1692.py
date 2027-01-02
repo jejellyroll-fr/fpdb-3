@@ -116,6 +116,17 @@ def test_unpriced_or_inconsistent_result_is_rejected(public, tmp_path):
         load_scenario(path, public)
 
 
+@pytest.mark.parametrize(("status", "reason"), [("abstained", "unpriced_result"), ("ok", "missing_result")])
+def test_missing_numeric_result_is_reported_without_inventing_ev(public, tmp_path, status, reason):
+    bundle = bundle_for(public)
+    bundle["trace"]["status"] = status
+    del bundle["result"]
+    path = tmp_path / "scenario.json"
+    path.write_text(json.dumps(bundle))
+    with pytest.raises(ScenarioRefusal, match=reason):
+        load_scenario(path, public)
+
+
 def test_result_must_remain_bound_to_the_evaluated_model(public, tmp_path):
     bundle = bundle_for(public)
     bundle["model"]["joint_deals"][0]["weight"] = "2"

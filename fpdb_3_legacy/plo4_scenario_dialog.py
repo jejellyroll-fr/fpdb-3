@@ -32,6 +32,31 @@ def finding_text(review):
     )
 
 
+def scenario_refusal_message(reason):
+    """Explain a refusal without displaying private input or file paths."""
+    messages = {
+        "unpriced_result": _("The scenario has no priced result. No finding was saved."),
+        "missing_result": _("The scenario result is missing. Choose a complete bundle."),
+        "stale_prefix": _("The scenario belongs to a different or outdated decision. Choose a matching bundle."),
+        "result_binding_mismatch": _("The result does not match the supplied model and decision."),
+        "oversized_bundle": _("The scenario bundle exceeds the supported size limit."),
+        "invalid_key": _("The local export key is invalid."),
+        "selection_changed": _("The selected hand or decision changed. Open the scenario again."),
+        "decision_unavailable": _("The matching decision is no longer available."),
+    }
+    return messages.get(reason, _("The scenario could not be validated. No finding was saved."))
+
+
+def _warn_scenario_error(owner, exc):
+    if isinstance(exc, ScenarioRefusal):
+        message = scenario_refusal_message(str(exc))
+    elif isinstance(exc, OSError):
+        message = _("The selected scenario or key could not be read.")
+    else:
+        message = _("The scenario could not be matched or saved. Review it again.")
+    QMessageBox.warning(owner, _("PLO4 scenario"), message)
+
+
 def _same_hand(owner, hand, hand_id):
     return owner.shared_hand is hand and owner.current_hand_id() == hand_id and not owner.review_pane.dirty
 
@@ -144,10 +169,8 @@ def review_scenario(owner):
         pane.repo.append_note_if_unchanged(hand_id, expected, finding)
         saved = True
         _refresh_saved(owner, pane, hand_id)
-    except (ValueError, OSError, StopIteration):
-        QMessageBox.warning(
-            owner, _("PLO4 scenario"), _("The scenario could not be matched or saved. Review it again.")
-        )
+    except (ValueError, OSError, StopIteration) as exc:
+        _warn_scenario_error(owner, exc)
     except Exception:  # noqa: BLE001 - database and Qt boundary
         QMessageBox.warning(owner, _("PLO4 scenario"), _("The finding could not be saved."))
     finally:
