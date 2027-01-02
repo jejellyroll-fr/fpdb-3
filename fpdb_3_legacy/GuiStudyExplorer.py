@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -757,6 +758,12 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             name, accepted = QInputDialog.getItem(self, _("Study shortcut"), _("Choose a layout"), names, 0, False)
             if not accepted:
                 return
+            layout_id = self.layout_store.id_for_name(name)
+            existing = next((item for item in self.shortcuts.read() if item.layout_id == layout_id), None)
+            if existing and QMessageBox.question(
+                self, _("Replace shortcut?"), _("A shortcut for this layout already exists. Replace it?")
+            ) != QMessageBox.StandardButton.Yes:
+                return
             label, accepted = QInputDialog.getText(self, _("Study shortcut"), _("Shortcut name"))
             if not accepted:
                 return
@@ -767,9 +774,11 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             selected, accepted = QInputDialog.getItem(self, _("Study shortcut"), _("Format"), formats, 0, False)
             if accepted:
                 study_format = (None, "cash", "tournament")[formats.index(selected)]
-                shortcut = create_layout_shortcut(self.layout_store, self.layout_store.id_for_name(name), label,
+                shortcut = create_layout_shortcut(self.layout_store, layout_id, label,
                                                   room=room.strip() or None, study_format=study_format)
-                self.shortcuts.save(shortcut)
+                if existing:
+                    shortcut = replace(shortcut, id=existing.id)
+                self.shortcuts.save(shortcut, replace_existing=existing is not None)
         except (ValueError, OSError) as exc:
             QMessageBox.warning(self, _("Study shortcuts"), str(exc))
 

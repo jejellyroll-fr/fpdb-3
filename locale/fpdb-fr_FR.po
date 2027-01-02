@@ -1453,7 +1453,8 @@ msgstr "Grosses blindes"
 msgid "Board {id}"
 msgstr "Tableau {id}"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 msgid "Cash"
@@ -1666,8 +1667,8 @@ msgstr "Jusqu’au"
 msgid "Today"
 msgstr "Aujourd'hui"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/chip_flow_privacy.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -2951,6 +2952,14 @@ msgid "%s (wins)"
 msgstr "%s (gagne)"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "2-7 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "A-5 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and "
 "each figure's assumptions"
@@ -2961,6 +2970,12 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Auto-play hands"
 msgstr "Enchaîner les mains"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Calculate equity"
+msgid "Calculated low"
+msgstr "Calculer l’équité"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Card decks and table skin"
@@ -2994,6 +3009,18 @@ msgstr "Saisir ou appliquer la structure de gains de ce tournoi, pour l'ICM"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "FPDB Hand Replayer"
 msgstr "Rejoueur de mains FPDB"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Four of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Full house"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-brace-format
@@ -3073,8 +3100,20 @@ msgstr ""
 "elle sont donc inconnues"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "No pair"
+msgstr "Paires servies"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr "Cotes de tous les joueurs"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "One pair"
+msgstr "Paires servies"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
@@ -3200,6 +3239,14 @@ msgid "Start of the hand"
 msgstr "Début de la main"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-brace-format
 msgid "The HUD's statistics could not be read: {reason}"
 msgstr "Les statistiques du HUD n'ont pas pu être lues : {reason}"
@@ -3224,6 +3271,16 @@ msgstr "Cette main n'a pas de grosse blinde pour compter les montants"
 msgid "This replay is not a stored hand, so it cannot be annotated."
 msgstr ""
 "Ce replay n'est pas une main enregistrée : elle ne peut pas être annotée."
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Three of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "Two pair"
+msgstr "Paires servies"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Use the arrows or space to review the decisions"
@@ -4499,6 +4556,10 @@ msgid "6-max"
 msgstr "6 joueurs maximum"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "A shortcut for this layout already exists. Replace it?"
+msgstr "Un raccourci existe déjà pour cette disposition. Le remplacer ?"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All questions"
 msgstr "Toutes les questions"
 
@@ -4711,6 +4772,10 @@ msgstr "Récentes"
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Remove criterion"
 msgstr "Retirer un critère"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Replace shortcut?"
+msgstr "Remplacer le raccourci ?"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 msgid "Research"
@@ -10838,6 +10903,7 @@ msgid "Are you sure you want to delete the popup '{name}'?"
 msgstr "Voulez-vous vraiment supprimer le popup « {name} » ?"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 msgid "Available Stats"
 msgstr "Statistiques disponibles"
 
@@ -13451,7 +13517,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 09:56+0100\n"
+"POT-Creation-Date: 2027-01-02 11:33+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -13480,6 +13546,12 @@ msgstr ""
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
 msgstr "Range supposée de l’adversaire"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy, python-format
+#| msgid "Assumed range · two cards and weight per line"
+msgid "Assumed range · %d cards and weight per line"
+msgstr "Range supposée · deux cartes et un poids par ligne"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed range · four cards and weight per line"
@@ -13534,6 +13606,18 @@ msgstr "Chaque combinaison doit contenir deux cartes"
 #, python-format
 msgid "Eligible pot: %(pot)s · Call: %(call)s"
 msgstr "Pot éligible : %(pot)s · Call : %(call)s"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy, python-format
+#| msgid ""
+#| "Enter two cards and a nonnegative weight per line. Rake must be a "
+#| "nonnegative integer."
+msgid ""
+"Enter %d cards and a nonnegative weight per line. Rake must be a nonnegative "
+"integer."
+msgstr ""
+"Saisissez deux cartes et un poids positif ou nul par ligne. Le rake doit "
+"être un entier positif ou nul."
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Enter an explicit range to calculate equity."
@@ -15176,7 +15260,9 @@ msgstr "La devise dans laquelle la partie a été jouée."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "The database ID of the poker room where the hands were played."
-msgstr "L’identifiant en base de données de la salle de poker où les mains ont été jouées."
+msgstr ""
+"L’identifiant en base de données de la salle de poker où les mains ont été "
+"jouées."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "The decision, normalized: fold, check, call, bet or raise."
@@ -19890,9 +19976,6 @@ msgstr ""
 #~ msgstr ""
 #~ "Veuillez sélectionner les sites sur lesquels vous jouez et renseigner vos "
 #~ "noms d'utilisateurs."
-
-#~ msgid "Pocket pairs"
-#~ msgstr "Paires servies"
 
 #~ msgid ""
 #~ "PokerStars forbids in-game statistics that change automatically with the "

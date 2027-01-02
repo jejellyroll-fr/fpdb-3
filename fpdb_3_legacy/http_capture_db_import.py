@@ -19,9 +19,10 @@ from fpdb_3_legacy.http_capture_hand_builder import (
     build_fpdb_hand,
     import_fpdb_hand,
 )
-from fpdb_3_legacy.http_capture_ofc import build_ofc_hand, import_ofc_hand
+from fpdb_3_legacy.http_capture_ofc import import_ofc_hand
 from fpdb_3_legacy.local_first_sync import capture_sync
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.ofc_capture_adapter import adapt_ofc_capture
 from fpdb_3_legacy.swc_native_capture import native_hand_is_publicly_importable
 
 log = get_logger("http_capture_db_import")
@@ -142,6 +143,8 @@ class HttpCaptureImportResult:
 def is_ofc_capture(hand_data: dict[str, Any]) -> bool:
     """Return whether a normalized HTTP capture hand uses the OFC model."""
 
+    if "game" not in hand_data and all(k in hand_data for k in ("variant", "result", "total", "showdown_rows")):
+        return True
     if hand_data.get("ofc_variant") is not None:
         return True
     if (hand_data.get("game") or {}).get("base") == "ofc":
@@ -479,11 +482,8 @@ def import_http_capture_hand(db: Any, hand_data: dict[str, Any], *, doinsert: bo
     if not site_hand_no:
         return HttpCaptureImportResult("", "unknown", None, None, "skipped", "missing hand_id")
 
-    if is_native_capture(hand_data):
-        return _import_native_hand(db, hand_data, doinsert=doinsert)
-
     if is_ofc_capture(hand_data):
-        ofc_hand = build_ofc_hand(hand_data)
+        ofc_hand = adapt_ofc_capture(hand_data)
         row_id = import_ofc_hand(db, ofc_hand, doinsert=doinsert)
         return HttpCaptureImportResult(
             site_hand_no=str(ofc_hand.hand_id),
@@ -492,6 +492,9 @@ def import_http_capture_hand(db: Any, hand_data: dict[str, Any], *, doinsert: bo
             replay_ref=f"ofc:{ofc_hand.hand_id}",
             status="imported" if doinsert else "planned",
         )
+
+    if is_native_capture(hand_data):
+        return _import_native_hand(db, hand_data, doinsert=doinsert)
 
     return HttpCaptureImportResult(
         site_hand_no=site_hand_no,
