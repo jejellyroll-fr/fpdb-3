@@ -12,10 +12,20 @@ import sys
 from pathlib import Path
 
 MAX_EVIDENCE_LINE_BYTES = 65536
+_CHECK_SNAPSHOT_CONTENT = True
+_CHECK_EVIDENCE_CONTENT = os.name == "nt"
 
 
 class AuditError(Exception):
     """A safe, path-free diagnostic."""
+
+
+def _snapshot_digest(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as snapshot:
+        for chunk in iter(lambda: snapshot.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.digest()
 
 
 def _snapshot_state(path):
@@ -24,18 +34,14 @@ def _snapshot_state(path):
         if sidecar.exists() and sidecar.stat().st_size:
             raise AuditError("Snapshot has a nonempty journal or WAL")
     before = path.stat()
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
+    content = _snapshot_digest(path) if _CHECK_SNAPSHOT_CONTENT else None
     after = path.stat()
     def identity(stat):
         return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
     if identity(before) != identity(after):
         raise AuditError("Snapshot changed during the audit")
-    # A same-size replacement can preserve timestamps, particularly on Windows.
-    return identity(after), digest.digest()
+    return identity(after), content
 
 
 def _columns(db):
@@ -217,7 +223,8 @@ def _room_key(value):
 
 def _open_evidence(path):
     if sys.platform != "win32":
-        return path.open("rb")
+        flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+        return os.fdopen(os.open(path, flags), "rb")
 
     # Deny concurrent writers while allowing replacement to be detected by
     # the final pathname identity check.
@@ -244,19 +251,47 @@ def _open_evidence(path):
     return os.fdopen(fd, "rb")
 
 
+def _evidence_identity(info):
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _evidence_unchanged(evidence, path, before, digest):
+    try:
+        def unchanged_metadata():
+            descriptor, named = os.fstat(evidence.fileno()), path.stat()
+            return before == _evidence_identity(descriptor) and (descriptor.st_dev, descriptor.st_ino) == (named.st_dev, named.st_ino)
+
+        if not unchanged_metadata():
+            return False
+        if digest is None:
+            return True
+        # Windows ctime can be creation time. Compare the bytes read
+        # against a second pass even when timestamps were restored.
+        evidence.seek(0)
+        current = hashlib.sha256()
+        for chunk in iter(lambda: evidence.read(1024 * 1024), b""):
+            current.update(chunk)
+        return (current.digest() == digest.digest()
+                and unchanged_metadata())
+    except OSError:
+        return False
+
+
 def _evidence_lines(evidence_path):
     path = Path(evidence_path)
     if not path.is_file():
         raise AuditError("Evidence must be a regular file")
+    # A regular file can be replaced by a FIFO after is_file(). Do not block
+    # opening it, and verify the opened descriptor before reading.
     with _open_evidence(path) as evidence:
-        def identity(info):
-            return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
-
         initial = os.fstat(evidence.fileno())
         if not stat.S_ISREG(initial.st_mode):
             raise AuditError("Evidence must be a regular file")
-        before = identity(initial)
+        before = _evidence_identity(initial)
+        digest = hashlib.sha256() if _CHECK_EVIDENCE_CONTENT else None
         for raw in iter(lambda: evidence.readline(MAX_EVIDENCE_LINE_BYTES + 1), b""):
+            if digest is not None:
+                digest.update(raw)
             if len(raw) > MAX_EVIDENCE_LINE_BYTES:
                 raise AuditError("Invalid or repeated evidence record")
             try:
@@ -265,15 +300,7 @@ def _evidence_lines(evidence_path):
                 raise AuditError("Invalid or repeated evidence record") from None
             if line.strip():
                 yield line
-        try:
-            # Windows pathname and descriptor stats can expose different
-            # timestamp meanings. Compare timestamps on the descriptor only.
-            final = os.fstat(evidence.fileno())
-            named = path.stat()
-            unchanged = before == identity(final) and (final.st_dev, final.st_ino) == (named.st_dev, named.st_ino)
-        except OSError:
-            unchanged = False
-        if not unchanged:
+        if not _evidence_unchanged(evidence, path, before, digest):
             raise AuditError("Evidence changed during the audit")
 
 
