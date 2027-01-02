@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from tests.helpers.declared_history import add_declared_fixture
+
 HOLDEM = Path(__file__).resolve().parents[1] / "fixtures" / "hands" / "pokerstars" / "holdem"
 LIMIT_NAMES = {"nl": "No Limit", "pl": "Pot Limit"}
 
@@ -36,5 +38,5 @@ def import_hands(importer, folder: Path, *hands: str) -> None:
     """Import the hands from one file in ``folder``."""
     path = folder / "stakes.txt"
     path.write_text("\n\n\n".join(hand.strip() for hand in hands) + "\n", encoding="utf-8")
-    importer.addImportFile(str(path), "PokerStars")
+    add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     importer.runImport()

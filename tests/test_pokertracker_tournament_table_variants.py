@@ -34,6 +34,15 @@ def test_tournament_table_suffix_preserves_tournament_id(table):
     assert (hand.buyin, hand.koBounty, hand.fee) == (1200, 200, 100)
 
 
+def test_network_table_id_before_tournament_id():
+    parser = PokerTracker(Config(file=str(ROOT / "HUD_config.xml.example")),
+                          in_path="synthetic.txt", sitename="iPoker", autostart=False)
+    text = HAND.format(table="1", buyin="€10 + €2 + €1").replace(
+        "900000000100, 1", "900000000099, 900000000100"
+    )
+    assert parser.processHand(text).tourNo == "900000000100"
+
+
 def test_satellite_ticket_does_not_become_a_cash_buyin():
     parser = PokerTracker(Config(file=str(ROOT / "HUD_config.xml.example")),
                           in_path="synthetic.txt", sitename="iPoker", autostart=False)

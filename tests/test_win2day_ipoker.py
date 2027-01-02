@@ -219,7 +219,7 @@ def test_v103_adds_the_room() -> None:
     assert set(sites) == {
         "Boss", SITE, "ChampionPoker", "PokerStars.RO", "ChipZen", "Phenom", "PokerMavens",
         "Entraction", "Microgaming", "Absolute", "Enet", "Everest", "Everleaf",
-        "Full Tilt Poker", "OnGame", "PKR",
+        "Full Tilt Poker", "OnGame", "PKR", "PokerNow",
     }
     new = sites[SITE]
     assert new.getAttribute("enabled") == "False"
@@ -243,6 +243,7 @@ def test_v103_adds_the_room() -> None:
         "Full Tilt Poker": "FulltiltToFpdb",
         "OnGame": "OnGameToFpdb",
         "PKR": "PkrToFpdb",
+        "PokerNow": "PokerNowToFpdb",
     }
     assert "ipoker_default" in {node.getAttribute("name") for node in updated.getElementsByTagName("ls")}
     assert not reference_errors(updated)
