@@ -4,7 +4,9 @@ import pytest
 
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from tests.test_stars_room_boundaries_2163 import history
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
+
+__all__ = ["study_db"]
 
 
 def _hands():
@@ -79,12 +81,14 @@ def _check_equal_total_mutation(db):
     try:
         cursor.execute("SELECT id FROM Hands ORDER BY siteHandNo")
         first, second = [row[0] for row in cursor.fetchall()]
-        cursor.execute(f"SELECT id FROM Players WHERE name={mark}", ("Aster",))
+        cursor.execute({"?": "SELECT id FROM Players WHERE name=?", "%s": "SELECT id FROM Players WHERE name=%s"}[mark], ("Aster",))
         player = cursor.fetchone()[0]
-        update = f"UPDATE HandsPlayers SET raisedFirstIn={mark} WHERE handId={mark} AND playerId={mark}"
+        update = {"?": "UPDATE HandsPlayers SET raisedFirstIn=? WHERE handId=? AND playerId=?",
+                  "%s": "UPDATE HandsPlayers SET raisedFirstIn=%s WHERE handId=%s AND playerId=%s"}[mark]
         cursor.execute(update, (True, first, player))
         cursor.execute(update, (False, second, player))
-        cursor.execute(f"SELECT SUM(CASE WHEN raisedFirstIn THEN 1 ELSE 0 END) FROM HandsPlayers WHERE playerId={mark}",
+        cursor.execute({"?": "SELECT SUM(CASE WHEN raisedFirstIn THEN 1 ELSE 0 END) FROM HandsPlayers WHERE playerId=?",
+                        "%s": "SELECT SUM(CASE WHEN raisedFirstIn THEN 1 ELSE 0 END) FROM HandsPlayers WHERE playerId=%s"}[mark],
                        (player,))
         assert cursor.fetchone()[0] == 1
         with pytest.raises(AssertionError):
