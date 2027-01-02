@@ -109,10 +109,10 @@ def hands_in_tourney_selection(rows, *, categories, limits, buyins) -> list:
     return hand_ids
 
 
-#: The hand, result and game fit next to the filters on half a 1920 px screen (#1378).
-#: The others follow in their order until the user chooses a layout.
+#: Keep review annotations near the hand and result on a half-width screen (#976).
+#: Saved layouts, including older width-only layouts, retain their order.
 PREVIOUS_DEFAULT_COLUMN_ORDER = ("Stakes", "Pos", "Street0", "Net")
-DEFAULT_COLUMN_ORDER = (*PREVIOUS_DEFAULT_COLUMN_ORDER, "Game")
+DEFAULT_COLUMN_ORDER = ("Stakes", "Annotations", *PREVIOUS_DEFAULT_COLUMN_ORDER[1:], "Game")
 
 
 class TourHandViewer(QSplitter):
