@@ -210,6 +210,25 @@ class LocalFirstSync:
                 [(int(h),) for h in local_hand_ids],
             )
 
+    def mark_in_transaction(self, db: Any, local_hand_ids: list) -> None:
+        """Queue hands on their writer connection before its transaction commits."""
+        if not local_hand_ids:
+            return
+        if (
+            db.backend != db.SQLITE
+            or not getattr(db, "_in_transaction", 0)
+            or os.path.abspath(db.db_path) != os.path.abspath(self.local_db.db_path)
+        ):
+            raise ValueError("Atomic outbox writes require the active local SQLite transaction")
+        cursor = db.connection.cursor()
+        try:
+            cursor.executemany(
+                "INSERT OR IGNORE INTO fpdb_sync_outbox (local_hand_id) VALUES (?)",
+                [(int(hand_id),) for hand_id in local_hand_ids],
+            )
+        finally:
+            cursor.close()
+
     def _persisted_floor(self, c: Any) -> int:
         """The reconciliation floor kept in the local database, recorded the first time."""
         sqlite = self.local_db.backend == 4

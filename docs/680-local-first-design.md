@@ -26,8 +26,10 @@ whole client-side change. The new part is the import side and the sync worker.
    process exactly as now (same Importer, same transactions, same HudCache).
 2. **Outbox** (`fpdb_sync_outbox`, created by `LocalFirstSync`): one row per
    locally imported hand — `local_hand_id, server_hand_id, pushed, pushed_at`.
-   Written right after the import commits. A crash in between, or a hand
-   stored outside `Importer`, is caught by **reconciliation** (#684): when the
+   Ordinary hand-history imports write the outbox row on the same SQLite
+   connection and in the same transaction as the hand. PHH imports and native
+   capture still mark after commit. A crash in between, or a hand stored
+   outside `Importer`, is caught by **reconciliation** (#684): when the
    worker starts, then every 15 polls, every local hand stored since the outbox
    began gets an outbox row. Hands at or below a floor are left out, so hands
    stored before local-first was turned on are never pushed by surprise. The
