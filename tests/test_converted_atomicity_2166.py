@@ -13,12 +13,18 @@ import pytest
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import Hand
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.import_origin_preview import preview_stars_origins
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers.analytics_golden import build_config
+from tests.test_admission_rollback_boundaries_2166 import business_state
 from tests.test_atomic_hand_admission_2166 import counts
-from tests.test_declared_conversion_2164 import DECLARATION, ROOT
 from tests.test_stars_room_boundaries_2163 import history
+
+ROOT = Path(__file__).resolve().parents[1]
+DECLARATION = SourceDeclaration("PokerBros", SourceKind.CONVERTED, network="Synthetic network",
+                                producer="Synthetic converter", id_namespace="PokerBros original hand IDs",
+                                preserves_source_ids=True)
 
 
 def import_file(config, path, declaration, barrier=None, reporter=None):
@@ -70,6 +76,7 @@ def test_converted_concurrency_conflict_and_rollback(tmp_path, backend, monkeypa
             results = list(pool.map(lambda path: import_file(config, path, DECLARATION, barrier)[:3], sources))
         assert sorted(results) == [(0, 1, 0), (1, 0, 0)]
         before = business_counts(db)
+        before_rows = business_state(db)
         assert before["Hands"] == 1 and before["Tourneys"] == 0
 
         conflicting = replace(DECLARATION, id_namespace="Different synthetic namespace")
@@ -77,6 +84,7 @@ def test_converted_concurrency_conflict_and_rollback(tmp_path, backend, monkeypa
         assert preview.counts["conflicting"] == 1 and business_counts(db) == before
         assert import_file(config, sources[0], conflicting)[:3] == (0, 0, 1)
         assert business_counts(db) == before
+        assert business_state(db) == before_rows
 
         failure = tmp_path / "failure.txt"
         cash = "Hold'em No Limit ($0.05/$0.10 USD) -"
@@ -98,6 +106,7 @@ def test_converted_concurrency_conflict_and_rollback(tmp_path, backend, monkeypa
             assert import_file(config, failure, DECLARATION, reporter=reporter)[4] == 1
         reporter.report_hand_success.assert_not_called()
         assert failed and business_counts(db) == before
+        assert business_state(db) == before_rows
         assert import_file(config, failure, DECLARATION)[:3] == (2, 0, 0)
         after = business_counts(db)
         assert after["Hands"] == 3 and after["Tourneys"] == 1
