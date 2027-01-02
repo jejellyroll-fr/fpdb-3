@@ -4,7 +4,7 @@ from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from tests.test_stars_room_boundaries_2163 import history
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 
 
 def test_only_declared_tournament_hands_update_bounties(tmp_path, monkeypatch, legacy_config, study_db):
@@ -33,3 +33,6 @@ def test_only_declared_tournament_hands_update_bounties(tmp_path, monkeypatch, l
     finally:
         importer.database = None
         importer.close()
+
+
+__all__ = ['study_db']
