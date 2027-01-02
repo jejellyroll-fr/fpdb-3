@@ -2,6 +2,8 @@
 
 Run the tool against an explicitly supplied, closed SQLite snapshot. It uses
 SQLite's immutable read-only mode and refuses a nonempty WAL or journal.
+Empty files and files without a SQLite header are refused. A valid older
+snapshot without hand tables reports the relevant checks as unavailable.
 Do not point it at a live database. It never creates a backup or opens the
 application database by default.
 
