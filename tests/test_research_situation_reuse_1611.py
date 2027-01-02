@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from fpdb_3_legacy import player_situations
 from fpdb_3_legacy import research_draw_advantage as research
 from tools.benchmark_research_index_pipeline import profile
 from tools.benchmark_wave9_draw_research import _database
@@ -17,7 +18,7 @@ def test_reused_situations_preserve_complete_report_and_remove_one_normalization
 
         def previous_inputs(hand, players, actions, *, situations=None):
             _ = situations  # The previous implementation recomputed these.
-            return original(hand, players, actions)
+            return original(hand, players, actions, situations=player_situations.enumerate_situations(hand, players, actions))
 
         monkeypatch.setattr(research, "transition_inputs", previous_inputs)
         previous = profile(db, runs=1)
