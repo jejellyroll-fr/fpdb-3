@@ -61,6 +61,7 @@ def study_config(tmp_path_factory):
     ]
     golden.queue_files(importer, paths)
     importer.runImport()
+    config._study_test_database = db
     yield config
     db.close_worker_pool()
     db.connection.close()
@@ -72,6 +73,7 @@ class StudyHost(QMainWindow):
     def __init__(self, config):
         super().__init__()
         self.config, self.sql = config, None
+        self.db = config._study_test_database
         self.nb = QTabWidget(self)
         self.setCentralWidget(self.nb)
         self.nb_tab_names = []
