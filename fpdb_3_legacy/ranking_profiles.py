@@ -41,9 +41,22 @@ def normalize_name(value: str) -> str:
 def load_registry(path: Path = REGISTRY_PATH) -> dict[str, Any]:
     """Load and validate the portable versioned registry."""
     with path.open(encoding="utf-8") as stream:
-        registry = json.load(stream)
+        registry = json.load(stream, object_pairs_hook=_unique_keys, parse_constant=_invalid_constant)
     validate_registry(registry)
     return registry
+
+
+def _unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate ranking registry key")
+        result[key] = value
+    return result
+
+
+def _invalid_constant(_value):
+    raise ValueError("Invalid ranking registry JSON constant")
 
 
 def _date(value: str | None) -> date | None:
@@ -55,7 +68,7 @@ def _supports_rule(engine: str, rules: Collection[str], rule_id: str) -> bool:
     # an engine capability. Require an explicit collection of rule IDs.
     return (
         isinstance(engine, str) and bool(engine.strip())
-        and isinstance(rules, Collection) and not isinstance(rules, (str, bytes))
+        and isinstance(rules, Collection) and not isinstance(rules, (str, bytes, Mapping))
         and rule_id in rules
     )
 
