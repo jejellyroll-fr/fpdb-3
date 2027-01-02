@@ -12,7 +12,9 @@ from fpdb_3_legacy.hand_provenance import (
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.WinningToFpdb import Winning
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests import test_study_provenance_2164 as _fixture_module
+
+study_db = _fixture_module.study_db
 
 
 def history(number):

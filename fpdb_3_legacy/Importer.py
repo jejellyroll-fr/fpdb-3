@@ -895,7 +895,7 @@ class Importer:
                 and fpdbfile.ftype == "hh"):
             from fpdb_3_legacy.BetOnlineToFpdb import BETONLINE_ROOMS
             from fpdb_3_legacy.hand_provenance import ipoker_native_rooms
-            from fpdb_3_legacy.WinningToFpdb import WPN_ROOMS
+            from fpdb_3_legacy.wpn_rooms import WPN_ROOMS
 
             filter_name = fpdbfile.site.filter_name
             if (filter_name == "PokerStars"
@@ -913,7 +913,7 @@ class Importer:
             from fpdb_3_legacy.BetOnlineToFpdb import BETONLINE_ROOMS
             from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
             from fpdb_3_legacy.hand_provenance import ipoker_native_rooms
-            from fpdb_3_legacy.WinningToFpdb import WPN_ROOMS
+            from fpdb_3_legacy.wpn_rooms import WPN_ROOMS
 
             filter_name = fpdbfile.site.filter_name if fpdbfile.site else None
             gg_declaration = filter_name == "GGPoker" and (

@@ -31,6 +31,7 @@ from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_prov
 # _ = L10n.get_translation()
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.wpn_rooms import WPN_ROOMS
 
 if TYPE_CHECKING:
     from fpdb_3_legacy.Hand import Hand
@@ -38,10 +39,7 @@ if TYPE_CHECKING:
 # Winning HH Format
 log = get_logger("winning_parser")
 # WPN's unbranded headers cannot establish which room produced the file.
-WPN_ROOMS = {
-    "WinningPoker": 24, "Americas Cardroom": 115, "ACR Poker": 116,
-    "BlackChipPoker": 117, "TruePoker": 118, "Ya Poker": 119,
-}
+
 
 
 class Winning(HandHistoryConverter):
