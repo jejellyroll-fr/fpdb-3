@@ -312,16 +312,21 @@ def _stored_provenance(db, tables):
         return {"coverage": "unavailable", "counts": None}
     # Do not materialize oversized records from a damaged database.
     query = (
-        "SELECT CASE WHEN length(CAST(sourceProvenance AS BLOB)) > ? THEN '' "
-        "ELSE sourceProvenance END, sourceResolved FROM Hands"
+        "SELECT CASE WHEN sourceProvenance IS NULL THEN NULL "
+        "WHEN typeof(sourceProvenance) = 'text' AND length(CAST(sourceProvenance AS BLOB)) <= ? "
+        "THEN CAST(sourceProvenance AS BLOB) ELSE X'' END, "
+        "CASE WHEN sourceResolved IS NULL THEN NULL WHEN typeof(sourceResolved) = 'integer' "
+        "THEN sourceResolved ELSE -1 END FROM Hands"
     )
     for payload, flag in db.execute(query, (MAX_PROVENANCE_BYTES,)):
         if payload is None and flag is None:
             counts["historical_unknown"] += 1
             continue
         try:
+            if isinstance(payload, bytes):
+                payload = payload.decode("utf-8")
             decision = decode_hand_provenance(payload)
-            if type(flag) is not int or flag not in (0, 1) or bool(flag) != decision.resolved:
+            if not isinstance(flag, int) or isinstance(flag, bool) or flag not in (0, 1) or bool(flag) != decision.resolved:
                 raise ValueError
         except (ValueError, KeyError, TypeError, AttributeError):
             counts["invalid"] += 1

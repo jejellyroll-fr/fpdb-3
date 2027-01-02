@@ -11,6 +11,19 @@ from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, resolve
 from tools.audit_hand_provenance import audit_snapshot
 
 
+def test_invalid_utf8_does_not_abort_stored_provenance_audit(tmp_path):
+    path = tmp_path / "damaged.sqlite"
+    decision = resolve_provenance(
+        text_format="PokerStars", declaration=SourceDeclaration("Room A", SourceKind.NATIVE),
+    )
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE Hands(id INTEGER, sourceProvenance TEXT, sourceResolved)")
+        db.execute("INSERT INTO Hands VALUES (1, CAST(x'80' AS TEXT), 1)")
+        db.execute("INSERT INTO Hands VALUES (2, ?, 1)", (json.dumps(decision.to_record()),))
+    counts = audit_snapshot(path)["stored_provenance"]["counts"]
+    assert counts == {"historical_unknown": 0, "resolved": 1, "unresolved": 0, "invalid": 1}
+
+
 def test_stored_provenance_counts_are_private_and_read_only(tmp_path):
     path = tmp_path / "synthetic.sqlite"
     resolved = resolve_provenance(
