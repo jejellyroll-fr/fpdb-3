@@ -590,6 +590,12 @@ class PokerStars(HandHistoryConverter):
     )
     # Blank lines can occur inside an exported hand. Split at the next
     # recognized header instead of treating every blank line as a boundary.
+    # An unrecognized room can still delimit a hand. Keep it separate so it
+    # cannot damage or lend evidence to the preceding recognized hand.
+    _unknown_hand_header = (
+        r"[A-Za-z][A-Za-z0-9_]{0,40}(?:[ \t]+[A-Za-z0-9_]{1,41}){0,3}"
+        r"[ \t]+(?:Hand|Game|GAME|Home[ \t]+Game(?:[ \t]+Hand)?|(?:Zoom|Rush)[ \t]+Hand) #\d+:"
+    )
     # Unknown room headers must also delimit hands. Parsing still requires
     # supported provenance, so an unknown hand is rejected independently.
     # Bound the room name and anchor at the start of a line to avoid splitting
@@ -1529,6 +1535,12 @@ class PokerStars(HandHistoryConverter):
         # parser format is compact, so normalize these harmless variations
         # before applying the shared header expression.
         hand_text = self._normalize_game_header(hand_text)
+
+        first_line = hand_text.lstrip()
+        if re.match(self._unknown_hand_header, first_line) and not self.re_identify.match(first_line):
+            key = SourceReason.UNSUPPORTED.value
+            self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
+            raise FpdbParseError("Unsupported explicit PokerStars-format room")
 
         m = self.re_game_info.search(hand_text)
         if not m:
