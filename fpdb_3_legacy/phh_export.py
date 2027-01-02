@@ -129,6 +129,9 @@ def _draw_evidence_restriction(hand: Any) -> str | None:
     """Refuse to silently lose known cards when their draw provenance was not stored."""
     from fpdb_3_legacy.draw_replacement_storage import recorded_replacements
 
+    for (street, name) in getattr(hand, "drawReplacementEvidence", {}):
+        if not any(action[0] == name and action[1] == "discards" for action in hand.actions.get(street, ())):
+            return "stored replacement evidence has no matching discard action"
     previous = {
         name: list(entry[0]) + list(entry[1])
         for name, entry in hand.holecards.get("DEAL", {}).items()
