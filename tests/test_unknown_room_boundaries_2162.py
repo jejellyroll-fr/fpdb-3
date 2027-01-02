@@ -35,3 +35,12 @@ def test_mixed_unknown_headers_do_not_inherit_neighbor_identity(tmp_path, import
             assert cursor.fetchone() == (0,)
         finally:
             cursor.close()
+
+
+def test_player_name_with_hand_number_does_not_split_actions(legacy_config):
+    parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
+    native = history("PokerStars", 1001).replace("Aster", "My Hand #1").strip()
+    assert parser._split_multiple_hands(native) == [native]
+    assert parser._split_multiple_hands(native + "\n" + history("Unknown Room", 1002).strip()) == [
+        native, history("Unknown Room", 1002).strip()
+    ]
