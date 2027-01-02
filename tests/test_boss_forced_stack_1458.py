@@ -124,6 +124,17 @@ def _rows(db):
         cursor.close()
 
 
+def _cache_rows(db):
+    cursor = db.get_cursor()
+    try:
+        cursor.execute("""SELECT p.name,h.n,h.raiseFirstInChance,h.raisedFirstIn,
+                          h.street0OpenLimpChance,h.street0OpenLimp,h.street0VPIChance,h.street0VPI
+                          FROM HudCache h JOIN Players p ON p.id=h.playerId ORDER BY p.name,h.styleKey""")
+        return [tuple(row) for row in cursor.fetchall()]
+    finally:
+        cursor.close()
+
+
 def _open_db(stack, config, engine, tmp_path):
     db_params = config.get_db_parameters()
     config.get_db_parameters = lambda: db_params
@@ -174,10 +185,16 @@ def test_boss_forced_money_survives_import_and_replay(tmp_path, engine, pot, ant
         assert importer.runImport()[:2] == (0, 1)
         db.rebuild_cache(None, None, "HudCache")
         db.commit()
+        expected_cache = [
+            ("Alpha", 1, 1, int(not limp), 1, int(limp), 1, 1),
+            ("Beta", 1, 0, 0, 0, 0, 1, 0),
+        ]
+        assert _cache_rows(db) == expected_cache
         db.disconnect()
         reopened = Database(config)
         try:
             assert _rows(reopened) == before
+            assert _cache_rows(reopened) == expected_cache
             cursor = reopened.get_cursor()
             try:
                 cursor.execute("SELECT id FROM Hands")
