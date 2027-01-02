@@ -4,7 +4,7 @@ import pytest
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests import test_study_provenance_2164
 
 
 def _hand(number, fold):
@@ -132,3 +132,6 @@ def test_flop_cbet_response_projections(study_db, legacy_config, tmp_path):
         _assert_projections(restarted)
     finally:
         restarted.disconnect()
+
+
+study_db = test_study_provenance_2164.study_db
