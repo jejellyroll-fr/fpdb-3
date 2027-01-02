@@ -33,7 +33,8 @@ Run on a Linux test installation with the project dependencies, pytest-qt,
 Xvfb and Openbox available.
 
 ```sh
-Xvfb :99 -screen 0 1280x720x24 -ac &
+for screen in 1280x720x24 1024x768x24; do
+Xvfb :99 -screen 0 "$screen" -ac &
 xvfb_pid=$!
 export DISPLAY=:99 QT_QPA_PLATFORM=xcb FPDB_HUD_NOTIFY=0
 sleep 2
@@ -45,6 +46,8 @@ python -m pytest -q -o addopts= -p no:cacheprovider \
   tests/qt/test_tourney_navigation_journey_1757.py \
   tests/qt/test_navigation_palette_1757.py
 kill "$openbox_pid" "$xvfb_pid"
+wait "$openbox_pid" "$xvfb_pid" 2>/dev/null || true
+done
 ```
 
 The virtual screens exercise X11 focus and navigation. Physical scaling,

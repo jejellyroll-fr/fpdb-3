@@ -12,8 +12,9 @@ pytestmark = [pytest.mark.qt, pytest.mark.disposes_windows]
 
 
 def test_tournament_preview_forwards_the_selected_frame():
-    viewer, index = MagicMock(), MagicMock()
+    viewer, index = MagicMock(spec=TourHandViewer), MagicMock()
     viewer.colnum = {"HandId": 0}
+    viewer.replayer = MagicMock()
     index.sibling.return_value.data.return_value = "42"
     viewer._replay_population.return_value = [17, 42]
     viewer.replayer.isVisible.return_value = True
