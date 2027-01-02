@@ -899,6 +899,8 @@ class Importer:
 
             filter_name = fpdbfile.site.filter_name
             if (filter_name == "PokerStars"
+                    or (filter_name == "Merge" and folder_source_declaration.room == "Merge")
+                    or (filter_name == "KingsClub" and folder_source_declaration.room == "KingsClub")
                     or (filter_name == "Unibet" and folder_source_declaration.room == "Unibet")
                     or (filter_name == "PartyPoker" and folder_source_declaration.room == "PartyPoker")
                     or (filter_name == "Fulltilt" and folder_source_declaration.room == "Full Tilt Poker")
@@ -919,6 +921,8 @@ class Importer:
             from fpdb_3_legacy.WinningToFpdb import WPN_ROOMS
 
             filter_name = fpdbfile.site.filter_name if fpdbfile.site else None
+            merge_declaration = filter_name == "Merge" and source_declaration.room == "Merge"
+            kingsclub_declaration = filter_name == "KingsClub" and source_declaration.room == "KingsClub"
             unibet_declaration = filter_name == "Unibet" and source_declaration.room == "Unibet"
             party_declaration = filter_name == "PartyPoker" and source_declaration.room == "PartyPoker"
             fulltilt_declaration = filter_name == "Fulltilt" and source_declaration.room == "Full Tilt Poker"
@@ -931,7 +935,8 @@ class Importer:
             betonline_declaration = filter_name == "BetOnline" and source_declaration.room in BETONLINE_ROOMS
             wpn_declaration = filter_name == "Winning" and source_declaration.room in WPN_ROOMS
             ipoker_declaration = filter_name == "iPoker" and source_declaration.room in ipoker_native_rooms(self.config)
-            if (filter_name != "PokerStars" and not unibet_declaration and not party_declaration and not fulltilt_declaration
+            if (filter_name != "PokerStars" and not merge_declaration and not kingsclub_declaration and not unibet_declaration
+                    and not party_declaration and not fulltilt_declaration
                     and not gg_declaration and not winamax_declaration
                     and not betrivers_declaration and not coinpoker_declaration and not betonline_declaration
                     and not wpn_declaration and not ipoker_declaration):
@@ -2129,7 +2134,8 @@ class Importer:
                         )
                         if eligible_for_statistics(hand):
                             hand.insertPlayerAutoNotes(self.database, i == last_statistical_index)
-                        hand.updateTourneyResults(self.database)
+                        if eligible_for_statistics(hand):
+                            hand.updateTourneyResults(self.database)
                         hand.insertHandsActions(
                             self.database,
                             doinsert,
@@ -2172,7 +2178,8 @@ class Importer:
                             log.exception("Exception in report_hand_success")
 
                 for hand in ihands:
-                    self._note_tourney(hand.tourneyId)
+                    if eligible_for_statistics(hand):
+                        self._note_tourney(hand.tourneyId)
 
                 # Notify the HUD only after the transaction above has committed.
                 # The HUD reads each hand on its own DB connection; sending while
@@ -2216,7 +2223,15 @@ class Importer:
             log.debug(f"  hhc type: {type(hhc)}")
             log.debug(f"  hhc sitename: {getattr(hhc, 'sitename', 'NOT_FOUND')}")
 
-            if gametype.get("type") == "tour" and getattr(hhc, "summaryInFile", False):
+            from fpdb_3_legacy.hand_provenance import eligible_for_statistics
+
+            parsed_hands = hhc.getProcessedHands()
+            summary_source_ok = (
+                not (partial or errors or skipped)
+                and len({hand.siteId for hand in parsed_hands}) == 1
+                and all(eligible_for_statistics(hand) for hand in parsed_hands)
+            )
+            if gametype.get("type") == "tour" and getattr(hhc, "summaryInFile", False) and summary_source_ok:
                 fpdbfile.ftype = "both"
                 log.info(f"File {fpdbfile.path} marked as 'both' for summary processing")
             else:
@@ -2230,6 +2245,8 @@ class Importer:
                     reasons.append(f"type is {gametype.get('type')!r}, not 'tour'")
                 if not getattr(hhc, "summaryInFile", False):
                     reasons.append("the file holds no tournament summary")
+                if not summary_source_ok:
+                    reasons.append("hand provenance or parsing is incomplete")
                 log.debug(
                     "File %s not marked for summary processing: %s",
                     fpdbfile.path,

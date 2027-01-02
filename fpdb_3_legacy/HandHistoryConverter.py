@@ -560,6 +560,14 @@ HandHistoryConverter: '{sitename}'
             raise FpdbParseError
 
         if hand:
+            # Adapters with a source contract replace this decision after
+            # parsing. A grammar match alone cannot establish native origin.
+            if getattr(hand, "source_provenance", None) is None:
+                from fpdb_3_legacy.hand_provenance import resolve_provenance
+
+                hand.source_provenance = resolve_provenance(
+                    text_format=self.__class__.__name__, compatible_room=self.sitename,
+                )
             self._warn_if_hand_missing_expected_data(hand)
             # hand.writeHand(self.out_fh)
             return hand
