@@ -131,7 +131,7 @@ def _open_db(stack, config, engine, tmp_path):
         config.get_db_parameters().update({"db-backend": Database.SQLITE, "db-server": "sqlite",
                                            "db-databaseName": str(tmp_path / "boss.db")})
     else:
-        folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-boss1458-", dir="/tmp"))
+        folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-boss1458-", dir="/tmp"))  # pylint: disable=consider-using-with
         config.get_db_parameters().update(stack.enter_context(
             _server(engine, Path(folder), os.environ.get("FPDB_BOSS1458_MYSQL_BINARY"))
         ))
