@@ -30,9 +30,9 @@ def test_native_trash_can_recover_reviewed_archive(tmp_path, monkeypatch):
         data_home.mkdir()
         env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(data_home), FPDB_TRASH_CHILD="1")
         result = subprocess.run(
-            [sys.executable, "-m", "pytest", "-q", "-o", "addopts=",
+            ["python", "-m", "pytest", "-q", "-o", "addopts=",
              f"{__file__}::test_native_trash_can_recover_reviewed_archive"],
-            env=env, capture_output=True, text=True, timeout=120, check=False,
+            executable=sys.executable, env=env, capture_output=True, text=True, timeout=120, check=False,
         )
         assert result.returncode == 0, result.stdout + result.stderr
         return
