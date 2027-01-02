@@ -9,6 +9,7 @@ import pytest
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.WinningToFpdb import Winning
 from tests.helpers.analytics_golden import build_config
@@ -61,7 +62,9 @@ def test_wpn_levels_do_not_cross_hands_or_tournaments(tmp_path, backend):
         ):
             importer = Importer(None, {"testData": False, "threads": 1}, config)
             try:
-                assert importer.addImportFile(str(path))
+                assert importer.addImportFile(
+                    str(path), source_declaration=SourceDeclaration("WinningPoker", SourceKind.NATIVE)
+                )
                 assert importer.runImport()[:2] == expected
             finally:
                 importer.close()

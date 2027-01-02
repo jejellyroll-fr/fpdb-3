@@ -895,6 +895,7 @@ class Importer:
                 and fpdbfile.ftype == "hh"):
             from fpdb_3_legacy.BetOnlineToFpdb import BETONLINE_ROOMS
             from fpdb_3_legacy.hand_provenance import ipoker_native_rooms
+            from fpdb_3_legacy.wpn_rooms import WPN_ROOMS
 
             filter_name = fpdbfile.site.filter_name
             if (filter_name == "PokerStars"
@@ -903,6 +904,7 @@ class Importer:
                     or (filter_name == "BetRivers" and folder_source_declaration.room == "BetRivers")
                     or (filter_name == "CoinPoker" and folder_source_declaration.room == "CoinPoker")
                     or (filter_name == "BetOnline" and folder_source_declaration.room in BETONLINE_ROOMS)
+                    or (filter_name == "Winning" and folder_source_declaration.room in WPN_ROOMS)
                     or (filter_name == "iPoker" and folder_source_declaration.room in ipoker_native_rooms(self.config))):
                 source_declaration = folder_source_declaration
         if source_declaration is None:
@@ -911,6 +913,7 @@ class Importer:
             from fpdb_3_legacy.BetOnlineToFpdb import BETONLINE_ROOMS
             from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
             from fpdb_3_legacy.hand_provenance import ipoker_native_rooms
+            from fpdb_3_legacy.wpn_rooms import WPN_ROOMS
 
             filter_name = fpdbfile.site.filter_name if fpdbfile.site else None
             gg_declaration = filter_name == "GGPoker" and (
@@ -920,10 +923,11 @@ class Importer:
             betrivers_declaration = filter_name == "BetRivers" and source_declaration.room == "BetRivers"
             coinpoker_declaration = filter_name == "CoinPoker" and source_declaration.room == "CoinPoker"
             betonline_declaration = filter_name == "BetOnline" and source_declaration.room in BETONLINE_ROOMS
+            wpn_declaration = filter_name == "Winning" and source_declaration.room in WPN_ROOMS
             ipoker_declaration = filter_name == "iPoker" and source_declaration.room in ipoker_native_rooms(self.config)
             if (filter_name != "PokerStars" and not gg_declaration and not winamax_declaration
                     and not betrivers_declaration and not coinpoker_declaration and not betonline_declaration
-                    and not ipoker_declaration):
+                    and not wpn_declaration and not ipoker_declaration):
                 raise ValueError("Source declaration is unsupported for this text format")
         if source_declaration is not None and fpdbfile.ftype != "hh":
             raise ValueError("Source declarations require a hand-history-only file")
