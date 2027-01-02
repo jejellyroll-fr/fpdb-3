@@ -56,14 +56,23 @@ class SourceDeclaration:
     id_namespace: str | None = None
 
 
-def native_room_names() -> frozenset[str]:
+def ipoker_native_rooms(config=None) -> frozenset[str]:
+    """Return known iPoker skins without inferring one from a file path."""
+    from fpdb_3_legacy.iPoker.dispatcher import IPOKER_SKINS
+    from fpdb_3_legacy.ipoker_rooms import skins_of
+
+    return frozenset(skin.site_name for skin in (*IPOKER_SKINS, *skins_of(config)))
+
+
+def native_room_names(config=None) -> frozenset[str]:
     """Rooms accepted by the native history preview and import controls."""
     # These converters also import this module, so resolve the lists at call time.
     from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS
     from fpdb_3_legacy.offline_stars_rooms import EXPLICIT_STARS_SITES
     from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
 
-    return frozenset((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, *EXPLICIT_STARS_SITES, "GGPoker", "Winamax"))
+    return frozenset((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, *EXPLICIT_STARS_SITES, "GGPoker", "Winamax",
+                      *ipoker_native_rooms(config)))
 
 
 @dataclass(frozen=True)

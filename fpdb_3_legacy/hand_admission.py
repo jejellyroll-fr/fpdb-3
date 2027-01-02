@@ -191,6 +191,11 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
         source = _source_identity(getattr(hand, "source_provenance", None))
         actions = _action_identity(hand)
         if key in known:
+            # A network or format without a room cannot establish that two
+            # matching numeric IDs came from the same source.
+            if source is not None and (source[0] is None or source == ("invalid_provenance",)):
+                conflicts += 1
+                continue
             if all(previous_source == source and _compatible(previous, facts)
                    and (previous_actions is None or actions is None or previous_actions == actions)
                    for previous, previous_source, previous_actions in known[key]):

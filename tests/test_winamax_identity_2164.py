@@ -49,6 +49,12 @@ def test_distinct_source_ids_are_preserved(legacy_config):
     assert not eligible_for_statistics(first)
     accepted, duplicates, conflicts = classify_hands([first, second, first], [])
     assert accepted == [first]
+    assert (duplicates, conflicts) == (0, 2)
+    declared = Winamax(legacy_config, in_path="synthetic.txt", autostart=False,
+                       source_declaration=SourceDeclaration("Winamax", SourceKind.NATIVE))
+    first, second = declared.processHand(history(1)), declared.processHand(history(2))
+    accepted, duplicates, conflicts = classify_hands([first, second, first], [])
+    assert accepted == [first]
     assert (duplicates, conflicts) == (1, 1)
 
 

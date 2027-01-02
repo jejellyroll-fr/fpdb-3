@@ -43,7 +43,6 @@ from fpdb_3_legacy.Exceptions import (
 from fpdb_3_legacy.hud_lifecycle import encode_hand
 from fpdb_3_legacy.import_failure_cache import SIDECAR_EXTENSIONS, FailureCache
 from fpdb_3_legacy.import_review import MAX_FILE_BYTES, ImportReviewBatch, file_digest, source_stamp
-from fpdb_3_legacy.iPoker.dispatcher import get_parser_class_for_path as get_ipoker_parser_class_for_path
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.offline_stars_rooms import OFFLINE_STARS_SITES
 from fpdb_3_legacy.parser_registry import get_parser_class, get_summary_class
@@ -887,30 +886,41 @@ class Importer:
             self.failed_files.remember(filename)
             return False
 
-        if live and fpdbfile.site is not None and not allows_live_use(fpdbfile.site.name):
-            log.info("Not importing %s from a live folder: %s has no live features", filename, fpdbfile.site.name)
-            return False
         # A watched folder can also contain summaries or files in another format.
         # Its declaration applies only to matching hand histories.
         if (source_declaration is None and folder_source_declaration is not None and fpdbfile.site is not None
                 and fpdbfile.ftype == "hh"):
+            from fpdb_3_legacy.hand_provenance import ipoker_native_rooms
+
             filter_name = fpdbfile.site.filter_name
             if (filter_name == "PokerStars"
                     or (filter_name == "GGPoker" and folder_source_declaration.room == "GGPoker")
-                    or (filter_name == "Winamax" and folder_source_declaration.room == "Winamax")):
+                    or (filter_name == "Winamax" and folder_source_declaration.room == "Winamax")
+                    or (filter_name == "iPoker" and folder_source_declaration.room in ipoker_native_rooms(self.config))):
                 source_declaration = folder_source_declaration
+        if source_declaration is None:
+            source_declaration = fpdbfile.source_declaration
         if source_declaration is not None:
             from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
+            from fpdb_3_legacy.hand_provenance import ipoker_native_rooms
 
             filter_name = fpdbfile.site.filter_name if fpdbfile.site else None
             gg_declaration = filter_name == "GGPoker" and (
                 source_declaration.room == "GGPoker" or canonical_evenbet_room(source_declaration.room)
             )
             winamax_declaration = filter_name == "Winamax" and source_declaration.room == "Winamax"
-            if filter_name != "PokerStars" and not gg_declaration and not winamax_declaration:
+            ipoker_declaration = filter_name == "iPoker" and source_declaration.room in ipoker_native_rooms(self.config)
+            if filter_name != "PokerStars" and not gg_declaration and not winamax_declaration and not ipoker_declaration:
                 raise ValueError("Source declaration is unsupported for this text format")
         if source_declaration is not None and fpdbfile.ftype != "hh":
             raise ValueError("Source declarations require a hand-history-only file")
+        if live and fpdbfile.site is not None:
+            live_room = source_declaration.room if source_declaration else fpdbfile.site.name
+            if fpdbfile.site.filter_name == "iPoker" and source_declaration is None:
+                return False
+            if not allows_live_use(live_room):
+                log.info("Not importing from a live folder: room has no live features")
+                return False
         fpdbfile.source_declaration = source_declaration
         self.addFileToList(fpdbfile)
         self.filelist[filename] = fpdbfile
@@ -1857,8 +1867,6 @@ class Importer:
             if canonical_evenbet_room(fpdbfile.source_declaration.room):
                 filter_name = "PokerStars"
                 obj = get_parser_class(filter_name)
-        if filter_name == "iPoker":
-            obj = get_ipoker_parser_class_for_path(fpdbfile.path)
         if callable(obj):
             if fpdbfile.path in self.pos_in_file:
                 idx = self.pos_in_file[fpdbfile.path]
