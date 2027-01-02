@@ -2383,6 +2383,9 @@ class Importer:
                         )
                         self.database.resetBulkCache()
                         conv.insertOrUpdate(printtest=self.settings["testData"])
+                        sync = getattr(self, "_local_first_sync", None)
+                        if sync is not None:
+                            sync.queue_tournament_result(self.database.connection, conv.tourneyId)
                         self._note_tourney(conv.tourneyId)
                     except FpdbSummaryNotFound as exc:
                         # Page furniture, not a half-imported tournament: an

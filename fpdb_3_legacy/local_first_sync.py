@@ -29,6 +29,7 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Any
+from uuid import uuid4
 
 from fpdb_3_legacy import latency_profile
 from fpdb_3_legacy.action_enum_stats import derive_counters as derive_action_enum_counters
@@ -45,6 +46,9 @@ CREATE TABLE IF NOT EXISTS fpdb_sync_outbox (
     pushed_at TEXT
 )
 """
+RESULT_OUTBOX_DDL = """CREATE TABLE IF NOT EXISTS fpdb_sync_tourney_results (
+    local_tourney_id BIGINT PRIMARY KEY, token VARCHAR(32) NOT NULL
+)"""
 
 # Tables pushed per hand, in FK-safe order. (table, local select cols)
 PUSH_TABLES = ("Hands", "HandsPlayers", "HandsActions")
@@ -130,6 +134,7 @@ class LocalFirstSync:
             self._own_conn.execute("PRAGMA busy_timeout=60000")
         self._id_maps: dict[str, dict[Any, int]] = {}
         self._tourney_types: dict[int, int] = {}  # server tourney id -> server type id
+        self._last_tourney_result_id = 0
         self._batch_hero_ids: set[int] | None = None
         self._ensure_outbox()
         self._users = 0
@@ -193,6 +198,29 @@ class LocalFirstSync:
     def _ensure_outbox(self) -> None:
         with self._outbox_transaction() as c:
             c.execute(OUTBOX_DDL)  # nosemgrep
+            c.execute(RESULT_OUTBOX_DDL)  # nosemgrep
+
+    def queue_tournament_result(self, connection: Any, tourney_id: int) -> None:
+        """Queue a summary on the import connection, inside its transaction."""
+        if tourney_id is None:
+            return
+        cursor = connection.cursor()
+        try:
+            token = uuid4().hex
+            if self.local_db.backend == 4:
+                cursor.execute(
+                    "INSERT INTO fpdb_sync_tourney_results (local_tourney_id, token) VALUES (?, ?) "
+                    "ON CONFLICT(local_tourney_id) DO UPDATE SET token = excluded.token",
+                    (tourney_id, token),
+                )
+            else:
+                cursor.execute(
+                    "INSERT INTO fpdb_sync_tourney_results (local_tourney_id, token) VALUES (%s, %s) "
+                    "ON DUPLICATE KEY UPDATE token = VALUES(token)",
+                    (tourney_id, token),
+                )
+        finally:
+            cursor.close()
 
     def mark(self, local_hand_ids: list) -> None:
         """Register locally imported hands for pushing (call after local commit)."""
@@ -303,6 +331,57 @@ class LocalFirstSync:
         latency_profile.gauge("sync_outbox_pending", len(self.pending()))
         return pushed
 
+    def push_tournament_results_once(self) -> bool:
+        """Push one queued summary, acknowledging only the version actually read."""
+        ph = self._ph()
+        cursor = self._local_conn().cursor()
+        try:
+            last_id = getattr(self, "_last_tourney_result_id", 0)
+            cursor.execute(
+                f"SELECT local_tourney_id, token FROM fpdb_sync_tourney_results WHERE local_tourney_id > {ph} "
+                "ORDER BY local_tourney_id LIMIT 1",  # nosec B608  # nosemgrep
+                (last_id,),
+            )
+            job = cursor.fetchone()
+            if job is None:
+                cursor.execute("SELECT local_tourney_id, token FROM fpdb_sync_tourney_results ORDER BY local_tourney_id LIMIT 1")
+                job = cursor.fetchone()
+        finally:
+            cursor.close()
+        if job is None:
+            return False
+        tourney_id, token = job
+        # A permanently failing entry must not starve the rest of the queue.
+        self._last_tourney_result_id = tourney_id
+        server = self.server_db_factory()
+        try:
+            sph = server.sql.query["placeholder"]
+            self._id_maps = {}
+            self._tourney_types = {}
+            with server.transaction():
+                types = self._referenced_ids("Tourneys", "tourneyTypeId", "id", [tourney_id])
+                sites = self._referenced_ids("TourneyTypes", "siteId", "id", types)
+                self._push_referenced(server, {"Sites": sites, "TourneyTypes": types}, sph)
+                self._push_tournament_records(server, [tourney_id], [], sph)
+                cursor = self._local_conn().cursor()
+                try:
+                    cursor.execute(f"SELECT id, playerId FROM TourneysPlayers WHERE tourneyId = {ph}", (tourney_id,))
+                    while rows := cursor.fetchmany(100):
+                        players = list({row[1] for row in rows if row[1] is not None})
+                        sites = self._referenced_ids("Players", "siteId", "id", players)
+                        self._push_referenced(server, {"Sites": sites, "Players": players}, sph)
+                        self._push_tournament_records(server, [], [row[0] for row in rows], sph)
+                finally:
+                    cursor.close()
+        finally:
+            server.close_connection()
+        with self._outbox_transaction() as cursor:
+            cursor.execute(
+                f"DELETE FROM fpdb_sync_tourney_results WHERE local_tourney_id = {ph} AND token = {ph}",
+                (tourney_id, token),
+            )
+        return True
+
     # Referential tables pushed before any hand, deduped by their natural keys,
     # so the server's foreign keys hold. (table, dedup columns)
     # None means every column but id: hands at other stakes, in another currency
@@ -406,8 +485,11 @@ class LocalFirstSync:
             "Gametypes": gametypes,
             "TourneyTypes": self._referenced_ids("Tourneys", "tourneyTypeId", "id", tourneys),
         }
+        self._push_referenced(server, referenced, sph)
+
+    def _push_referenced(self, server: Any, referenced: dict, sph: str) -> None:
         for table, keys in self.REFERENTIALS:
-            for record in self._local_rows(table, referenced[table]):
+            for record in self._local_rows(table, referenced.get(table, [])):
                 if "siteId" in record:
                     record["siteId"] = self._server_id("Sites", record["siteId"])
                 self._find_or_insert(server, table, record, keys or [k for k in record if k != "id"], sph)
@@ -435,6 +517,9 @@ class LocalFirstSync:
         """
         tourney_ids = self._referenced_ids("Hands", "tourneyId", "id", local_ids)
         tourneys_players_ids = self._referenced_ids("HandsPlayers", "tourneysPlayersId", "handId", local_ids)
+        self._push_tournament_records(server, tourney_ids, tourneys_players_ids, sph)
+
+    def _push_tournament_records(self, server: Any, tourney_ids: list, tourneys_players_ids: list, sph: str) -> None:
 
         for record in self._local_rows("Tourneys", tourney_ids):
             record["tourneyTypeId"] = self._server_id("TourneyTypes", record["tourneyTypeId"])
@@ -447,6 +532,18 @@ class LocalFirstSync:
             else:
                 server_id, server_type = existing
                 self._id_maps.setdefault("Tourneys", {})[record["id"]] = server_id
+                # The pool belongs to the tournament type's currency. A retyped
+                # local tournament must not fill a differently typed server row.
+                if server_type == record["tourneyTypeId"] and record.get("prizepool") is not None:
+                    cursor = server.connection.cursor()
+                    try:
+                        cursor.execute(
+                            f"UPDATE Tourneys SET prizepool = {sph} WHERE id = {sph} "
+                            f"AND tourneyTypeId = {sph} AND prizepool IS NULL",  # nosec B608  # nosemgrep
+                            (record["prizepool"], server_id, server_type),
+                        )
+                    finally:
+                        cursor.close()
             self._tourney_types[server_id] = server_type
         for record in self._local_rows("TourneysPlayers", tourneys_players_ids):
             record["tourneyId"] = self._server_id("Tourneys", record["tourneyId"])
@@ -710,6 +807,10 @@ class LocalFirstSync:
                 self.push_once()
             except Exception:
                 log.exception("local-first push failed; will retry")
+            try:
+                self.push_tournament_results_once()
+            except Exception:
+                log.exception("local-first tournament result push failed; will retry")
             self._stop.wait(self.poll_s)
 
 
