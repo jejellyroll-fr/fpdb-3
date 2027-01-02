@@ -428,8 +428,8 @@ class LocalFirstSync:
         """Push the Tourneys and TourneysPlayers this batch's hands reference.
 
         Unlike the referentials these only ever grow with the number of hands
-        played, so they are not re-read in full for every batch. Rows the server
-        already has are left alone: it may know a result this machine does not.
+        played, so they are not re-read in full for every batch. Known server
+        results are preserved while compatible missing player results are filled in.
         A later summary can change a tournament's type. Match a known tournament
         by its room and source number before considering the derived type.
         """
@@ -452,6 +452,30 @@ class LocalFirstSync:
             record["tourneyId"] = self._server_id("Tourneys", record["tourneyId"])
             record["playerId"] = self._server_id("Players", record["playerId"])
             self._find_or_insert(server, "TourneysPlayers", record, ("tourneyId", "playerId", "entryId"), sph)
+            self._merge_tournament_result(server, self._server_id("TourneysPlayers", record["id"]), record, sph)
+
+    @classmethod
+    def _merge_tournament_result(cls, server: Any, server_id: int, record: dict, sph: str) -> None:
+        """Fill missing results only when every known value agrees with the local entry."""
+        fields = []
+        if record.get("rank") is not None:
+            fields.append((cls._server_column(server, "rank"), record["rank"]))
+        # An amount without its currency cannot safely be merged.
+        if record.get("winnings") is not None and record.get("winningsCurrency") is not None:
+            fields.extend((name, record[name]) for name in ("winnings", "winningsCurrency"))
+        if not fields:
+            return
+        assignments = ", ".join(f"{name} = COALESCE({name}, {sph})" for name, _ in fields)
+        compatible = " AND ".join(f"({name} IS NULL OR {name} = {sph})" for name, _ in fields)
+        values = [value for _, value in fields]
+        cursor = server.connection.cursor()
+        try:
+            cursor.execute(  # nosec B608  # nosemgrep
+                f"UPDATE TourneysPlayers SET {assignments} WHERE id = {sph} AND {compatible}",
+                [*values, server_id, *values],
+            )
+        finally:
+            cursor.close()
 
     @staticmethod
     def _existing_tournament(server: Any, record: dict, sph: str) -> tuple | None:
