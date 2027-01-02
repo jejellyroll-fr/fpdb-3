@@ -44,8 +44,9 @@ def business_counts(db):
     result = counts(db)
     cursor = db.get_cursor()
     try:
-        for table in ("HandsActions", "HandsSituations"):
-            cursor.execute(f"SELECT COUNT(*) FROM {table}")
+        for table, query in (("HandsActions", "SELECT COUNT(*) FROM HandsActions"),
+                             ("HandsSituations", "SELECT COUNT(*) FROM HandsSituations")):
+            cursor.execute(query)
             result[table] = cursor.fetchone()[0]
     finally:
         cursor.close()
