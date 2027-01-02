@@ -6,6 +6,7 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from functools import partial
 from pathlib import Path
 from threading import Barrier
 
@@ -19,6 +20,15 @@ from fpdb_3_legacy.external_identity_store import (
 )
 
 ENGINES = ["sqlite", *filter(None, os.environ.get("FPDB_EXTERNAL_ID_ENGINES", "").split(","))]
+
+
+INSERT_OWNER = {
+    ("Hands", "?"): "INSERT INTO Hands (id) VALUES (?)",
+    ("Hands", "%s"): "INSERT INTO Hands (id) VALUES (%s)",
+    ("Tourneys", "?"): "INSERT INTO Tourneys (id) VALUES (?)",
+    ("Tourneys", "%s"): "INSERT INTO Tourneys (id) VALUES (%s)",
+}
+SELECT_OWNER = {"Hands": "SELECT id FROM Hands", "Tourneys": "SELECT id FROM Tourneys"}
 
 
 @contextmanager
@@ -70,7 +80,7 @@ def claim(connect, db_error, backend, identity, table, barrier, proposed_owner):
                     assert owner is None
                     barrier.wait()
                 if owner is None:
-                    cursor.execute(f"INSERT INTO {table} (id) VALUES ({placeholder})", (proposed_owner,))
+                    cursor.execute(INSERT_OWNER[table, placeholder], (proposed_owner,))
                     store.bind(identity, proposed_owner)
                     owner = proposed_owner
                 worker.commit()
@@ -113,7 +123,7 @@ def test_concurrent_claim_rolls_back_losing_owner_and_retries(backend):
 
             with ThreadPoolExecutor(max_workers=2) as executor:
                 results = list(executor.map(
-                    lambda proposed: claim(connect, db_error, backend, identity, table, barrier, proposed), (1, 2)
+                    partial(claim, connect, db_error, backend, identity, table, barrier), (1, 2)
                 ))
             assert results[0][0] == results[1][0]
             assert sum(attempt for _owner, attempt in results) >= 1
@@ -123,16 +133,16 @@ def test_concurrent_claim_rolls_back_losing_owner_and_retries(backend):
             try:
                 owner = results[0][0]
                 assert ExternalIdentityStore(connection, backend).lookup(identity) == owner
-                cursor.execute(f"SELECT id FROM {table}")
+                cursor.execute(SELECT_OWNER[table])
                 assert list(cursor.fetchall()) == [(owner,)]
                 # A failure after binding must leave neither the owner nor its key.
                 second = ExternalIdentity(kind, 154, "synthetic", "00000000-0000-0000-0000-000000000002")
                 placeholder = "?" if backend == "sqlite" else "%s"
-                cursor.execute(f"INSERT INTO {table} (id) VALUES ({placeholder})", (3,))
+                cursor.execute(INSERT_OWNER[table, placeholder], (3,))
                 ExternalIdentityStore(connection, backend).bind(second, 3)
                 connection.rollback()
                 assert ExternalIdentityStore(connection, backend).lookup(second) is None
-                cursor.execute(f"SELECT id FROM {table}")
+                cursor.execute(SELECT_OWNER[table])
                 assert list(cursor.fetchall()) == [(owner,)]
             finally:
                 cursor.close()
