@@ -33,14 +33,18 @@ Seat 2: Beryl folded before Flop
 """
 
 
-@pytest.mark.parametrize("game,study_id", [("holdem", "preflop_rfi"), ("omahahi", "plo_preflop_rfi")])
-def test_linked_sizing_and_source_hands(importer, fresh_db, tmp_path, game, study_id):
+def seed_study(importer, tmp_path, game):
     path = tmp_path / "synthetic.txt"
     path.write_text("\n".join(synthetic_hand(1001 + i, game, size, hero)
                               for i, (size, hero) in enumerate(((0.20, "Aster"), (0.30, "Beryl"),
                                                                 (0.20, "Beryl"), (0.30, "Aster")))), encoding="utf-8")
     assert importer.addImportFile(str(path), source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
     assert importer.runImport()[0] == 4
+
+
+@pytest.mark.parametrize("game,study_id", [("holdem", "preflop_rfi"), ("omahahi", "plo_preflop_rfi")])
+def test_linked_sizing_and_source_hands(importer, fresh_db, tmp_path, game, study_id):
+    seed_study(importer, tmp_path, game)
     registry = study_explorer_registry()
     selection = StudyExplorerModel(registry, state_path=tmp_path / "history.json").open_study(study_id, remember=False)
     model = StudyDashboardModel(selection)
