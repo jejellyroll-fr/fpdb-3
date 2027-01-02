@@ -56,7 +56,10 @@ whole client-side change. The new part is the import side and the sync worker.
 
 Referentials: Sites, Players, Gametypes, Files, TourneyTypes.
 Facts per hand: Hands, HandsPlayers, HandsActions, HandsPots, HandsStove,
-HandsShowdown, HandsCashout, Boards, Tourneys, TourneysPlayers. Caches (HudCache, CardsCache, PositionsCache, Sessions, SessionsCache,
+HandsShowdown, HandsCashout, Boards, BoardFeatures, HandsSituations, HandStates,
+Tourneys and TourneysPlayers. New server hands receive these rows in the same
+batch transaction. An already-present server hand is left unchanged, so this
+does not backfill facts missing from earlier pushes. Caches (HudCache, CardsCache, PositionsCache, Sessions, SessionsCache,
 TourneysCache) are **recomputed server-side** from the pushed facts, never
 pushed — avoids counter-merge conflicts. `LocalFirstSync` runs the server's own
 `storeHudCache` for each new hand, in the batch's transaction. The other caches

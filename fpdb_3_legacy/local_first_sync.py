@@ -12,9 +12,8 @@ Design notes:
   in ``fpdb_sync_outbox`` together with the server id, so notifications can be
   mapped. Dedup on the server is by the unique ``(siteHandNo, gametypeId)``
   index, so re-pushing is idempotent.
-* Only the tables the HUD and the reports need are pushed here
-  (Hands, HandsPlayers, HandsActions, and for tournament hands Tourneys and
-  TourneysPlayers); the full list for production is in the design doc.
+* Hand facts are copied with remapped hand and player identifiers. Private
+  annotations and local caches are not copied.
 * The push runs in a transaction per batch, in a daemon thread, and never
   blocks the importer: failures are retried on the next poll.
 """
@@ -551,7 +550,18 @@ class LocalFirstSync:
         server_id = self._last_insert_id(server, c)
 
         # child rows, remapped to the server hand id and server referential ids
-        for table in ("HandsPlayers", "HandsActions"):
+        for table in (
+            "HandsPlayers",
+            "HandsActions",
+            "Boards",
+            "BoardFeatures",
+            "HandsPots",
+            "HandsStove",
+            "HandsShowdown",
+            "HandsCashout",
+            "HandsSituations",
+            "HandStates",
+        ):
             self._push_children(server, table, local_id, server_id, sph)
         self._buffer_hud_cache(server, local_id, hand)
         return server_id
