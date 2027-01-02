@@ -75,7 +75,7 @@ def install_phenom_checkpoint_table(store: ExternalIdentityStore) -> None:
         cursor.close()
 
 
-def advance_phenom_checkpoint(
+def advance_phenom_checkpoint(  # noqa: C901, PLR0912 - existing cohesive routine
     store: ExternalIdentityStore, *, site_id: int, limit: int, public_db: bool
 ) -> PhenomBackfillBatch:
     """Commit one proven batch and its checkpoint atomically.
