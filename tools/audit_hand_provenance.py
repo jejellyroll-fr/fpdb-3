@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 MAX_EVIDENCE_LINE_BYTES = 65536
+_AMBIGUOUS = object()
 
 
 class AuditError(Exception):
@@ -182,15 +183,20 @@ def _evidence_record(line, seen):
 
 
 def _lookup_evidence(db, hand_id, can_compare_room, can_compare_id):
-    if db.execute("SELECT id FROM Hands WHERE id=?", (hand_id,)).fetchone() is None:
+    hands = db.execute("SELECT id FROM Hands WHERE id=? LIMIT 2", (hand_id,)).fetchall()
+    if not hands:
         return None
+    if len(hands) != 1:
+        return _AMBIGUOUS
     room = identifier = None
     if can_compare_room:
-        row = db.execute(
+        rows = db.execute(
             "SELECT s.name FROM Hands h LEFT JOIN Gametypes g ON g.id=h.gametypeId "
-            "LEFT JOIN Sites s ON s.id=g.siteId WHERE h.id=?", (hand_id,)
-        ).fetchone()
-        room = row[0] if row else None
+            "LEFT JOIN Sites s ON s.id=g.siteId WHERE h.id=? LIMIT 2", (hand_id,)
+        ).fetchall()
+        if len(rows) != 1:
+            return _AMBIGUOUS
+        room = rows[0][0]
     if can_compare_id:
         row = db.execute("SELECT siteHandNo FROM Hands WHERE id=?", (hand_id,)).fetchone()
         identifier = row[0] if row else None
@@ -234,6 +240,10 @@ def _evidence(db, tables, evidence_path):
         "possible_id_mismatches": 0,
         "id_mismatch_candidates": 0,
         "by_confidence": {"explicit": counters(), "candidate": counters()},
+        "coverage_details": {
+            "records": 0, "missing_hand_ids": 0, "ambiguous_lookups": 0,
+            "without_comparable_fields": 0, "comparable_hand_ids": 0,
+        },
     }
     if evidence_path is None:
         return result
@@ -249,8 +259,11 @@ def _evidence(db, tables, evidence_path):
     for line in _evidence_lines(evidence_path):
         hand_id, room, confidence, expected = _evidence_record(line, seen)
         counts = result["by_confidence"][confidence]
+        coverage = result["coverage_details"]
+        coverage["records"] += 1
         stored = _lookup_evidence(db, hand_id, can_compare_room, can_compare_id)
-        if stored is None:
+        if stored is None or stored is _AMBIGUOUS:
+            coverage["missing_hand_ids" if stored is None else "ambiguous_lookups"] += 1
             result["unverifiable"] += 1
             counts["unverifiable"] += 1
             continue
@@ -259,9 +272,11 @@ def _evidence(db, tables, evidence_path):
         comparable_room = room_key is not None and actual_room_key is not None
         comparable_id = expected is not None and actual_id is not None
         if comparable_room or comparable_id:
+            coverage["comparable_hand_ids"] += 1
             result["matched"] += 1
             counts["matched"] += 1
         else:
+            coverage["without_comparable_fields"] += 1
             result["unverifiable"] += 1
             counts["unverifiable"] += 1
         if comparable_room and room_key != actual_room_key:
@@ -317,7 +332,7 @@ def audit_snapshot(database, evidence=None):
     if evidence_path is not None and _file_state(evidence_path) != evidence_before:
         raise AuditError("Evidence changed during the audit")
     return {
-        "report_version": 1,
+        "report_version": 2,
         "engine": "sqlite",
         "schema_version": version,
         "checks": checks,
@@ -328,6 +343,7 @@ def audit_snapshot(database, evidence=None):
             "ID mismatches may reflect representation or truncation and require independent originals.",
             "Unstored hands and missing originals cannot be recovered from SQL.",
             "Explicit room conflicts rely on the supplied evidence being independently verified.",
+            "Matched evidence counts comparable records, including conflicts. Ambiguous lookups remain unverifiable.",
         ],
     }
 
