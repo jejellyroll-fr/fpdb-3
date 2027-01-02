@@ -350,8 +350,12 @@ class LocalFirstSync:
                     server.close_connection()
                 except Exception:
                     pass  # nosec B110  # nosemgrep
+            # A blocked hand batch must not starve already-pushed results.
+            try:
+                self._push_tournament_results()
+            except Exception:
+                log.exception("Tournament result push failed; will retry")
         latency_profile.gauge("sync_outbox_pending", len(self.pending()))
-        self._push_tournament_results()
         return pushed
 
     def _push_tournament_results(self) -> None:

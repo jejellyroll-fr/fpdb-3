@@ -133,3 +133,22 @@ def test_result_queue_retries_and_keeps_changes_during_push(tmp_path, monkeypatc
         assert connection.execute("SELECT COUNT(*) FROM fpdb_sync_tourney_results").fetchone() == (0,)
     finally:
         connection.close()
+
+
+def test_failed_hand_batch_still_attempts_result_updates(tmp_path, monkeypatch):
+    import pytest
+
+    connection = sqlite3.connect(tmp_path / "local.sqlite")
+    try:
+        def fail_server():
+            raise RuntimeError("hand batch failed")
+
+        sync = LocalFirstSync(SimpleNamespace(connection=connection, backend=4), fail_server)
+        monkeypatch.setattr(sync, "pending", lambda: [10])
+        attempts = []
+        monkeypatch.setattr(sync, "_push_tournament_results", lambda: attempts.append(True))
+        with pytest.raises(RuntimeError, match="hand batch failed"):
+            sync.push_once()
+        assert attempts == [True]
+    finally:
+        connection.close()
