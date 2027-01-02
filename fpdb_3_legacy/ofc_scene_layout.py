@@ -51,7 +51,7 @@ class UnassignedLayout:
 
 
 @dataclass(frozen=True)
-class OFCSceneLayout:
+class OFCSceneLayout:  # pylint: disable=too-many-instance-attributes
     viewport: Rect
     header: Rect
     table: Rect
@@ -188,11 +188,11 @@ def _validate_options(width, height, player_count, reserved_bottom, pending_coun
         raise ValueError("invalid viewport")
     if width <= 0 or height <= 0 or not 0 <= reserved_bottom < height:
         raise ValueError("invalid viewport")
-    if type(player_count) is not int or not 0 <= player_count <= 3:
+    if (not isinstance(player_count, int) or isinstance(player_count, bool)) or not 0 <= player_count <= 3:
         raise ValueError("OFC scene supports up to three players")
-    if type(pending_count) is not int or not 0 <= pending_count <= 52 or header_height < 0:
+    if (not isinstance(pending_count, int) or isinstance(pending_count, bool)) or not 0 <= pending_count <= 52 or header_height < 0:
         raise ValueError("invalid scene options")
-    if len(unassigned_sizes) > 9 or any(type(n) is not int or not 1 <= n <= 5 for n in unassigned_sizes):
+    if len(unassigned_sizes) > 9 or any((not isinstance(n, int) or isinstance(n, bool)) or not 1 <= n <= 5 for n in unassigned_sizes):
         raise ValueError("invalid unassigned rows")
 
 
@@ -215,7 +215,7 @@ def layout_ofc_scene(
     The input order is preserved for both observer and player views.
     """
     _validate_options(width, height, player_count, reserved_bottom, pending_count, header_height, unassigned_sizes)
-    if hero_index is not None and (type(hero_index) is not int or not 0 <= hero_index < player_count):
+    if hero_index is not None and ((not isinstance(hero_index, int) or isinstance(hero_index, bool)) or not 0 <= hero_index < player_count):
         raise ValueError("invalid OFC hero index")
     viewport = Rect(0, 0, width, height - reserved_bottom)
     header = Rect(_MARGIN, 0, width - 2 * _MARGIN, min(header_height, viewport.height * 0.2))

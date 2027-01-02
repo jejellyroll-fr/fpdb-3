@@ -35,11 +35,11 @@ def test_commit_marker_without_slots_and_inferred_evidence_are_rejected():
     events, final = prefix()
     invalid = [events[0], replace(events[2], index=1)]
     assert not verify_ofc_events(invalid, final, variant="pineapple").complete
-    assert observed_ofc_rounds(invalid, final, variant="pineapple")[0] == []
+    assert not observed_ofc_rounds(invalid, final, variant="pineapple")[0]
     events[1] = replace(events[1], confidence="inferred")
     rounds, verdict = observed_ofc_rounds(events, final, variant="pineapple")
     assert verdict.last_verified_event == 0
-    assert rounds == []
+    assert not rounds
 
 
 def test_conflicting_index_and_out_of_bounds_slots_stop_the_prefix():
@@ -47,11 +47,11 @@ def test_conflicting_index_and_out_of_bounds_slots_stop_the_prefix():
     conflict = replace(events[1], source="different")
     rounds, verdict = observed_ofc_rounds([events[0], events[1], conflict, *events[2:]], final, variant="pineapple")
     assert verdict.last_verified_event == 1
-    assert rounds == []
+    assert not rounds
     events[1] = replace(events[1], slots=(("top", 3, "Ac"),))
     rounds, verdict = observed_ofc_rounds(events, final, variant="pineapple")
     assert verdict.last_verified_event == 0
-    assert rounds == []
+    assert not rounds
 
 
 def test_private_cards_cannot_be_published_as_deals_or_discards():

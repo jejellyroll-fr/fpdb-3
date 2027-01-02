@@ -19,7 +19,7 @@ _CARD = re.compile(r"[2-9TJQKA][cdhs]\Z")
 
 
 @dataclass
-class OFCReplayState:
+class OFCReplayState:  # pylint: disable=too-many-instance-attributes
     round_index: int
     phase: str
     rounds: list[dict[str, Any]]
@@ -72,7 +72,7 @@ def _apply_placements(board: dict[str, list[str]], event: dict[str, Any]) -> dic
                 continue
             if index is None and not slots:
                 index = next((i for i, value in enumerate(board[row]) if value == "--"), None)
-            if type(index) is not int or not 0 <= index < limit or board[row][index] != "--":
+            if (not isinstance(index, int) or isinstance(index, bool)) or not 0 <= index < limit or board[row][index] != "--":
                 continue
             board[row][index] = card
             seen.add(card)
@@ -140,7 +140,7 @@ def _result_values(hand):
         if not isinstance(item, dict) or not item.get("player"):
             continue
         scale, amount = item.get("native_units_per_display_unit"), item.get("amount_native")
-        if type(scale) is int and scale > 0 and type(amount) is int:
+        if (isinstance(scale, int) and not isinstance(scale, bool)) and scale > 0 and (isinstance(amount, int) and not isinstance(amount, bool)):
             payouts[item["player"]] = Decimal(amount) / scale
         elif item.get("amount_displayed") is not None:
             try:
@@ -187,7 +187,7 @@ def build_ofc_states(hand: OFCHand, *, viewer: str | None = None) -> list[OFCRep
         if not isinstance(actor, str) or actor not in boards:
             continue
         number = event.get("round")
-        number = number if type(number) is int else None
+        number = number if (isinstance(number, int) and not isinstance(number, bool)) else None
         label = {"round": number, "player": actor}
         _append_deal(states, timeline, boards, index, event, actor, number, viewer)
 

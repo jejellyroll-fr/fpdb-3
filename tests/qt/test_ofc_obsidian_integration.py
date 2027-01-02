@@ -82,6 +82,7 @@ def test_shared_canvas_theme_round_trip(qtbot, legacy_config, size, case):
 
 @pytest.mark.parametrize("fault", ["missing", "invalid"])
 def test_missing_frame_falls_back_without_removing_felt(qapp, tmp_path, fault):
+    assert qapp is not None
     import shutil
 
     shutil.copytree(SKIN, tmp_path / "skin")

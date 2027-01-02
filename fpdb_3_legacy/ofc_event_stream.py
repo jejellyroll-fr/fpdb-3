@@ -17,7 +17,7 @@ _CARD = re.compile(r"[2-9TJQKA][cdhs]\Z")
 
 
 @dataclass(frozen=True)
-class OFCEvent:
+class OFCEvent:  # pylint: disable=too-many-instance-attributes
     index: int
     turn: int
     kind: str
@@ -66,7 +66,7 @@ def _place(event, pending, boards) -> None:
     turn = pending[event.player]
     _require(bool(event.slots) and not event.cards, "placement has no observed slots")
     for row, index, card in event.slots:
-        _require(row in OFC_ROW_LIMITS and type(index) is int and 0 <= index < OFC_ROW_LIMITS[row], "invalid slot")
+        _require(row in OFC_ROW_LIMITS and (isinstance(index, int) and not isinstance(index, bool)) and 0 <= index < OFC_ROW_LIMITS[row], "invalid slot")
         _require(
             card in turn.cards and card not in turn.discarded and card not in turn.slots.values(), "invalid placed card"
         )
@@ -100,7 +100,7 @@ def _commit(event, pending, boards, next_turn, variant) -> None:
 def _settle(event, pending, boards, next_turn, final, turns) -> None:
     _require(event.player is None and not event.cards and not event.slots, "invalid settlement")
     _require(
-        type(event.turn) is int and event.turn == turns and not pending and all(n == turns for n in next_turn.values()),
+        (isinstance(event.turn, int) and not isinstance(event.turn, bool)) and event.turn == turns and not pending and all(n == turns for n in next_turn.values()),
         "incomplete hand",
     )
     for player, board in boards.items():
@@ -115,7 +115,7 @@ def _apply_event(event, pending, boards, next_turn, used, final, turns, variant)
         _settle(event, pending, boards, next_turn, final, turns)
         return True
     _require(event.player in boards, "unknown player")
-    _require(type(event.turn) is int and event.turn == next_turn[event.player] < turns, "turn gap or repeat")
+    _require((isinstance(event.turn, int) and not isinstance(event.turn, bool)) and event.turn == next_turn[event.player] < turns, "turn gap or repeat")
     if event.kind == "deal":
         _require(event.player not in pending, "duplicate deal")
         _require(event.turn == min(next_turn.values()), "previous turn incomplete")
@@ -156,7 +156,7 @@ def verify_ofc_events(events: list[OFCEvent], final: dict, *, variant: str) -> O
             if event.index in seen:
                 _require(seen[event.index] == event, "conflicting event index")
                 continue
-            _require(type(event.index) is int and event.index == len(seen), "event index gap")
+            _require((isinstance(event.index, int) and not isinstance(event.index, bool)) and event.index == len(seen), "event index gap")
             _require(not settled, "event after settlement")
             _require(bool(event.source) and event.confidence == "observed", "unproven event")
             _require(event.visibility in {"private", "public", "reveal"}, "invalid visibility")

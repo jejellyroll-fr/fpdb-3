@@ -117,7 +117,6 @@ def test_generic_native_category_does_not_establish_classic_rules():
 
 
 def test_native_canonical_events_are_verified_without_inventing_missing_steps():
-    import runpy
     from dataclasses import asdict
 
     from fpdb_3_legacy.ofc_replay_projection import ofc_replay_mode, project_saved_ofc_events

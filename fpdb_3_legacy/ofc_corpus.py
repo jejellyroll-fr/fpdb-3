@@ -22,7 +22,7 @@ def _safe_amount(value):
 
 
 def _count(value):
-    if type(value) is not int or value < 0:
+    if (not isinstance(value, int) or isinstance(value, bool)) or value < 0:
         raise ValueError("Invalid OFC count")
     return value
 
@@ -75,7 +75,7 @@ def redact_native_summaries(summaries: list[dict]) -> list[dict]:
                 "fantasy_land": [
                     {
                         "player": aliases[x["player"]],
-                        "button_moved": x.get("button_moved") if type(x.get("button_moved")) is bool else None,
+                        "button_moved": x.get("button_moved") if isinstance(x.get("button_moved"), bool) else None,
                     }
                     for x in item.get("fantasy_land") or []
                     if x.get("player") in aliases

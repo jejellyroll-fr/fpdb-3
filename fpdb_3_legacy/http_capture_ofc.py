@@ -239,7 +239,8 @@ def build_ofc_hand(hand_data: dict[str, Any]) -> OFCHand:
     if (hand_data.get("metadata") or {}).get("adapter") == "swc_native" or (
         "scores" in result and "points_settled" not in result
     ):
-        from fpdb_3_legacy.ofc_capture_adapter import adapt_ofc_capture
+        # Native captures use the adapter only after the base model is defined.
+        from fpdb_3_legacy.ofc_capture_adapter import adapt_ofc_capture  # pylint: disable=cyclic-import
 
         return adapt_ofc_capture(hand_data)
 

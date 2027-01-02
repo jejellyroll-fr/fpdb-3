@@ -48,6 +48,7 @@ def render(scene, scale):
 @pytest.mark.parametrize("scale", [1, 2])
 @pytest.mark.parametrize("players,pending", [(2, 5), (3, 0), (3, 17)])
 def test_offscreen_geometry_paints_every_row_and_timeline(qapp, size, scale, players, pending):
+    assert qapp is not None
     scene = layout_ofc_scene(*size, players, pending_count=pending, reserved_bottom=30)
     first, second = render(scene, scale), render(scene, scale)
     assert first == second
