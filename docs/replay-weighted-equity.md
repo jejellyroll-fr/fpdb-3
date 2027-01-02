@@ -125,3 +125,17 @@ QT_QPA_PLATFORM=cocoa python -m pytest -q \
 
 [Synthetic Replayer frame](images/replay-joint-frame-1911.png) ·
 [Weighted result dialog](images/replay-joint-result-1911.png)
+
+## Linux ARM64 X11 control
+
+`tests/qt/test_replay_synthetic_multiway_1911.py` builds its hand text in the
+test. The real Replayer and pypoker-eval 1.3.6 passed on Linux ARM64 with
+Qt's XCB platform under Xvfb, in a network-disabled container. The test
+checks the three legal assignments, the sampled result against the exact
+share, stale results after an edit, and dialog invalidation on seek.
+Windows native UI remains unverified.
+
+~~~sh
+QT_QPA_PLATFORM=xcb python -m pytest -q \
+  tests/qt/test_replay_synthetic_multiway_1911.py
+~~~
