@@ -128,7 +128,8 @@ def business_state(db):
     for table in tables:
         quote = '"' if db.backend in (db.SQLITE, db.PGSQL) else "`"
         quoted = quote + table.replace(quote, quote * 2) + quote
-        cursor.execute(f"SELECT * FROM {quoted}")
+        # Names come from the database schema and are quoted for its backend.
+        cursor.execute(f"SELECT * FROM {quoted}")  # nosec B608  # nosemgrep
         result[table] = sorted(cursor.fetchall(), key=repr)
     return result
 
