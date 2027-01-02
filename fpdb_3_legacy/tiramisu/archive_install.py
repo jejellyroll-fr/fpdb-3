@@ -31,6 +31,7 @@ from fpdb_3_legacy.tiramisu.archive_plan import (
     _plan,
     _tar_entries,
     _zip_entries,
+    compressed_limit,
 )
 
 _CHUNK = 1024 * 1024
@@ -198,7 +199,7 @@ def install_archive(
         _check_cancel(cancelled)
         with archive_path.open("rb") as original, tempfile.TemporaryFile(dir=destination.parent) as stream:
             # Include archive headers and compression overhead in the compressed limit.
-            _snapshot(original, stream, expected.sha256, cancelled, max_bytes + 32 * 1024**2 + max_entries * 1024)
+            _snapshot(original, stream, expected.sha256, cancelled, compressed_limit(max_entries, max_bytes))
             with _open_archive(stream, archive_path.name, max_entries) as checked:
                 entries = _zip_entries(checked) if isinstance(checked, zipfile.ZipFile) else _tar_entries(checked)
                 current = _plan(entries, max_entries, max_bytes)

@@ -264,11 +264,23 @@ def _tar_entries(archive: tar_module.TarFile):
         yield item.name, item.isdir(), item.size
 
 
-def archive_digest(stream: BinaryIO) -> str:
-    """Hash the open archive and rewind it."""
+def compressed_limit(max_entries: int, max_bytes: int) -> int:
+    """Allow for archive headers and compression overhead in both phases."""
+    return max_bytes + 32 * 1024**2 + max_entries * 1024
+
+
+def archive_digest(stream: BinaryIO, *, max_bytes: int | None = None) -> str:
+    """Hash the open archive and rewind it, optionally bounding bytes read."""
     stream.seek(0)
     digest = hashlib.sha256()
-    for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+    size = 0
+    while True:
+        chunk = stream.read(1024 * 1024 if max_bytes is None else min(1024 * 1024, max_bytes - size + 1))
+        if not chunk:
+            break
+        size += len(chunk)
+        if max_bytes is not None and size > max_bytes:
+            raise ArchivePlanError("Archive exceeds the compressed size limit")
         digest.update(chunk)
     stream.seek(0)
     return digest.hexdigest()
@@ -282,8 +294,12 @@ def plan_archive(path: str | Path, *, max_entries: int = MAX_ENTRIES,
     path = Path(path)
     try:
         with path.open("rb") as stream:
-            identity = archive_identity(os.fstat(stream.fileno()))
-            checksum = archive_digest(stream)
+            info = os.fstat(stream.fileno())
+            identity = archive_identity(info)
+            limit = compressed_limit(max_entries, max_bytes)
+            if info.st_size > limit:
+                raise ArchivePlanError("Archive exceeds the compressed size limit")
+            checksum = archive_digest(stream, max_bytes=limit)
             if path.name.lower().endswith(".zip"):
                 _check_zip_directory(stream, max_entries)
                 with zipfile.ZipFile(stream) as archive:

@@ -8,7 +8,7 @@ import zipfile
 
 import pytest
 
-from fpdb_3_legacy.tiramisu.archive_plan import ArchivePlanError, plan_archive
+from fpdb_3_legacy.tiramisu.archive_plan import ArchivePlanError, archive_digest, compressed_limit, plan_archive
 
 
 @pytest.mark.parametrize("kind", ["zip", "tar.gz"])
@@ -143,3 +143,24 @@ def test_case_insensitive_roots_and_implicit_directories(tmp_path):
         out.writestr("Good.app/Contents/MacOS/FPDB", b"")
         out.writestr("Good.app/Contents/Resources/gfx/empty/", b"")
     assert plan_archive(archive).roots == ("Good.app", "build")
+
+
+def test_review_rejects_oversized_input_before_hashing(tmp_path, monkeypatch):
+    archive = tmp_path / "oversized.zip"
+    with archive.open("wb") as stream:
+        stream.truncate(compressed_limit(1, 0) + 1)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Oversized archive was hashed")
+
+    monkeypatch.setattr("fpdb_3_legacy.tiramisu.archive_plan.archive_digest", forbidden)
+    with pytest.raises(ArchivePlanError, match="compressed size"):
+        plan_archive(archive, max_entries=1, max_bytes=0)
+
+
+def test_digest_bounds_a_stream_that_grows_after_stat():
+    stream = io.BytesIO(b"12345")
+    with pytest.raises(ArchivePlanError, match="compressed size"):
+        archive_digest(stream, max_bytes=3)
+    assert stream.tell() == 4
+    assert archive_digest(io.BytesIO(b"123"), max_bytes=3) == archive_digest(io.BytesIO(b"123"))
