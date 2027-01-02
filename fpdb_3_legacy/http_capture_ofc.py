@@ -21,13 +21,13 @@ class OFCPlayerState:
 
     name: str
     seat_idx: int | None
-    starting_stack: Decimal
+    starting_stack: Decimal | None
     top: list[str] = field(default_factory=list)
     middle: list[str] = field(default_factory=list)
     bottom: list[str] = field(default_factory=list)
     active: list[str] = field(default_factory=list)
-    points: Decimal = Decimal("0")
-    collected: Decimal = Decimal("0")
+    points: Decimal | None = Decimal("0")
+    collected: Decimal | None = Decimal("0")
 
 
 @dataclass
@@ -117,7 +117,10 @@ def reconstruct_ofc_rounds(hand_data: dict[str, Any]) -> list[dict[str, Any]]:
 
     for step in hand_data.get("steps", []):
         placed = step.get("placed", {})
-        for player, current in placed.items():
+        # A snapshot's object keys do not establish action order. Use a stable
+        # display order within the snapshot while preserving card list order.
+        for player in sorted(placed):
+            current = placed[player]
             if not isinstance(current, dict):
                 continue
             previous = previous_by_player.get(player, {})
@@ -232,6 +235,14 @@ def normalize_ofc_capture(hand_data: dict[str, Any]) -> None:
 def build_ofc_hand(hand_data: dict[str, Any]) -> OFCHand:
     """Build a dedicated OFC hand model from a normalized capture envelope."""
 
+    result = hand_data.get("ofc_result") or {}
+    if (hand_data.get("metadata") or {}).get("adapter") == "swc_native" or (
+        "scores" in result and "points_settled" not in result
+    ):
+        from fpdb_3_legacy.ofc_capture_adapter import adapt_ofc_capture
+
+        return adapt_ofc_capture(hand_data)
+
     if (hand_data.get("game") or {}).get("base") != "ofc":
         raise ValueError("normalized hand is not an OFC capture")
     if "ofc_variant" not in hand_data:
@@ -302,13 +313,13 @@ def ofc_hand_from_dict(data: dict[str, Any]) -> OFCHand:
             OFCPlayerState(
                 name=player.get("name"),
                 seat_idx=player.get("seat_idx"),
-                starting_stack=Decimal(str(player.get("starting_stack", "0"))),
+                starting_stack=None if player.get("starting_stack") is None else Decimal(str(player["starting_stack"])),
                 top=list(player.get("top", [])),
                 middle=list(player.get("middle", [])),
                 bottom=list(player.get("bottom", [])),
                 active=list(player.get("active", [])),
-                points=Decimal(str(player.get("points", "0"))),
-                collected=Decimal(str(player.get("collected", "0"))),
+                points=None if player.get("points") is None else Decimal(str(player["points"])),
+                collected=None if player.get("collected") is None else Decimal(str(player["collected"])),
             )
             for player in data.get("players", [])
         ],
@@ -509,9 +520,9 @@ def import_ofc_hand(db: Any, ofc_hand: OFCHand, *, doinsert: bool = True) -> int
                 ofc_hand_id,
                 player.name,
                 player.seat_idx,
-                float(player.starting_stack),
-                float(player.points),
-                float(player.collected),
+                None if player.starting_stack is None else float(player.starting_stack),
+                None if player.points is None else float(player.points),
+                None if player.collected is None else float(player.collected),
                 " ".join(player.top),
                 " ".join(player.middle),
                 " ".join(player.bottom),

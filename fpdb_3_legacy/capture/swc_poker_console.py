@@ -24,9 +24,10 @@ from PySide6.QtWidgets import (
 )
 
 from fpdb_3_legacy import SQL, Database, GuiReplayer
-from fpdb_3_legacy.http_capture_db_import import import_http_capture_directory, import_http_capture_hand
+from fpdb_3_legacy.http_capture_db_import import import_http_capture_directory, import_http_capture_hand, is_ofc_capture
 from fpdb_3_legacy.http_capture_models import SWC_GAME_DEFINITIONS
 from fpdb_3_legacy.i18n import gettext as _
+from fpdb_3_legacy.ofc_capture_adapter import adapt_ofc_capture
 
 log = logging.getLogger(__name__)
 
@@ -265,7 +266,7 @@ class SwCPokerConsoleDialog(QDialog):
         self.lbl_step_num.setStyleSheet("border: none; font-weight: bold;")
         self.btn_next = QPushButton(_(">"))
         self.btn_last = QPushButton(_(">>"))
-        self.btn_open_db_replayer = QPushButton(_("Open DB Replayer"))
+        self.btn_open_db_replayer = QPushButton(_("Open Replayer"))
         self.btn_open_db_replayer.clicked.connect(self.open_selected_hand_db_replayer)
 
         self.btn_first.clicked.connect(self.go_first_step)
@@ -465,6 +466,15 @@ class SwCPokerConsoleDialog(QDialog):
         hand_data = self.hands_data.get(self.current_hand_id)
         if not hand_data:
             QMessageBox.information(self, "DB Replayer", "Select a hand first.")
+            return
+        if is_ofc_capture(hand_data):
+            try:
+                hand = adapt_ofc_capture(hand_data)
+                replayer = GuiReplayer.GuiReplayer(self.config, None, self, [hand])
+                replayer.play_hand(0)
+                self.gui_replayers.append(replayer)
+            except Exception as exc:
+                QMessageBox.critical(self, "OFC Replayer", f"Unable to open OFC hand:\n{exc}")
             return
         hand_id = str(hand_data.get("hand_id"))
         replay_ref = self.hand_db_refs.get(hand_id)
@@ -833,6 +843,17 @@ class SwCPokerConsoleDialog(QDialog):
             widget = item.widget()
             if widget:
                 widget.deleteLater()
+
+        is_ofc_hand = is_ofc_capture(hand_data)
+        for button in (self.btn_first, self.btn_prev, self.btn_next, self.btn_last):
+            button.setEnabled(not is_ofc_hand)
+        if is_ofc_hand:
+            self.lbl_game_info.setText(f"OFC hand #{hand_data.get('hand_id')}")
+            self.lbl_step_num.setText(_("Use the shared Replayer"))
+            self.txt_actions.clear()
+            self.scroll_layout.addWidget(QLabel(_("Open Replayer to review this saved OFC hand.")))
+            self.scroll_layout.addStretch()
+            return
 
         steps = hand_data.get("steps", [])
         total_steps = len(steps)
