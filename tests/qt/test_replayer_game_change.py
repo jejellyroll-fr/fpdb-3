@@ -41,6 +41,7 @@ def pair(qtbot, importer, fresh_db, legacy_config, tmp_path):
     viewer = _table_viewer(QApplication.instance(), rows=2)
     for row, number in enumerate((OMAHA, RAZZ)):
         viewer.model.item(row, viewer.colnum["HandId"]).setText(str(ids[number]))
+    viewer.all_handids = [ids[OMAHA], ids[RAZZ]]
     qtbot.addWidget(viewer.view)
     replayer = GuiReplayer(legacy_config, fresh_db.sql, MagicMock(), [ids[OMAHA], ids[RAZZ]], db=fresh_db)
     qtbot.addWidget(replayer)
