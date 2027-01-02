@@ -25,16 +25,18 @@ def build_context(output: Path, revision: str) -> str:
     if git is None:
         raise RuntimeError("Git is required to build the smoke context")
     git = str(Path(git).resolve())
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._/-]*", revision) or ".." in revision:
+        raise ValueError("Invalid Git revision")
     commit = subprocess.check_output(  # noqa: S603  # nosec B603
-        [git, "rev-parse", "--verify", "--end-of-options", revision + "^{commit}"], cwd=ROOT, text=True,
+        ["git", "rev-parse", "--verify", "--end-of-options", revision + "^{commit}"], cwd=ROOT, executable=git, text=True,
     ).strip()
     raw = subprocess.check_output(  # noqa: S603  # nosec B603
-        [git, "ls-tree", "-r", "-z", "--name-only", commit, "--", *SOURCE_DIRS], cwd=ROOT,
+        ["git", "ls-tree", "-r", "-z", "--name-only", commit, "--", *SOURCE_DIRS], cwd=ROOT, executable=git,
     )
     names = [name.decode() for name in raw.split(b"\0") if name]
     names = [name for name in names if not EXCLUDED.search(name)] + list(EXTRA_FILES)
     archive = subprocess.check_output(  # noqa: S603  # nosec B603
-        [git, "archive", commit, "--", *names], cwd=ROOT,
+        ["git", "archive", commit, "--", *names], cwd=ROOT, executable=git,
     )
     output.mkdir(parents=True, exist_ok=True)
     with tarfile.open(fileobj=io.BytesIO(archive)) as stream:
