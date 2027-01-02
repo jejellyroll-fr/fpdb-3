@@ -122,6 +122,13 @@ def _refresh_saved(owner, pane, hand_id):
         QMessageBox.warning(owner, _("PLO4 scenario"), _("The finding was saved, but the review could not be refreshed."))
 
 
+def _save_finding(repo, hand_id, expected, finding):
+    try:
+        repo.append_note_if_unchanged(hand_id, expected, finding)
+    except OSError as exc:
+        raise RuntimeError("finding_save_failed") from exc
+
+
 def _restore_frame_if_current(owner, hand, hand_id, target, original_frame):
     if owner.shared_hand is not hand or owner.current_hand_id() != hand_id:
         return
@@ -166,7 +173,7 @@ def review_scenario(owner):
             return
         if not _can_save(owner, hand, hand_id, hero, key, public, target, bundle, review):
             raise ScenarioRefusal("selection_changed")
-        pane.repo.append_note_if_unchanged(hand_id, expected, finding)
+        _save_finding(pane.repo, hand_id, expected, finding)
         saved = True
         _refresh_saved(owner, pane, hand_id)
     except (ValueError, OSError, StopIteration) as exc:

@@ -138,6 +138,7 @@ def test_finding_failure_preserves_current_state(monkeypatch, failure):
     if failure == "write":
         repo.append_note_if_unchanged.assert_called_once()
         seek_back.assert_called_once_with(3)
+        assert "could not be saved" in prompt.warning.call_args.args[2]
     elif failure == "refresh":
         repo.append_note_if_unchanged.assert_called_once()
         seek_back.assert_not_called()
