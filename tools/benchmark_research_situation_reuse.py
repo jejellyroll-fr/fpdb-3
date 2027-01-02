@@ -56,6 +56,7 @@ def measure(analyze, runs, memory, previous):
     original_inputs = research.transition_inputs
 
     def previous_inputs(hand, players, actions, *, situations=None):
+        del situations
         return original_inputs(hand, players, actions)
 
     def count(rows):
@@ -116,7 +117,7 @@ def main():
     if min(args.hands) < 1 or args.runs < 1:
         parser.error("hands and runs must be positive")
     root = Path(__file__).resolve().parents[1]
-    with TemporaryDirectory(prefix="fpdb-synthetic-", dir="/tmp") as directory:
+    with TemporaryDirectory(prefix="fpdb-synthetic-") as directory:
         config_path = Path(directory) / "HUD_config.xml"
         shutil.copyfile(root / "HUD_config.xml.example", config_path)
         config = Config(file=str(config_path))
