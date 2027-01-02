@@ -15,7 +15,7 @@ from fpdb_3_legacy.hand_provenance import (
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.WinamaxToFpdb import Winamax
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests import test_study_provenance_2164
 
 
 def history(last):
@@ -117,3 +117,6 @@ def test_conflicting_winamax_ids_after_restart(tmp_path, legacy_config, study_db
         retry.database = None
         retry.close()
         reopened.disconnect()
+
+
+study_db = test_study_provenance_2164.study_db
