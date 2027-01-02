@@ -225,6 +225,13 @@ class StoredRuleStatus:
     state: Literal["current", "older", "newer", "unknown", "invalid"]
 
 
+def _parse_rule_version(raw: Any) -> int:
+    text = str(raw)
+    if not re.fullmatch(r"[0-9]{1,18}", text):
+        raise ValueError("Invalid statistical rule version")
+    return int(text)
+
+
 def stored_rule_statuses(db: Any) -> tuple[StoredRuleStatus, ...]:
     """Read persisted counter versions without creating or changing metadata."""
     cursor = db.get_cursor()
@@ -240,26 +247,25 @@ def stored_rule_statuses(db: Any) -> tuple[StoredRuleStatus, ...]:
         state: Literal["current", "older", "newer", "unknown", "invalid"]
         if raw is None:
             state = "unknown"
-        elif len(str(raw)) > 18 or not re.fullmatch(r"[0-9]+", str(raw)):
-            state = "invalid"
         else:
-            version = int(raw)
-            state = "current" if version == rule.version else "older" if version < rule.version else "newer"
+            try:
+                version = _parse_rule_version(raw)
+            except ValueError:
+                state = "invalid"
+            else:
+                state = "current" if version == rule.version else "older" if version < rule.version else "newer"
         result.append(StoredRuleStatus(name, rule.version, version, state))
     return tuple(result)
 
 
 def _read_versions(db: Any) -> dict[str, int]:
     cursor = db.get_cursor()
-    cursor.execute("SELECT name, value FROM AnalyticsMeta")
-    values = {}
-    for name, value in cursor.fetchall():
-        if str(name).startswith("statistical_rule_"):
-            try:
-                values[str(name)] = int(value)
-            except (TypeError, ValueError) as exc:
-                raise ValueError("Invalid statistical rule version") from exc
-    return values
+    try:
+        cursor.execute("SELECT name, value FROM AnalyticsMeta")
+        return {str(name): _parse_rule_version(value) for name, value in cursor.fetchall()
+                if str(name).startswith("statistical_rule_")}
+    finally:
+        cursor.close()
 
 
 def stale_rules(db: Any, rules: Iterable[str]) -> tuple[str, ...]:
