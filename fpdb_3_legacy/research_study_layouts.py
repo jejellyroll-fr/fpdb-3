@@ -155,7 +155,9 @@ def layout_context_filters(layout: StudyLayout, registry: StudyRegistry, context
     return context
 
 
-def open_layout(layout: StudyLayout, registry: StudyRegistry, *, context_filters=None) -> StudyDashboardModel:
+def open_layout(
+    layout: StudyLayout, registry: StudyRegistry, *, context_filters: dict[str, Any] | None = None,
+) -> StudyDashboardModel:
     """Create independent state, leaving the built-in study unchanged."""
     validate_layout(layout, registry)
     study = registry.get(layout.study_id)
