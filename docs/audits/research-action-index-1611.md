@@ -153,6 +153,10 @@ synthetic prefix benchmark above covers unusually long individual histories.
 
 ## 1,000 and 2,000 hand pipeline samples
 
+The measurements below use the later shared-normalization path. Earlier
+sections record the original three-normalizations-per-hand pipeline. The
+current path normalizes once per hand and reuses the result.
+
 Revision `e1317cc2c3b730220758098f6f6b11fd64721995` was measured on
 macOS ARM64 with Python 3.12.14 and SQLite 3.53.1. The repeated synthetic
 Triple Draw fixture contains 26 actions per hand. The instrumented pass
