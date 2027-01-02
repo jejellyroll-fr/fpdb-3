@@ -221,6 +221,76 @@ def _room_key(value):
     return value.strip().casefold() or None
 
 
+def _stored_room_claim(raw):
+    record = json.loads(raw, object_pairs_hook=_unique_evidence_keys, parse_constant=_invalid_json_constant)
+    if not isinstance(record, dict):
+        raise ValueError
+    version = record.get("version")
+    if not isinstance(version, int) or isinstance(version, bool) or version != 1:
+        raise ValueError
+    room, reason = record.get("room"), record.get("reason")
+    if "room" not in record or (room is not None and not isinstance(room, str)):
+        raise ValueError
+    if reason not in ("declared", "explicit_header", "format_compatibility", "conflicting_evidence",
+                      "missing_evidence", "unsupported_room", "conversion_requires_storage", "unverified_declaration"):
+        raise ValueError
+    for key in ("network", "id_namespace", "format_version", "producer"):
+        if key not in record or (record[key] is not None and not isinstance(record[key], str)):
+            raise ValueError
+    if not isinstance(record.get("text_format"), str) or record.get("kind") not in ("native", "converted", "unknown"):
+        raise ValueError
+    evidence = record.get("evidence")
+    if not isinstance(evidence, list) or not all(isinstance(item, str) for item in evidence):
+        raise ValueError
+    identifier = record.get("source_hand_id")
+    if identifier is not None and (not isinstance(identifier, str) or not identifier
+                                   or len(identifier.encode("utf-8")) > 512 or "\0" in identifier):
+        raise ValueError
+    return room, reason
+
+
+def _stored_provenance(db, tables):
+    """Compare recorded room claims with the stored site without exposing either."""
+    counts = {
+        "coverage": "unavailable", "confidence": "declaration-based candidates", "missing": 0, "invalid": 0,
+        "unverifiable": 0, "compared": 0, "room_mismatch_candidates": 0,
+    }
+    if not _available(tables, {"hands": "sourceprovenance gametypeid", "gametypes": "id siteid", "sites": "id name"}):
+        return counts
+    counts["coverage"] = "available"
+    # Bound the amount of untrusted JSON read from each row. A too-large
+    # record remains distinguishable from a missing record.
+    encoding = db.execute("PRAGMA encoding").fetchone()[0]
+    rows = db.execute(
+        "SELECT typeof(h.sourceProvenance), length(CAST(h.sourceProvenance AS BLOB)), "
+        "CASE WHEN typeof(h.sourceProvenance)='text' AND length(CAST(h.sourceProvenance AS BLOB))<=65536 "
+        "THEN CAST(h.sourceProvenance AS BLOB) END, s.name "
+        "FROM Hands h LEFT JOIN Gametypes g ON g.id=h.gametypeId LEFT JOIN Sites s ON s.id=g.siteId"
+    )
+    for storage, size, raw, site in rows:
+        if size is None:
+            counts["missing"] += 1
+            continue
+        try:
+            if storage != "text" or raw is None:
+                raise ValueError
+            decoded = raw.decode(encoding)
+            if len(decoded) > 16384:
+                raise ValueError
+            room, reason = _stored_room_claim(decoded)
+        except (ValueError, TypeError, RecursionError, UnicodeError):
+            counts["invalid"] += 1
+            continue
+        room_key, site_key = _room_key(room), _room_key(site)
+        if reason not in ("declared", "explicit_header") or not room_key or not site_key:
+            counts["unverifiable"] += 1
+            continue
+        counts["compared"] += 1
+        if room_key != site_key:
+            counts["room_mismatch_candidates"] += 1
+    return counts
+
+
 def _open_evidence(path):
     if sys.platform != "win32":
         flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
@@ -382,6 +452,7 @@ def audit_snapshot(database, evidence=None):
             if row and isinstance(row[0], int):
                 version = row[0]
         checks = _checks(db, tables)
+        stored_provenance = _stored_provenance(db, tables)
         independent = _evidence(db, tables, evidence)
     finally:
         db.close()
@@ -392,6 +463,7 @@ def audit_snapshot(database, evidence=None):
         "engine": "sqlite",
         "schema_version": version,
         "checks": checks,
+        "stored_provenance": stored_provenance,
         "independent_evidence": independent,
         "limitations": [
             "Repeated IDs across rooms and multiple hero seats can be legitimate.",
@@ -399,6 +471,7 @@ def audit_snapshot(database, evidence=None):
             "ID mismatches may reflect representation or truncation and require independent originals.",
             "Unstored hands and missing originals cannot be recovered from SQL.",
             "Explicit room conflicts rely on the supplied evidence being independently verified.",
+            "Stored provenance room mismatches are candidates; aliases and declarations require independent review.",
         ],
     }
 
@@ -407,6 +480,9 @@ def summarize(report):
     lines = [f"Engine: {report['engine']}; schema version: {report['schema_version']}"]
     for name, check in report["checks"].items():
         lines.append(f"{name}: {check['count']} ({check['confidence']}, {check['coverage']})")
+    stored = report["stored_provenance"]
+    lines.append(f"Stored provenance: {stored['compared']} ({stored['confidence']}, {stored['coverage']})")
+    lines.append("Stored provenance counts: " + json.dumps(stored, sort_keys=True))
     lines.append("Independent evidence: " + json.dumps(report["independent_evidence"], sort_keys=True))
     lines.extend(report["limitations"])
     return "\n".join(lines)
