@@ -136,6 +136,6 @@ share, stale results after an edit, and dialog invalidation on seek.
 Windows native UI remains unverified.
 
 ~~~sh
-QT_QPA_PLATFORM=xcb python -m pytest -q \
+QT_QPA_PLATFORM=xcb python -m pytest -q -m qt \
   tests/qt/test_replay_synthetic_multiway_1911.py
 ~~~
