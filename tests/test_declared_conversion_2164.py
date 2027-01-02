@@ -20,7 +20,8 @@ from tests.test_stars_room_boundaries_2163 import history
 
 ROOT = Path(__file__).resolve().parents[1]
 DECLARATION = SourceDeclaration("PokerBros", SourceKind.CONVERTED, producer="Synthetic converter",
-                                id_namespace="PokerBros original hand IDs", preserves_source_ids=True)
+                                network="Synthetic network", id_namespace="PokerBros original hand IDs",
+                                preserves_source_ids=True)
 
 
 @pytest.mark.parametrize("backend", ["sqlite", *filter(None, os.environ.get("FPDB_ADMISSION_ENGINES", "").split(","))])
@@ -60,6 +61,7 @@ def test_attested_conversion_preview_import_and_reload(tmp_path, backend):
             decision = load_hand_provenance(db, hand_id)
             assert decision.resolved and decision.kind == SourceKind.CONVERTED
             assert decision.id_namespace == DECLARATION.id_namespace
+            assert decision.network == DECLARATION.network
             assert decision.source_hand_id == "1001" and "original_id_attestation" in decision.evidence
         finally:
             importer.database = None
@@ -93,6 +95,7 @@ def test_conversion_refuses_ids_that_cannot_be_stored_losslessly(legacy_config, 
 @pytest.mark.parametrize("declaration,changed,expected", [
     (replace(DECLARATION, producer="Another synthetic converter"), False, "duplicate"),
     (replace(DECLARATION, id_namespace="Different ID system"), False, "conflicting"),
+    (replace(DECLARATION, network="Different network"), False, "conflicting"),
     (DECLARATION, True, "conflicting"),
 ])
 def test_conversion_reimport_after_restart_preserves_identity(
