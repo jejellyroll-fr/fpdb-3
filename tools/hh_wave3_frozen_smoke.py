@@ -511,7 +511,24 @@ def _crash_recovery(folder):
 def exercise(folder: Path) -> dict:
     from PySide6.QtCore import QCoreApplication
 
-    app = QCoreApplication.instance() or QCoreApplication([])
+    platform = os.environ.get("FPDB_FROZEN_PROBE_QPA")
+    if platform:
+        from PySide6.QtWidgets import QApplication
+
+        from fpdb_3_legacy.hh_batch_dialog import HandHistoryBatchDialog
+
+        app = QApplication.instance() or QApplication([])
+        if app.platformName() != platform:
+            raise AssertionError("unexpected Qt platform")
+        app.setQuitOnLastWindowClosed(False)
+        window = HandHistoryBatchDialog()
+        window.show()
+        app.processEvents()
+        if not window.isVisible():
+            raise AssertionError("Qt window did not become visible")
+        window.close()
+    else:
+        app = QCoreApplication.instance() or QCoreApplication([])
     source = folder / "synthetic history é.txt"
     source.write_text(_HAND, encoding="utf-8")
     original = source.read_bytes()
@@ -527,7 +544,8 @@ def exercise(folder: Path) -> dict:
     if source.read_bytes() != original:
         raise AssertionError("source protection failed")
     app.processEvents()
-    return {"parser_probe": "passed", "preview": outcome, "multifile": multi, "publication_guards": guards,
+    return {**({"qt_platform": platform, "dialog": "visible"} if platform else {}),
+            "parser_probe": "passed", "preview": outcome, "multifile": multi, "publication_guards": guards,
             "concurrent_publication": concurrent, "cancel": "passed",
             "private_mapping": "created_and_reused", "crash_recovery": crash,
             "archive_recovery": archive, "cleanup": "passed"}

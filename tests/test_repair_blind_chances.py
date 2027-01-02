@@ -13,6 +13,7 @@ import pytest
 from fpdb_3_legacy.database_rebuild import COUNT_MISSING_BLIND_CHANCES, REPAIR_BLIND_CHANCES
 from fpdb_3_legacy.derived_stats_preflop import VPIP_ACTIONS
 from fpdb_3_legacy.DerivedStats import DerivedStats
+from tests.helpers.declared_history import simulate_legacy_provenance
 from tests.test_maintenance_lock import _method
 
 FLOP = Path(__file__).resolve().parents[1] / "regression-test-files" / "cash" / "Stars" / "Flop"
@@ -47,6 +48,7 @@ def _import(importer, *paths: Path) -> None:
     for path in paths:
         importer.addBulkImportImportFileOrDir(str(path))
     importer.runImport()
+    simulate_legacy_provenance(importer.database)
 
 
 def _as_stored_before_691(stats, hand) -> None:

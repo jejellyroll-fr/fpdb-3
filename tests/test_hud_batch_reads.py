@@ -18,6 +18,7 @@ from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hud_read_service import HudBatchReadRequest, HudReadService, HudTableReadContext
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers import analytics_golden as golden
+from tests.helpers.declared_history import add_declared_fixture
 
 REPO = Path(__file__).resolve().parent.parent
 FILES = (
@@ -35,7 +36,7 @@ def db(tmp_path_factory):
     importer.database = Database(config)
     importer.setCallHud(True)
     for path in FILES:
-        importer.addImportFile(str(path), "auto")
+        add_declared_fixture(importer, path, "PokerStars", "PokerStars.COM")
     stored, *_rest = importer.runImport()
     assert stored >= 2
     importer.close()

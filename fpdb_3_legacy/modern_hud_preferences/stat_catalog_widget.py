@@ -88,6 +88,7 @@ class StatCatalogWidget(QWidget):
 
         self.search = QLineEdit(self)
         self.search.setPlaceholderText(_("Search stats"))
+        self.search.setAccessibleName(_("Search stats"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._refresh)
 
@@ -98,11 +99,13 @@ class StatCatalogWidget(QWidget):
             for game, label in MIXED_GAMES:
                 self.game_scope.addItem(_(label), game)
             self.game_scope.setToolTip(_("Filter optional mixed-game stats by variant"))
+            self.game_scope.setAccessibleName(_("Filter optional mixed-game stats by variant"))
             self.game_scope.currentIndexChanged.connect(self._refresh)
 
         self.help_button = QToolButton(self)
         self.help_button.setText("?")
         self.help_button.setToolTip(_("Open the glossary page of the selected stat"))
+        self.help_button.setAccessibleName(_("Open the glossary page of the selected stat"))
         self.help_button.clicked.connect(self._open_stat_help)
 
         search_row = QHBoxLayout()
@@ -111,6 +114,7 @@ class StatCatalogWidget(QWidget):
         search_row.addWidget(self.help_button)
 
         self.tree = _CatalogTree(self)
+        self.tree.setAccessibleName(_("Available Stats"))
         self.tree.setColumnCount(2)
         self.tree.setHeaderLabels([_("Stat"), _("Description")])
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)

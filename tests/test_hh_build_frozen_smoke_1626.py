@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from tools import frozen_probe_runner
 from tools import hh_build_frozen_smoke as build
 
 
@@ -49,3 +50,28 @@ def test_build_failure_never_runs_probe(monkeypatch):
     with pytest.raises(build.subprocess.CalledProcessError):
         build.main()
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize("platform", [None, "xcb"])
+def test_frozen_probe_qt_platform_is_explicit(tmp_path, monkeypatch, platform):
+    bundle = tmp_path / "bundle"
+    executable, _module = frozen_probe_runner.bundle_paths(bundle, "probe.py")
+    executable.parent.mkdir(parents=True)
+    executable.touch()
+    (bundle / "_internal").mkdir()
+    source = tmp_path / "probe.py"
+    source.write_text("# synthetic probe", encoding="utf-8")
+    if platform:
+        monkeypatch.setenv("FPDB_FROZEN_PROBE_QPA", platform)
+    else:
+        monkeypatch.delenv("FPDB_FROZEN_PROBE_QPA", raising=False)
+
+    def run(_command, **kwargs):
+        env = kwargs["env"]
+        assert env["QT_QPA_PLATFORM"] == (platform or "offscreen")
+        Path(env["FPDB_HH_SMOKE_RESULT"]).write_text('{"status":"passed"}', encoding="utf-8")
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(frozen_probe_runner.subprocess, "run", run)
+    assert frozen_probe_runner.run_bundle(bundle, probe_source=source) == 0
+    assert not (bundle / "_internal" / source.name).exists()

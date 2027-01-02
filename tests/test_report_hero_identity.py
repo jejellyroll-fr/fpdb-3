@@ -86,6 +86,17 @@ def test_an_exact_link_does_not_widen_to_the_skins(db) -> None:
     assert db.get_hero_player_ids_by_site("Me") == {"PokerStars": [room_account]}
 
 
+def test_a_regional_profile_link_does_not_borrow_a_sibling_account(db) -> None:
+    french = player(db, "alice", "PokerStars.FR")
+    american = player(db, "bob", "PokerStars.COM")
+    player(db, "bob", "Winamax")
+    db.config.save_hero_profile("Me", [("PokerStars.FR", "alice"), ("PokerStars.FR", "bob")])
+
+    assert db.get_hero_player_ids_by_site("Me") == {"PokerStars.FR": [french]}
+    assert db.get_hero_player_ids(profile="Me") == [french]
+    assert american not in db.get_hero_player_ids(profile="Me")
+
+
 def test_a_player_identity_is_their_own_site_and_name(db) -> None:
     skin = player(db, "alice", "PokerStars.FR")
 
