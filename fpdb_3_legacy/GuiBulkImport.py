@@ -605,7 +605,7 @@ class GuiBulkImport(QWidget):
         self.declare_native = QCheckBox(_("I confirm this file is native to"))
         self.declared_room = QComboBox()
         self.declared_room.addItem(_("Select a room"), None)
-        for room in sorted(native_room_names()):
+        for room in sorted(native_room_names(self.config)):
             self.declared_room.addItem(room, room)
         self.declared_room.setEnabled(False)
         self.declare_native.toggled.connect(self.declared_room.setEnabled)
@@ -827,7 +827,7 @@ def _write_regression_sidecars(filename: str, importer, *, overwrite: bool) -> l
     return write_hand_sidecars(path, hands, overwrite=overwrite)
 
 
-def _validate_cli_args(args, parser) -> int | None:
+def _validate_cli_args(args, parser, config=None) -> int | None:
     """Validate headless-import options before touching the database."""
     if not args.xtables:
         # Interactive GUI mode is launched by fpdb.pyw; there is nothing to do
@@ -841,7 +841,7 @@ def _validate_cli_args(args, parser) -> int | None:
         log.error("Import path does not exist: %s", args.filename)
         return 2
     if args.declare_native_room:
-        if args.declare_native_room not in native_room_names():
+        if args.declare_native_room not in native_room_names(config):
             log.error("Unsupported declared native room")
             return 2
     recovery_profile = getattr(args, "recovery_profile", None)
@@ -981,7 +981,7 @@ def main(argv=None) -> int:
     Configuration.set_logfile("fpdb-log.txt")
     config = Configuration.Config(file=args.config) if args.config else Configuration.Config()
 
-    validation_error = _validate_cli_args(args, parser)
+    validation_error = _validate_cli_args(args, parser, config)
     if validation_error is not None:
         return validation_error
 

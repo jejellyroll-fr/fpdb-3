@@ -51,12 +51,14 @@ import contextlib
 import datetime
 import decimal
 import re
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, ClassVar
 from zoneinfo import ZoneInfo
 
-from fpdb_3_legacy import Database, ipoker_rooms
+from fpdb_3_legacy import Database
+from fpdb_3_legacy.hand_provenance import SourceKind, ipoker_native_rooms, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.iPoker.accounting import (
     set_knockout_flags,
@@ -92,6 +94,10 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         attributes from posts that are both present.
         """
         hand = super().processHand(handText)
+        decision = resolve_provenance(
+            text_format="iPoker", compatible_room="iPoker", declaration=self.source_declaration,
+        )
+        hand.source_provenance = replace(decision, network="iPoker")
         validate_cashout_accounting(hand)
         validate_reported_settlement(hand)
         self._derive_stakes_from_blind_posts(hand)
@@ -336,19 +342,9 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         return self.clearMoneyString(cleaned)
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Build the converter and pin its skin identity to the input path.
-
-        The skin follows from the path, so resolve it now instead of waiting for
-        determineGameType(): that is the only other caller, and it never runs on a
-        pass that parses no hands. The converter kept the site name the Importer
-        passed in -- the one that owns the watched directory in the config -- so an
-        import of a PMU file was reported as "Redbet Poker" whenever it turned up
-        no new hands. A path that identifies no skin keeps the configured name.
-        """
+        """Initialize the network identity until a native skin is declared."""
         super().__init__(*args, **kwargs)
-        skin_path = self._skin_detection_path()
-        if skin_path and self.detectSkin(skin_path) != "iPoker":
-            self._apply_skin_from_input_path()
+        self._apply_declared_skin()
 
     def detectSkin(self, path: str) -> str:
         """Detect the iPoker skin from the file path."""
@@ -373,26 +369,19 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         """Return the path string used to resolve iPoker skin identity."""
         return self._input_path()
 
-    def _apply_skin_from_input_path(self) -> None:
-        """Resolve skin and site id from the current input path."""
-        skin_path = self._skin_detection_path()
-        if not skin_path:
+    def _apply_declared_skin(self) -> None:
+        """A path or selected parser cannot establish the skin of a hand."""
+        declaration = self.source_declaration
+        if declaration is None:
+            self.sitename, self.site_id = "iPoker", 14
             return
-
-        detected_skin = self.detectSkin(skin_path)
-        # A path naming no skin says nothing: IdentifySite may know the room from
-        # a configured folder or the hero, as for a tracker's archive (#702).
-        if detected_skin != "iPoker" or not ipoker_rooms.is_room(self.config, self.sitename):
-            self.sitename = detected_skin
-        site_id_result = resolve_site_id(self.config, self.sitename)
-        if site_id_result:
-            self.site_id = site_id_result
-            log.debug("Set site_id to %s for skin %s", self.site_id, self.sitename)
-            return
-
-        log.warning("Could not find site ID for %s, using default iPoker ID", self.sitename)
-        self.sitename = "iPoker"
-        self.site_id = 14
+        if (declaration.kind != SourceKind.NATIVE or declaration.room not in ipoker_native_rooms(self.config)
+                or declaration.network not in (None, "iPoker")):
+            raise FpdbParseError("Conflicting iPoker source declaration")
+        site_id = resolve_site_id(self.config, declaration.room)
+        if not site_id or site_id == 14:
+            raise FpdbParseError("Declared iPoker skin has no site identity")
+        self.sitename, self.site_id = declaration.room, site_id
 
     def _summary_site_name(self) -> str:
         """Return the site name used when building tournament summaries."""
@@ -1100,8 +1089,7 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         """
         log.debug("Starting determineGameType with hand_text: %s", hand_text[:200])
 
-        # Detect skin from path and set sitename and site_id
-        self._apply_skin_from_input_path()
+        self._apply_declared_skin()
         self._refuse_unsupported_game(hand_text)
 
         # First try to parse using the standard regex
