@@ -4888,6 +4888,10 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "A shortcut for this layout already exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All questions"
 msgstr ""
 
@@ -4950,6 +4954,16 @@ msgstr "Cancel·la"
 #, fuzzy
 msgid "Check the selected filter."
 msgstr "Cap mà no coincideix amb els filtres seleccionats."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Choose a layout"
+msgstr "Tria les mans…"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Choose a shortcut"
+msgstr "Tria les mans…"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Clear question"
@@ -5060,11 +5074,19 @@ msgid "Min stake"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No local layouts saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No matching studies. Change the search or spot."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No studies in this view. Change the search or choose All studies."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No study shortcuts saved."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -5086,6 +5108,11 @@ msgstr ""
 msgid "Remove criterion"
 msgstr "Elimina la condició"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Replace shortcut?"
+msgstr "Desa la mà"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Research"
@@ -5100,12 +5127,36 @@ msgid "Reset discovery preferences"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Room name (optional)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Room verification requires an open database."
+msgstr "No s'han trobat tipus de torneig a la base de dades"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Save layout shortcut…"
+msgstr "Desa la mà"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Save study shortcut…"
+msgstr "Desa la mà"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Shortcut name"
+msgstr "Tornei"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Stake"
@@ -5136,6 +5187,21 @@ msgstr ""
 #, python-brace-format
 msgid "Study requires table size: {size}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Study shortcut"
+msgstr "Desa la mà"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Study shortcuts"
+msgstr "Desa la mà"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Study shortcuts…"
+msgstr "Desa la mà"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Study-defined constraints remain in effect."
@@ -5172,6 +5238,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Unable to verify the requested room."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -5421,6 +5491,17 @@ msgstr "La vostra població"
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Prepare gallery submission…"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Rename"
+msgstr "Nom de la regla"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Rename layout"
+msgstr "Desa la mà"
 
 #: fpdb_3_legacy/GuiStudyLayouts.py
 #, fuzzy
@@ -10577,6 +10658,10 @@ msgid "Export the whole database to a text file (slow)"
 msgstr "Exporta tota la base de dades a un fitxer de text (lent)"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Find a screen…"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "From Another Tracker…"
 msgstr ""
 
@@ -12198,11 +12283,6 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid "Rename"
-msgstr "Nom de la regla"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
 msgid "Rename Imported Profile"
 msgstr "Perfil nou"
 
@@ -12894,6 +12974,38 @@ msgstr ""
 #, fuzzy
 msgid "Study explorer"
 msgstr "Study Explorer"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Choose a screen and press Enter."
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Find a screen"
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "No available screens match."
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Screen unavailable"
+msgstr "Actualitza la previsualització"
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Screens"
+msgstr "Nom de jugador:"
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Search screens"
+msgstr "Cerca sales..."
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "This screen is unavailable."
+msgstr "Cal un nom de base de dades."
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
 #, python-format
@@ -14274,7 +14386,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 16:54+0100\n"
+"POT-Creation-Date: 2027-01-02 10:19+0100\n"
 "PO-Revision-Date: 2011-11-11 20:56+0000\n"
 "Last-Translator: YoNOsoyMike <miguelruizgt@hotmail.com>\n"
 "Language-Team: Catalan (Spain) (http://www.transifex.net/projects/p/fpdb/"
@@ -18008,6 +18120,16 @@ msgid "Statistic formula"
 msgstr "Nom de l'estadística"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Unavailable evidence: "
+msgstr "Actualitza la previsualització"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+msgid "Unavailable filter: %s"
+msgstr "Regla duplicada"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Value (JSON)"
 msgstr ""
 
@@ -19563,10 +19685,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Measure of uncertainty"
 #~ msgstr "Mesura d'incertesa"
-
-#, fuzzy
-#~ msgid "No positions returned from database"
-#~ msgstr "No s'han trobat tipus de torneig a la base de dades"
 
 #~ msgid "No tourney types returned from database"
 #~ msgstr "No s'han trobat tipus de torneig a la base de dades"

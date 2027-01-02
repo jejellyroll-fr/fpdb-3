@@ -4499,6 +4499,12 @@ msgid "6-max"
 msgstr "6 joueurs maximum"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "A layout with this name already exists. Replace it?"
+msgid "A shortcut for this layout already exists. Replace it?"
+msgstr "Une disposition porte déjà ce nom. La remplacer ?"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All questions"
 msgstr "Toutes les questions"
 
@@ -4557,6 +4563,18 @@ msgstr "Annuler"
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Check the selected filter."
 msgstr "Vérifiez le filtre sélectionné."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Choose a player"
+msgid "Choose a layout"
+msgstr "Choisir un joueur"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Choose a time shift"
+msgid "Choose a shortcut"
+msgstr "Choisir un décalage horaire"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Clear question"
@@ -4666,6 +4684,10 @@ msgid "Min stake"
 msgstr "Limite min."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No local layouts saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No matching studies. Change the search or spot."
 msgstr "Aucune étude correspondante. Modifiez la recherche ou la situation."
 
@@ -4674,6 +4696,10 @@ msgid "No studies in this view. Change the search or choose All studies."
 msgstr ""
 "Aucune étude dans cette vue. Modifiez la recherche ou choisissez Toutes les "
 "études."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No study shortcuts saved."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, python-brace-format
@@ -4692,6 +4718,12 @@ msgstr "Récentes"
 msgid "Remove criterion"
 msgstr "Retirer un critère"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Replace layout?"
+msgid "Replace shortcut?"
+msgstr "Remplacer la disposition ?"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 msgid "Research"
 msgstr "Recherche"
@@ -4705,12 +4737,41 @@ msgid "Reset discovery preferences"
 msgstr "Réinitialiser les préférences de découverte"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Converter (optional)"
+msgid "Room name (optional)"
+msgstr "Convertisseur (facultatif)"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Room verification requires an open database."
+msgstr "Pas de parties retournées par la base de données"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Saved layouts…"
+msgid "Save layout shortcut…"
+msgstr "Dispositions enregistrées…"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Saved study layouts"
+msgid "Save study shortcut…"
+msgstr "Dispositions d’étude enregistrées"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies"
 msgstr "Rechercher des études"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
 msgstr "Rechercher une étude, ex. c-bet, 3-bet, défense BB…"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Layout name"
+msgid "Shortcut name"
+msgstr "Nom de la disposition"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Stake"
@@ -4741,6 +4802,24 @@ msgstr "Filtres de l’étude"
 #, python-brace-format
 msgid "Study requires table size: {size}"
 msgstr "Taille de table requise par l’étude : {size}"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Study layout"
+msgid "Study shortcut"
+msgstr "Disposition d’étude"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Study layouts"
+msgid "Study shortcuts"
+msgstr "Dispositions d’étude"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Study layouts"
+msgid "Study shortcuts…"
+msgstr "Dispositions d’étude"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Study-defined constraints remain in effect."
@@ -4777,6 +4856,12 @@ msgstr "Cette taille de table est fixée par l’étude."
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
 msgstr "Au AAAA-MM-JJ"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Unable to open the review cohort."
+msgid "Unable to verify the requested room."
+msgstr "Impossible d’ouvrir la cohorte de revue."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Unapplied changes"
@@ -5008,6 +5093,17 @@ msgstr "Population"
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Prepare gallery submission…"
 msgstr "Préparer une contribution à la galerie…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Rename"
+msgstr "Renommer"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+#| msgid "Replace layout?"
+msgid "Rename layout"
+msgstr "Remplacer la disposition ?"
 
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Replace layout?"
@@ -9920,6 +10016,10 @@ msgid "Export the whole database to a text file (slow)"
 msgstr "Exporter toute la base de données dans un fichier texte (lent)"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Find a screen…"
+msgstr "Trouver un écran…"
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "From Another Tracker…"
 msgstr "Depuis un autre tracker…"
 
@@ -11385,10 +11485,6 @@ msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr "Rétablir la modification annulée (Ctrl+Maj+Z)"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Rename"
-msgstr "Renommer"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Rename Imported Profile"
 msgstr "Renommer le profil importé"
 
@@ -12020,6 +12116,36 @@ msgstr "Barre latérale"
 #: fpdb_3_legacy/nav_sidebar.py
 msgid "Study explorer"
 msgstr "Explorateur d’étude"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Choose a screen and press Enter."
+msgstr "Choisissez un écran et appuyez sur Entrée."
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+#| msgid "Find a screen…"
+msgid "Find a screen"
+msgstr "Trouver un écran…"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "No available screens match."
+msgstr "Aucun écran disponible ne correspond."
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Screen unavailable"
+msgstr "Écran indisponible"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Screens"
+msgstr "Écrans"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Search screens"
+msgstr "Rechercher un écran"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "This screen is unavailable."
+msgstr "Cet écran est indisponible."
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
 #, python-format
@@ -13337,7 +13463,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 16:54+0100\n"
+"POT-Creation-Date: 2027-01-02 10:19+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -16650,9 +16776,6 @@ msgstr "Décision"
 msgid "Duplicate filter: %s"
 msgstr "Filtre en double : %s"
 
-msgid "Unavailable filter: %s"
-msgstr "Filtre indisponible : %s"
-
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Examples of values: \"preflop\", true, 3, [\"flop\", \"turn\"]."
 msgstr "Exemples de valeurs : \"preflop\", true, 3, [\"flop\", \"turn\"]."
@@ -16800,6 +16923,17 @@ msgstr "La statistique a changé. Relancez l’aperçu."
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Statistic formula"
 msgstr "Formule de la statistique"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Unavailable filter: %s"
+msgid "Unavailable evidence: "
+msgstr "Filtre indisponible : %s"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Unavailable filter: %s"
+msgstr "Filtre indisponible : %s"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Value (JSON)"
@@ -19572,10 +19706,6 @@ msgstr ""
 #~ msgid "No player ids found"
 #~ msgstr "Pas d'Ids de joueur trouvés"
 
-#, fuzzy
-#~ msgid "No positions returned from database"
-#~ msgstr "Pas de parties retournées par la base de données"
-
 #~ msgid "No sites selected - defaulting to PokerStars"
 #~ msgstr "Pas de site sélectionné - Pokerstars par défaut"
 
@@ -20762,24 +20892,3 @@ msgstr ""
 
 #~ msgid "↓ Down"
 #~ msgstr "↓ Descendre"
-
-msgid "Find a screen…"
-msgstr "Trouver un écran…"
-
-msgid "Search screens"
-msgstr "Rechercher un écran"
-
-msgid "Screens"
-msgstr "Écrans"
-
-msgid "Choose a screen and press Enter."
-msgstr "Choisissez un écran et appuyez sur Entrée."
-
-msgid "Screen unavailable"
-msgstr "Écran indisponible"
-
-msgid "No available screens match."
-msgstr "Aucun écran disponible ne correspond."
-
-msgid "This screen is unavailable."
-msgstr "Cet écran est indisponible."

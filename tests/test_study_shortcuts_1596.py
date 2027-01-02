@@ -156,6 +156,10 @@ def test_layout_shortcut_menu_opens_the_saved_layout(qtbot, tmp_path, monkeypatc
     monkeypatch.setattr(gui.QInputDialog, "getText", lambda *args, **kwargs: ("Shortcut", True))
     monkeypatch.setattr(gui.QInputDialog, "getItem", lambda _parent, _title, _label, items, *_: (items[0], True))
     widget._save_layout_shortcut()
+    original = widget.shortcuts.read()[0]
+    monkeypatch.setattr(gui.QMessageBox, "question", lambda *args: gui.QMessageBox.StandardButton.Yes)
+    widget._save_layout_shortcut()
+    assert [item.id for item in widget.shortcuts.read()] == [original.id]
     library = layouts_gui.StudyLayoutLibrary(widget.layout_store)
     qtbot.addWidget(library)
     monkeypatch.setattr(gui.QInputDialog, "getText", lambda *args, **kwargs: ("Renamed", True))
