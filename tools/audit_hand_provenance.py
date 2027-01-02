@@ -13,6 +13,7 @@ from pathlib import Path
 
 MAX_EVIDENCE_LINE_BYTES = 65536
 _CHECK_SNAPSHOT_CONTENT = os.name == "nt"
+_CHECK_EVIDENCE_CONTENT = os.name == "nt"
 
 
 class AuditError(Exception):
@@ -215,19 +216,45 @@ def _room_key(value):
     return value.strip().casefold() or None
 
 
+def _evidence_identity(info):
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _evidence_unchanged(evidence, path, before, digest):
+    try:
+        if before != _evidence_identity(os.fstat(evidence.fileno())) or before != _evidence_identity(path.stat()):
+            return False
+        if digest is None:
+            return True
+        # Windows ctime can be creation time. Compare the bytes read
+        # against a second pass even when timestamps were restored.
+        evidence.seek(0)
+        current = hashlib.sha256()
+        for chunk in iter(lambda: evidence.read(1024 * 1024), b""):
+            current.update(chunk)
+        return (current.digest() == digest.digest()
+                and before == _evidence_identity(os.fstat(evidence.fileno()))
+                and before == _evidence_identity(path.stat()))
+    except OSError:
+        return False
+
+
 def _evidence_lines(evidence_path):
     path = Path(evidence_path)
     if not path.is_file():
         raise AuditError("Evidence must be a regular file")
-    with path.open("rb") as evidence:
-        def identity(info):
-            return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
-
+    # A regular file can be replaced by a FIFO after is_file(). Do not block
+    # opening it, and verify the opened descriptor before reading.
+    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(path, flags), "rb") as evidence:
         initial = os.fstat(evidence.fileno())
         if not stat.S_ISREG(initial.st_mode):
             raise AuditError("Evidence must be a regular file")
-        before = identity(initial)
+        before = _evidence_identity(initial)
+        digest = hashlib.sha256() if _CHECK_EVIDENCE_CONTENT else None
         for raw in iter(lambda: evidence.readline(MAX_EVIDENCE_LINE_BYTES + 1), b""):
+            if digest is not None:
+                digest.update(raw)
             if len(raw) > MAX_EVIDENCE_LINE_BYTES:
                 raise AuditError("Invalid or repeated evidence record")
             try:
@@ -236,11 +263,7 @@ def _evidence_lines(evidence_path):
                 raise AuditError("Invalid or repeated evidence record") from None
             if line.strip():
                 yield line
-        try:
-            unchanged = before == identity(os.fstat(evidence.fileno())) == identity(path.stat())
-        except OSError:
-            unchanged = False
-        if not unchanged:
+        if not _evidence_unchanged(evidence, path, before, digest):
             raise AuditError("Evidence changed during the audit")
 
 

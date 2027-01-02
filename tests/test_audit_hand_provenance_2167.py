@@ -282,6 +282,43 @@ def test_evidence_changed_during_audit_is_refused(tmp_path, monkeypatch, replace
     assert digest(path) == before
 
 
+def test_evidence_rewrite_with_restored_time_is_refused(tmp_path, monkeypatch):
+    evidence = tmp_path / "private.jsonl"
+    original = b'{"hand_id":1,"room":"Room A"}\n'
+    evidence.write_bytes(original)
+    before = evidence.stat()
+    monkeypatch.setattr(audit_hand_provenance, "_CHECK_EVIDENCE_CONTENT", True)
+    # Model filesystems where ctime is creation time.
+    monkeypatch.setattr(audit_hand_provenance, "_evidence_identity",
+                        lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns))
+    lines = audit_hand_provenance._evidence_lines(evidence)
+    assert next(lines).encode() == original
+    try:
+        evidence.write_bytes(original.replace(b"Room A", b"Room B"))
+        os.utime(evidence, ns=(before.st_atime_ns, before.st_mtime_ns))
+    except PermissionError:
+        pytest.skip("Filesystem prevents changing an open file")
+    with pytest.raises(AuditError, match="Evidence changed during the audit"):
+        list(lines)
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo") or not hasattr(os, "O_NONBLOCK"), reason="requires POSIX FIFOs")
+def test_evidence_replaced_by_fifo_does_not_block(tmp_path, monkeypatch):
+    evidence = tmp_path / "private.jsonl"
+    evidence.write_bytes(b'{"hand_id":1}\n')
+    original_open = os.open
+
+    def replace_before_open(path, flags, *args, **kwargs):
+        assert flags & os.O_NONBLOCK
+        evidence.unlink()
+        os.mkfifo(evidence)
+        return original_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", replace_before_open)
+    with pytest.raises(AuditError, match="regular file"):
+        list(audit_hand_provenance._evidence_lines(evidence))
+
+
 def test_audit_has_no_network_or_publisher_imports(tmp_path, monkeypatch):
     import socket
 
