@@ -38,6 +38,7 @@ from fpdb_3_legacy.swc_native_capture import (
     print_animation_events,
     print_dealer_history,
     print_importability_audit,
+    print_native_game_evidence,
     print_normalized_hands,
     print_ofc_summary,
     print_outbound_summary,
@@ -397,6 +398,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--normalized-json", type=Path, help="print capture-only normalized native hands as JSON")
     parser.add_argument("--importability-audit", type=Path, help="audit evidence completeness for every native hand")
+    parser.add_argument("--game-evidence", type=Path, help="summarize game evidence without player or hand identifiers")
     parser.add_argument("--ofc-summary", type=Path, help="print compact OFC score/session JSON lines")
     parser.add_argument("--archive", type=Path, default=swc_native_capture.DEFAULT_ARCHIVE)
     parser.add_argument(
@@ -424,6 +426,7 @@ def _run_native_report(args: argparse.Namespace) -> bool:
         ("animation_events", print_animation_events),
         ("normalized_json", print_normalized_hands),
         ("importability_audit", print_importability_audit),
+        ("game_evidence", print_native_game_evidence),
         ("ofc_summary", print_ofc_summary),
     )
     for argument, report in reports:

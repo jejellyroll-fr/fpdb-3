@@ -161,6 +161,33 @@ def test_a_fuzzy_translation_is_not_shown(tmp_path):
     assert "Gone" not in messages, "an obsolete entry is not a translation"
 
 
+def test_obsolete_fuzzy_flag_does_not_hide_the_next_translation(tmp_path):
+    """The French catalogue has active translations after a block of obsolete entries."""
+    po = tmp_path / "fpdb-fr_FR.po"
+    po.write_text(
+        '#, fuzzy\n#~ msgid "Old"\n#~ msgstr "Ancien"\n\n'
+        '#: source.py\nmsgid "Current version"\nmsgstr "Version actuelle"\n',
+        encoding="utf-8",
+    )
+
+    assert i18n_compile.parse_po(po) == {"Current version": "Version actuelle"}
+    assert i18n_compile.completion(po) == (1, 1)
+
+
+def test_active_fuzzy_flag_still_applies_after_an_obsolete_entry(tmp_path):
+    """A later translation marked fuzzy must stay hidden even after clearing an obsolete flag."""
+    po = tmp_path / "fpdb-fr_FR.po"
+    po.write_text(
+        '#, fuzzy\n#~ msgid "Old"\n#~ msgstr "Ancien"\n\n'
+        '#, fuzzy\n#| msgid "Prior"\nmsgid "Pending"\nmsgstr "Provisoire"\n\n'
+        'msgid "Ready"\nmsgstr "Prêt"\n',
+        encoding="utf-8",
+    )
+
+    assert i18n_compile.parse_po(po) == {"Ready": "Prêt"}
+    assert i18n_compile.completion(po) == (1, 2)
+
+
 def test_completion_counts_what_is_shown(tmp_path):
     po = tmp_path / "fpdb-xx_XX.po"
     po.write_text(FUZZY_PO, encoding="utf-8")

@@ -7,12 +7,123 @@ door-rank conditioning and full HUD aggregation are separate consumers.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from .fixed_limit_eligibility import FixedLimitDecision
+
+
+@dataclass(frozen=True)
+class StudBringInPolicy:
+    """Room-specific order, from lowest to highest, with an optional suit tiebreak."""
+
+    variant: str
+    ranks: str
+    lowest_posts: bool
+    suits: str | None
+    provenance: str
+
+
+def pokerstars_public_bring_in_policy(variant: str) -> StudBringInPolicy | None:
+    """Return the public PokerStars rule, without claiming historical coverage."""
+    sources = {
+        "studhi": "https://www.pokerstars.com/poker/games/stud/",
+        "studhilo": "https://www.pokerstars.com/poker/games/stud/high-low/",
+        "razz": "https://www.pokerstars.com/poker/games/razz/",
+    }
+    if variant not in sources:
+        return None
+    return StudBringInPolicy(
+        variant, "A23456789TJQK" if variant == "razz" else "23456789TJQKA",
+        variant != "razz", "CDHS", sources[variant],
+    )
+
+
+@dataclass(frozen=True)
+class StudBringInAudit:
+    observed: str
+    expected: str | None
+    matches: bool | None
+    reason: str
+    provenance: str | None
+
+
+def _valid_bring_in_policy(policy: StudBringInPolicy | None) -> bool:
+    if policy is None or policy.variant not in {"studhi", "studhilo", "razz"}:
+        return False
+    if not policy.provenance.strip() or not isinstance(policy.lowest_posts, bool):
+        return False
+    if len(policy.ranks) != 13 or set(policy.ranks) != set("23456789TJQKA"):
+        return False
+    return policy.suits is None or (len(policy.suits) == 4 and set(policy.suits) == set("CDHS"))
+
+
+def _parse_doors(doors: Mapping[str, str | None], ranks: str) -> tuple[dict, str | None]:
+    parsed = {}
+    for player, raw in doors.items():
+        card = (raw or "").strip().upper()
+        suit = card[-1:] if card[-1:] in tuple("CDHS") else None
+        rank = card[:-1] if suit else card
+        rank = "T" if rank == "10" else rank
+        if rank not in ranks or len(rank) != 1:
+            return {}, "door_unknown"
+        parsed[player] = (rank, suit)
+    known_cards = [(rank, suit) for rank, suit in parsed.values() if suit is not None]
+    return parsed, "duplicate_door" if len(set(known_cards)) != len(known_cards) else None
+
+
+def _bring_in_after_antes(expected, parsed, ante_all_in, clockwise):
+    all_in = set(ante_all_in)
+    if not all_in <= set(parsed):
+        return None, "ante_all_in_unknown"
+    if expected not in all_in:
+        return expected, "door_order_verified"
+    if clockwise is None or len(clockwise) != len(parsed) or set(clockwise) != set(parsed):
+        return None, "seat_order_unknown"
+    start = clockwise.index(expected)
+    next_player = next((clockwise[(start + offset) % len(clockwise)] for offset in range(1, len(clockwise))
+                        if clockwise[(start + offset) % len(clockwise)] not in all_in), None)
+    return next_player, "ante_all_in_clockwise" if next_player is not None else "bring_in_player_unknown"
+
+
+def audit_stud_bring_in(
+    doors: Mapping[str, str | None], observed: str, policy: StudBringInPolicy | None,
+    *, ante_all_in: Collection[str] = (), clockwise: Sequence[str] | None = None,
+) -> StudBringInAudit:
+    """Check public doors against a supplied policy and known ante all-ins.
+
+    An empty ante_all_in asserts that no player was all-in for the ante.
+    Clockwise seat order is required when the nominal poster was all-in.
+    """
+    provenance = policy.provenance if policy else None
+
+    def unknown(reason: str) -> StudBringInAudit:
+        return StudBringInAudit(observed, None, None, reason, provenance)
+
+    if policy is None or not _valid_bring_in_policy(policy):
+        return unknown("bring_in_policy_unknown")
+    parsed, error = _parse_doors(doors, policy.ranks)
+    if error:
+        return unknown(error)
+    if not parsed or observed not in parsed:
+        return unknown("poster_unknown")
+    select = min if policy.lowest_posts else max
+    best_rank = select(policy.ranks.index(rank) for rank, _ in parsed.values())
+    candidates = [player for player, (rank, _) in parsed.items() if policy.ranks.index(rank) == best_rank]
+    if len(candidates) > 1:
+        if policy.suits is None or any(parsed[player][1] is None for player in candidates):
+            return unknown("suit_tiebreak_unknown")
+        suit_scores = {player: policy.suits.index(parsed[player][1]) for player in candidates}
+        best_suit = select(suit_scores.values())
+        candidates = [player for player in candidates if suit_scores[player] == best_suit]
+    if len(candidates) != 1:
+        return unknown("duplicate_door")
+    expected, reason = _bring_in_after_antes(candidates[0], parsed, ante_all_in, clockwise)
+    if expected is None:
+        return unknown(reason)
+    return StudBringInAudit(observed, expected, observed == expected, reason, provenance)
 
 
 def _wager_target(raw: Sequence[Any]) -> Decimal | None:

@@ -118,8 +118,8 @@ def test_compiled_query_runs_on_unmigrated_database():
 
 
 def test_mixed_explicit_rooms_never_enter_study_or_rebuilt_hud(study_db, legacy_config, tmp_path):
-    from fpdb_3_legacy.Importer import Importer
     from fpdb_3_legacy.hand_provenance import load_hand_provenance
+    from fpdb_3_legacy.Importer import Importer
 
     importer = Importer(None, {"testData": False, "threads": 1}, legacy_config)
     importer.database.disconnect()
@@ -156,6 +156,60 @@ def test_mixed_explicit_rooms_never_enter_study_or_rebuilt_hud(study_db, legacy_
             assert cursor.fetchone()[0] == 2
             assert run_hand_ids(study_db, query) == [rows[-1][0]]
             assert run_query(study_db, query).total_opportunities == before
+        finally:
+            cursor.close()
+    finally:
+        importer.database = None
+        importer.close()
+
+
+def test_equal_hand_numbers_and_aliases_remain_room_scoped(study_db, legacy_config, tmp_path):
+    """Study filters, money and rebuilt HUD must retain each room's identity."""
+    from fpdb_3_legacy.Importer import Importer
+
+    importer = Importer(None, {"testData": False, "threads": 1}, legacy_config)
+    importer.database.disconnect()
+    importer.database = study_db
+    try:
+        for index, (site, opponent) in enumerate((("PokerStars.FR", "Beryl"), ("PokerStars.COM", "Cedar"))):
+            path = tmp_path / f"room-{index}.txt"
+            path.write_text(history("PokerStars", 1001).replace("Beryl", opponent), encoding="utf-8")
+            assert importer.addImportFile(str(path), source_declaration=SourceDeclaration(site, SourceKind.NATIVE))
+            assert importer.runImport()[0] == 1
+        cursor = study_db.get_cursor()
+        try:
+            cursor.execute(
+                "SELECT h.id, s.name FROM Hands h JOIN Gametypes g ON g.id=h.gametypeId "
+                "JOIN Sites s ON s.id=g.siteId ORDER BY s.name"
+            )
+            hands = dict((site, hand_id) for hand_id, site in cursor.fetchall())
+            assert set(hands) == {"PokerStars.COM", "PokerStars.FR"}
+            fr, com = hands["PokerStars.FR"], hands["PokerStars.COM"]
+            assert fr != com
+            assert run_hand_ids(study_db, Query("opportunities", {"site": "PokerStars.FR"})) == [fr]
+            assert run_hand_ids(study_db, Query("opportunities", {"identity": [("PokerStars.FR", "Cedar")]})) == []
+            selected = Query("opportunities", {"identity": [("PokerStars.FR", "Aster"), ("PokerStars.COM", "Cedar")]})
+            assert set(run_hand_ids(study_db, selected)) == {fr, com}
+            assert {(hand_id, player) for hand_id, player, _ in run_decision_ids(study_db, selected)} == {
+                (fr, "Aster"), (com, "Cedar")
+            }
+            money = run_query(study_db, Query("total_profit", group_by=("site", "player")))
+            assert {(row.group["site"], row.group["player"]): row.value for row in money.rows} == {
+                ("PokerStars.FR", "Aster"): -5, ("PokerStars.FR", "Beryl"): 5,
+                ("PokerStars.COM", "Aster"): -5, ("PokerStars.COM", "Cedar"): 5,
+            }
+            cache_query = (
+                "SELECT s.name, p.name, SUM(hc.n) FROM HudCache hc JOIN Gametypes g ON g.id=hc.gametypeId "
+                "JOIN Sites s ON s.id=g.siteId JOIN Players p ON p.id=hc.playerId GROUP BY s.name, p.name"
+            )
+            cursor.execute(cache_query)
+            before = {(site, player): n for site, player, n in cursor.fetchall()}
+            study_db.rebuild_hand_caches()
+            cursor.execute(cache_query)
+            assert {(site, player): n for site, player, n in cursor.fetchall()} == before == {
+                ("PokerStars.FR", "Aster"): 1, ("PokerStars.FR", "Beryl"): 1,
+                ("PokerStars.COM", "Aster"): 1, ("PokerStars.COM", "Cedar"): 1,
+            }
         finally:
             cursor.close()
     finally:

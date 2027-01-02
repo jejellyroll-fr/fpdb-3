@@ -279,9 +279,10 @@ class DatabaseConnectionMixin:
             log.info("sqlite/:memory: - creating")
             self.recreate_tables()
             self.wrongDbVersion = False
-        elif self.is_connected():
-            # Create feature tables added after the original schema so that
-            # existing databases keep working (showdown / cashout details).
+        elif self.is_connected() and not self.wrongDbVersion:
+            # An empty server can be connected before explicit initialization.
+            # Do not run or cache additive migrations against a missing or
+            # incompatible schema (external IDs reference Hands and Tourneys).
             self.ensure_feature_tables_on_connect()
 
         from fpdb_3_legacy.hand_provenance import adapt_queries_for_provenance

@@ -59,3 +59,31 @@ def test_variant_tooltip_uses_the_active_locale(qtbot):
         assert "Deuxième tirage" in widget.tree.currentItem().toolTip(0)
     finally:
         set_format_locale(previous)
+
+
+def test_switching_variant_clears_an_incompatible_selection_and_drag(qtbot):
+    from fpdb_3_legacy.modern_hud_preferences.stat_catalog_widget import StatCatalogWidget, keys_from_mime
+
+    widget = StatCatalogWidget(mixed_games=True)
+    qtbot.addWidget(widget)
+    widget.show()
+    widget.game_scope.setCurrentIndex(widget.game_scope.findData("badugi"))
+    widget.set_filter("pat_3")
+    assert widget.select_key("analytics:pat_3")
+    selected = widget.tree.currentItem()
+    assert keys_from_mime(widget.tree.mimeData([selected])) == ["analytics:pat_3"]
+
+    widget.game_scope.setCurrentIndex(widget.game_scope.findData("fivedraw"))
+    assert widget.search.text() == "pat_3"
+    assert widget.current_key() is None
+    assert keys_from_mime(widget.tree.mimeData(widget.tree.selectedItems())) == []
+    assert not widget.select_key("analytics:pat_3")
+    with qtbot.assertNotEmitted(widget.stat_activated):
+        widget.activate_current()
+
+    widget.game_scope.setCurrentIndex(widget.game_scope.findData("badugi"))
+    assert widget.current_key() is None
+    assert widget.select_key("analytics:pat_3")
+    with qtbot.waitSignal(widget.stat_activated, timeout=1000) as signal:
+        widget.activate_current()
+    assert signal.args == ["analytics:pat_3"]

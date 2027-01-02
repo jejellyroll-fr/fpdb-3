@@ -203,7 +203,7 @@ def prepared_draw_stats(hand: Any) -> Any:
     return stats
 
 
-def transition_inputs(hand: Any, players: Any, actions: Any) -> tuple[Any, Any]:
+def transition_inputs(hand: Any, players: Any, actions: Any, *, situations: Any = None) -> tuple[Any, Any]:
     from .draw_transitions import DrawTransitionEvent
     from .player_situations import enumerate_situations
 
@@ -223,7 +223,9 @@ def transition_inputs(hand: Any, players: Any, actions: Any) -> tuple[Any, Any]:
         )
         for row in sorted(actions.values(), key=lambda row: int(row["actionNo"]))
     ]
-    positions = {s.action_no: s.in_position_vs_facing for s in enumerate_situations(hand, players, actions)}
+    if situations is None:
+        situations = enumerate_situations(hand, players, actions)
+    positions = {s.action_no: s.in_position_vs_facing for s in situations}
     return events, positions
 
 

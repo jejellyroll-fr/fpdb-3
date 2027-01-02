@@ -324,7 +324,7 @@ def _rank_five(cards: list[str]) -> tuple:
     return (category, by_count)
 
 
-def best_hand(holecards: list[str], board: list[str], base: str, category: str):
+def best_hand(holecards: list[str], board: list[str], base: str, category: str, *, ranking_rule=None):
     """Return (rank_tuple, frozenset_of_cards) for the best high hand, or
     (None, frozenset()) when it cannot be resolved.
 
@@ -335,6 +335,20 @@ def best_hand(holecards: list[str], board: list[str], base: str, category: str):
     hole = [c for c in holecards if _is_real_card(c)]
     board = [c for c in board if _is_real_card(c)]
     cat = (category or "").lower()
+    if cat == "6_holdem":
+        # A standard Hold'em ranking can reverse Short Deck winners. Require
+        # an explicitly selected rule before highlighting a calculated hand.
+        from fpdb_3_legacy.short_deck_reference import rank_hand
+
+        if ranking_rule is None or len(hole) != 2 or not 3 <= len(board) <= 5:
+            return (None, frozenset())
+        short_pool = hole + board
+        try:
+            rank_hand(short_pool, ranking_rule)  # Validate the complete set of cards.
+            return max(((rank_hand(five, ranking_rule), frozenset(five))
+                        for five in itertools.combinations(short_pool, 5)), key=lambda item: item[0])
+        except ValueError:
+            return (None, frozenset())
     if cat in ("27_razz", "razz"):
         # Lowball needs its own ranking rules.
         return (None, frozenset())
@@ -369,9 +383,9 @@ def best_hand(holecards: list[str], board: list[str], base: str, category: str):
     return best if best else (None, frozenset())
 
 
-def best_hand_cards(holecards: list[str], board: list[str], base: str, category: str) -> frozenset:
+def best_hand_cards(holecards: list[str], board: list[str], base: str, category: str, *, ranking_rule=None) -> frozenset:
     """Return only the cards forming the best high hand (see ``best_hand``)."""
-    return best_hand(holecards, board, base, category)[1]
+    return best_hand(holecards, board, base, category, ranking_rule=ranking_rule)[1]
 
 
 def best_low_hand(holecards: list[str]) -> tuple[tuple[int, ...] | None, frozenset[str]]:
@@ -454,10 +468,15 @@ _CATEGORY_NAMES = {
 }
 
 
-def hand_category_name(rank) -> str:
+def hand_category_name(rank, *, ranking_rule=None) -> str:
     """Human-readable name for a rank tuple returned by ``best_hand``."""
     if not rank:
         return ""
+    if ranking_rule in {"shortdeck_straight_over_trips_v1", "shortdeck_trips_over_straight_v1"}:
+        names = {5: "Full House", 6: "Flush"}
+        if ranking_rule == "shortdeck_trips_over_straight_v1":
+            names.update({3: "Straight", 4: "Three of a Kind"})
+        return names.get(rank[0], _CATEGORY_NAMES.get(rank[0], ""))
     return _CATEGORY_NAMES.get(rank[0], "")
 
 
@@ -2801,7 +2820,26 @@ class GuiReplayer(QWidget):
         collectees = getattr(hand, "collectees", {}) or {}
         combinations = dict(showdown_strings)
         evaluated_players = {}
-        if hand.gametype.get("category", "").lower() == "studhilo":
+        lowball_text = {}
+        category = hand.gametype.get("category", "").lower()
+        if category in ("razz", "27_razz"):
+            from fpdb_3_legacy.lowball_value import stud_lowball_showdown
+
+            frame = self._frame_from_state(states_shown[-1])
+            shown_names = set(getattr(hand, "shown", ()) or ()) - set(getattr(hand, "mucked", ()) or ())
+            labels = {"NoPair": _("No pair"), "OnePair": _("One pair"), "TwoPair": _("Two pair"),
+                      "Trips": _("Three of a kind"), "Straight": _("Straight"), "Flush": _("Flush"),
+                      "FlHouse": _("Full house"), "Quads": _("Four of a kind"), "StFlush": _("Straight flush")}
+            for player in frame.players:
+                if player.name not in shown_names or player.action == "folds":
+                    continue
+                evidence = stud_lowball_showdown(player.holecards, category)
+                if evidence is not None:
+                    value = evidence.result
+                    rule_label = _("2-7 low") if evidence.rule == "27" else _("A-5 low")
+                    lowball_text[player.name] = f"{rule_label} · {labels[value.category]} · {' '.join(value.cards)}"
+                    combinations.setdefault(player.name, "")
+        if category == "studhilo":
             frame = self._frame_from_state(states_shown[-1])
             evaluated_players = {player.name: player for player in frame.players}
             for player in frame.players:
@@ -2813,6 +2851,9 @@ class GuiReplayer(QWidget):
             if shown is not None and (shown.hi_winner or shown.lo_winner):
                 result = seat_result(shown.hi_winner, shown.lo_winner)
                 text = f"{combo} ({result})" if combo else result
+            if name in lowball_text:
+                calculated = _("Calculated low") + f" ({lowball_text[name]})"
+                text = f"{text} · {calculated}" if text else calculated
             if text:
                 entries.append((last, named_line(name, text), "result"))
         for name, amount in (getattr(hand, "cashOutAmounts", {}) or {}).items():
@@ -3226,7 +3267,9 @@ class GuiReplayer(QWidget):
     def _weighted_range_request(self, index: int, frame: ReplayFrame) -> ReplayRangeRequest | None:
         hand = getattr(self, "shared_hand", None)
         gametype = getattr(hand, "gametype", None) or {}
-        if gametype.get("type") != "ring" or (gametype.get("category"), gametype.get("limitType")) not in {("holdem", "nl"), ("omahahi", "pl"), ("omahahilo", "pl")}:
+        supported = {("holdem", "nl"), ("omahahi", "pl"), ("omahahilo", "pl"), ("5_omahahi", "pl"),
+                     ("5_omaha8", "pl"), ("6_omahahi", "pl"), ("6_omaha8", "pl")}
+        if gametype.get("type") != "ring" or (gametype.get("category"), gametype.get("limitType")) not in supported:
             return None
         hero = next((player for player in frame.players if player.name == self.Heroes), None)
         if hero is None:

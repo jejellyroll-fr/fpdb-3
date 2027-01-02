@@ -84,3 +84,14 @@ rtk .venv/bin/python -m pytest -m qt -q tests/test_hud_multi_board_import.py
 rtk .venv/bin/python -m pytest -q tests/test_hud_multi_board_import.py -m 'not qt'
 rtk .venv/bin/python -m pytest -m qt -q tests/qt/test_card_pixmaps.py -k multiple_board_rows_render_in_order_and_clear_on_single_board
 ```
+
+## Synthetic runout controls
+
+`tests/qt/test_hilo_runout_overlay_1395.py` imports four invented hands covering
+four- and five-card Hi/Lo, each with a preflop all-in runout and a normal
+showdown. It verifies the stored all-in street, compares both HUD readers,
+and checks the actual overlay's board and seat-card pixels. All four cases
+and the timeout regression passed with native macOS Qt Cocoa.
+
+These controls do not reproduce the reporter's environment or establish the
+original incident's cause. A sanitized trace of that incident is still needed.

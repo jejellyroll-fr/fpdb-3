@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-def exercise(folder: Path) -> dict:
+def exercise(folder: Path) -> dict:  # noqa: C901 - existing cohesive routine
     from PySide6.QtWidgets import QApplication, QFileDialog
 
     from fpdb_3_legacy.hh_sample_dialog import SampleDialog

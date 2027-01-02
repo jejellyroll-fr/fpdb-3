@@ -3,9 +3,11 @@
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
 from test_fpdb3_parser_regressions import Winning, parse
 
 from fpdb_3_legacy.Hand import Hand
+from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial
 from tools.corpus.financial_invariants import financial_checks
 
 
@@ -28,7 +30,14 @@ def test_nominal_combined_blind_is_detected_by_financial_oracle(monkeypatch):
         return add_blind(hand, player, blindtype, amount, **kwargs)
 
     monkeypatch.setattr(Hand, "addBlind", legacy_dead_post)
-    broken = parse(Winning, source)
+    with pytest.raises(FpdbHandPartial, match="WPN cash awards conflict with declared pot and rake"):
+        parse(Winning, source)
+
+    # Complete the rejected hand only for the independent oracle diagnostic.
+    # The normal parser must reject it above.
+    with monkeypatch.context() as diagnostic:
+        diagnostic.setattr(Winning, "readCollectPot", Winning._readCollectPot2)
+        broken = parse(Winning, source)
     assert (broken.totalpot, broken.rake) == (65, Decimal("2.55"))
     result = financial_checks(broken, source)
     assert result["status"] == "fail"

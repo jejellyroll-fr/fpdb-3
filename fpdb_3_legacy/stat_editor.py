@@ -131,6 +131,7 @@ def preview(db: Any, definition: definitions.StatDefinition, scope: dict[str, An
         "decisions": [(row, "numerator" if row in actions else "eligible" if row in eligible else "outside population")
                       for row in sorted(candidates)],
         "frequency": spec.frequency,
+        "unavailable_reasons": sorted({row.frequency_reason for row in result.rows if row.frequency_reason}),
         "minimum": definition.display.min_sample,
     }
 

@@ -1,14 +1,17 @@
-"""Source-prefix pilots on pinned repository fixtures, using disposable SQLite.
+"""Source-prefix pilots on pinned repository fixtures and disposable SQL stores.
 
 Expected actions and prices were transcribed from the text before parsing.
 These synthetic controls have no independent rule reviewer and do not certify
 native room rules or historical repair. Source actions, reloaded contexts and
-pre-action replay identities are compared. HUD, cache and Research projections
-remain untested. No statistic is calculated here, so no denominator is certified.
+pre-action replay identities are compared. Server tests are opt-in through
+FPDB_DECISION_PILOT_ENGINES. HUD, cache and Research projections remain
+untested. No statistic is calculated here, so no denominator is certified.
 An unavailable price remains None and is distinct from a measured zero.
 Run with python -m pytest -m "" tests/test_decision_source_pilots_1456.py.
 """
 
+import os
+import tempfile
 from copy import copy
 from dataclasses import dataclass, replace
 from hashlib import sha256
@@ -22,6 +25,9 @@ from fpdb_3_legacy.player_situations import decision_contexts
 from tools.corpus.wave2_reconciliation import DecisionKey, Evidence, first_difference, reconcile
 
 ROOT = Path(__file__).resolve().parents[1]
+SERVER_ENGINES = tuple(filter(None, os.environ.get("FPDB_DECISION_PILOT_ENGINES", "").split(",")))
+if any(engine not in {"postgresql", "mariadb", "mysql"} for engine in SERVER_ENGINES):
+    raise pytest.UsageError("Unsupported FPDB_DECISION_PILOT_ENGINES value")
 
 
 @dataclass(frozen=True)
@@ -99,12 +105,17 @@ def record_pilot_properties(record_property, attempt):
 @pytest.mark.parametrize("pilot", PILOTS, ids=lambda p: p.variant)
 def test_source_prefix_survives_import_and_reload(pilot, attempt, importer, fresh_db, legacy_config, record_property):
     record_pilot_properties(record_property, attempt)
+    _check_source_prefix(pilot, importer, fresh_db, legacy_config)
+
+
+def _check_source_prefix(pilot, importer, fresh_db, legacy_config):  # noqa: C901, PLR0912, PLR0915
     source = ROOT / pilot.path
     assert sha256(source.read_bytes().replace(b"\r\n", b"\n")).hexdigest() == pilot.digest
     assert importer.addImportFile(str(source), "PokerStars")
     assert importer.runImport()[0] == 1
     cursor = fresh_db.get_cursor()
-    cursor.execute("SELECT id FROM Hands WHERE siteHandNo=?", (pilot.hand,))
+    placeholder = "?" if fresh_db.backend == 4 else "%s"
+    cursor.execute("SELECT id FROM Hands WHERE siteHandNo=?".replace("?", placeholder), (pilot.hand,))
     (hand_id,) = cursor.fetchone()
     expected = expected_rows(pilot)
     # Check the two persisted action projections directly, before using the
@@ -114,13 +125,13 @@ def test_source_prefix_survives_import_and_reload(pilot, attempt, importer, fres
             cursor.execute(
                 "SELECT hp.seatNo,a.street,a.actionNo,a.actionId,a.actionType,a.facingActionType,a.facingAmount "
                 "FROM HandsActions a JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
-                "WHERE a.handId=? ORDER BY a.actionNo", (hand_id,),
+                "WHERE a.handId=? ORDER BY a.actionNo".replace("?", placeholder), (hand_id,),
             )
         else:
             cursor.execute(
                 "SELECT hp.seatNo,a.street,a.actionNo,a.facingAction,a.facingAmount,a.toCall "
                 "FROM HandsSituations a JOIN HandsPlayers hp ON hp.handId=a.handId AND hp.playerId=a.playerId "
-                "WHERE a.handId=? ORDER BY a.actionNo", (hand_id,),
+                "WHERE a.handId=? ORDER BY a.actionNo".replace("?", placeholder), (hand_id,),
             )
         stored = {tuple(row[:3]): tuple(row[3:]) for row in cursor.fetchall()}
         for _actor, seat, street, action, bettor, price in pilot.decisions:
@@ -181,3 +192,30 @@ def test_source_prefix_survives_import_and_reload(pilot, attempt, importer, fres
     if len(actual) > 1:
         swapped = [replace(actual[0], facts=actual[1].facts), replace(actual[1], facts=actual[0].facts)]
         assert reconcile(expected, swapped, fields=FIELDS, layer="swapped")
+
+
+@pytest.mark.parametrize("backend", SERVER_ENGINES)
+def test_source_prefix_on_disposable_servers(legacy_config, backend):
+    from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.Importer import Importer
+    from tools.wave9_database_parity import _server
+
+    with tempfile.TemporaryDirectory(prefix="fpdb-pilot-", dir="/tmp" if os.name == "posix" else None) as temporary:
+        with _server(backend, Path(temporary), os.environ.get("FPDB_DECISION_PILOT_MYSQL_BINARY")) as params:
+            legacy_config.get_db_parameters().update(params)
+            db = Database(legacy_config)
+            try:
+                for pilot in PILOTS:
+                    for _attempt in range(2):
+                        db.recreate_tables()
+                        importer = Importer(None, {"testData": False, "threads": 1}, legacy_config, sql=None)
+                        importer.database.disconnect()
+                        importer.database = db
+                        try:
+                            importer.setCallHud(False)
+                            _check_source_prefix(pilot, importer, db, legacy_config)
+                        finally:
+                            importer.database = None
+                            importer.close()
+            finally:
+                db.disconnect()

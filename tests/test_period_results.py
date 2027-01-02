@@ -112,14 +112,18 @@ def test_hands_at_a_local_year_boundary_use_the_local_year() -> None:
     ]
 
 
-@pytest.mark.usefixtures("new_york")
-def test_vpip_and_pfr_rates_sum_opportunities_instead_of_averaging_rates() -> None:
-    rows = [
+@pytest.fixture
+def rate_rows(new_york):
+    assert new_york is None and hud_day.local_offset is _new_york
+    return [
         (1, datetime(2026, 1, 1, 12), 10, 10, False, 10, "USD", None, 1, 1, 1, 1),
         (2, datetime(2026, 1, 2, 12), 10, 10, False, 10, "USD", None, 9, 0, 1, 0),
         (3, datetime(2026, 1, 3, 12), 10, 10, False, 10, "USD", None, 0, 0, 0, 0),
     ]
-    results = pr.build_results(rows)
+
+
+def test_vpip_and_pfr_rates_sum_opportunities_instead_of_averaging_rates(rate_rows) -> None:
+    results = pr.build_results(rate_rows)
 
     year = results.periods[pr.YEAR][0]
     assert year.vpip_opportunities == 10
@@ -127,6 +131,22 @@ def test_vpip_and_pfr_rates_sum_opportunities_instead_of_averaging_rates() -> No
     assert year.pfr_opportunities == 2
     assert year.pfr_percent == 50
     assert results.periods[pr.DAY][2].vpip_percent is None
+
+
+def test_rate_scenario_uses_new_york_and_noon_rows(rate_rows, monkeypatch) -> None:
+    consumed = []
+    original = pr.build_results
+
+    def observe(rows, *args, **kwargs):
+        consumed.extend(rows)
+        return original(rows, *args, **kwargs)
+
+    monkeypatch.setattr(pr, "build_results", observe)
+    test_vpip_and_pfr_rates_sum_opportunities_instead_of_averaging_rates(rate_rows)
+    assert hud_day.local_offset is _new_york
+    assert [row[1] for row in consumed] == [datetime(2026, 1, day, 12) for day in (1, 2, 3)]
+    assert hud_day.local_offset(consumed[0][1]) == timedelta(hours=-5)
+    assert hud_day.local_offset(datetime(2026, 7, 1, 12)) == timedelta(hours=-4)
 
 
 @pytest.mark.usefixtures("new_york")

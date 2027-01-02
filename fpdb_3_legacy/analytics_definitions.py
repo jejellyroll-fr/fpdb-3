@@ -930,6 +930,8 @@ def _report_entry(
         "frequency_bp": row.frequency_bp if row is not None else None,
         "unit": row.unit if row is not None else None,
     }
+    if row is not None and row.frequency_reason is not None:
+        entry["frequency_reason"] = row.frequency_reason
     return entry
 
 

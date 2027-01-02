@@ -4,6 +4,9 @@ Run the tool against an explicitly supplied, closed SQLite snapshot. It uses
 SQLite's immutable read-only mode and refuses a nonempty WAL or journal.
 Do not point it at a live database. It never creates a backup or opens the
 application database by default.
+The audit hashes the supplied snapshot before and after review to detect
+same-size rewrites even when timestamps are restored. This requires two
+sequential reads of the snapshot file.
 
 ```sh
 python3 tools/audit_hand_provenance.py --database /path/to/snapshot.sqlite --format json
@@ -18,6 +21,9 @@ when its mapping is independently known. No raw values are included in output.
 Room names are compared without regard to case or surrounding whitespace.
 Different skins and generic format names remain distinct, so use the stored
 canonical room name when supplying verified evidence.
+Evidence must be a regular UTF-8 file with at most 65,536 bytes per line,
+including the line ending. Duplicate JSON keys, repeated hand IDs and
+nonstandard JSON numbers are refused. Identifier strings retain leading zeros.
 
 Counts describe relationships and possible attribution risks. Repeated IDs
 across rooms, public database hero seats, summary-only tournaments, and missing

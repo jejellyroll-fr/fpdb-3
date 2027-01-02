@@ -420,10 +420,11 @@ def test_native_action_street_maps_observed_drawmaha_rounds():
 def test_native_action_street_resolves_stud_and_draw_by_category():
     assert native_action_street("stud", 1, (), "razz") == "THIRD"
     assert native_action_street("stud", 5, (), "studhi") == "SEVENTH"
-    # Draw games never take the community-card round shift, even with a type-2 event.
-    assert native_action_street("draw", 2, (2,), "27_3draw") == "DRAWONE"
-    assert native_action_street("draw", 6, (), "27_3draw") == "DRAWTHREE"
-    assert native_action_street("draw", 2, (), "27_1draw") == "DRAWONE"
+    # A closing bet can arrive in the next draw's even-numbered round.
+    # The draw animation itself does not move that bet to the new street.
+    assert native_action_street("draw", 2, (2,), "27_3draw") == "DEAL"
+    assert native_action_street("draw", 6, (), "27_3draw") == "DRAWTWO"
+    assert native_action_street("draw", 2, (), "27_1draw") == "DEAL"
 
 
 def test_native_action_street_keeps_closing_stud_action_on_previous_street():
@@ -850,12 +851,18 @@ def test_collect_native_game_changes_binds_latest_change_to_hand():
         snapshot(1001),
         _game_change_msg(table_id, "Game changes to NL Hold'em 25/50"),
         snapshot(1002),
+        _game_change_msg(table_id, "Game changes to FL Unrecognized Variant 25/50"),
+        snapshot(1003),
+        _game_change_msg(table_id, "Game changes to FL Razz 25/50"),
+        snapshot(1004),
     ]
 
     changes = _collect_native_game_changes(messages, table_infos)
 
     assert changes[(table_id, 1001)]["game_label"] == "Razz"
     assert changes[(table_id, 1002)]["game_label"] == "Hold'em"
+    assert changes[(table_id, 1003)]["category"] == "unknown"
+    assert changes[(table_id, 1004)]["game_label"] == "Razz"
 
 
 def _stud_seat(player_id, name, cards, seat_idx, funds=1500):
@@ -1344,7 +1351,7 @@ def test_normalize_native_hands_builds_capture_only_snapshot_envelope():
     assert hand["gametype"]["currency"] == "room_native"
     assert hand["players"][0]["starting_stack"] is None
     assert hand["players"][0]["native_opaque_funds_value"] == 584
-    assert hand["players"][0]["seat_idx"] is None
+    assert hand["players"][0]["seat_idx"] == 0
     assert hand["players"][0]["roster_index"] == 0
     assert hand["players"][0]["native_status_values"] == [0]
     assert hand["steps"][1]["stacks"] == {"Player": 580}
@@ -1617,23 +1624,26 @@ def test_extract_native_table_player_stacks_decodes_type_23_roster():
     }
 
 
-def test_extract_native_hero_hole_cards_uses_block_before_local_record():
-    payload = b"prefix" + b"Villain" + b"\0\0flags\x04\x2f\x03\x08\x0dtrail" + b"\x01\0\0\0\x04\0" + b"Hero" + b"suffix"
+def test_extract_native_hero_hole_cards_uses_own_seat_even_when_first():
+    block = native_seat_block(cards=bytes([4, 3, 8, 13, 47]))
     snapshot = NativeGameStateSnapshot(
         datetime.now(UTC),
         1,
         2,
         1,
-        (NativePlayerIdentity(1, "Villain"), NativePlayerIdentity(4, "Hero")),
-        payload,
+        (NativePlayerIdentity(4, "Hero", seat_idx=0, state_block=block), NativePlayerIdentity(1, "Villain", seat_idx=2)),
+        b"",
     )
 
     assert extract_native_hero_hole_cards([snapshot], "Hero", 4) == {
         "player": "Hero",
-        "cards": ["Ks", "2s", "4c", "5d"],
+        "cards": [card_id_to_str(card) for card in (3, 8, 13, 47)],
         "street": "PREFLOP",
-        "source": "native_private_deal_before_local_player_record",
+        "source": "native_private_seat_state",
     }
+    conflicting = replace(snapshot, players=(NativePlayerIdentity(4, "Hero", state_block=native_seat_block(
+        cards=bytes([4, 3, 8, 13, 46]))),))
+    assert extract_native_hero_hole_cards([snapshot, conflicting], "Hero", 4) is None
 
 
 def test_native_seat_evidence_rejects_player_assigned_to_multiple_seats():

@@ -1695,7 +1695,11 @@ class fpdb(QMainWindow):
 
         _t = menu_layout.translate
         mb = self.menuBar()
+        for old_action in self.findChildren(QAction):
+            if old_action.objectName() == "navigationPaletteAction":
+                old_action.setShortcut("")
         mb.clear()
+        palette_action = None
         for menu_spec in menu_layout.menu_layout():
             menu = mb.addMenu(_t(menu_spec.title))
             for item in menu_spec.items:
@@ -1720,12 +1724,19 @@ class fpdb(QMainWindow):
                     _t(item.tip) if item.tip else None,
                     checkable=item.checkable,
                 )
+                if item.handler == "open_navigation_palette":
+                    palette_action = action
+                    action.setObjectName("navigationPaletteAction")
                 if item.handler == "toggle_auto_backup":
                     self.auto_backup_action = action
                     self._sync_auto_backup_action()
                 if item.handler == "show_logger_dev_tool":
                     self.logger_dev_tool_action = action
                 menu.addAction(action)
+        if palette_action is not None:
+            from fpdb_3_legacy.navigation_palette import assign_palette_shortcut
+
+            assign_palette_shortcut(palette_action, self.findChildren(QAction))
 
     def _build_themes_submenu(self, parent_menu, title) -> None:
         """Create the Themes submenu under ``parent_menu`` and fill it."""
@@ -2301,7 +2312,12 @@ class fpdb(QMainWindow):
         name = self.nb.tabText(index) if index >= 0 else ""
         host.sidebar.set_current(entry_for_tab(name))
 
-    def _open_navigation_entry(self, entry) -> None:
+    def open_navigation_palette(self, _checked=False) -> None:
+        from fpdb_3_legacy.navigation_palette import show_navigation_palette
+
+        show_navigation_palette(self)
+
+    def _open_navigation_entry(self, entry, *, allow_autostart=True) -> None:
         """Reuse an open screen so its filters and selection remain intact."""
         from fpdb_3_legacy.i18n import gettext
 
@@ -2311,7 +2327,10 @@ class fpdb(QMainWindow):
                 return
         handler = getattr(self, entry.handler, None)
         if callable(handler):
-            handler(None, None)
+            if entry.handler == "tab_auto_import":
+                handler(None, None, allow_autostart=allow_autostart)
+            else:
+                handler(None, None)
 
     def _navigation_menus(self) -> None:
         """Expose the same native menus from the sidebar."""
@@ -2351,10 +2370,11 @@ class fpdb(QMainWindow):
         dialog.finished.connect(finished)
         dialog.show()
 
-    def tab_auto_import(self, widget, data=None) -> None:
+    def tab_auto_import(self, widget, data=None, *, allow_autostart=True) -> None:
         """Opens the auto import tab."""
-        autostart = options.autoimport
-        options.autoimport = False  # The command-line request is one-shot.
+        autostart = options.autoimport and allow_autostart
+        if allow_autostart:
+            options.autoimport = False  # The command-line request is one-shot.
         new_aimp_thread = self.open_tab(
             "HUD",
             lambda: GuiAutoImport.GuiAutoImport(self.settings, self.config, self.sql, self),
@@ -2430,9 +2450,9 @@ class fpdb(QMainWindow):
         """Open the spot-first Study Explorer (#360)."""
 
         def build_explorer(module):
-            explorer = module.GuiStudyExplorer(self.config, self.sql, self)
+            explorer = module.GuiStudyExplorer(self.config, self.sql, self, db=self.db)
             explorer.study_opened.connect(
-                lambda selection: self._open_study_dashboard(selection, explorer.selected_panel_id()),
+                lambda selection: self._open_study_dashboard(selection, explorer.opened_panel_id()),
             )
             explorer.differences_requested.connect(self._open_study_differences)
             explorer.longitudinal_requested.connect(self._open_longitudinal_study)

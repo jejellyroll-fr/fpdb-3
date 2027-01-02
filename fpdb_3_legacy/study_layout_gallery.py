@@ -61,6 +61,10 @@ def package_path(pack_id: str, packs_dir: str | Path | None = None) -> Path:
 def installed_layouts(packs_dir: str | Path | None = None, *,
                       registry: StudyRegistry | None = None) -> tuple[tuple[str, StudyLayout], ...]:
     root = Path(packs_dir) if packs_dir is not None else stat_packs.user_packs_dir()
+    if registry is None:
+        from .mixed_game_studies import study_explorer_registry  # noqa: PLC0415
+
+        registry = study_explorer_registry(packs_dir=root)
     found = []
     for path in sorted((root / "study-layouts").glob("*" + PACKAGE_SUFFIX)):
         try:

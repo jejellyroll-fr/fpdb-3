@@ -1,6 +1,15 @@
-"""Lowball ranking survives SQL reload and an unavailable external evaluator."""
+"""Lowball ranking survives SQL reload and an unavailable external evaluator.
 
+Set FPDB_1581_TEST_ENGINES=postgresql,mariadb,mysql to include disposable
+local SQL servers. Their binaries and Python drivers must be installed.
+"""
+
+import os
+import tempfile
+from contextlib import ExitStack
 from pathlib import Path
+
+import pytest
 
 from fpdb_3_legacy import derived_stats_allin
 from fpdb_3_legacy.Database import Database
@@ -12,9 +21,26 @@ from tests.helpers.declared_history import NATIVE_POKERSTARS
 FIXTURE = Path(__file__).parent / "fixtures/hands/pokerstars/draw/triple_draw.txt"
 
 
-def _snapshot(folder, source):
+@pytest.fixture(params=["sqlite", *filter(None, os.environ.get("FPDB_1581_TEST_ENGINES", "").split(","))])
+def lowball_server(request):
+    """Use only disposable servers for the optional cross-backend checks."""
+    with ExitStack() as stack:
+        if request.param == "sqlite":
+            yield None
+            return
+        from tools.wave9_database_parity import _server
+
+        directory = stack.enter_context(
+            tempfile.TemporaryDirectory(prefix="fpdb-low-", dir="/tmp" if os.name == "posix" else None)
+        )
+        yield stack.enter_context(_server(request.param, Path(directory)))
+
+
+def _snapshot(folder, source, server=None):
     folder.mkdir()
     config = build_config(folder, config_file=Path(__file__).resolve().parents[1] / "HUD_config.xml.example")
+    if server is not None:
+        config.get_db_parameters().update(server)
     db = Database(config)
     db.recreate_tables()
     db.disconnect()
@@ -54,13 +80,13 @@ def _snapshot(folder, source):
         db.disconnect()
 
 
-def test_unrestricted_lowball_sql_without_external_engine(tmp_path, monkeypatch):
+def test_unrestricted_lowball_sql_without_external_engine(tmp_path, monkeypatch, lowball_server):
     source = tmp_path / "synthetic.txt"
     source.write_text(FIXTURE.read_text(encoding="utf-8").replace("35839001292", "98000001581", 1),
                       encoding="utf-8")
-    enabled = _snapshot(tmp_path / "enabled", source)
+    enabled = _snapshot(tmp_path / "enabled", source, lowball_server)
     monkeypatch.setattr(derived_stats_allin, "pokereval", None)
-    disabled = _snapshot(tmp_path / "disabled", source)
+    disabled = _snapshot(tmp_path / "disabled", source, lowball_server)
     assert enabled == disabled
     stove, money, pots, hand_money = disabled
     assert any(row[3] == "l" and row[5] > 0 for row in stove)

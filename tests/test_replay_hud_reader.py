@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import calendar
 import threading
 from datetime import UTC, datetime
 from typing import Any
@@ -159,18 +160,44 @@ def test_stopping_ends_the_thread_and_closes_the_connection(qtbot, service, data
     assert [database.closed for database in databases] == [True]
 
 
-def test_the_session_guard_decides_whether_the_hud_may_open(fresh_db, monkeypatch) -> None:
+@pytest.fixture
+def session_instants():
+    return (
+        datetime(2026, 5, 1, 14, 10, tzinfo=UTC).timestamp(),
+        datetime(2026, 6, 1, tzinfo=UTC).timestamp(),
+    )
+
+
+def test_the_session_guard_decides_whether_the_hud_may_open(fresh_db, monkeypatch, session_instants) -> None:
     seed(fresh_db)
-    in_play = datetime(2026, 5, 1, 14, 10, tzinfo=UTC).timestamp()
+    in_play, expired = session_instants
     assert reader.live_session_reason(fresh_db, []) == ""
     assert reader.live_session_reason(fresh_db, [HERO], now=in_play)
-    assert reader.live_session_reason(fresh_db, [HERO], now=datetime(2026, 6, 1, tzinfo=UTC).timestamp()) == ""
+    assert reader.live_session_reason(fresh_db, [HERO], now=expired) == ""
 
     def broken(*_args: Any) -> Any:
         raise RuntimeError("the guard cannot read")
 
     monkeypatch.setattr(session_guard, "fetch_since", broken)
-    assert reader.live_session_reason(fresh_db, [HERO]), "a check that cannot run keeps the HUD shut"
+    assert reader.live_session_reason(fresh_db, [HERO], now=in_play), "a check that cannot run keeps the HUD shut"
+
+
+def test_session_scenario_consumes_explicit_utc_instants(fresh_db, monkeypatch, session_instants) -> None:
+    consumed = []
+    original = reader.live_session_reason
+
+    def observe(db, ids, now=None):
+        consumed.append(now)
+        return original(db, ids, now=now)
+
+    monkeypatch.setattr(reader, "live_session_reason", observe)
+    test_the_session_guard_decides_whether_the_hud_may_open(fresh_db, monkeypatch, session_instants)
+    assert consumed == [
+        None,
+        calendar.timegm((2026, 5, 1, 14, 10, 0)),
+        calendar.timegm((2026, 6, 1, 0, 0, 0)),
+        calendar.timegm((2026, 5, 1, 14, 10, 0)),
+    ]
 
 
 @pytest.mark.parametrize(("backend", "commits"), [(1, 1), (0, 0)])

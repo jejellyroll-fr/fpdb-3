@@ -28,6 +28,9 @@ from pathlib import Path
 from time import process_time, time
 from typing import TYPE_CHECKING, Any
 
+if TYPE_CHECKING:
+    from fpdb_3_legacy.import_recovery_journal import RecoveryJournal
+
 import zmq as _zmq
 from PySide6.QtCore import QCoreApplication, QTimer
 from PySide6.QtWidgets import QDialog, QLabel, QProgressBar, QVBoxLayout
@@ -439,6 +442,7 @@ class Importer:
         self._touched_tourneys: set[int] = set()  # their bubble factors are refreshed after the import (#446)
         self.file_results: dict[str, FileImportResult] = {}
         self.review_batch: ImportReviewBatch | None = None
+        self.recovery_journal: RecoveryJournal | None = None
         self.failed_files = FailureCache()
         self.dirlist: dict[Any, list[Any]] = {}
         self.dir_source_declarations: dict[tuple[str, str], SourceDeclaration] = {}
@@ -519,6 +523,16 @@ class Importer:
         self.progress_start_cb: Callable[[int], None] | None = None
         self.progress_update_cb: Callable[[str, str], None] | None = None
         self.progress_end_cb: Callable[[], None] | None = None
+
+    def enable_recovery_journal(self, profile_directory):
+        """Explicitly opt in to local failure metadata for this importer."""
+        from fpdb_3_legacy.import_recovery_journal import RecoveryJournal
+
+        self.recovery_journal = RecoveryJournal(profile_directory, enabled=True)
+
+    def disable_recovery_journal(self):
+        """Stop capturing new failures without deleting existing metadata."""
+        self.recovery_journal = None
 
     def set_progress_callbacks(
         self,
@@ -1870,7 +1884,15 @@ class Importer:
 
             source = Path(fpdbfile.path)
             review_batch = getattr(self, "review_batch", None)
-            stamp = source_stamp(source) if review_batch is not None else None
+            journal = getattr(self, "recovery_journal", None)
+            stamp = source_stamp(source) if review_batch is not None or journal is not None else None
+            recorder = None
+            if journal is not None:
+                from fpdb_3_legacy.import_recovery_capture import ImportRecoveryRecorder
+
+                recorder = ImportRecoveryRecorder(
+                    journal, source, getattr(fpdbfile, "source_declaration", None), type(hhc).__name__, stamp
+                )
             digest: str | None = None
             parsing = True
 
@@ -1886,6 +1908,8 @@ class Importer:
                 return digest if source_stamp(source) == stamp else None
 
             def capture_failed_hand(**record: Any) -> None:
+                if recorder is not None and (parsing or record["failure_type"] == "partial"):
+                    recorder.add_failure(record, hhc.kodec)
                 if review_batch is not None and (parsing or record["failure_type"] == "partial") and review_batch.accepts_entry():
                     header = record.get("shared_header", "")
                     raw = record["raw_text"]
@@ -2084,6 +2108,9 @@ class Importer:
                         hand.insertHandsCashout(self.database, doinsert)
 
                     store_hand_provenance(self.database, ihands)
+                    from fpdb_3_legacy.draw_replacement_storage import store_replacements
+
+                    store_replacements(self.database, ihands)
 
                     if filter_name == "Winamax":
                         from fpdb_3_legacy.winamax_stud_evidence_store import (

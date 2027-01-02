@@ -34,6 +34,15 @@ def replayer_queries() -> dict[str, str]:
             join Sites s on s.id = p.siteId
         where h.id in (<hand_ids>)"""
 
+    query["handViewerStartingCardRows"] = """
+        select h.id, gt.category, s.name, p.name, hp.card1, hp.card2
+            from Hands h
+            join Gametypes gt on gt.id = h.gametypeId
+            join HandsPlayers hp on hp.handId = h.id
+            join Players p on p.id = hp.playerId
+            join Sites s on s.id = p.siteId
+        where h.id in (<hand_ids>)"""
+
     ####################################
     # Querry to get all hands in a date range for cash games session
     ####################################

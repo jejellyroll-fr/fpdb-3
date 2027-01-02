@@ -565,6 +565,14 @@ def _exclude_invalid_actions(
     return [(context, action) for context, action in decisions if context.action_no not in invalid]
 
 
+def _normalized_draw_rows(hand: Any, stats: Any, actions: Any) -> Any:
+    from .player_situations import _betting_prefix_rows, _ordered_rows
+
+    get_rows = getattr(stats, "getNormalizedActionRows", None)
+    rows = get_rows() if callable(get_rows) else None
+    return rows if rows is not None else _betting_prefix_rows(hand, _ordered_rows(actions))
+
+
 def _hand_decisions(
     hand: Any,
     profile: Any | None,
@@ -572,10 +580,15 @@ def _hand_decisions(
     *,
     require_persisted_identity: bool = False,
     invalid_actions_out: set[int] | None = None,
+    situations_out: list[Any] | None = None,
 ) -> tuple[list[tuple[Any, str]], bool, Counter[str]]:
     """Rebuild one hand's draw decisions using the canonical Python producers."""
     from .fixed_limit_eligibility import fixed_limit_timeline
-    from .player_situations import _betting_prefix_rows, _ordered_rows, _position_code, decision_contexts
+    from .player_situations import (
+        _position_code,
+        decision_contexts,
+        enumerate_situations,
+    )
 
     stats = _prepare_draw_stats(hand)
     if stats is None:
@@ -605,8 +618,12 @@ def _hand_decisions(
             rules_by_street=rules_by_street or None,
         )
 
-    normalized_rows = _betting_prefix_rows(hand, _ordered_rows(actions))
-    contexts = decision_contexts(hand, players, actions, legal, normalized_rows=normalized_rows)
+    normalized_rows = _normalized_draw_rows(hand, stats, actions)
+    situations = None
+    if situations_out is not None:
+        situations = enumerate_situations(hand, players, actions, normalized_rows=normalized_rows)
+        situations_out.extend(situations)
+    contexts = decision_contexts(hand, players, actions, legal, normalized_rows=normalized_rows, situations=situations)
     if require_persisted_identity:
         _record_invalid_actions(_missing_draw_contexts(hand, actions, contexts), invalid_actions_out)
     identities = persisted_identities(hand)
@@ -953,10 +970,12 @@ def _collect_draw_decisions(
         try:
             selected_hand_id = _selected_database_hand_id(hand, hand_id, required=selected_decisions is not None)
             invalid_actions: set[int] = set()
+            situations: list[Any] = []
             hand_decisions, had_rows, invalid_counts = _hand_decisions(
                 hand, profile, database_hand_id=selected_hand_id,
                 require_persisted_identity=selected_decisions is not None,
                 invalid_actions_out=invalid_actions,
+                situations_out=situations if transition_data is not None else None,
             )
         except _DecisionIdentityError as exc:
             excluded["decision_identity_unreconciled"] += 1
@@ -982,6 +1001,7 @@ def _collect_draw_decisions(
             ledger, errors = _transition_report(
                 hand_id, hand, hand_decisions, metadata, selected_decisions, draw_filters or {},
                 grouped=transition_data[2], invalid_actions=invalid_actions,
+                situations=situations,
             )
             transition_data[0].extend(ledger)
             transition_data[1].extend(errors)
@@ -1096,6 +1116,7 @@ def _transition_report(
     metadata: tuple[int | None, str, str], selected_decisions: Mapping[int, set[tuple[str, int]]] | None,
     draw_filters: Mapping[str, Any], *, grouped: dict[tuple[str, str], list[Any]],
     invalid_actions: set[int] | None = None,
+    situations: Any = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Collect transitions while the selected hand is already loaded."""
     selected_id, variant, version = metadata
@@ -1109,7 +1130,7 @@ def _transition_report(
         return ledger, errors
     players = stats.getHandsPlayers()
     actions = stats.getHandsActions()
-    events, positions = transition_inputs(hand, players, actions)
+    events, positions = transition_inputs(hand, players, actions, situations=situations)
     try:
         transitions = classify_draw_transitions(variant, events, positions)
     except ValueError as exc:
