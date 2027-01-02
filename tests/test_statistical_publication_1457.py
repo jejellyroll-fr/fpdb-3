@@ -83,7 +83,7 @@ def _config(stack, tmp_path, backend):
 
 
 @pytest.mark.parametrize("backend", ENGINES)
-def test_interrupted_publication_rolls_back_then_retries_once(tmp_path, backend, monkeypatch):
+def test_interrupted_publication_rolls_back_then_retries_once(tmp_path, backend, monkeypatch):  # noqa: PLR0915 - existing cohesive routine
     with ExitStack() as stack:
         config = _config(stack, tmp_path, backend)
         db = Database(config)
