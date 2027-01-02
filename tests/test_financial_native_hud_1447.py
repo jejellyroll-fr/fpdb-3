@@ -36,6 +36,15 @@ LABELS = {
     },
 }
 
+# This iPoker fixture is five-card pot-limit Omaha. Its raise legality has
+# no verified sizing policy, so affected decisions must remain unknown.
+UNVERIFIED_IPOKER = {
+    ("three_bet", "opp_seat3"): (None, 0),
+    ("three_bet", "opp_seat5"): (None, None),
+    ("four_bet", "opp_seat1"): (None, 0),
+    ("squeeze", "opp_seat5"): (None, None),
+}
+
 METRICS = {
     "rfi": ("rfi_opp_0", "rfi_0"),
     "steal": ("steal_opp", "steal"),
@@ -70,13 +79,15 @@ def check_stats(stats, players, room, voluntary, raises):
         for metric, (opp, done) in METRICS.items():
             eligible, successes = LABELS[room][metric]
             expected = (int(name in eligible), int(name in successes))
+            if room == "iPoker":
+                expected = UNVERIFIED_IPOKER.get((metric, name), expected)
             assert (stats[player][opp], stats[player][done]) == expected, (metric, name)
             displayed = METRIC_FORMATTERS[metric](stats, player)
             if expected[0]:
                 assert displayed[0] == expected[1]
                 assert displayed[4] == f"({expected[1]}/1)"
             else:
-                assert displayed[1] == "-"
+                assert displayed[1] == ("NA" if expected[0] is None else "-")
 
 
 def rows(db, query):
