@@ -7,7 +7,7 @@ from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason, load_hand_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.Importer import Importer
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests import test_study_provenance_2164
 
 
 def history(room, number):
@@ -97,3 +97,6 @@ def test_import_mixed_rooms_and_declarations(tmp_path, legacy_config, study_db):
     finally:
         importer.database = None
         importer.close()
+
+
+study_db = test_study_provenance_2164.study_db
