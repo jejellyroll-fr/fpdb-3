@@ -93,6 +93,8 @@ def test_session_stats_are_not_truncated_after_ten_thousand_rows():
     db = Database.Database.__new__(Database.Database)
     db.sql = SimpleNamespace(query={"get_stats_from_hand_session": "SELECT session stats"})
     db.db_server = "sqlite"
+    db.backend = db.SQLITE
+    db._hand_provenance_columns = False
     db.hand_1day_ago = "2026-07-15"
     db.get_cursor = lambda: cursor
     stat_dict = {}

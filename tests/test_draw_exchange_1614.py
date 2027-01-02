@@ -94,3 +94,43 @@ def test_stars_explicit_draw_uses_the_same_validation():
     )
     with pytest.raises(FpdbHandPartial, match="Conflicting PokerStars draw cards"):
         PokerStars._draw_cards(Hand(), "DRAWONE", "Aster", ["2c", "4d", "7h"], ["2c", "Kd"])
+
+
+@pytest.mark.parametrize("order", [("Aster", "Beryl"), ("Beryl", "Aster")])
+def test_embedded_draw_rounds_are_scoped_to_each_player(legacy_config, order):
+    class Hand:
+        handid = "171"
+        gametype = {"base": "draw", "category": "27_3draw"}
+        players = [(1, "Aster"), (2, "Beryl")]
+        holeStreets = ["DEAL", "DRAWONE", "DRAWTWO", "DRAWTHREE"]
+
+        def __init__(self):
+            self.streets = {"DEAL": "\n".join((
+                "Dealt to Aster [2c 4d 7h 5s Jh]", "Dealt to Beryl [3c 6d 8h 9s Qh]",
+                *(f"Dealt to {name} " + {"Aster": "[2c 4d 7h] [Ac Kd]", "Beryl": "[3c 6d 8h] [Ad Ks]"}[name]
+                  for name in order),
+                "Dealt to Aster [2c 4d 7h Ac] [Qc]", "Dealt to Beryl [3c 6d 8h Ad] [Jd]",
+            ))}
+            self.drawReplacementEvidence = {}  # pylint: disable=invalid-name
+            self.hero = None
+
+        def addHoleCards(self, *_args, **_kwargs):  # pylint: disable=invalid-name
+            pass
+
+    hand = Hand()
+    parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
+    parser.compilePlayerRegexs(hand)
+    parser.readHoleCards(hand)
+    assert hand.drawReplacementEvidence == {
+        ("DRAWONE", "Aster"): ("Ac", "Kd"), ("DRAWONE", "Beryl"): ("Ad", "Ks"),
+        ("DRAWTWO", "Aster"): ("Qc",), ("DRAWTWO", "Beryl"): ("Jd",),
+    }
+
+
+def test_extra_embedded_draw_cannot_overwrite_the_last_round():
+    counters = {}
+    assert PokerStars._next_embedded_draw_street(["DRAWONE"], counters, "Aster") == "DRAWONE"
+    assert PokerStars._next_embedded_draw_street(["DRAWONE"], counters, "Beryl") == "DRAWONE"
+    with pytest.raises(FpdbHandPartial, match="Too many embedded draws"):
+        PokerStars._next_embedded_draw_street(["DRAWONE"], counters, "Aster")
+    assert counters == {"Aster": 1, "Beryl": 1}

@@ -87,3 +87,39 @@ def test_switching_variant_clears_an_incompatible_selection_and_drag(qtbot):
     with qtbot.waitSignal(widget.stat_activated, timeout=1000) as signal:
         widget.activate_current()
     assert signal.args == ["analytics:pat_3"]
+
+
+def test_catalog_controls_have_localized_accessible_names(qtbot, monkeypatch, tmp_path):
+    import builtins
+    import gettext
+    import shutil
+    from pathlib import Path
+
+    from PySide6.QtCore import Qt
+
+    from fpdb_3_legacy.i18n_compile import compile_locale
+    from fpdb_3_legacy.modern_hud_preferences.stat_catalog_widget import StatCatalogWidget
+
+    translations = {
+        "Search stats": "Rechercher des stats",
+        "Filter optional mixed-game stats by variant": "Filtrer les statistiques facultatives par variante",
+        "Open the glossary page of the selected stat": "Ouvrir la page du glossaire de la statistique sélectionnée",
+        "Available Stats": "Statistiques disponibles",
+    }
+    catalog = Path(__file__).resolve().parents[2] / "locale" / "fpdb-fr_FR.po"
+    shutil.copyfile(catalog, tmp_path / catalog.name)
+    compile_locale(tmp_path, "fr_FR")
+    translation = gettext.translation("fpdb", localedir=tmp_path, languages=["fr_FR"])
+    monkeypatch.setattr(builtins, "_", translation.gettext, raising=False)
+    widget = StatCatalogWidget(mixed_games=True)
+    qtbot.addWidget(widget)
+    widget.resize(380, 420)
+    widget.show()
+    assert widget.search.accessibleName() == translations["Search stats"]
+    assert widget.game_scope.accessibleName() == translations["Filter optional mixed-game stats by variant"]
+    assert widget.help_button.accessibleName() == translations["Open the glossary page of the selected stat"]
+    assert widget.tree.accessibleName() == translations["Available Stats"]
+    widget.game_scope.setFocus()
+    qtbot.keyClick(widget.game_scope, Qt.Key.Key_Down)
+    assert widget.game_scope.currentIndex() == 1
+    assert widget.game_scope.isVisibleTo(widget)

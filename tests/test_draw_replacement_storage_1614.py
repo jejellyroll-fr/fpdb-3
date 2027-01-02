@@ -93,3 +93,67 @@ def test_partial_replacements_reload_and_legacy_refusal(tmp_path, backend):
 ])
 def test_invalid_stored_evidence_is_never_used(draws):
     assert not _decode(json.dumps({"version": 1, "draws": draws}))
+
+
+@pytest.mark.parametrize("with_discards", [False, True])
+def test_embedded_native_draws_keep_each_player_in_the_first_round(
+    tmp_path, importer, fresh_db, legacy_config, with_discards
+):
+    source = tmp_path / "synthetic.txt"
+    text = """PokerStars Hand #171: Single Draw 2-7 Lowball No Limit ($0.50/$1 USD) - 2026/01/01 12:00:00 ET
+Table 'Synthetic' 3-max Seat #3 is the button
+Seat 1: Aster ($100.00 in chips)
+Seat 2: Beryl ($100.00 in chips)
+Seat 3: Cinder ($100.00 in chips)
+Aster: posts small blind $0.50
+Beryl: posts big blind $1.00
+*** DEALING HANDS ***
+Dealt to Aster [2c 4d 7h 5s Jh]
+Dealt to Beryl [3c 6d 8h 9s Qh]
+Cinder: folds
+Aster: calls $0.50
+Beryl: checks
+Aster: discards 2 cards [5s Jh]
+Beryl: discards 2 cards [9s Qh]
+Dealt to Beryl [3c 6d 8h] [Ad Ks]
+Dealt to Aster [2c 4d 7h] [Ac Kd]
+Aster: checks
+Beryl: checks
+Aster collected $2.00 from pot
+*** SUMMARY ***
+Total pot $2.00 | Rake $0.00
+Seat 1: Aster collected ($2.00)
+Seat 2: Beryl mucked
+Seat 3: Cinder folded before Draw
+"""
+    if not with_discards:
+        text = text.replace("Aster: discards 2 cards [5s Jh]\nBeryl: discards 2 cards [9s Qh]\n", "")
+    source.write_text(text, encoding="utf-8")
+    assert importer.addImportFile(str(source))
+    assert importer.runImport()[0] == 1
+    cursor = fresh_db.get_cursor()
+    try:
+        cursor.execute("SELECT id FROM Hands")
+        (hand_id,) = cursor.fetchone()
+    finally:
+        cursor.close()
+    hand = hand_factory(hand_id, legacy_config, fresh_db)
+    assert hand.drawReplacementEvidence == {
+        ("DRAWONE", "Aster"): ("Ac", "Kd"), ("DRAWONE", "Beryl"): ("Ad", "Ks"),
+    }
+    renamed = tmp_path / "renamed.txt"
+    renamed.write_bytes(source.read_bytes())
+    assert importer.addImportFile(str(renamed))
+    assert importer.runImport()[:2] == (0, 1)
+    if not with_discards:
+        capability = phh_export_capability(hand)
+        assert not capability.supported and "no matching discard action" in capability.reason
+    else:
+        exported = export_hand_to_phh(hand)
+        assert "AcKd" in exported and "AdKs" in exported
+        from fpdb_3_legacy.phh_import import PHHDocument, build_hand, iter_documents
+
+        output = tmp_path / "exported.phh"
+        output.write_text(exported, encoding="utf-8")
+        restored = build_hand(next(item for item in iter_documents(output) if isinstance(item, PHHDocument)))
+        assert restored.drawReplacementEvidence == hand.drawReplacementEvidence

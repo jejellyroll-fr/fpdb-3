@@ -123,7 +123,7 @@ def load_replacements(db, hand_id):
 
 def recorded_replacements(hand, street, player, count):
     cards = getattr(hand, "drawReplacementEvidence", {}).get((street, player))
-    if _valid(street, player, cards) and len(cards) == count:
+    if isinstance(cards, (list, tuple)) and _valid(street, player, cards) and len(cards) == count:
         entry = getattr(hand, "holecards", {}).get(street, {}).get(player)
         held = set(entry[0]) | set(entry[1]) if entry else set()
         previous = getattr(hand, "holecards", {}).get("DEAL", {}).get(player)

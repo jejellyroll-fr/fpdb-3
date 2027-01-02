@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,11 @@ def test_native_adapter_on_fpdb_synthetic_prefix(tmp_path, opponent, sign):
     public = json.loads(FIXTURE.read_text())["decisions"][0]
     path = evaluate_bundle(public, opponent, tmp_path, root, binary)
     review = load_scenario(path, public)
+    bundle = json.loads(path.read_text())
+    assert review.model_revision == bundle["model"]["revision"] == bundle["trace"]["model_revision"]
+    assert review.model_sha256 == canonical_digest(bundle["model"]) == bundle["result"]["model_sha256"]
+    assert review.gross_pot_bb == Fraction(public["gross_pot_cents"], public["big_blind_cents"])
+    assert review.call_bb == Fraction(public["to_call_cents"], public["big_blind_cents"])
     assert 0 <= review.equity <= 1
     assert review.call_ev_bb * sign > 0
 

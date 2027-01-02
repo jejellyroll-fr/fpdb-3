@@ -641,10 +641,13 @@ class GGPoker(HandHistoryConverter):
         if generic and not declaration and not re.search(r"\| (?:Jackpot|Bingo|Fortune|Tax) ", handText):
             raise FpdbParseError("Ambiguous Poker Hand header requires a source declaration")
         hand = super().processHand(self._normalize_money_suffixes(self._normalize_header(handText)))
-        if generic or declaration:
-            hand.source_provenance = resolve_provenance(
-                text_format="GGPoker", compatible_room="GGPoker", declaration=declaration
-            )
+        # A letter prefix in a generic "Poker Hand" ID identifies a format
+        # family, not the room that produced it. Persist the provisional
+        # decision for prefixed IDs as well so new imports cannot enter
+        # canonical statistics as legacy rows with missing provenance.
+        hand.source_provenance = resolve_provenance(
+            text_format="GGPoker", compatible_room="GGPoker", declaration=declaration
+        )
         return hand
 
     def determineGameType(self, hand_text: str) -> dict[str, str]:
