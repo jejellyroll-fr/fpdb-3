@@ -59,21 +59,27 @@ _RESERVED_NAMES = frozenset(
 
 # -- locks ------------------------------------------------------------------
 
-if sys.platform == "win32":
+def _lock_windows(handle: int, *, blocking: bool) -> bool:
     import msvcrt
 
-    def _lock(handle: int, *, blocking: bool) -> bool:
-        while True:
-            os.lseek(handle, 0, os.SEEK_SET)
-            try:
-                msvcrt.locking(handle, msvcrt.LK_NBLCK, 1)
-            except OSError:
-                if not blocking:
-                    return False
-                time.sleep(0.05)
-            else:
-                return True
+    while True:
+        os.lseek(handle, 0, os.SEEK_SET)
+        try:
+            msvcrt.locking(handle, msvcrt.LK_NBLCK, 1)
+        except OSError as error:
+            # Only a competing lock is retryable. Invalid handles and other
+            # failures must reach the caller instead of hanging the worker.
+            if error.errno not in (errno.EACCES, errno.EAGAIN):
+                raise
+            if not blocking:
+                return False
+            time.sleep(0.05)
+        else:
+            return True
 
+
+if sys.platform == "win32":
+    _lock = _lock_windows
 else:
     import fcntl
 
