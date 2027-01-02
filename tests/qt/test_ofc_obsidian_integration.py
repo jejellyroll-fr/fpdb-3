@@ -108,3 +108,27 @@ def test_attested_hero_and_neutral_geometry():
     assert neutral.boards[0].panel.y <= neutral.boards[1].panel.y
     with pytest.raises(ValueError):
         layout_ofc_scene(640, 468, 3, hero_index=3)
+
+
+@pytest.mark.parametrize("hero", [None, "A", "B", "C"])
+def test_three_player_replayer_anchors_the_hero(qtbot, legacy_config, hero):
+    data = capture("G1")
+    data["players"].append({"name": "C", "seat_idx": 2, "starting_stack": 0})
+    data["steps"][0]["placed"]["C"] = {
+        "top": "Ac Kc Qc".split(),
+        "middle": "2d 3d 4d 5d 6d".split(),
+        "bottom": "7h 8h 9h Th Jh".split(),
+    }
+    data["hero"] = hero
+    widget = GuiReplayer(legacy_config, None, None, [data], show_window=False)
+    qtbot.addWidget(widget)
+    widget.resize(1440, 900)
+    widget.play_hand(0)
+    widget.show()
+    qtbot.wait(10)
+    hand = widget.replay_model.hand
+    scene = widget._ofc_scene_layout(hand, widget.states[widget.stateSlider.value()])
+    bottom_index = 1 if hero is None else ["A", "B", "C"].index(hero)
+    bottom = scene.boards[bottom_index].panel
+    assert all(board.panel.bottom < bottom.y for i, board in enumerate(scene.boards) if i != bottom_index)
+    assert hand.result.get("hero") == hero

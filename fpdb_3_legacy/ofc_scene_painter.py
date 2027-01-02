@@ -31,7 +31,8 @@ def paint_ofc_ground(painter, canvas, table, skin, background):
 def paint_ofc_seat_frame(painter, heading, skin, *, active=False):
     """Return the area available for the seat label, preserving artwork proportions."""
     if skin is not None:
-        width = min(heading.width(), heading.height() * 240 / 88)
+        # Leave room for the player name and the hero marker.
+        width = min(heading.width(), max(110.0, heading.height() * 240 / 88))
         frame = QRectF(heading.center().x() - width / 2, heading.y(), width, heading.height())
         if _draw_layer(skin.draw_player_frame, painter, frame, active=active):
             return frame.adjusted(6, 1, -6, -1)

@@ -82,14 +82,17 @@ def _board_at(cell: Rect, card_width: float) -> BoardLayout:
 def _board_grid(table: Rect, count: int, hero_index: int | None = None) -> tuple[tuple[BoardLayout, ...], float]:
     if not count:
         return (), 0.0
-    if hero_index is not None and count > 1:
-        opponents = [i for i in range(count) if i != hero_index]
+    # In a spectator view the middle seat anchors the three-board layout
+    # without identifying that player as the hero.
+    bottom_index = hero_index if hero_index is not None else (1 if count == 3 else None)
+    if bottom_index is not None and count > 1:
+        opponents = [i for i in range(count) if i != bottom_index]
         half_h = (table.height - _GAP) / 2
         top_w = (table.width - (len(opponents) - 1) * _GAP) / len(opponents)
         cells = {}
         for col, index in enumerate(opponents):
             cells[index] = Rect(table.x + col * (top_w + _GAP), table.y, top_w, half_h)
-        cells[hero_index] = Rect(table.x, table.y + half_h + _GAP, table.width, half_h)
+        cells[bottom_index] = Rect(table.x, table.y + half_h + _GAP, table.width, half_h)
         card_width = min(
             48.0,
             *((cell.width - 2 * _PAD - 4 * _CARD_GAP) / 5 for cell in cells.values()),

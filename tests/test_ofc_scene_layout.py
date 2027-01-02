@@ -46,6 +46,24 @@ def test_half_screen_keeps_timeline_and_full_screen_uses_side():
     assert layout_ofc_scene(1600, 900, 2).timeline_mode == "side"
 
 
+@pytest.mark.parametrize("size", [(1600, 900), (1100, 700), (760, 760), (640, 480)])
+@pytest.mark.parametrize("hero_index", [None, 0, 1, 2])
+def test_three_players_form_a_triangle(size, hero_index):
+    scene = layout_ofc_scene(*size, 3, hero_index=hero_index, pending_count=3)
+    bottom_index = 1 if hero_index is None else hero_index
+    bottom = scene.boards[bottom_index].panel
+    left, right = sorted(
+        (board.panel for i, board in enumerate(scene.boards) if i != bottom_index),
+        key=lambda rect: rect.x,
+    )
+    assert left.y == pytest.approx(right.y)
+    assert left.bottom < bottom.y and right.bottom < bottom.y
+    assert left.right < right.x
+    assert bottom.x + bottom.width / 2 == pytest.approx(scene.table.x + scene.table.width / 2)
+    assert all(inside(board.panel, scene.table) for board in scene.boards)
+    assert all(not overlaps(board.panel, scene.tray) for board in scene.boards)
+
+
 def test_observer_has_no_synthetic_seat_and_tray_supports_fantasy_counts():
     scene = layout_ofc_scene(760, 760, 2, pending_count=17)
     assert len(scene.boards) == 2
