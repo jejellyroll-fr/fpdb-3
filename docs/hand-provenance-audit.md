@@ -34,6 +34,9 @@ Report version 3 also counts stored provenance as historical unknown, resolved,
 unresolved or invalid. Invalid includes malformed or duplicate-key JSON,
 oversized records and disagreement with the resolved flag. These counts check
 the storage contract and do not independently verify the declared room.
+The room comparison counts consistent declarations, mismatches for review,
+unverifiable site links and ambiguous joins. It excludes invalid and unresolved
+records. A mismatch can reflect a room alias and requires independent evidence.
 
 For recovery, retain the original database and independently verified histories.
 Review conflicts and propose any reimport or repair separately on a disposable
