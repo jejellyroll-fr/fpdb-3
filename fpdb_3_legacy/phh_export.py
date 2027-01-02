@@ -145,9 +145,48 @@ def _unmatched_draw_evidence(hand: Any) -> bool:
     return False
 
 
+def _draw_action_restriction(hand, street, action, previous, evidence, consumed) -> str | None:
+    from fpdb_3_legacy.draw_replacement_storage import recorded_replacements
+
+    name, kind = action[:2]
+    if kind not in {"discards", "stands pat"}:
+        return None
+    before = previous.get(name, [])
+    if kind == "discards" and _unnamed_discard_from_known_hand(before, action):
+        return "PHH cannot express an unnamed discard from a fully known holding"
+    entry = hand.holecards.get(street, {}).get(name)
+    if not entry:
+        cards = evidence.get((street, name))
+        if kind == "discards" and cards and len(cards) == action[2] and all(card == "0x" for card in cards):
+            consumed.add((street, name))
+        return None
+    drawn, kept = entry
+    before = before or ["0x"] * len(kept)
+    if kind == "stands pat" and before and not _UNKNOWN_CARDS.intersection(before) and not (
+        set(drawn + kept) - _UNKNOWN_CARDS
+    ):
+        return None
+    full_discard = kind == "discards" and action[2] == len(before) == len(kept) and len(before) in (4, 5)
+    recorded = recorded_replacements(hand, street, name, action[2]) if kind == "discards" else None
+    if kind == "discards" and (street, name) in evidence and recorded is None:
+        return "stored replacement evidence conflicts with the previous holding or discards"
+    if recorded is not None:
+        consumed.add((street, name))
+    if kind == "discards" and recorded is None and _ambiguous_draw_replacements(before, kept, drawn, full_discard):
+        return "drawn cards cannot be distinguished from previously unknown kept cards after storage"
+    previous[name] = list(drawn) + list(kept)
+    return None
+
+
 def _draw_evidence_restriction(hand: Any) -> str | None:
     """Refuse to silently lose known cards when their draw provenance was not stored."""
-    from fpdb_3_legacy.draw_replacement_storage import recorded_replacements
+    from fpdb_3_legacy.draw_replacement_storage import ReplacementLoadState
+
+    if getattr(hand, "drawReplacementLoadState", None) == ReplacementLoadState.INVALID:
+        return "stored draw replacement evidence is invalid"
+
+    evidence = getattr(hand, "drawReplacementEvidence", {})
+    consumed = set()
 
     if _unmatched_draw_evidence(hand):
         return "stored replacement evidence has no matching discard action"
@@ -157,28 +196,11 @@ def _draw_evidence_restriction(hand: Any) -> str | None:
     }
     for street in ("DRAWONE", "DRAWTWO", "DRAWTHREE"):
         for action in hand.actions.get(street, []):
-            name, kind = action[:2]
-            if kind not in {"discards", "stands pat"}:
-                continue
-            before = previous.get(name, [])
-            if kind == "discards" and _unnamed_discard_from_known_hand(before, action):
-                return "PHH cannot express an unnamed discard from a fully known holding"
-            entry = hand.holecards.get(street, {}).get(name)
-            if not entry:
-                continue
-            drawn, kept = entry
-            before = previous.get(name) or ["0x"] * len(kept)
-            if kind == "stands pat" and before and not _UNKNOWN_CARDS.intersection(before) and not (
-                set(drawn + kept) - _UNKNOWN_CARDS
-            ):
-                continue
-            full_discard = kind == "discards" and action[2] == len(before) == len(kept) and len(before) in (4, 5)
-            recorded = recorded_replacements(hand, street, name, action[2]) if kind == "discards" else None
-            if kind == "discards" and (street, name) in getattr(hand, "drawReplacementEvidence", {}) and recorded is None:
-                return "stored replacement evidence conflicts with the previous holding or discards"
-            if kind == "discards" and recorded is None and _ambiguous_draw_replacements(before, kept, drawn, full_discard):
-                return "drawn cards cannot be distinguished from previously unknown kept cards after storage"
-            previous[name] = list(drawn) + list(kept)
+            reason = _draw_action_restriction(hand, street, action, previous, evidence, consumed)
+            if reason:
+                return reason
+    if set(evidence) - consumed:
+        return "stored replacement evidence has no matching discard action"
     return None
 
 

@@ -23,6 +23,13 @@ def _valid(street, player, cards):
             and len({card for card in cards if card != "0x"}) == sum(card != "0x" for card in cards))
 
 
+def _valid_record(record):
+    if not isinstance(record, dict) or set(record) != {"version", "draws"}:
+        return False
+    version = record["version"]
+    return isinstance(version, int) and not isinstance(version, bool) and version == 1 and isinstance(record["draws"], list)
+
+
 def decode_replacements(raw):
     """Return the load state and validated evidence from a stored record."""
     if raw is None:
@@ -30,8 +37,14 @@ def decode_replacements(raw):
     try:
         if not isinstance(raw, str) or len(raw.encode("utf-8")) > MAX_BYTES:
             return ReplacementLoadState.INVALID, {}
-        record = json.loads(raw)
-        if not isinstance(record, dict) or record.get("version") != 1 or not isinstance(record.get("draws"), list):
+        def unique_keys(pairs):
+            record = dict(pairs)
+            if len(record) != len(pairs):
+                raise ValueError("Duplicate evidence key")
+            return record
+
+        record = json.loads(raw, object_pairs_hook=unique_keys)
+        if not _valid_record(record):
             return ReplacementLoadState.INVALID, {}
         result = {}
         for street, player, cards in record["draws"]:
@@ -39,7 +52,7 @@ def decode_replacements(raw):
                 return ReplacementLoadState.INVALID, {}
             result[street, player] = tuple(cards)
         return (ReplacementLoadState.KNOWN if result else ReplacementLoadState.NO_EVIDENCE), result
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         return ReplacementLoadState.INVALID, {}
 
 

@@ -20,6 +20,25 @@ ROOT = Path(__file__).resolve().parents[1]
 ENGINES = ["sqlite", *filter(None, os.environ.get("FPDB_ADMISSION_ENGINES", "").split(","))]
 
 
+def assert_invalid_and_missing_evidence_is_refused(db, cursor, hand_id, config, fresh):
+    update = {"?": "UPDATE Hands SET drawReplacementEvidence=? WHERE id=?",
+              "%s": "UPDATE Hands SET drawReplacementEvidence=%s WHERE id=%s"}
+    for invalid in ("Ac", "8h"):
+        altered = json.dumps({"version": 1, "draws": [["DRAWONE", "p3", [invalid, "0x"]]]})
+        cursor.execute(update[db.sql.query["placeholder"]], (altered, hand_id))
+        db.commit()
+        assert not phh_export_capability(hand_factory(hand_id, config, fresh)).supported
+    orphan = json.dumps({"version": 1, "draws": [["DRAWTWO", "p3", ["Kh"]]]})
+    cursor.execute(update[db.sql.query["placeholder"]], (orphan, hand_id))
+    db.commit()
+    assert not phh_export_capability(hand_factory(hand_id, config, fresh)).supported
+    clear = {"?": "UPDATE Hands SET drawReplacementEvidence=NULL WHERE id=?",
+             "%s": "UPDATE Hands SET drawReplacementEvidence=NULL WHERE id=%s"}
+    cursor.execute(clear[db.sql.query["placeholder"]], (hand_id,))
+    db.commit()
+    assert not phh_export_capability(hand_factory(hand_id, config, fresh)).supported
+
+
 @pytest.mark.parametrize("backend", ENGINES)
 def test_partial_replacements_reload_and_legacy_refusal(tmp_path, backend):
     if backend not in {"sqlite", "postgresql", "mariadb", "mysql"}:
@@ -31,7 +50,9 @@ def test_partial_replacements_reload_and_legacy_refusal(tmp_path, backend):
 
             folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-draw-", dir="/tmp"))
             params = stack.enter_context(_server(backend, Path(folder), os.environ.get("FPDB_ADMISSION_MYSQL_BINARY")))
-            config.get_db_parameters().update(params)
+            db_params = config.get_db_parameters()
+            db_params.update(params)
+            config.get_db_parameters = lambda: db_params
         db = Database(config)
         stack.callback(db.disconnect)
         db.recreate_tables()
@@ -64,19 +85,7 @@ def test_partial_replacements_reload_and_legacy_refusal(tmp_path, backend):
 
         reparsed = build_hand(next(item for item in iter_documents(copy) if isinstance(item, PHHDocument)))
         assert reparsed.drawReplacementEvidence["DRAWONE", "p3"] == ("Kh", "0x")
-        update = {"?": "UPDATE Hands SET drawReplacementEvidence=? WHERE id=?",
-                  "%s": "UPDATE Hands SET drawReplacementEvidence=%s WHERE id=%s"}
-        for invalid in ("Ac", "8h"):
-            altered = json.dumps({"version": 1, "draws": [["DRAWONE", "p3", [invalid, "0x"]]]})
-            cursor.execute(update[db.sql.query["placeholder"]], (altered, hand_id))
-            db.commit()
-            assert not phh_export_capability(hand_factory(hand_id, config, fresh)).supported
-        clear = {"?": "UPDATE Hands SET drawReplacementEvidence=NULL WHERE id=?",
-                 "%s": "UPDATE Hands SET drawReplacementEvidence=NULL WHERE id=%s"}
-        cursor.execute(clear[db.sql.query["placeholder"]], (hand_id,))
-        db.commit()
-        legacy = hand_factory(hand_id, config, fresh)
-        assert not phh_export_capability(legacy).supported
+        assert_invalid_and_missing_evidence_is_refused(db, cursor, hand_id, config, fresh)
 
 
 @pytest.mark.parametrize("draws", [
