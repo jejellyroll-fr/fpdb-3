@@ -20,10 +20,11 @@ ENGINES = ["sqlite", *filter(None, os.environ.get("FPDB_ADMISSION_ENGINES", "").
 
 
 @pytest.mark.parametrize("room", ["MysteryPoker", "MysteryPokerStars", "Mystery PokerStars", "Unknown Poker Network"])
-def test_unknown_header_cannot_match_a_known_suffix(legacy_config, room):
+@pytest.mark.parametrize("title", ["Hand", "Game", "GAME", "Home Game", "Home Game Hand", "Zoom Hand", "Rush Hand"])
+def test_unknown_header_cannot_match_a_known_suffix(legacy_config, room, title):
     parser = PokerStars(legacy_config, in_path="synthetic.txt", autostart=False)
     with pytest.raises(FpdbParseError):
-        parser.processHand(history(room, 1001))
+        parser.processHand(history(room, 1001).replace(" Hand #", f" {title} #", 1))
 
 
 def _snapshot(config):
@@ -83,7 +84,7 @@ def test_split_mixed_rooms_match_isolated_imports(tmp_path, backend):
             history("PokerStars", 1005),
         ]
         invalid = history("MysteryPoker", 1006)
-        spoofed = history("Mystery PokerStars", 1007)
+        spoofed = history("Mystery PokerStars", 1007).replace(" Hand #", " Game #", 1)
         path = tmp_path / "synthetic.txt"
         reset()
         for sample in samples:

@@ -594,7 +594,10 @@ class PokerStars(HandHistoryConverter):
     # delimit hands before EvenBet normalization when a room is declared.
     # An unrecognized room can still delimit a hand. Keep it separate so it
     # cannot damage or lend evidence to the preceding recognized hand.
-    _unknown_hand_header = r"[A-Za-z][A-Za-z0-9_]{0,40}(?:[ \t]+[A-Za-z0-9_]{1,41}){0,3} Hand #\d+:"
+    _unknown_hand_header = (
+        r"[A-Za-z][A-Za-z0-9_]{0,40}(?:[ \t]+[A-Za-z0-9_]{1,41}){0,3}"
+        r"[ \t]+(?:Hand|Game|GAME|Home[ \t]+Game(?:[ \t]+Hand)?|(?:Zoom|Rush)[ \t]+Hand) #\d+:"
+    )
     re_split_hands = re.compile(
         rf"\n(?=[ \t]*(?:(?:{_room_header}|Poker(?= Hand #)){_hand_header}|{_unknown_hand_header}))"
     )
