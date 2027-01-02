@@ -7725,6 +7725,18 @@ msgstr "Mode d’origine"
 msgid "Original room"
 msgstr "Salle d’origine"
 
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Original ID namespace"
+msgstr "Espace de noms des identifiants d’origine"
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Original network (optional)"
+msgstr "Réseau d’origine (facultatif)"
+
+#: fpdb_3_legacy/gui_import_origin.py
+msgid "Converted IDs are the original room hand IDs"
+msgstr "Les identifiants convertis sont ceux des mains de la salle d’origine"
+
 #: fpdb_3_legacy/gui_import_origin.py fpdb_3_legacy/replay_skin_picker.py
 #: fpdb_3_legacy/stat_editor_dialog.py fpdb_3_legacy/tracker_notes_dialog.py
 msgid "Preview"
@@ -7745,10 +7757,10 @@ msgstr "Lecture de l’aperçu…"
 #: fpdb_3_legacy/gui_import_origin.py
 msgid ""
 "Stored duplicates are checked during import. Converted histories require "
-"lossless storage."
+"original ID evidence."
 msgstr ""
 "Les doublons existants sont vérifiés à l’import. Les historiques convertis "
-"nécessitent un stockage sans perte."
+"nécessitent une attestation des identifiants d’origine."
 
 #: fpdb_3_legacy/gui_import_origin.py
 msgid "The declared room conflicts with an explicit header."
@@ -20783,3 +20795,8 @@ msgstr "Aucun écran disponible ne correspond."
 
 msgid "This screen is unavailable."
 msgstr "Cet écran est indisponible."
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Overall metric sample (%(unit)s): %(numerator)s / %(opportunities)s"
+msgstr "Échantillon global de la statistique (%(unit)s) : %(numerator)s / %(opportunities)s"

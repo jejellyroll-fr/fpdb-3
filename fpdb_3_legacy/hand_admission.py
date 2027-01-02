@@ -1,6 +1,5 @@
 """Check legacy room-scoped hand identities before creating dependent rows."""
 
-import json
 from datetime import datetime
 from decimal import Decimal
 
@@ -93,9 +92,9 @@ def _source_identity(decision):
         return None
     if isinstance(decision, str):
         try:
-            from fpdb_3_legacy.hand_provenance import HandProvenance
+            from fpdb_3_legacy.hand_provenance import decode_hand_provenance
 
-            decision = HandProvenance.from_record(json.loads(decision))
+            decision = decode_hand_provenance(decision)
         except (ValueError, KeyError, TypeError, AttributeError):
             return ("invalid_provenance",)
     return (decision.room, decision.network, decision.id_namespace, decision.kind, decision.reason,

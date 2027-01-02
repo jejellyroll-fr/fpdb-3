@@ -89,6 +89,16 @@ def _preview_query(definition: definitions.StatDefinition, fragments: Any = None
     return definitions.resolve_query(definition, fragments=fragments)
 
 
+def _metric_sample(spec, eligible, actions):
+    """Report the metric's grain alongside the decision-level ledger."""
+    if not (spec.frequency or spec.name == "action_count"):
+        return None
+    if spec.distinct_hands:
+        return {"unit": "hands", "opportunities": len({row[0] for row in eligible}),
+                "numerator": len({row[0] for row in actions})}
+    return {"unit": "decisions", "opportunities": len(eligible), "numerator": len(actions)}
+
+
 def preview(db: Any, definition: definitions.StatDefinition, scope: dict[str, Any] | None,
             cancelled: Callable[[], bool] | None = None, *, fragments: Any = None) -> dict[str, Any]:
     """Compare the selected population with an explicit reference population.
@@ -112,7 +122,12 @@ def preview(db: Any, definition: definitions.StatDefinition, scope: dict[str, An
         return set(rows)
 
     candidates = ids(filters if scope is None else scope)
-    eligible = ids(filters) & candidates
+    eligible = ids(filters)
+    # The aggregate below runs the definition's filters. A reference that
+    # omits any of those decisions would make its displayed counts disagree
+    # with the decision ledger.
+    if not eligible <= candidates:
+        raise ValueError("Reference population must contain all decisions in the definition. Widen the reference filters.")
     counts_actions = spec.frequency or spec.name == "action_count"
     actions = (ids({**filters, **numerator}) & eligible if numerator else eligible) if counts_actions else set()
     # Enforce the decision bound before starting the potentially expensive
@@ -131,6 +146,7 @@ def preview(db: Any, definition: definitions.StatDefinition, scope: dict[str, An
         "numerator": len(actions),
         "excluded": len(candidates - eligible),
         "hands": len({row[0] for row in candidates}),
+        "metric_sample": _metric_sample(spec, eligible, actions),
         "decisions": [(row, "numerator" if row in actions else "eligible" if row in eligible else "outside population")
                       for row in sorted(candidates)],
         "frequency": spec.frequency,

@@ -23,7 +23,8 @@ from tests.test_stars_room_boundaries_2163 import history
         (
             "PokerStars",
             None,
-            SourceDeclaration("Example", SourceKind.CONVERTED, producer="tool"),
+            SourceDeclaration("Example", SourceKind.CONVERTED, producer="tool",
+                              id_namespace="example-original", preserves_source_ids=True),
             SourceReason.DECLARED,
         ),
         ("PokerBros", None, SourceDeclaration("PokerMaster", SourceKind.NATIVE), SourceReason.CONFLICT),
