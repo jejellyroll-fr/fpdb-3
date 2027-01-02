@@ -22,9 +22,11 @@ from __future__ import annotations
 # _ = L10n.get_translation()
 import datetime
 import re
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
+from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
@@ -462,10 +464,31 @@ class Unibet(HandHistoryConverter):
         hero name consistent across seats, blinds, hole cards, the summary and
         the button line without having to special-case each regex.
         """
+        declaration = self.source_declaration
+        if declaration and (
+            declaration.kind != SourceKind.NATIVE or declaration.room != "Unibet"
+            or declaration.network not in (None, "Unibet") or declaration.id_namespace not in (None, "Unibet")
+        ):
+            self.provenance_counts[SourceReason.CONFLICT.value] = (
+                self.provenance_counts.get(SourceReason.CONFLICT.value, 0) + 1
+            )
+            raise FpdbParseError("Conflicting Unibet source declaration")
+        header = (self.re_GameInfo.search(handText) or self.re_GameInfoUnibetTour.search(handText)
+                  or self.re_GameInfoUnibet.search(handText))
+        if header is None:
+            raise FpdbParseError("Missing Unibet source header")
+        named = header.group(0).startswith("Unibet Hand") or bool(re.match(r"Unibet\sHand", header.group(0)))
         hero_match = self.re_HeroName.search(handText)
         self.unibetHero = hero_match.group("PNAME") if hero_match else None
         handText = self.re_HeroToken.sub("", handText)
-        return super().processHand(handText)
+        hand = super().processHand(handText)
+        if str(hand.handid) != header["HID"]:
+            raise FpdbParseError("Conflicting Unibet hand identifier")
+        decision = resolve_provenance(text_format="Unibet", compatible_room="Unibet", declaration=declaration)
+        if named and declaration is None:
+            decision = replace(decision, room="Unibet", reason=SourceReason.EXPLICIT, evidence=("header",))
+        hand.source_provenance = replace(decision, source_hand_id=header["HID"])
+        return hand
 
     def allHandsAsList(self):
         """Return only real Unibet hand chunks from an exported HH file."""
@@ -670,7 +693,7 @@ class Unibet(HandHistoryConverter):
             )
 
         info = {}
-        m = self.re_HandInfo.search(hand.handText, re.DOTALL)
+        m = self.re_HandInfo.search(hand.handText)
         m2 = self.re_GameInfo.search(hand.handText)
         if m is None or m2 is None:
             # Fall back to the 2026 "Unibet Hand #" headers (cash or tournament).
