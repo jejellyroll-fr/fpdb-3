@@ -102,7 +102,6 @@ def preview(db: Any, definition: definitions.StatDefinition, scope: dict[str, An
 
     check_cancelled()
     query = _preview_query(definition, fragments)
-    result = analytics.run_query(db, query)
     spec, filters, numerator = query.resolved()
 
     def ids(values: dict[str, Any]) -> set[tuple[int, str, int]]:
@@ -116,6 +115,10 @@ def preview(db: Any, definition: definitions.StatDefinition, scope: dict[str, An
     eligible = ids(filters) & candidates
     counts_actions = spec.frequency or spec.name == "action_count"
     actions = (ids({**filters, **numerator}) & eligible if numerator else eligible) if counts_actions else set()
+    # Enforce the decision bound before starting the potentially expensive
+    # aggregate query, and honor cancellation after the ID reads.
+    check_cancelled()
+    result = analytics.run_query(db, query)
     return {
         "rows": result.rows,
         "display": [

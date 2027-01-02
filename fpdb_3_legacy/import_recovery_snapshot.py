@@ -18,7 +18,9 @@ def _stamp(path):
         if sidecar.exists() and sidecar.stat().st_size:
             raise UnverifiableIdentity("Snapshot has an active journal")
     stat = path.stat()
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+    # A same-size rewrite can restore mtime. Include ctime to detect it
+    # before accepting a preview from SQLite's immutable connection.
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
 def _revision(connection, hand_id):
