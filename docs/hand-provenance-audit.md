@@ -21,6 +21,8 @@ canonical room name when supplying verified evidence.
 Evidence must be a regular UTF-8 file with at most 65,536 bytes per line,
 including the line ending. Duplicate JSON keys, repeated hand IDs and
 nonstandard JSON numbers are refused. Identifier strings retain leading zeros.
+The audit refuses results if the snapshot or evidence file changes during
+the run. Supply a closed snapshot and a stable evidence file for each audit.
 
 Counts describe relationships and possible attribution risks. Repeated IDs
 across rooms, public database hero seats, summary-only tournaments, and missing

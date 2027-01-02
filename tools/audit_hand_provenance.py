@@ -15,13 +15,17 @@ class AuditError(Exception):
     """A safe, path-free diagnostic."""
 
 
+def _file_state(path):
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
 def _snapshot_state(path):
     for suffix in ("-wal", "-journal"):
         sidecar = Path(str(path) + suffix)
         if sidecar.exists() and sidecar.stat().st_size:
             raise AuditError("Snapshot has a nonempty journal or WAL")
-    stat = path.stat()
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+    return _file_state(path)
 
 
 def _columns(db):
@@ -271,6 +275,15 @@ def _evidence(db, tables, evidence_path):
     return result
 
 
+def _evidence_snapshot(evidence):
+    if evidence is None:
+        return None, None
+    path = Path(evidence).resolve(strict=True)
+    if not path.is_file():
+        raise AuditError("Evidence must be a regular file")
+    return path, _file_state(path)
+
+
 def audit_snapshot(database, evidence=None):
     try:
         path = Path(database).resolve(strict=True)
@@ -283,6 +296,7 @@ def audit_snapshot(database, evidence=None):
     if not path.is_file():
         raise AuditError("An explicit SQLite snapshot file is required")
     before = _snapshot_state(path)
+    evidence_path, evidence_before = _evidence_snapshot(evidence)
     uri = path.as_uri() + "?mode=ro&immutable=1"
     db = sqlite3.connect(uri, uri=True)
     try:
@@ -295,11 +309,13 @@ def audit_snapshot(database, evidence=None):
             if row and isinstance(row[0], int):
                 version = row[0]
         checks = _checks(db, tables)
-        independent = _evidence(db, tables, evidence)
+        independent = _evidence(db, tables, evidence_path)
     finally:
         db.close()
     if _snapshot_state(path) != before:
         raise AuditError("Snapshot changed during the audit")
+    if evidence_path is not None and _file_state(evidence_path) != evidence_before:
+        raise AuditError("Evidence changed during the audit")
     return {
         "report_version": 1,
         "engine": "sqlite",
