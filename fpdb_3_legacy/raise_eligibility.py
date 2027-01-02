@@ -207,7 +207,9 @@ def _native_plo_source(source: Any) -> bool:
     from fpdb_3_legacy.hand_provenance import SourceKind
 
     return bool(source and source.resolved and source.kind == SourceKind.NATIVE
-                and source.room == "PokerStars.COM" and source.text_format == "PokerStars")
+                and (source.room, source.text_format) in {
+                    ("PokerStars.COM", "PokerStars"), ("GGPoker", "GGPoker"),
+                })
 
 
 def _standard_plo_game(game: Any) -> bool:
@@ -243,14 +245,25 @@ def _standard_plo_posts(hand: Any) -> bool:
 
 
 def resolve_pot_limit_policy(hand: Any) -> PotLimitPolicy | None:
-    """Resolve only ordinary, declared native PokerStars.COM cash PLO4 hands.
+    """Resolve ordinary, declared native cash PLO4 with standard blinds.
 
     The published pot-limit sizing rule covers the active pot, table bets and
     the call. Special posts and ambiguous blind amounts remain unsupported.
+    GGPoker excludes antes from preflop pot sizing, so reject any common
+    contributions instead of applying the standard calculation to those hands.
     Reopening is still evaluated with the unverified policy.
     """
     if not _standard_plo_posts(hand):
         return None
+    if hand.source_provenance.room == "GGPoker":
+        pot = getattr(hand, "pot", None)
+        common = getattr(pot, "common", None)
+        if not isinstance(common, dict) or any(common.values()) or getattr(pot, "stp", None) != 0:
+            return None
+        return PotLimitPolicy(
+            "ggpoker-cash-plo4-standard-blinds", "1",
+            "https://legal.ggpoker.com/poker-games/omaha/",
+        )
     return PotLimitPolicy(
         "pokerstars-com-cash-plo4-standard-blinds", "1",
         "https://www.pokerstars.com/poker/games/omaha/",
