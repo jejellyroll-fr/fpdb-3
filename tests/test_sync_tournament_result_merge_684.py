@@ -1,8 +1,11 @@
 """Synthetic server result reconciliation for local-first sync (#684)."""
 
+import os
 import sqlite3
+import tempfile
 import threading
 from contextlib import contextmanager
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -143,3 +146,52 @@ def test_summary_queue_commits_retries_and_keeps_newer_versions(monkeypatch):
     assert remote.execute("SELECT prizepool FROM Tourneys").fetchone() == (None,)
     local.close()
     remote.close()
+
+
+def test_result_merge_on_disposable_servers():
+    engines = list(filter(None, os.environ.get("FPDB_ADMISSION_ENGINES", "").split(",")))
+    if not engines:
+        pytest.skip("Set FPDB_ADMISSION_ENGINES to test disposable servers")
+    from tools.wave9_database_parity import _server
+
+    for engine in engines:
+        if engine not in ("postgresql", "mariadb", "mysql"):
+            pytest.fail("Unsupported disposable engine")
+        # MySQL's Unix socket path must fit the platform's sockaddr limit.
+        with (
+            tempfile.TemporaryDirectory(prefix="fpdb-sync-", dir="/tmp") as directory,
+            _server(engine, Path(directory), os.environ.get("FPDB_ADMISSION_MYSQL_BINARY")) as config,
+        ):
+            if engine == "postgresql":
+                import psycopg
+
+                connection = psycopg.connect(
+                    host=config["db-host"], port=config["db-port"], user=config["db-user"],
+                    password=config["db-password"], dbname=config["db-name"],
+                )
+            else:
+                import pymysql
+
+                connection = pymysql.connect(
+                    host=config["db-host"], port=config["db-port"], user=config["db-user"],
+                    password=config["db-password"], database=config["db-name"],
+                )
+            try:
+                cursor = connection.cursor()
+                try:
+                    rank = "rank" if engine == "postgresql" else "`rank`"
+                    cursor.execute(f"CREATE TABLE TourneysPlayers (id INTEGER PRIMARY KEY, {rank} INTEGER, "
+                                   "winnings BIGINT, winningsCurrency VARCHAR(4))")
+                    cursor.execute("INSERT INTO TourneysPlayers (id) VALUES (1), (2)")
+                    connection.commit()
+                    server = SimpleNamespace(connection=connection, backend=config["db-backend"])
+                    result = {"rank": 2, "winnings": 1250, "winningsCurrency": "USD"}
+                    LocalFirstSync._merge_tournament_result(server, 1, result, "%s")
+                    LocalFirstSync._merge_tournament_result(server, 1, {**result, "rank": 3}, "%s")
+                    connection.commit()
+                    cursor.execute(f"SELECT {rank}, winnings, winningsCurrency FROM TourneysPlayers ORDER BY id")
+                    assert list(cursor.fetchall()) == [(2, 1250, "USD"), (None, None, None)]
+                finally:
+                    cursor.close()
+            finally:
+                connection.close()
