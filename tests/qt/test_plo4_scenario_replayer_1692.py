@@ -236,6 +236,7 @@ def test_native_scenarios_preview_opposite_values_before_saving(  # noqa: PLR091
     bundle_data["trace"]["status"] = "abstained"
     bundle.write_text(json.dumps(bundle_data))
     paths = iter((str(bundle), str(key)))
+    monkeypatch.setattr(dialog.QFileDialog, "getOpenFileName", lambda *_args: (next(paths), ""))
     before = repo.get(hand_id).note
     dialog.review_scenario(replay)
     assert warnings == [True] and repo.get(hand_id).note == before
