@@ -118,13 +118,17 @@ class BettingDecision:
     @property
     def can_full_raise(self) -> bool | None:
         if self.minimum_full_raise_to is None:
-            return False
+            return False if self.can_raise is False else None
         return self.permits_raise_to(self.minimum_full_raise_to)
 
     @property
     def can_short_all_in_raise(self) -> bool | None:
         stack_to = self.street_commitment + self.remaining_stack
-        if self.minimum_full_raise_to is None or stack_to >= self.minimum_full_raise_to:
+        if self.can_raise is False or stack_to <= self.live_price:
+            return False
+        if self.minimum_full_raise_to is None:
+            return None
+        if stack_to >= self.minimum_full_raise_to:
             return False
         return self.permits_raise_to(stack_to)
 
@@ -135,7 +139,9 @@ class BettingDecision:
             return False
         if self.maximum_raise_to is not None and amount > self.maximum_raise_to:
             return False
-        if self.minimum_full_raise_to is None or (amount < self.minimum_full_raise_to and amount != stack_to):
+        if self.minimum_full_raise_to is None:
+            return None
+        if amount < self.minimum_full_raise_to and amount != stack_to:
             return False
         return self.can_raise
 

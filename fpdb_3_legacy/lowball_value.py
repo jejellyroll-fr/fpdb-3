@@ -14,6 +14,8 @@ _SHAPES = {(1, 1, 1, 1, 1): 0, (2, 1, 1, 1): 1, (2, 2, 1): 2, (3, 1, 1): 3,
            (3, 2): 6, (4, 1): 7}
 _A5_CATEGORIES = ("NoPair", "OnePair", "TwoPair", "Trips", "FlHouse", "Quads")
 _D27_CATEGORIES = ("NoPair", "OnePair", "TwoPair", "Trips", "Straight", "Flush", "FlHouse", "Quads", "StFlush")
+_UNRESTRICTED_RULES = {"27_3draw": "27", "27_1draw": "27", "27_razz": "27",
+                       "a5_3draw": "a5", "a5_1draw": "a5", "razz": "a5"}
 
 
 @dataclass(frozen=True)
@@ -67,6 +69,8 @@ def evaluate_lowball_evidence(
     reason: str | None
     if rule not in {"a5", "27"}:
         status, reason, result = "unsupported", "unsupported_rule", None
+    elif _UNRESTRICTED_RULES.get(variant) != rule:
+        status, reason, result = "unsupported", "incompatible_variant", None
     elif cards is None or len(cards) < 5 or "0x" in cards:
         status, reason, result = "missing", "incomplete_cards", None
     else:

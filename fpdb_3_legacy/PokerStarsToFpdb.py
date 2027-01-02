@@ -1590,6 +1590,13 @@ class PokerStars(HandHistoryConverter):
         declaration = self.source_declaration
         if declaration and (club_room := canonical_stars_room(declaration.room)):
             declaration = replace(declaration, room=club_room)
+        if (
+            declaration and declaration.kind == SourceKind.NATIVE
+            and declaration.room in POKERSTARS_SKIN_IDS and declaration.network is not None
+            and declaration.network.casefold() != "pokerstars"
+        ):
+            self._count_provenance(SourceReason.CONFLICT)
+            raise FpdbParseError("Conflicting PokerStars network declaration")
         header_room = "PokerStars" if generic else self.sitename
         decision = resolve_provenance(
             text_format="PokerStars",

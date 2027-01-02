@@ -91,6 +91,7 @@ class FPDBFile:
         self.hero = "-"
         self.fileId: int | None = None
         self.source_declaration: SourceDeclaration | None = None
+        self.expected_source_digest: str | None = None
         self.undecided_hero: str | None = None  # an iPoker hero whose room only the user can tell (#702)
 
 

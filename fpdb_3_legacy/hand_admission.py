@@ -4,6 +4,8 @@ import json
 from datetime import datetime
 from decimal import Decimal
 
+PLAYER_NAME_MAX_LENGTH = 32  # Players.name on all supported backends
+
 
 def legacy_hand_number(value):
     """Reject IDs the numeric schema cannot represent without losing information."""
@@ -130,7 +132,7 @@ def _action_identity(hand):
                 if kind in ("raises", "completes") and len(action) > 4:
                     raise_to = int(Decimal(action[3]) * 100)
                     called = int(Decimal(action[4]) * 100)
-            result.append((street_index - 1, str(player)[:32], action_id, amount, raise_to, called, discarded))
+            result.append((street_index - 1, str(player), action_id, amount, raise_to, called, discarded))
     return tuple(result) or None
 
 
@@ -141,11 +143,18 @@ def _stacks(players):
 
 
 def _facts(hand):
+    # insertPlayer truncates names to the column width. Refuse lossy identities
+    # before either duplicate comparison or creation of dependent rows.
+    if any(len(player[1] or " ") > PLAYER_NAME_MAX_LENGTH for player in hand.players):
+        return None
+    if any(len(str(action[0])) > PLAYER_NAME_MAX_LENGTH
+           for actions in getattr(hand, "actions", {}).values() for action in actions):
+        return None
     game = hand.gametype
     seats = [_seat_number(player[0], player[1]) for player in hand.players]
     if any(seat is None for seat in seats) or len(set(seats)) != len(seats):
         return None
-    players = tuple(sorted((seat, player[1][:32] if player[1] else " ") for seat, player in zip(seats, hand.players, strict=True)))
+    players = tuple(sorted((seat, player[1] or " ") for seat, player in zip(seats, hand.players, strict=True)))
     sb = stored_blind_cents(game.get("sb"))
     bb = stored_blind_cents(game.get("bb"))
     return (

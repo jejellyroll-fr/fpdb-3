@@ -952,10 +952,25 @@ or None if we fail to get the info """
 
     def readFile(self) -> bool | None:
         """Opens in_path according to self.codepage. Exceptions are handled elsewhere."""
+        expected_digest = getattr(self, "expected_source_digest", None)
+        if expected_digest is not None and self.filetype != "text":
+            from fpdb_3_legacy.import_source_revision import SourceRevisionChanged
+
+            raise SourceRevisionChanged("The previewed source must be a text history")
         if self.filetype == "text":
             try:
-                with open(self.in_path, "rb") as binary_file:
-                    raw_data = binary_file.read()
+                if expected_digest is not None:
+                    from fpdb_3_legacy.import_source_revision import SourceRevisionChanged, read_preview_source
+
+                    try:
+                        stamp, raw_data = read_preview_source(self.in_path)
+                    except (OSError, ValueError, OverflowError) as exc:
+                        raise SourceRevisionChanged("The selected file changed. Preview it again before importing.") from exc
+                    if stamp[-1] != expected_digest:
+                        raise SourceRevisionChanged("The selected file changed. Preview it again before importing.")
+                else:
+                    with open(self.in_path, "rb") as binary_file:
+                        raw_data = binary_file.read()
             except OSError as e:
                 log.error(f"Unable to open file {self.in_path}: {e}")
                 self.obs = ""

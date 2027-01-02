@@ -74,9 +74,36 @@ def test_readonly_aggregate_and_independent_evidence(tmp_path):
             "explicit": {"matched": 1, "unverifiable": 1, "room_conflicts": 1, "id_mismatches": 1},
             "candidate": {"matched": 1, "unverifiable": 0, "room_conflicts": 1, "id_mismatches": 0},
         },
+        "coverage_details": {
+            "records": 3, "missing_hand_ids": 1, "ambiguous_lookups": 0,
+            "without_comparable_fields": 0, "comparable_hand_ids": 2,
+        },
     }
     output = json.dumps(report) + summarize(report)
     assert all(value not in output for value in (str(path), "Room A", "Room B", str(evidence)))
+
+
+def test_evidence_replaced_during_audit_is_refused(tmp_path, monkeypatch):
+    from tools import audit_hand_provenance as audit
+
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    evidence = tmp_path / "evidence.jsonl"
+    evidence.write_text('{"hand_id":1,"room":"Room A","confidence":"explicit"}')
+    before = digest(path)
+    original = audit._evidence
+
+    def replace_evidence(db, tables, evidence_path):
+        result = original(db, tables, evidence_path)
+        replacement = tmp_path / "replacement.jsonl"
+        replacement.write_bytes(evidence_path.read_bytes())
+        replacement.replace(evidence_path)
+        return result
+
+    monkeypatch.setattr(audit, "_evidence", replace_evidence)
+    with pytest.raises(AuditError, match="Evidence changed during the audit"):
+        audit_snapshot(path, evidence)
+    assert digest(path) == before
 
 
 def test_old_schema_and_missing_inputs_fail_safely(tmp_path):
@@ -173,6 +200,30 @@ def test_partial_schema_still_compares_room(tmp_path):
     evidence = tmp_path / "evidence.jsonl"
     evidence.write_text('{"hand_id":1,"room":"Room B","confidence":"explicit"}')
     assert audit_snapshot(path, evidence)["independent_evidence"]["explicit_room_conflicts"] == 1
+
+
+def test_ambiguous_stored_relationships_do_not_prove_conflicts(tmp_path):
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    with sqlite3.connect(path) as db:
+        db.execute("INSERT INTO Hands VALUES (1, 999, 2, NULL, 1)")
+        db.execute("INSERT INTO Sites VALUES (2, 'Other room')")
+    evidence = tmp_path / "evidence.jsonl"
+    evidence.write_text("\n".join(json.dumps(record) for record in (
+        {"hand_id": 1, "room": "Room B", "confidence": "explicit"},
+        {"hand_id": 2, "room": "Room A", "confidence": "explicit"},
+        {"hand_id": 3, "confidence": "candidate"},
+        {"hand_id": 999, "room": "Room A"},
+    )))
+    before = digest(path)
+    result = audit_snapshot(path, evidence)["independent_evidence"]
+    assert result["explicit_room_conflicts"] == 0
+    assert result["unverifiable"] == 4
+    assert result["coverage_details"] == {
+        "records": 4, "missing_hand_ids": 1, "ambiguous_lookups": 2,
+        "without_comparable_fields": 1, "comparable_hand_ids": 0,
+    }
+    assert digest(path) == before
 
 
 def test_room_name_comparison_ignores_case_and_outer_whitespace_only(tmp_path):
