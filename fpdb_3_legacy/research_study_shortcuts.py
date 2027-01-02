@@ -1,11 +1,15 @@
 """Local Study Explorer shortcuts. These records are never portable layouts."""
 
+from __future__ import annotations
+
 import json
 import os
 import re
 import tempfile
+from collections.abc import Collection
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
 from .Configuration import CONFIG_PATH
@@ -17,6 +21,10 @@ from .research_study_layouts import (
     encode_layout,
     layout_context_filters,
 )
+
+if TYPE_CHECKING:
+    from .research_studies import StudyRegistry
+    from .research_study_layouts import StudyLayoutStore
 
 
 @dataclass(frozen=True)
@@ -61,7 +69,10 @@ def _layout_dependency(layout, registry):
     return content_hash(data)
 
 
-def create_layout_shortcut(layout_store, layout_id, label, *, room=None, study_format=None):
+def create_layout_shortcut(
+    layout_store: StudyLayoutStore, layout_id: str, label: str, *,
+    room: str | None = None, study_format: str | None = None,
+) -> StudyShortcut:
     """Reference a local layout by its persistent ID and current definition."""
     layout = layout_store.load_id(layout_id)
     shortcut = _validate(StudyShortcut(uuid4().hex, label, layout.study_id,
@@ -70,14 +81,16 @@ def create_layout_shortcut(layout_store, layout_id, label, *, room=None, study_f
     return shortcut
 
 
-def _local_context(shortcut):
-    context = {} if shortcut.format is None else {"tournament": shortcut.format == "tournament"}
+def _local_context(shortcut: StudyShortcut) -> dict[str, Any]:
+    context: dict[str, Any] = {} if shortcut.format is None else {"tournament": shortcut.format == "tournament"}
     if shortcut.room is not None:
         context["site"] = shortcut.room
     return context
 
 
-def layout_shortcut_context(shortcut, layout, registry, *, available_rooms=()):
+def layout_shortcut_context(
+    shortcut: StudyShortcut, layout: StudyLayout, registry: StudyRegistry, *, available_rooms: Collection[str] = (),
+) -> dict[str, Any]:
     """Resolve local room and format constraints without widening a missing room."""
     _validate(shortcut)
     if shortcut.room is not None and shortcut.room not in available_rooms:
@@ -85,7 +98,9 @@ def layout_shortcut_context(shortcut, layout, registry, *, available_rooms=()):
     return layout_context_filters(layout, registry, _local_context(shortcut))
 
 
-def resolve_layout_shortcut(shortcut, layout_store, *, available_rooms=()):
+def resolve_layout_shortcut(
+    shortcut: StudyShortcut, layout_store: StudyLayoutStore, *, available_rooms: Collection[str] = (),
+) -> StudyLayout:
     _validate(shortcut)
     if shortcut.layout_id is None:
         raise ValueError("Shortcut does not refer to a layout")

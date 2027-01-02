@@ -12,7 +12,7 @@ import re
 import tempfile
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from .Configuration import CONFIG_PATH
@@ -276,7 +276,7 @@ class StudyLayoutStore:
                 for key, value in entries.items()
             ) or len({v["name"] for v in entries.values()}) != len(entries)):
                 raise ValueError("Invalid local layout store")
-            return entries
+            return cast(dict[str, dict[str, str]], entries)
         if any(not isinstance(v, str) for v in raw.values()):
             raise ValueError("Invalid local layout store")
         # Legacy names acquire deterministic IDs on the first subsequent save.
