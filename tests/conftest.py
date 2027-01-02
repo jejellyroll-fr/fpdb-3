@@ -316,3 +316,11 @@ def reviewed_room(monkeypatch):
         hud_room_policy.RoomPolicy(REVIEWED_TEST_ROOM, hud_room_policy.UNRESTRICTED, "allowed for tests"),
     )
     return REVIEWED_TEST_ROOM
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(items):
+    """Keep tests requiring Qt fixtures in the Qt CI selection."""
+    for item in items:
+        if {"qapp", "qtbot"}.intersection(item.fixturenames):
+            item.add_marker(pytest.mark.qt)
