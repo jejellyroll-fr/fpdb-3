@@ -4,7 +4,7 @@ from fpdb_3_legacy.hand_admission import classify_hands
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.test_stars_room_boundaries_2163 import history
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 
 
 def test_missing_incoming_actions_cannot_prove_duplicate(legacy_config):
@@ -52,3 +52,6 @@ def test_missing_actions_require_review_on_reimport(tmp_path, legacy_config, stu
     finally:
         importer.database = None
         importer.close()
+
+
+__all__ = ['study_db']
