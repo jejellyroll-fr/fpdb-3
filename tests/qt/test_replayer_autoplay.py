@@ -230,7 +230,8 @@ def _table_viewer(qapp, rows=200, columns=15):
     view.resize(400, 300)
     view.show()
     qapp.processEvents()
-    viewer = SimpleNamespace(colnum={"HandId": 11}, model=model, filterModel=proxy, view=view)
+    viewer = SimpleNamespace(colnum={"HandId": 11}, model=model, filterModel=proxy, view=view,
+                             all_handids=list(range(1000, 1000 + rows)), page_size=rows, page=0)
     return viewer
 
 
