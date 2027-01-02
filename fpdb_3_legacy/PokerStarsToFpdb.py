@@ -590,9 +590,16 @@ class PokerStars(HandHistoryConverter):
     )
     # Blank lines can occur inside an exported hand. Split at the next
     # recognized header instead of treating every blank line as a boundary.
-    # Generic Poker headers require a declaration during parsing. They still
-    # delimit hands before EvenBet normalization when a room is declared.
-    re_split_hands = re.compile(rf"\n(?=[ \t]*(?:{_room_header}|Poker(?= Hand #)){_hand_header})")
+    # Unknown room headers must also delimit hands. Parsing still requires
+    # supported provenance, so an unknown hand is rejected independently.
+    # Bound the room name and anchor at the start of a line to avoid splitting
+    # on ordinary action text containing a hand number.
+    # An unknown room needs a dated header. Player names can themselves end
+    # in "Hand #123", followed by an ordinary action and a colon.
+    _unknown_header = rf"[A-Za-z0-9][A-Za-z0-9 ._+\-]{{0,80}}?{_hand_header}(?=[^\r\n]*\b\d{{4}}[/.-]\d{{2}}[/.-]\d{{2}}\b)"
+    _boundary_header = rf"(?:{_room_header}{_hand_header}|{_unknown_header})"
+    re_split_hands = re.compile(rf"\n(?=[ \t]*{_boundary_header})")
+    re_hand_boundary = re.compile(rf"^[ \t]*(?={_boundary_header})", re.MULTILINE)
     re_tail_split_hands = re.compile("(\n\n\n+)")
     re_button = re.compile(r"Seat #(?P<BUTTON>\d+) is the button", re.MULTILINE)
     re_board = re.compile(r"\[(?P<CARDS>.+)\]")
@@ -1283,9 +1290,9 @@ class PokerStars(HandHistoryConverter):
         """
         hands = []
 
-        # Find all hand starts
-        hand_pattern = r"PokerStars (Game|Hand) #\d+"
-        hand_starts = list(re.finditer(hand_pattern, text))
+        # Use the same boundaries as the file splitter, including unsupported
+        # rooms, so a foreign hand cannot be folded into a native hand.
+        hand_starts = list(self.re_hand_boundary.finditer(text))
 
         if len(hand_starts) <= 1:
             # Only one or no hand headers found, return as is
