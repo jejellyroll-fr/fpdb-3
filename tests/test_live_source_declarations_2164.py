@@ -2,6 +2,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
 from PySide6.QtWidgets import QMessageBox
 
 from fpdb_3_legacy.GuiAutoImport import GuiAutoImport, _unique_history_folder
@@ -66,8 +67,9 @@ def test_changed_folder_revokes_declaration_and_reinstalls_watch(tmp_path):
     gui.importer.addImportDirectory.assert_called_once_with(str(new), monitor=True, site=key)
 
 
-def test_gui_requires_confirmation_and_records_only_selected_folder(tmp_path, monkeypatch):
-    key = ("PokerStars.FR", "hh")
+@pytest.mark.parametrize("room", ["PokerStars.FR", "Winamax"])
+def test_gui_requires_confirmation_and_records_only_selected_folder(tmp_path, monkeypatch, room):
+    key = (room, "hh")
     gui = SimpleNamespace(
         doAutoImportBool=False, _stop_cleanup_pending=False,
         _configured_import_directories=Mock(return_value={key: str(tmp_path)}),
