@@ -342,11 +342,11 @@ def best_hand(holecards: list[str], board: list[str], base: str, category: str, 
 
         if ranking_rule is None or len(hole) != 2 or not 3 <= len(board) <= 5:
             return (None, frozenset())
-        pool = hole + board
+        short_pool = hole + board
         try:
-            rank_hand(pool, ranking_rule)  # Validate the complete set of cards.
+            rank_hand(short_pool, ranking_rule)  # Validate the complete set of cards.
             return max(((rank_hand(five, ranking_rule), frozenset(five))
-                        for five in itertools.combinations(pool, 5)), key=lambda item: item[0])
+                        for five in itertools.combinations(short_pool, 5)), key=lambda item: item[0])
         except ValueError:
             return (None, frozenset())
     if cat in ("27_razz", "razz"):
