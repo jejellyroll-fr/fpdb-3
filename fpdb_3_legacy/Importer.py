@@ -28,6 +28,9 @@ from pathlib import Path
 from time import process_time, time
 from typing import TYPE_CHECKING, Any
 
+if TYPE_CHECKING:
+    from fpdb_3_legacy.import_recovery_journal import RecoveryJournal
+
 import zmq as _zmq
 from PySide6.QtCore import QCoreApplication, QTimer
 from PySide6.QtWidgets import QDialog, QLabel, QProgressBar, QVBoxLayout
@@ -439,7 +442,7 @@ class Importer:
         self._touched_tourneys: set[int] = set()  # their bubble factors are refreshed after the import (#446)
         self.file_results: dict[str, FileImportResult] = {}
         self.review_batch: ImportReviewBatch | None = None
-        self.recovery_journal = None
+        self.recovery_journal: RecoveryJournal | None = None
         self.failed_files = FailureCache()
         self.dirlist: dict[Any, list[Any]] = {}
         self.dir_source_declarations: dict[tuple[str, str], SourceDeclaration] = {}

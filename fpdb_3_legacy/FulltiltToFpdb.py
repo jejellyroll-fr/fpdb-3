@@ -852,9 +852,29 @@ class Fulltilt(HandHistoryConverter):
                         street, player, closed=oldcards, open=newcards, shown=False, mucked=False, dealt=False
                     )
                 else:
+                    if hand.gametype.get("base") == "draw" and street in ("DRAWONE", "DRAWTWO", "DRAWTHREE"):
+                        self._record_draw_replacements(hand, street, player, oldcards, newcards)
                     hand.addHoleCards(
                         street, player, open=newcards, closed=oldcards, shown=False, mucked=False, dealt=False
                     )
+
+    @staticmethod
+    def _record_draw_replacements(hand, street, player, kept, replacements):
+        """Record only explicit paired card lines, never a later full holding."""
+        size = len(kept) + len(replacements)
+        if not kept or not replacements or size not in (4, 5):
+            return
+        try:
+            exchange = reconstruct_exchange(
+                DrawExchangeKey(str(hand.handid), hand.gametype["category"], player, street),
+                count=len(replacements), hand_size=size, kept=tuple(kept), replacements=tuple(replacements),
+            )
+        except ValueError as exc:
+            raise FpdbHandPartial("Conflicting Full Tilt draw replacements") from exc
+        key = (street, player)
+        if key in hand.drawReplacementEvidence:
+            raise FpdbHandPartial("Conflicting Full Tilt draw replacements")
+        hand.drawReplacementEvidence[key] = exchange.replacements
 
     def readAction(self, hand, street):
         m = self.re_Action.finditer(hand.streets[street])
@@ -895,6 +915,13 @@ class Fulltilt(HandHistoryConverter):
                     + _("Unimplemented %s: '%s' '%s'") % ("readAction", action.group("PNAME"), action.group("ATYPE"))
                 )
 
+        for (draw_street, player), cards in getattr(hand, "drawReplacementEvidence", {}).items():
+            if draw_street == street and not any(
+                action[0] == player and action[1] == "discards" and int(action[2]) == len(cards)
+                for action in hand.actions.get(street, ())
+            ):
+                raise FpdbHandPartial("Unpaired Full Tilt draw replacements")
+
     @staticmethod
     def _validate_draw_discard(hand, street, player, count, cards):
         """Check explicit Full Tilt discard evidence before recording the action."""
@@ -904,6 +931,9 @@ class Fulltilt(HandHistoryConverter):
                 raise ValueError("duplicate_draw_action")
             if count is None or not count.isdigit():
                 raise ValueError("invalid_draw_count")
+            evidence = getattr(hand, "drawReplacementEvidence", {}).get((street, player))
+            if evidence is not None and len(evidence) != int(count):
+                raise ValueError("draw_count_mismatch")
             visible = tuple(cards.split()) if cards else ()
             if visible and len(visible) != int(count):
                 raise ValueError("draw_count_mismatch")
