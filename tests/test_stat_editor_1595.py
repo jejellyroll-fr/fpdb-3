@@ -138,6 +138,44 @@ def test_real_query_preview(importer, fresh_db):
     assert all(len(identity) == 3 for identity, _state in result["decisions"])
 
 
+def test_saved_editor_stat_hud_survives_pack_disable_and_reenable(tmp_path, importer, fresh_db):
+    from fpdb_3_legacy import hud_analytics_stats as hud
+    from fpdb_3_legacy import hud_panel_editor
+    from tests.test_stars_room_boundaries_2163 import history
+
+    source = tmp_path / "synthetic.txt"
+    source.write_text(history("PokerStars", 1001), encoding="utf-8")
+    assert importer.addImportFile(str(source), source_declaration=NATIVE_POKERSTARS)
+    assert importer.runImport()[0] == 1
+    pack = editor.save_draft(draft(display={"label": "Test", "format": "percentage", "min_sample": 0}), "test", tmp_path)
+    name = pack.definitions[0].name
+    binding = hud.AnalyticsStatBinding.from_attributes({"_stat_name": "vpip", "data_source": "analytics",
+                                                       "data_definition": name})
+    scope = hud.PlayerScope(alias="Aster", site="PokerStars.COM")
+
+    def restart():
+        registry = definitions.load_default_registry(packs_dir=tmp_path)
+        return registry, hud.AnalyticsStatProvider(registry=registry, use_aggregate_cache=False)
+
+    registry, provider = restart()
+    assert name in {choice.name for choice in hud_panel_editor.analytics_choices(registry)}
+    first = provider.compute(fresh_db, binding, scope)
+    assert first.state == hud.STATE_OK and first.sample > 0
+    stat_packs.set_enabled(pack.id, False, tmp_path)
+    registry, provider = restart()
+    assert name not in {choice.name for choice in hud_panel_editor.analytics_choices(registry)}
+    missing = provider.compute(None, binding, scope)
+    assert missing.state == hud.STATE_UNKNOWN_DEFINITION and missing.text == definitions.NO_DATA
+    assert provider.counters.queries == 0
+    assert hud.AnalyticsStatBinding.from_attributes({"_stat_name": "vpip"}) is None
+    stat_packs.set_enabled(pack.id, True, tmp_path)
+    _, provider = restart()
+    restored = provider.compute(fresh_db, binding, scope)
+    assert (restored.state, restored.raw, restored.sample, restored.numerator) == (
+        first.state, first.raw, first.sample, first.numerator
+    )
+
+
 def test_legal_comparison_keeps_all_states_separate(monkeypatch):
     from fpdb_3_legacy import research_decision_explanations as explanations
 

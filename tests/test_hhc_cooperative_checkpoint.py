@@ -8,6 +8,7 @@ def test_converter_checkpoints_after_each_complete_hand() -> None:
     converter.in_path = "history.txt"
     converter.processedHands = []
     converter.autoPop = False
+    converter.provenance_counts = {}
     converter.sanityCheck = lambda: True
     converter.allHandsAsList = lambda: ["hand one", "hand two", "hand three"]
     converter.isSummary = lambda _hand_text: False
