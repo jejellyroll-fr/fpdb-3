@@ -114,12 +114,12 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         if getattr(self, "_session_index_source", None) is not source:
             starts = [match.start() for match in re.finditer(r"<session(?:\s[^>]*)?>", source)]
             ends = [*starts[1:], len(source)] if starts else []
-            sessions = [source[start:end] for start, end in zip(starts, ends, strict=True)]
+            sessions = list(zip(starts, ends, strict=True))
             by_game = {}
             if len(sessions) > 1:
-                for session in sessions:
-                    for code in re.findall(r'<game gamecode="(\d+)">', session):
-                        by_game.setdefault(code, []).append(session)
+                for index, (start, end) in enumerate(sessions):
+                    for code in set(re.findall(r'<game gamecode="(\d+)">', source[start:end])):
+                        by_game.setdefault(code, []).append(index)
             self._session_index_source = source
             self._session_index = sessions, by_game
         sessions, by_game = self._session_index
@@ -134,10 +134,12 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
                 return text.replace("\r\n", "\n").replace("\xa0", " ")
 
             block = normalized(match[0].removesuffix("</game>").strip())
-            candidates = [session for session in candidates if block in normalized(session)]
+            candidates = [index for index in candidates
+                          if block in normalized(source[sessions[index][0]:sessions[index][1]])]
         if len(candidates) != 1:
             raise FpdbParseError("Ambiguous iPoker session identity")
-        return candidates[0]
+        start, end = sessions[candidates[0]]
+        return source[start:end]
 
     # Constants
     DECIMAL_PARTS_COUNT = 2
@@ -435,10 +437,14 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         """
         if not self.whole_file or "<session" in hand_text:
             return ""
-        start = self.whole_file.find("<game ")
+        try:
+            session = self._session_for_hand(hand_text)
+        except FpdbParseError:
+            return ""
+        start = session.find("<game ")
         if start <= 0:
             return ""
-        return self.whole_file[:start].replace("\r\n", "\n").strip()
+        return session[:start].replace("\r\n", "\n").strip()
 
     def getFileCreationTime(self) -> datetime.datetime:
         """Get the creation time of the current hand history file.

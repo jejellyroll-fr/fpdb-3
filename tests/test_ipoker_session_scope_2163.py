@@ -59,6 +59,28 @@ def test_repeated_codes_match_normalized_nonbreaking_spaces(legacy_config):
     assert parser._session_for_hand(game_of(second).replace("\xa0", " ")) == second
 
 
+def test_failed_hand_replays_with_its_own_session_header(legacy_config):
+    first, second = sessions()
+    parser = iPoker(legacy_config, in_path="synthetic.xml", autostart=False)
+    parser.whole_file = first + second
+    game = game_of(second)
+    header = parser.failed_hand_shared_header(game)
+    assert 'sessioncode="666"' in header
+    replay = iPoker(legacy_config, in_path="replay.xml", autostart=False)
+    replay.whole_file = header + game
+    assert Decimal(replay.processHand(game).gametype["bb"]) == Decimal("0.20")
+    parser.whole_file = first + second.replace(game, game_of(first)).replace('gamecode="123456790"', 'gamecode="123456789"')
+    assert parser.failed_hand_shared_header(game_of(first)) == ""
+
+
+def test_a_repeated_game_code_in_one_session_is_indexed_once(legacy_config):
+    first, second = sessions()
+    first = first.replace("</session>", game_of(first) + "</session>")
+    parser = iPoker(legacy_config, in_path="synthetic.xml", autostart=False)
+    parser.whole_file = first + second
+    assert parser._session_for_hand(game_of(first)) == first
+
+
 def test_import_persists_each_session_stakes(tmp_path, legacy_config, study_db):
     from fpdb_3_legacy.Importer import Importer
 
