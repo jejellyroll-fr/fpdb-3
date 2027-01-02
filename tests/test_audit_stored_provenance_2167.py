@@ -73,3 +73,22 @@ def test_stored_room_comparison_preserves_ambiguous_joins(tmp_path):
     }
     assert hashlib.sha256(path.read_bytes()).digest() == before
     assert "Room A" not in json.dumps(report)
+
+
+def test_text_resolution_flag_is_not_counted_as_a_room_match(tmp_path):
+    path = tmp_path / "invalid-flag.sqlite"
+    decision = resolve_provenance(
+        text_format="PokerStars", declaration=SourceDeclaration("Room A", SourceKind.NATIVE),
+    )
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+            CREATE TABLE Hands(id INTEGER, gametypeId INTEGER, sourceProvenance TEXT, sourceResolved TEXT);
+            CREATE TABLE Gametypes(id INTEGER, siteId INTEGER);
+            CREATE TABLE Sites(id INTEGER, name TEXT);
+            INSERT INTO Gametypes VALUES (1, 1);
+            INSERT INTO Sites VALUES (1, 'Room A');
+        """)
+        db.execute("INSERT INTO Hands VALUES (1, 1, ?, '1')", (json.dumps(decision.to_record()),))
+    report = audit_snapshot(path)
+    assert report["stored_provenance"]["counts"]["invalid"] == 1
+    assert not any(report["stored_room_comparison"]["counts"].values())

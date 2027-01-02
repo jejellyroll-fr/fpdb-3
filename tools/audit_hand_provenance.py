@@ -305,6 +305,13 @@ def _evidence_snapshot(evidence):
     return path, _file_state(path)
 
 
+def _validated_stored_decision(payload, flag):
+    decision = decode_hand_provenance(payload)
+    if not isinstance(flag, int) or isinstance(flag, bool) or flag not in (0, 1) or bool(flag) != decision.resolved:
+        raise ValueError("Invalid stored resolution flag")
+    return decision
+
+
 def _stored_provenance(db, tables):
     """Count stored evidence states without exporting records or identifiers."""
     counts = dict.fromkeys(("historical_unknown", "resolved", "unresolved", "invalid"), 0)
@@ -320,9 +327,7 @@ def _stored_provenance(db, tables):
             counts["historical_unknown"] += 1
             continue
         try:
-            decision = decode_hand_provenance(payload)
-            if type(flag) is not int or flag not in (0, 1) or bool(flag) != decision.resolved:
-                raise ValueError
+            decision = _validated_stored_decision(payload, flag)
         except (ValueError, KeyError, TypeError, AttributeError):
             counts["invalid"] += 1
         else:
@@ -340,15 +345,15 @@ def _stored_room_comparison(db, tables):
     # Group the lookup tables first so duplicate IDs cannot multiply hands.
     query = """
         SELECT CASE WHEN length(CAST(h.sourceProvenance AS BLOB)) > ? THEN ''
-                    ELSE h.sourceProvenance END, g.n, s.n, s.name
+                    ELSE h.sourceProvenance END, h.sourceResolved, g.n, s.n, s.name
         FROM Hands h
         LEFT JOIN (SELECT id, COUNT(*) n, MIN(siteId) siteId FROM Gametypes GROUP BY id) g ON g.id=h.gametypeId
         LEFT JOIN (SELECT id, COUNT(*) n, MIN(name) name FROM Sites GROUP BY id) s ON s.id=g.siteId
         WHERE h.sourceResolved=1
     """
-    for payload, games, sites, name in db.execute(query, (MAX_PROVENANCE_BYTES,)):
+    for payload, flag, games, sites, name in db.execute(query, (MAX_PROVENANCE_BYTES,)):
         try:
-            decision = decode_hand_provenance(payload)
+            decision = _validated_stored_decision(payload, flag)
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
         if not decision.resolved:
