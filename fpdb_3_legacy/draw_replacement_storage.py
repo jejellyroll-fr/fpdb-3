@@ -30,8 +30,16 @@ def decode_replacements(raw):
     try:
         if not isinstance(raw, str) or len(raw.encode("utf-8")) > MAX_BYTES:
             return ReplacementLoadState.INVALID, {}
-        record = json.loads(raw)
-        if not isinstance(record, dict) or record.get("version") != 1 or not isinstance(record.get("draws"), list):
+        def unique_keys(pairs):
+            record = dict(pairs)
+            if len(record) != len(pairs):
+                raise ValueError("Duplicate evidence key")
+            return record
+
+        record = json.loads(raw, object_pairs_hook=unique_keys)
+        if (not isinstance(record, dict) or set(record) != {"version", "draws"}
+                or type(record["version"]) is not int or record["version"] != 1
+                or not isinstance(record["draws"], list)):
             return ReplacementLoadState.INVALID, {}
         result = {}
         for street, player, cards in record["draws"]:
@@ -39,7 +47,7 @@ def decode_replacements(raw):
                 return ReplacementLoadState.INVALID, {}
             result[street, player] = tuple(cards)
         return (ReplacementLoadState.KNOWN if result else ReplacementLoadState.NO_EVIDENCE), result
-    except (ValueError, TypeError):
+    except (ValueError, TypeError, RecursionError):
         return ReplacementLoadState.INVALID, {}
 
 

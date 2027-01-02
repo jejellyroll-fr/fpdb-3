@@ -127,7 +127,10 @@ def _hand_capability_restriction(hand: Any, game: Mapping[str, Any], variant: st
 
 def _draw_evidence_restriction(hand: Any) -> str | None:
     """Refuse to silently lose known cards when their draw provenance was not stored."""
-    from fpdb_3_legacy.draw_replacement_storage import recorded_replacements
+    from fpdb_3_legacy.draw_replacement_storage import ReplacementLoadState, recorded_replacements
+
+    if getattr(hand, "drawReplacementLoadState", None) == ReplacementLoadState.INVALID:
+        return "stored draw replacement evidence is invalid"
 
     previous = {
         name: list(entry[0]) + list(entry[1])
