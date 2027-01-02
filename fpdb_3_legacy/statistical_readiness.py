@@ -49,6 +49,12 @@ def _state(expected_revision, evidence):
 
 
 def _valid_evidence(item, names, source_revisions, indexed):
+    if not isinstance(item.key.hand_id, int) or isinstance(item.key.hand_id, bool):
+        return False
+    if item.source_revision is not None and (
+        not isinstance(item.source_revision, str) or not item.source_revision.strip()
+    ):
+        return False
     key = (item.key.rule, item.key.hand_id)
     if key in indexed or key[0] not in names or key[1] not in source_revisions or isinstance(key[1], bool):
         return False
@@ -56,7 +62,9 @@ def _valid_evidence(item, names, source_revisions, indexed):
         return False
     if item.outcome not in {"calculated", "pending", "failed", "excluded"}:
         return False
-    return item.outcome != "excluded" or bool(item.exclusion_reason)
+    return item.outcome != "excluded" or (
+        isinstance(item.exclusion_reason, str) and bool(item.exclusion_reason.strip())
+    )
 
 
 def statistical_readiness(rules: Iterable[str], source_revisions: Mapping[int, str | None],
@@ -71,6 +79,9 @@ def statistical_readiness(rules: Iterable[str], source_revisions: Mapping[int, s
         raise ValueError("Unknown or empty statistical rule selection")
     if any(not isinstance(hand, int) or isinstance(hand, bool) or hand <= 0 for hand in source_revisions):
         raise ValueError("Invalid hand scope")
+    if any(revision is not None and (not isinstance(revision, str) or not revision.strip())
+           for revision in source_revisions.values()):
+        raise ValueError("Invalid source revision")
     indexed = {}
     for item in evidence:
         key = (item.key.rule, item.key.hand_id)
