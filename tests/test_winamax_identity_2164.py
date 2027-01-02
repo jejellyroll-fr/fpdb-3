@@ -126,3 +126,17 @@ def test_conflicting_winamax_ids_after_restart(tmp_path, legacy_config, study_db
 
 
 study_db = test_study_provenance_2164.study_db
+
+def test_winamax_preview_counts_and_identifier_limit(legacy_config):
+    from fpdb_3_legacy.import_origin_preview import PreviewStatus, preview_stars_origins
+
+    declaration = SourceDeclaration("Winamax", SourceKind.NATIVE)
+    parser = Winamax(legacy_config, in_path="synthetic.txt", autostart=False, source_declaration=declaration)
+    parser.processHand(history(1))
+    assert parser.provenance_counts == {SourceReason.DECLARED.value: 1}
+    preview = preview_stars_origins(history(1) + "\n" + history(1), legacy_config, declaration)
+    assert [hand.status for hand in preview.hands] == [PreviewStatus.DECLARED, PreviewStatus.DUPLICATE]
+    oversized = history("1" * 510)
+    with pytest.raises(FpdbParseError, match="provenance limit"):
+        parser.processHand(oversized)
+    assert parser.provenance_counts == {SourceReason.DECLARED.value: 1}

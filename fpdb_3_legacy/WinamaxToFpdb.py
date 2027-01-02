@@ -382,10 +382,14 @@ class Winamax(HandHistoryConverter):
         match = self.re_hand_info.search(handText)
         if match is None:
             raise FpdbParseError("Missing Winamax hand identifier")
+        source_id = "-".join(match.group(name) for name in ("HID1", "HID2", "HID3"))
+        if len(source_id.encode("utf-8")) > 512:
+            raise FpdbParseError("Winamax hand identifier exceeds the provenance limit")
         hand = super().processHand(handText)
         decision = resolve_provenance(text_format="Winamax", compatible_room="Winamax", declaration=declaration)
-        source_id = "-".join(match.group(name) for name in ("HID1", "HID2", "HID3"))
         hand.source_provenance = replace(decision, source_hand_id=source_id)
+        key = decision.reason.value
+        self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
         return hand
 
     def determineGameType(self, hand_text: str) -> dict[str, Any]:
