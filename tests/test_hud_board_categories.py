@@ -6,6 +6,7 @@ flop, a turn and a river, so they load the board too (#1157).
 
 from __future__ import annotations
 
+import ast
 import logging
 import re
 from pathlib import Path
@@ -209,18 +210,75 @@ def test_the_drawmaha_hybrids_have_a_board_and_the_other_draw_games_do_not() -> 
         assert not Card.has_board(category), category
 
 
+def _base_tuple(node: ast.Tuple, parent: ast.AST) -> bool:
+    # These are lists of game bases, not (base, category) pairs.
+    if [getattr(item, "value", None) for item in node.elts] != ["hold", "draw"]:
+        return False
+    if (isinstance(parent, ast.Compare) and parent.comparators[0] is node
+            and isinstance(parent.ops[0], (ast.In, ast.NotIn))):
+        left = parent.left
+        return (
+            isinstance(left, ast.Name) and left.id == "base"
+            or isinstance(left, ast.Call) and isinstance(left.func, ast.Attribute)
+            and left.func.attr == "get" and len(left.args) == 1
+            and isinstance(left.args[0], ast.Constant) and left.args[0].value == "base"
+        )
+    return (
+        isinstance(parent, ast.Call) and isinstance(parent.func, ast.Name)
+        and parent.func.id == "StepContract" and len(parent.args) > 4 and parent.args[4] is node
+    )
+
+
+def _hold_categories_in_source(source: str) -> set[str]:
+    """Find literal category pairs, excluding verified uses as lists of bases."""
+    tree = ast.parse(source)
+    parents = {child: node for node in ast.walk(tree) for child in ast.iter_child_nodes(node)}
+    found = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Tuple) or len(node.elts) != 2:
+            continue
+        if not all(isinstance(item, ast.Constant) and isinstance(item.value, str) for item in node.elts):
+            continue
+        if node.elts[0].value == "hold" and not _base_tuple(node, parents[node]):
+            found.add(node.elts[1].value)
+    return found
+
+
 def _parser_hold_categories() -> set[str]:
-    pair = re.compile(r'\(\s*"hold",\s*"([a-z0-9_]+)"\s*\)')
     found: set[str] = set()
     for path in LEGACY_DIR.glob("*.py"):
-        if path.name == "parser_contract.py":
-            # ("hold", "draw") there is a tuple of bases, not a category mapping.
-            continue
-        found.update(pair.findall(path.read_text(encoding="utf-8")))
-    # Membership checks can also contain ("hold", "draw"). These are bases,
-    # not game categories emitted by a parser.
-    found.discard("draw")
+        found.update(_hold_categories_in_source(path.read_text(encoding="utf-8")))
     return found
+
+
+def test_hold_category_scanner_ignores_only_base_lists() -> None:
+    source = """
+if base in ("hold", "draw"):
+    pass
+if gametype.get("base") in ("hold", "draw"):
+    pass
+StepContract("blinds", (), (), "description", ("hold", "draw"))
+"""
+    assert _hold_categories_in_source(source) == set()
+
+
+def test_hold_category_scanner_detects_new_and_misclassified_pairs() -> None:
+    source = """
+games = {"new": ("hold", "new_category"), "bad": ("hold", "draw")}
+arbitrary_name = ("hold", "future_category")
+base, category = ("hold", "assigned_category")
+if base == ("hold", "draw"):
+    pass
+"""
+    assert _hold_categories_in_source(source) == {
+        "new_category", "draw", "future_category", "assigned_category",
+    }
+
+
+def test_hold_category_scanner_reads_invalid_pair(tmp_path, monkeypatch) -> None:
+    (tmp_path / "synthetic.py").write_text('games = {"bad": ("hold", "draw")}', encoding="utf-8")
+    monkeypatch.setitem(globals(), "LEGACY_DIR", tmp_path)
+    assert _parser_hold_categories() == {"draw"}
 
 
 def test_every_hold_category_a_parser_emits_has_a_board() -> None:
