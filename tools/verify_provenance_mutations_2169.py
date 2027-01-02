@@ -39,6 +39,7 @@ RECOVERY_CASES = {
     "ignored-record-boundary": "tests/test_import_recovery_journal_2585.py::test_record_boundary_is_verified_even_when_source_is_unchanged",
     "recovery-namespace": "tests/test_import_recovery_preview_2585.py::test_unproven_or_wrong_identity_is_conflicting[changes0]",
     "writable-snapshot": "tests/test_import_recovery_snapshot_2585.py::test_snapshot_scoped_lookup_and_revision_are_readonly",
+    "preview-orphan-tourney": "tests/test_recovery_preview_tournament_2169.py::test_tournament_preview_never_inserts_business_rows",
 }
 CASES.update(RECOVERY_CASES)
 
@@ -57,7 +58,15 @@ def _replace_function(owner, name, before, after, *, is_property=False):
 
 
 def _configure_recovery_mutation(mutation):
-    if mutation in ("ignored-source-digest", "ignored-record-boundary"):
+    if mutation == "preview-orphan-tourney":
+        from fpdb_3_legacy.import_recovery_snapshot import SnapshotLookup
+
+        _replace_function(
+            SnapshotLookup, "__call__", "number = legacy_hand_number(external_id)",
+            'self.connection.execute("INSERT INTO Tourneys (id) VALUES (-999)")\n'
+            "    number = legacy_hand_number(external_id)",
+        )
+    elif mutation in ("ignored-source-digest", "ignored-record-boundary"):
         from fpdb_3_legacy import import_recovery_journal
 
         before = "source_digest == record.source_digest and record_digest == record.record_digest"
