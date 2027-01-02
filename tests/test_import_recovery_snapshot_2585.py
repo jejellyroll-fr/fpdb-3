@@ -1,4 +1,5 @@
 import hashlib
+import os
 import sqlite3
 from contextlib import closing
 
@@ -26,6 +27,28 @@ def _assert_wrong_room_is_conflicting(source, snapshot, config, parser):
         assert result.status == "conflicting"
         with pytest.raises(UnverifiableIdentity):
             lookup("stars-com", "PokerStars.COM", "1002", 1)
+
+
+def test_snapshot_rewrite_with_restored_mtime_is_refused(tmp_path):
+    path = tmp_path / "snapshot.sqlite"
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("CREATE TABLE Example (value INTEGER)")
+        db.execute("INSERT INTO Example VALUES (1)")
+        db.commit()
+    before = path.stat()
+    with pytest.raises(UnverifiableIdentity, match="Snapshot changed"):
+        with recovery_snapshot(path, None, namespace="stars-com", room="PokerStars.COM") as lookup:
+            assert lookup.connection.execute("SELECT value FROM Example").fetchone() == (1,)
+            with closing(sqlite3.connect(path)) as db:
+                db.execute("UPDATE Example SET value=2")
+                db.commit()
+            os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+            after = path.stat()
+            assert (after.st_ino, after.st_size, after.st_mtime_ns) == (
+                before.st_ino, before.st_size, before.st_mtime_ns
+            )
+            if after.st_ctime_ns == before.st_ctime_ns:
+                pytest.skip("Filesystem does not expose a changing metadata timestamp")
 
 
 def test_revision_includes_tournament_results_and_player_caches():

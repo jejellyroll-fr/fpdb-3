@@ -18,7 +18,7 @@ def _stamp(path):
         if sidecar.exists() and sidecar.stat().st_size:
             raise UnverifiableIdentity("Snapshot has an active journal")
     stat = path.stat()
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
 
 
 def _revision(connection, hand_id):
