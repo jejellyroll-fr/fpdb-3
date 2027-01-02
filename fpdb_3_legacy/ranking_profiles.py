@@ -13,6 +13,8 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
+from fpdb_3_legacy.hand_provenance import HandProvenance
+
 REGISTRY_PATH = Path(__file__).with_name("ranking_profiles.d") / "registry.json"
 SCHEMA_VERSION = 1
 RULE_IDS = frozenset({"shortdeck_straight_over_trips_v1", "shortdeck_trips_over_straight_v1"})
@@ -221,7 +223,7 @@ def select_hand_profile(hand, *, operation: str, engine: str, supported_rules: C
     kind = game_type.get("type")
     game_format = {"ring": "cash", "tour": "tournament"}.get(kind) if isinstance(kind, str) else None
     played_on = getattr(hand, "startTime", None)
-    return select_profile(
+    selection = select_profile(
         room=getattr(hand, "sitename", None),
         variant=game_type.get("category"),
         played_on=played_on,
@@ -230,3 +232,10 @@ def select_hand_profile(hand, *, operation: str, engine: str, supported_rules: C
         engine=engine,
         supported_rules=supported_rules,
     )
+    if selection.available:
+        source = getattr(hand, "source_provenance", None)
+        room = getattr(hand, "sitename", None)
+        if (not isinstance(source, HandProvenance) or not source.resolved
+                or not isinstance(room, str) or normalize_name(source.room) != normalize_name(room)):
+            return ProfileSelection(None, None, "unverified_room", engine)
+    return selection
