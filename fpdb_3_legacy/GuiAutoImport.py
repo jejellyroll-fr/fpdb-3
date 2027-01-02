@@ -679,7 +679,7 @@ class GuiAutoImport(QWidget):
         # Import-only mode follows vroomster's review in fork PR #1.
         self.import_only_check = QCheckBox(_("Do not start HUD with Auto Import"))
         settingsLayout.addRow(self.import_only_check)
-        self.declare_folder_button = QPushButton(_("Declare a native PokerStars history folder"))
+        self.declare_folder_button = QPushButton(_("Native history folder"))
         self.declare_folder_button.clicked.connect(self._declare_native_folder)
         settingsLayout.addRow(self.declare_folder_button)
         self.declared_folder_status = QLabel(_("No folders declared for this session"))
@@ -747,7 +747,8 @@ class GuiAutoImport(QWidget):
             QMessageBox.information(self, _("Native history folder"), _("Stop Auto Import before changing declarations."))
             return
         directories = self._configured_import_directories()
-        keys = [key for key in directories if key[0] in POKERSTARS_SKIN_IDS and _unique_history_folder(key, directories)]
+        rooms = {*POKERSTARS_SKIN_IDS, "Winamax"}
+        keys = [key for key in directories if key[0] in rooms and _unique_history_folder(key, directories)]
         labels = [_('Clear all declarations')] + [f"{key[0]} — {directories[key]}" for key in keys]
         selected, accepted = QInputDialog.getItem(self, _("Native history folder"), _("Select a configured folder"), labels, 0, False)
         if not accepted:
