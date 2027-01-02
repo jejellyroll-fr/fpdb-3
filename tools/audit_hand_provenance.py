@@ -237,7 +237,7 @@ def _open_evidence(path):
     if handle == ctypes.c_void_p(-1).value:
         raise AuditError("Evidence cannot be opened safely")
     try:
-        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | getattr(os, "O_BINARY", 0))
     except OSError:
         close(handle)
         raise AuditError("Evidence cannot be opened safely") from None
