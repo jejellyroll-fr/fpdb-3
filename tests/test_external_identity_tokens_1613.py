@@ -22,10 +22,12 @@ def test_opaque_tokens_remain_distinct_and_rollback_preserves_owners(backend):
             connection_for(backend, Path(temporary)) as (connection, _):
         cursor = connection.cursor()
         try:
-            hand_type = "BIGINT UNSIGNED" if backend in ("mysql", "mariadb") else "BIGINT"
-            tour_type = "INT UNSIGNED" if backend in ("mysql", "mariadb") else "INTEGER"
-            cursor.execute(f"CREATE TABLE Hands (id {hand_type} PRIMARY KEY)")
-            cursor.execute(f"CREATE TABLE Tourneys (id {tour_type} PRIMARY KEY)")
+            if backend in ("mysql", "mariadb"):
+                cursor.execute("CREATE TABLE Hands (id BIGINT UNSIGNED PRIMARY KEY)")
+                cursor.execute("CREATE TABLE Tourneys (id INT UNSIGNED PRIMARY KEY)")
+            else:
+                cursor.execute("CREATE TABLE Hands (id BIGINT PRIMARY KEY)")
+                cursor.execute("CREATE TABLE Tourneys (id INTEGER PRIMARY KEY)")
             for statement in schema_statements(backend):
                 cursor.execute(statement)
             cursor.execute("INSERT INTO Hands VALUES (1), (2)")
