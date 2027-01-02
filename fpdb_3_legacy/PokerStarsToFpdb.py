@@ -152,6 +152,9 @@ POKERSTARS_SKIN_IDS = {
     "PokerStars.RO": SITE_POKERSTARS_RO,
 }
 
+# The explicit PokerMaster header uses this same FPDB site identity.
+POKERMASTER_SITE_ID = 25
+
 # Skins whose client no longer exists, with the last day it dealt a hand. A hand
 # dated after it cannot come from that client, whatever its folder or hero
 # mapping says: a UK player's PokerStars on Betfair hands keep the same screen
@@ -1455,7 +1458,7 @@ class PokerStars(HandHistoryConverter):
         """
         if mg["SITE"] == "PokerMaster":
             self.sitename = "PokerMaster"
-            self.site_id = 25
+            self.site_id = POKERMASTER_SITE_ID
             m1 = self.re_hand_info.search(hand_text, re.DOTALL)
             if m1 and "_5Cards_" in m1.group("TABLE"):
                 info["category"] = "5_omahahi"
@@ -1572,7 +1575,8 @@ class PokerStars(HandHistoryConverter):
         self._count_provenance(decision.reason)
 
     def _set_converted_room(self, room):
-        site_ids = {**POKERSTARS_SKIN_IDS, **{name: data[0] for name, data in OFFLINE_STARS_SITES.items()}}
+        site_ids = {**POKERSTARS_SKIN_IDS, **{name: data[0] for name, data in OFFLINE_STARS_SITES.items()},
+                    "PokerMaster": POKERMASTER_SITE_ID}
         if room not in site_ids:
             self._count_provenance(SourceReason.UNSUPPORTED)
             raise FpdbParseError("Unsupported converted source room")
