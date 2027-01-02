@@ -35,7 +35,7 @@ def build_context(output: Path, revision: str) -> str:
     output.mkdir(parents=True, exist_ok=True)
     with tarfile.open(fileobj=io.BytesIO(archive)) as stream:
         stream.extractall(output, filter="data")
-    shutil.copyfile(ROOT / "tools" / "hh_native_smoke.Dockerfile", output / "Dockerfile")
+    shutil.copyfile(ROOT / "tools" / "hh_xcb_smoke.Dockerfile", output / "Dockerfile")
     return commit
 
 

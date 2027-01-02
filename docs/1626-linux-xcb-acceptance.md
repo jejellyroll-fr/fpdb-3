@@ -17,8 +17,8 @@ archive interruption boundaries passed.
 From a checkout containing the revision, on an ARM64 Docker host
 
 ```sh
-python3 tools/build_hh_smoke_context.py --revision 6cc7038daec73a645675b07eb3b8d041e695c912 --output /tmp/fpdb-hh-context
-docker build -t fpdb-hh-native /tmp/fpdb-hh-context
+python3 tools/build_hh_xcb_smoke_context.py --revision 6cc7038daec73a645675b07eb3b8d041e695c912 --output /tmp/fpdb-hh-xcb-context
+docker build -t fpdb-hh-native /tmp/fpdb-hh-xcb-context
 docker run --rm --network none -e FPDB_FROZEN_PROBE_QPA=xcb fpdb-hh-native sh -c '
   Xvfb :99 -screen 0 1280x1024x24 -nolisten tcp & server=$!
   trap "kill $server 2>/dev/null || true" EXIT
