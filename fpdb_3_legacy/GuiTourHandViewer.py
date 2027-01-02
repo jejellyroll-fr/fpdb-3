@@ -128,7 +128,7 @@ class TourHandViewer(QSplitter):
         self.page = 0
         self.page_size = 100
         self._loading_page = False
-        self._sort_column = None
+        self._sort_column: str | None = None
         self._sort_descending = False
         self.chip_graph_window: ChipGraphWindow | None = None
         self._chip_tourney: tuple[Any, Any] | None = None  # (site, tournament) of the curves on screen
@@ -553,7 +553,7 @@ class TourHandViewer(QSplitter):
 
     def _ordered_tourney_ids(self, handids: list[int]) -> list[int]:
         column = self._sort_column
-        if column not in SORTABLE or not handids:
+        if column is None or column not in SORTABLE or not handids:
             return handids
         if column == "HandId":
             return sorted(handids, reverse=self._sort_descending)
