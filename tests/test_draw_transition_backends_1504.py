@@ -18,7 +18,7 @@ if any(engine not in {"sqlite", "postgresql", "mariadb", "mysql"} for engine in 
 
 
 @pytest.mark.parametrize("backend", ENGINES)
-def test_transition_reload_rebuild_and_pressure_mutation(legacy_config, backend):
+def test_transition_reload_rebuild_and_pressure_mutation(legacy_config, backend):  # noqa: PLR0915 - existing cohesive routine
     from tools.wave9_database_parity import _server
 
     with tempfile.TemporaryDirectory(prefix="fpdb-draw-tr-", dir="/tmp" if os.name == "posix" else None) as temporary:

@@ -348,7 +348,7 @@ def test_each_viewer_saves_its_layout_under_its_own_name(fixture, name, request,
     ("fixture", "first"),
     [
         ("cash_viewer", ["Date", "Stakes", "Pos", "Street0", "Net", "Flags", "Annotations", "Players"]),
-        ("tourney_viewer", ["Stakes", "Pos", "Street0", "Net", "Game", "Players"]),
+        ("tourney_viewer", ["Stakes", "Annotations", "Pos", "Street0", "Net", "Game", "Players"]),
     ],
 )
 def test_each_viewer_opens_on_the_hand_and_its_result(fixture, first, request, layouts) -> None:
@@ -418,8 +418,8 @@ def test_tournament_widths_only_layout_keeps_its_previous_order(layouts, request
 def test_tournament_default_shows_game_next_to_the_hand_result(tourney_viewer) -> None:
     """Mixed tournaments need the game visible alongside cards and net at half width (#1378)."""
     header = tourney_viewer.view.horizontalHeader()
-    first = [tourney_viewer.column_keys[header.logicalIndex(i)] for i in range(5)]
-    assert first == ["Stakes", "Pos", "Street0", "Net", "Game"]
+    first = [tourney_viewer.column_keys[header.logicalIndex(i)] for i in range(6)]
+    assert first == ["Stakes", "Annotations", "Pos", "Street0", "Net", "Game"]
 
 
 def test_the_cash_layout_survives_a_new_page_and_a_restart(cash_viewer, qtbot) -> None:
