@@ -9,7 +9,8 @@ The caller supplies the effective call price and the eligible pot in cents.
 The call price is checked against the pre-action decision and Hero's stack.
 The caller must establish that one eligible pot exists. Unverified heads-up economics,
 tournaments and other games are refused. Supported games
-are No Limit Hold’em and Pot Limit Omaha high or Hi/Lo (four hole cards). Rake can be
+are No Limit Hold’em and Pot Limit Omaha high or Hi/Lo with four, five or six
+hole cards. Rake can be
 unknown. In that case the result contains equity without call EV or a
 rake-adjusted threshold.
 
@@ -45,7 +46,7 @@ The heads-up PLO4 route is limited to cash, one visible board and one eligible p
 cancellation and stale-result checks apply as for Hold’em. The native evaluator
 is exercised by a complete-board control and the Qt test opens the editor from
 a parsed PLO4 replay. Native Hi/Lo controls cover quartering, no qualifying low and three-way play.
-PLO5/6 remain outside this delivery. See #1911 for the remaining certification work.
+See the extended Omaha controls below for five- and six-card coverage.
 
 ## Multiway assumptions
 
@@ -139,3 +140,20 @@ Windows native UI remains unverified.
 QT_QPA_PLATFORM=xcb python -m pytest -q -m qt \
   tests/qt/test_replay_synthetic_multiway_1911.py
 ~~~
+## Five- and six-card Omaha controls
+
+The adapter retains all hole cards for validation and blockers, then uses the
+native Omaha or Omaha Hi/Lo entry point. The sized game names remain distinct
+in the engine cache. The evaluator selects exactly two hole cards and three
+board cards. Hi/Lo uses eight-or-better qualification.
+
+On macOS ARM64, Python 3.12 and pypoker-eval 1.3.6, the synthetic controls
+compare 192 river cases against an independent five-card evaluator across
+five- and six-card high and Hi/Lo, heads-up and three-handed. Additional tests
+cover quartering, no qualifying low, decisive fifth and sixth cards, and
+seeded turn samples against enumerated rivers. Four synthetic imported hands
+also open the actual Replayer range editor under both offscreen Qt and Cocoa.
+
+Windows and Linux native UI and evaluator builds remain unverified. Wider
+ranges, side pots, multiple boards and other game families retain their
+existing restrictions.
