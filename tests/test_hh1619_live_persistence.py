@@ -8,6 +8,7 @@ import pytest
 
 from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers.hh1619_disposable_db import require_hh1619_disposable_backend
 from tests.test_database_backend_integration import _connection, _reset_schema
@@ -98,7 +99,7 @@ def test_synthetic_rotation_persists_and_rebuilds_on_disposable_server(backend, 
         importer = Importer(None, {"testData": False, "threads": 1}, config, sql=None)
         importer.setCallHud(False)
         importer.set_progress_callbacks(lambda _total: None, lambda _path, _count: None, lambda: None)
-        importer.addImportFile(str(source), "auto")
+        importer.addImportFile(str(source), "auto", source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
         try:
             stored, duplicates, *rest = importer.runImport()
             assert (stored, duplicates, rest[2]) == ((6, 0, 0) if iteration == 0 else (0, 6, 0))

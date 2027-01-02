@@ -193,6 +193,55 @@ def test_save_rejects_source_changed_after_review(tmp_path, reviewed):
     assert not list(tmp_path.glob(f"{staging.PARTIAL_PREFIX}*"))
 
 
+_SYNCHRONIZED_SAVE = """
+import os, time
+from pathlib import Path
+from fpdb_3_legacy.hh_batch import staging, worker
+commit = staging.commit
+def synchronized(*args, **kwargs):
+    barrier = Path(os.environ["SAVE_BARRIER"])
+    (barrier / str(os.getpid())).touch()
+    deadline = time.monotonic() + 30
+    while len(list(barrier.iterdir())) < 2:
+        if time.monotonic() > deadline:
+            raise TimeoutError
+        time.sleep(0.01)
+    return commit(*args, **kwargs)
+staging.commit = synchronized
+raise SystemExit(worker.main())
+"""
+
+
+@pytest.mark.parametrize("keep_mapping", [False, True])
+def test_concurrent_saves_publish_once_and_allow_retry(tmp_path, reviewed, monkeypatch, keep_mapping):
+    preview, source, _output, mapping = reviewed
+    if not keep_mapping:
+        preview = replace(preview, options=replace(preview.options, mapping_path=None))
+    barrier = tmp_path / "barrier"
+    barrier.mkdir()
+    destination = tmp_path / "shared-output"
+    monkeypatch.setenv("SAVE_BARRIER", str(barrier))
+    with monkeypatch.context() as patch:
+        patch.setattr(client, "_worker_command", lambda: [sys.executable, "-c", _SYNCHRONIZED_SAVE])
+        with client.BatchJob.start_save(preview, destination) as first, client.BatchJob.start_save(preview, destination) as second:
+            outcomes = []
+            for job in (first, second):
+                try:
+                    assert job.result(40) == preview.report
+                    outcomes.append("saved")
+                except BatchError as error:
+                    outcomes.append(error.code)
+    assert sorted(outcomes) == ["save.destination_exists", "saved"]
+    assert len(list(barrier.iterdir())) == 2
+    assert (destination / "hands_0.txt").read_bytes() == b"masked output"
+    assert source.read_bytes() == b"synthetic source"
+    assert json.loads(mapping.read_text(encoding="utf-8"))["names"] == {"Synthetic": "alice"}
+    assert not list(tmp_path.glob(f"{staging.PARTIAL_PREFIX}*"))
+    with client.BatchJob.start_save(preview, tmp_path / "retry-output") as retry:
+        assert retry.result(30) == preview.report
+    assert (tmp_path / "retry-output" / "hands_0.txt").read_bytes() == b"masked output"
+
+
 _BLOCK_BEFORE_COMMIT = """
 import os, time
 from pathlib import Path
