@@ -67,6 +67,12 @@ PUSH_TABLES = ("Hands", "HandsPlayers", "HandsActions")
 RECONCILE_MARGIN = 1000
 # Polls between two passes (about 30 s at the default poll_s).
 RECONCILE_EVERY = 15
+# A transaction may commit after arbitrarily many newer IDs. Revisit the
+# entire eligible range periodically, while keeping ordinary passes small.
+RECONCILE_FULL_EVERY = 120
+RECONCILE_PAGE_SIZE = 1000
+RECONCILE_PAGE_SQLITE = "SELECT MAX(id) FROM (SELECT id FROM Hands WHERE id > ? AND id <= ? ORDER BY id LIMIT ?) AS page"
+RECONCILE_PAGE_MYSQL = "SELECT MAX(id) FROM (SELECT id FROM Hands WHERE id > %s AND id <= %s ORDER BY id LIMIT %s) AS page"
 STATE_DDL = "CREATE TABLE IF NOT EXISTS fpdb_sync_state (name VARCHAR(64) PRIMARY KEY, value BIGINT NOT NULL)"
 STATE_FLOOR_NAME = "reconcile_floor"
 STATE_GET_SQLITE = "SELECT value FROM fpdb_sync_state WHERE name = ?"
@@ -87,6 +93,9 @@ RECONCILE_MYSQL = (
     "INSERT IGNORE INTO fpdb_sync_outbox (local_hand_id) SELECT h.id FROM Hands h"
     " LEFT JOIN fpdb_sync_outbox o ON o.local_hand_id = h.id WHERE o.local_hand_id IS NULL AND h.id > %s"
 )
+
+RECONCILE_BOUNDED_SQLITE = RECONCILE_SQLITE + " AND h.id <= ?"
+RECONCILE_BOUNDED_MYSQL = RECONCILE_MYSQL + " AND h.id <= %s"
 
 # One worker per local database, shared by every Importer of this process: two
 # would push the same outbox at once, and one of them would lose its whole batch
@@ -138,6 +147,9 @@ class LocalFirstSync:
         # import of this process can commit a hand.
         self._reconcile_floor: int | None = None
         self._reconciled_up_to = 0
+        self._reconcile_passes = 0
+        self._full_scan_after: int | None = None
+        self._full_scan_until: int | None = None
         try:
             with self._outbox_transaction() as c:
                 self._reconcile_floor = self._persisted_floor(c)
@@ -206,6 +218,25 @@ class LocalFirstSync:
                 [(int(h),) for h in local_hand_ids],
             )
 
+    def mark_in_transaction(self, db: Any, local_hand_ids: list) -> None:
+        """Queue hands on their writer connection before its transaction commits."""
+        if not local_hand_ids:
+            return
+        if (
+            db.backend != db.SQLITE
+            or not getattr(db, "_in_transaction", 0)
+            or os.path.abspath(db.db_path) != os.path.abspath(self.local_db.db_path)
+        ):
+            raise ValueError("Atomic outbox writes require the active local SQLite transaction")
+        cursor = db.connection.cursor()
+        try:
+            cursor.executemany(
+                "INSERT OR IGNORE INTO fpdb_sync_outbox (local_hand_id) VALUES (?)",
+                [(int(hand_id),) for hand_id in local_hand_ids],
+            )
+        finally:
+            cursor.close()
+
     def _persisted_floor(self, c: Any) -> int:
         """The reconciliation floor kept in the local database, recorded the first time."""
         sqlite = self.local_db.backend == 4
@@ -228,7 +259,8 @@ class LocalFirstSync:
         Returns how many hands were added. A worker's first pass searches from
         the floor kept in ``fpdb_sync_state``; later ones from
         :data:`RECONCILE_MARGIN` ids below the newest hand the previous pass
-        saw, never below that floor. A local database with no Hands table yet
+        saw, never below that floor. Periodic full passes also find older late
+        commits. A local database with no Hands table yet
         adds nothing.
         """
         insert = RECONCILE_SQLITE if self.local_db.backend == 4 else RECONCILE_MYSQL
@@ -236,17 +268,36 @@ class LocalFirstSync:
             with self._outbox_transaction() as c:
                 if self._reconcile_floor is None:
                     self._reconcile_floor = self._persisted_floor(c)
-                if self._reconciled_up_to == 0:
-                    lower = self._reconcile_floor
+                c.execute(RECONCILE_NEWEST)
+                newest = int(c.fetchone()[0] or 0)
+                after, until = self._full_scan_after, self._full_scan_until
+                if after is None and (self._reconcile_passes == 0 or self._reconcile_passes % RECONCILE_FULL_EVERY == 0):
+                    after, until = self._reconcile_floor, newest
+                observed = until if until is not None else newest
+                if after is not None and until is not None:
+                    page_query = RECONCILE_PAGE_SQLITE if self.local_db.backend == 4 else RECONCILE_PAGE_MYSQL
+                    bounded = RECONCILE_BOUNDED_SQLITE if self.local_db.backend == 4 else RECONCILE_BOUNDED_MYSQL
+                    c.execute(page_query, (after, until, RECONCILE_PAGE_SIZE))
+                    page_end = c.fetchone()[0]
+                    if page_end is None:
+                        after = until = None
+                        added = 0
+                    else:
+                        c.execute(bounded, (after, page_end))
+                        added = max(c.rowcount, 0)
+                        after = int(page_end)
+                        if after >= until:
+                            after = until = None
                 else:
                     lower = max(self._reconciled_up_to - RECONCILE_MARGIN, self._reconcile_floor)
-                c.execute(insert, (lower,))
-                added = max(c.rowcount, 0)
-                c.execute(RECONCILE_NEWEST)
-                self._reconciled_up_to = int(c.fetchone()[0] or 0)
+                    c.execute(insert, (lower,))
+                    added = max(c.rowcount, 0)
         except Exception:  # noqa: BLE001 - a missing table or a busy file: the next pass retries.
             log.debug("Outbox reconciliation skipped", exc_info=True)
             return 0
+        self._reconciled_up_to = observed
+        self._full_scan_after, self._full_scan_until = after, until
+        self._reconcile_passes += 1
         if added:
             log.info("Local-first outbox: %d hand(s) stored without a mark are queued for the server", added)
         latency_profile.count("sync_outbox_reconciled", added)

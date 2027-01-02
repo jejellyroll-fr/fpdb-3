@@ -15,6 +15,7 @@ Hands stored before local-first was turned on are never pushed by surprise.
 from __future__ import annotations
 
 import sqlite3
+from contextlib import contextmanager
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -104,6 +105,38 @@ def test_a_late_commit_below_the_newest_hand_is_still_found(local) -> None:
     assert 30 in _outbox(local)
 
 
+def test_full_pass_finds_a_commit_older_than_the_recent_margin(start, monkeypatch) -> None:
+    monkeypatch.setattr(local_first_sync, "RECONCILE_MARGIN", 2)
+    monkeypatch.setattr(local_first_sync, "RECONCILE_FULL_EVERY", 3)
+    local = start(1, 2)
+    _store(local, *range(4, 12))  # hand 3 is still in an open transaction
+    assert local.sync.reconcile() == 8
+    _store(local, 3)  # commits well after newer IDs were observed
+    assert local.sync.reconcile() == 0
+    assert local.sync.reconcile() == 0
+    assert local.sync.reconcile() == 1
+    assert _outbox(local) == list(range(3, 12))
+
+
+def test_failed_reconciliation_does_not_advance_the_scan(local, monkeypatch) -> None:
+    _store(local, 1, 2)
+    transaction = local.sync._outbox_transaction
+
+    @contextmanager
+    def fail_before_commit():
+        with transaction() as cursor:
+            yield cursor
+            raise OSError("commit unavailable")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(local.sync, "_outbox_transaction", fail_before_commit)
+        assert local.sync.reconcile() == 0
+    assert local.sync._reconciled_up_to == 0
+    assert local.sync._reconcile_passes == 0
+    assert _outbox(local) == []
+    assert local.sync.reconcile() == 2
+
+
 def test_the_margin_never_reaches_below_the_first_floor(start, monkeypatch) -> None:
     monkeypatch.setattr(local_first_sync, "RECONCILE_MARGIN", 1000)
     local = start(*range(1, 6))  # before local-first
@@ -160,3 +193,17 @@ def test_the_worker_reconciles_before_its_first_push(local, monkeypatch) -> None
     local.sync._loop()
 
     assert seen == [[1, 2, 3]]
+
+
+def test_full_reconciliation_is_paged_and_preserves_newer_hands(start, monkeypatch) -> None:
+    monkeypatch.setattr(local_first_sync, "RECONCILE_PAGE_SIZE", 3)
+    monkeypatch.setattr(local_first_sync, "RECONCILE_MARGIN", 2)
+    local = start(1, 2)
+    _store(local, *range(3, 12))
+    assert local.sync.reconcile() == 3
+    assert _outbox(local) == [3, 4, 5]
+    _store(local, *range(12, 22))
+    assert local.sync.reconcile() == 3
+    assert local.sync.reconcile() == 3
+    assert local.sync.reconcile() == 10
+    assert _outbox(local) == list(range(3, 22))
