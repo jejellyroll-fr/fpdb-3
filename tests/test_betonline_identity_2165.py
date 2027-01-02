@@ -3,6 +3,7 @@
 import pytest
 
 from fpdb_3_legacy.BetOnlineToFpdb import BetOnline
+from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceReason, load_hand_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.Importer import Importer
@@ -49,6 +50,15 @@ def test_per_hand_routing_and_refusal(legacy_config):
         parser.processHand(history("Tiger Gaming", 1004).split("*** HOLE CARDS ***")[0])
     assert (parser.sitename, parser.site_id, parser.skin) == original
     assert parser.processHand(history("BetOnline Poker", 1005)).siteId == 103
+
+
+def test_routed_ids_without_configured_site_entries():
+    config = Config(file="fpdb_3_legacy/HUD_config.xml.example")
+    config.set_site_ids({})
+    parser = BetOnline(config, in_path="synthetic.txt", autostart=False)
+    for room, site_id in (("BetOnline Poker", 103), ("Tiger Gaming", 105)):
+        hand = parser.processHand(history(room, 1001))
+        assert (hand.sitename, hand.siteId) == (room, site_id)
 
 
 def test_import_mixed_rooms_and_declarations(tmp_path, legacy_config, study_db):
