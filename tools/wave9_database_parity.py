@@ -742,11 +742,17 @@ def _reconnect_after_situations_rebuild(db, cfg):
     return Database(cfg)
 
 
+def _native_stars_declaration():
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+
+    return SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+
+
 def _reimport_fixtures(importer, files, directory):
     for file in files:
         copy = directory / ("repeat-" + file.name)
         shutil.copyfile(file, copy)
-        importer.addImportFile(str(copy), "PokerStars")
+        importer.addImportFile(str(copy), "PokerStars", source_declaration=_native_stars_declaration())
     _require(importer.runImport()[:5] == (0, 2, 0, 0, 0), "Expected two duplicate hands")
 
 
@@ -777,12 +783,12 @@ def run_workload(params: dict, directory: Path, *, boundaries: bool = False, str
             strict=True,
         ):
             _copy_fixture(source, target, number)
-        importer.addImportFile(str(files[0]), "PokerStars")
+        importer.addImportFile(str(files[0]), "PokerStars", source_declaration=_native_stars_declaration())
         _require(importer.runImport()[0] == 1, "Parity check failed: importer.runImport()[0] == 1")
         first = _snapshot(db)
         if stream_parity:
             first_stream = _check_stream_parity(db)
-        importer.addImportFile(str(files[1]), "PokerStars")
+        importer.addImportFile(str(files[1]), "PokerStars", source_declaration=_native_stars_declaration())
         _require(importer.runImport()[0] > 0, "Parity check failed: importer.runImport()[0] > 0")
         incremental = _snapshot(db)
         if stream_parity:

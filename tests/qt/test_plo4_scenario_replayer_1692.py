@@ -225,17 +225,22 @@ def test_native_scenarios_preview_opposite_values_before_saving(  # noqa: PLR091
         assert not warnings
         assert len(previews) == index + 1
         assert ("Incremental call vs fold: +" if index == 0 else "Incremental call vs fold: -") in previews[-1]
+        model = json.loads(bundle.read_text())["model"]
+        digest = canonical_digest(model)
+        assert model["revision"] in previews[-1] and digest in previews[-1]
         bookmark = repo.get(hand_id)
         assert bookmark.review_status == REVIEW_REVIEWED and bookmark.tags == ("Study",)
         if index == 0:
             assert bookmark.note == "Existing note"
         else:
             assert bookmark.note.startswith("Existing note\n\n") and "conditional model scenario" in bookmark.note
+            assert model["revision"] in bookmark.note and digest in bookmark.note
 
     bundle_data = json.loads(bundle.read_text())
     bundle_data["trace"]["status"] = "abstained"
     bundle.write_text(json.dumps(bundle_data))
     paths = iter((str(bundle), str(key)))
+    monkeypatch.setattr(dialog.QFileDialog, "getOpenFileName", lambda *_args, paths=paths: (next(paths), ""))
     before = repo.get(hand_id).note
     dialog.review_scenario(replay)
     assert warnings == [True] and repo.get(hand_id).note == before
