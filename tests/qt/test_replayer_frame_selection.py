@@ -336,7 +336,7 @@ def test_an_ofc_replay_keeps_selecting_its_round_through_the_slider(make_replaye
     replayer.stateSlider.setValue(1)
     painted = _canvas_png(replayer)
 
-    replayer.select_frame(5)  # a valid index, and not the round the slider shows
+    replayer.select_frame(len(replayer.states) - 1)  # a valid frame other than the slider's
 
     assert replayer.stateSlider.value() == 1
     assert _canvas_png(replayer) == painted, "the OFC canvas must not follow a frame index"

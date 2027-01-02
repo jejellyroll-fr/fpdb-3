@@ -1,0 +1,381 @@
+[
+  {
+    "fantasy_land": [],
+    "game_complete": {
+      "hands_played": 8
+    },
+    "game_start": null,
+    "hand_id": 6,
+    "payouts": [
+      {
+        "amount_displayed": "82.56",
+        "player": "Player 1"
+      },
+      {
+        "amount_displayed": "109.44",
+        "player": "Player 2"
+      }
+    ],
+    "result": {
+      "hand_number": 8,
+      "scores": {
+        "Player 1": "-3",
+        "Player 2": "3"
+      }
+    },
+    "showdown_rows": [
+      {
+        "card_count": 3,
+        "cards": [
+          "Qs",
+          "Qc",
+          "Jd"
+        ],
+        "row": "top"
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "Kh",
+          "Kd",
+          "Kc",
+          "8d",
+          "7d"
+        ],
+        "row": null
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "9h",
+          "8h",
+          "7h",
+          "6h",
+          "5s"
+        ],
+        "row": null
+      },
+      {
+        "card_count": 3,
+        "cards": [
+          "Ah",
+          "8s",
+          "8c"
+        ],
+        "row": "top"
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "Qh",
+          "6s",
+          "6c",
+          "5h",
+          "5d"
+        ],
+        "row": null
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "Js",
+          "Jh",
+          "Jc",
+          "2d",
+          "2c"
+        ],
+        "row": null
+      }
+    ],
+    "table_id": 2,
+    "total": {
+      "scores": {
+        "Player 1": "43",
+        "Player 2": "57"
+      }
+    },
+    "variant": "unresolved"
+  },
+  {
+    "fantasy_land": [],
+    "game_complete": null,
+    "game_start": null,
+    "hand_id": 1,
+    "payouts": [],
+    "result": null,
+    "showdown_rows": [],
+    "table_id": 1,
+    "total": null,
+    "variant": "pineapple"
+  },
+  {
+    "fantasy_land": [
+      {
+        "button_moved": false,
+        "player": "Player 4"
+      },
+      {
+        "button_moved": false,
+        "player": "Player 3"
+      }
+    ],
+    "game_complete": null,
+    "game_start": {
+      "planned_hands": 2
+    },
+    "hand_id": 2,
+    "payouts": [],
+    "result": {
+      "hand_number": 1,
+      "scores": {
+        "Player 3": "4",
+        "Player 4": "-4"
+      }
+    },
+    "showdown_rows": [
+      {
+        "card_count": 3,
+        "cards": [
+          "Kh",
+          "Kc",
+          "9c"
+        ],
+        "row": "top"
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "9s",
+          "7c",
+          "5s",
+          "4d",
+          "3c"
+        ],
+        "row": null
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "Qs",
+          "Qh",
+          "Jh",
+          "Jc",
+          "Td"
+        ],
+        "row": null
+      },
+      {
+        "card_count": 3,
+        "cards": [
+          "As",
+          "Kd",
+          "Js"
+        ],
+        "row": "top"
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "7s",
+          "5h",
+          "4h",
+          "3d",
+          "2s"
+        ],
+        "row": null
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "Qc",
+          "Tc",
+          "8c",
+          "4c",
+          "2c"
+        ],
+        "row": null
+      }
+    ],
+    "table_id": 1,
+    "total": null,
+    "variant": "pineapple"
+  },
+  {
+    "fantasy_land": [],
+    "game_complete": null,
+    "game_start": null,
+    "hand_id": 3,
+    "payouts": [],
+    "result": {
+      "hand_number": 2,
+      "scores": {
+        "Player 3": "2",
+        "Player 4": "-2"
+      }
+    },
+    "showdown_rows": [
+      {
+        "card_count": 3,
+        "cards": [
+          "Ad",
+          "Qh",
+          "Qc"
+        ],
+        "row": "top"
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "Th",
+          "8s",
+          "7d",
+          "5s",
+          "4d"
+        ],
+        "row": null
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "9s",
+          "9h",
+          "9c",
+          "6s",
+          "6c"
+        ],
+        "row": null
+      },
+      {
+        "card_count": 3,
+        "cards": [
+          "As",
+          "Ah",
+          "Kd"
+        ],
+        "row": "top"
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "9d",
+          "8d",
+          "4s",
+          "3c",
+          "2h"
+        ],
+        "row": null
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "Ks",
+          "Qs",
+          "Ts",
+          "3s",
+          "2s"
+        ],
+        "row": null
+      }
+    ],
+    "table_id": 1,
+    "total": {
+      "scores": {
+        "Player 3": "6",
+        "Player 4": "-6"
+      }
+    },
+    "variant": "pineapple"
+  },
+  {
+    "fantasy_land": [
+      {
+        "button_moved": false,
+        "player": "Player 4"
+      }
+    ],
+    "game_complete": null,
+    "game_start": null,
+    "hand_id": 4,
+    "payouts": [],
+    "result": {
+      "hand_number": 3,
+      "scores": {
+        "Player 3": "-15",
+        "Player 4": "15"
+      }
+    },
+    "showdown_rows": [
+      {
+        "card_count": 3,
+        "cards": [
+          "Ad",
+          "Ks",
+          "Kd"
+        ],
+        "row": "top"
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "9d",
+          "5s",
+          "4c",
+          "3c",
+          "2d"
+        ],
+        "row": null
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "Qd",
+          "Jh",
+          "Jd",
+          "6s",
+          "6c"
+        ],
+        "row": null
+      },
+      {
+        "card_count": 3,
+        "cards": [
+          "Kh",
+          "Kc",
+          "Jc"
+        ],
+        "row": "top"
+      },
+      {
+        "card_count": 5,
+        "cards": [
+          "9c",
+          "7h",
+          "5d",
+          "3s",
+          "2s"
+        ],
+        "row": null
+      }
+    ],
+    "table_id": 1,
+    "total": {
+      "scores": {
+        "Player 3": "-9",
+        "Player 4": "9"
+      }
+    },
+    "variant": "pineapple"
+  },
+  {
+    "fantasy_land": [],
+    "game_complete": null,
+    "game_start": null,
+    "hand_id": 5,
+    "payouts": [],
+    "result": null,
+    "showdown_rows": [],
+    "table_id": 1,
+    "total": null,
+    "variant": "pineapple"
+  }
+]
