@@ -400,9 +400,12 @@ def compute_run_winners(players: list[ReplayPlayer], board_runs: list[list[str]]
         info: dict[str, Any] = {"color": color, "board_highlight": frozenset(), "winner": None, "combo": ""}
         real_cards = sum(1 for c in run if c not in ("0", "0x", None))
         if contesting and real_cards >= 5:
-            best_rank = winner = winner_cards = None
-            ranked = [(p, *best_hand(normalized_cards(list(p.holecards or [])), run, base, category,
-                                     ranking_rule=ranking_rule)) for p in contesting]
+            best_rank: tuple | None = None
+            winner: ReplayPlayer | None = None
+            winner_cards: frozenset[str] | None = None
+            ranked = [(p, rank, cards) for p in contesting
+                      for rank, cards in [best_hand(normalized_cards(list(p.holecards or [])), run, base, category,
+                                                    ranking_rule=ranking_rule)]]
             # A missing or invalid Short Deck hand cannot establish a winner.
             if category == "6_holdem":
                 known = [c for p in contesting for c in normalized_cards(list(p.holecards or [])) if _is_real_card(c)]

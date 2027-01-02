@@ -8,10 +8,11 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.Database import Database
-from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules, fixed_limit_timeline
+from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.Importer import Importer
 from tests.test_stud_completion_reload_1616 import CASES, _check_completion_reload, _timeline
+
 
 def _engines(value):
     names = [name.strip() for name in value.split(",") if name.strip()]
