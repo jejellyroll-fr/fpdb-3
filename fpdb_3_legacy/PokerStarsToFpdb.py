@@ -2543,7 +2543,9 @@ class PokerStars(HandHistoryConverter):
                 draw_streets = [
                     s for s in getattr(hand, "holeStreets", []) if s not in ("PREFLOP", "DEAL")
                 ]
-                next_draw = 0
+                # Embedded draw lines are interleaved by player. A single
+                # counter assigns the second player's first draw to round two.
+                next_draw: dict[str, int] = {}
                 seen_initial = False
                 for found in m:
                     player = found.group("PNAME")
@@ -2568,8 +2570,7 @@ class PokerStars(HandHistoryConverter):
                     elif draw_streets:
                         # An embedded draw line: store the kept/drawn cards on the
                         # appropriate draw street instead of overwriting the deal.
-                        target = draw_streets[min(next_draw, len(draw_streets) - 1)]
-                        next_draw += 1
+                        target = self._next_embedded_draw_street(draw_streets, next_draw, player)
                         kept, newcards = self._draw_cards(
                             hand, target, player, oldcards.split(" ") if oldcards else [], newcards
                         )
@@ -2627,6 +2628,14 @@ class PokerStars(HandHistoryConverter):
                     mucked=False,
                     dealt=False,
                 )
+
+    @staticmethod
+    def _next_embedded_draw_street(streets: list[str], counters: dict[str, int], player: str) -> str:
+        index = counters.get(player, 0)
+        if index >= len(streets):
+            raise FpdbHandPartial("Too many embedded draws for a player")
+        counters[player] = index + 1
+        return streets[index]
 
     @staticmethod
     def _draw_cards(hand, street, player, kept, newcards):
