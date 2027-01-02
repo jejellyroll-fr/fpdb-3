@@ -142,6 +142,20 @@ class SnapshotLookup:
                     raise UnverifiableIdentity("Stored origin is unresolved")
                 with private_parse_logging():
                     hand = hand_factory(hand_id, self.db.config, self.db)
+                # The general hand factory does not reload the external tournament
+                # number. Recover it from the stored ownership link for comparison.
+                cursor = self.connection.cursor()
+                cursor.execute("SELECT h.tourneyId,t.siteTourneyNo,tt.siteId,g.siteId FROM Hands h "
+                               "JOIN Gametypes g ON g.id=h.gametypeId "
+                               "LEFT JOIN Tourneys t ON t.id=h.tourneyId "
+                               "LEFT JOIN TourneyTypes tt ON tt.id=t.tourneyTypeId WHERE h.id=?", (hand_id,))
+                tournament = cursor.fetchone()
+                cursor.close()
+                if tournament is None or (tournament[0] is not None and (
+                    tournament[1] is None or tournament[2] != tournament[3]
+                )):
+                    raise UnverifiableIdentity("Stored tournament ownership cannot be verified")
+                hand.tourNo = tournament[1]
                 hand.source_provenance = decision
                 state = state_from_hand(hand, namespace, stored=True)
                 if state is None:
