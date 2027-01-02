@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from .Configuration import CONFIG_PATH
 from .research_export_manifest import content_hash
-from .research_study_layouts import LayoutPanel, StudyLayout, _definition_reference, encode_layout
+from .research_study_layouts import LayoutPanel, StudyLayout, _definition_reference, encode_layout, layout_context
 from .study_store_lock import study_store_lock
 
 
@@ -38,7 +38,6 @@ def _validate(shortcut):
     valid_room = shortcut.room is None or isinstance(shortcut.room, str) and bool(shortcut.room)
     valid_layout = shortcut.layout_id is None or (
         isinstance(shortcut.layout_id, str) and bool(re.fullmatch(r"[0-9a-f]{32}", shortcut.layout_id))
-        and shortcut.room is None and shortcut.format is None
     )
     if not all((valid_id, valid_dependency, valid_label, valid_study, valid_room, valid_layout, shortcut.format in (None, "cash", "tournament"))):
         raise ValueError("Invalid local study shortcut")
@@ -57,20 +56,32 @@ def _layout_dependency(layout, registry):
     return content_hash(data)
 
 
-def create_layout_shortcut(layout_store, layout_id, label):
+def create_layout_shortcut(layout_store, layout_id, label, *, room=None, study_format=None):
     """Reference a local layout by its persistent ID and current definition."""
     layout = layout_store.load_id(layout_id)
-    return _validate(StudyShortcut(uuid4().hex, label, layout.study_id,
-                                   _layout_dependency(layout, layout_store.registry), layout_id=layout_id))
+    shortcut = _validate(StudyShortcut(uuid4().hex, label, layout.study_id,
+                                      _layout_dependency(layout, layout_store.registry), room, study_format, layout_id))
+    layout_context(layout, layout_store.registry, shortcut_context(shortcut))
+    return shortcut
 
 
-def resolve_layout_shortcut(shortcut, layout_store):
+def shortcut_context(shortcut):
+    context = {} if shortcut.format is None else {"tournament": shortcut.format == "tournament"}
+    if shortcut.room is not None:
+        context["site"] = shortcut.room
+    return context
+
+
+def resolve_layout_shortcut(shortcut, layout_store, *, available_rooms=()):
     _validate(shortcut)
     if shortcut.layout_id is None:
         raise ValueError("Shortcut does not refer to a layout")
     layout = layout_store.load_id(shortcut.layout_id)
     if layout.study_id != shortcut.study_id or _layout_dependency(layout, layout_store.registry) != shortcut.dependency:
         raise ValueError("Layout or metric dependency has changed")
+    if shortcut.room is not None and shortcut.room not in available_rooms:
+        raise ValueError("Requested room is unavailable")
+    layout_context(layout, layout_store.registry, shortcut_context(shortcut))
     return layout
 
 

@@ -140,14 +140,32 @@ def layout_from_model(model: StudyDashboardModel, name: str, charts: dict[str, s
                        state.cross_filters)
 
 
-def open_layout(layout: StudyLayout, registry: StudyRegistry) -> StudyDashboardModel:
+def layout_context(layout: StudyLayout, registry: StudyRegistry, context: dict | None = None) -> dict:
+    """Validate local population context against every selected panel."""
+    context = dict(context or {})
+    if any(key not in {"site", "tournament"} for key in context):
+        raise ValueError("Unsupported local layout context")
+    if ("site" in context and (not isinstance(context["site"], str) or not context["site"])
+            or "tournament" in context and not isinstance(context["tournament"], bool)):
+        raise ValueError("Invalid local layout context")
+    study = registry.get(layout.study_id)
+    for panel in layout.panels:
+        filters = study.panel(panel.id).query.resolved()[1]
+        for key, value in context.items():
+            if key in filters and filters[key] != value:
+                raise ValueError(f"Local context conflicts with panel {panel.id}: {key}")
+    return context
+
+
+def open_layout(layout: StudyLayout, registry: StudyRegistry, *, context_filters: dict | None = None) -> StudyDashboardModel:
     """Create independent state, leaving the built-in study unchanged."""
     validate_layout(layout, registry)
+    context = layout_context(layout, registry, context_filters)
     study = registry.get(layout.study_id)
     originals = {p.id: p for p in study.panels}
     panels = tuple(replace(originals[p.id], group_by=p.grouping) for p in layout.panels)
     study = replace(study, panels=panels, default_panel=panels[0].id)
-    selection = StudySelection(study, effective_filters=study.base_filters)
+    selection = StudySelection(study, context_filters=context, effective_filters={**study.base_filters, **context})
     model = StudyDashboardModel(selection, min_sample=layout.min_sample)
     model.set_comparison(layout.comparison)
     for panel in layout.panels:
