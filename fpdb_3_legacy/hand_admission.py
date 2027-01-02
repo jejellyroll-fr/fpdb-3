@@ -197,7 +197,7 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
                 conflicts += 1
                 continue
             if all(previous_source == source and _compatible(previous, facts)
-                   and (previous_actions is None or actions is None or previous_actions == actions)
+                   and previous_actions == actions
                    for previous, previous_source, previous_actions in known[key]):
                 duplicates += 1
                 known[key].add((facts, source, actions))
