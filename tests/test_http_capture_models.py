@@ -716,7 +716,9 @@ def test_gui_replayer_builds_ofc_replay_model_without_hand_factory():
     assert len(model.states) >= len(ofc_hand.rounds) + 1
     first_player = ofc_hand.rounds[0]["player"]
     first_place_state = next(state for state in model.states if state.phase == "place")
-    assert first_place_state.current_round == ofc_hand.rounds[0]
+    assert first_place_state.current_round["player"] == first_player
+    assert first_place_state.current_round["placed"] == ofc_hand.rounds[0]["placed"]
+    assert "dealt" not in first_place_state.current_round
     assert {
         row: [card for card in cards if card != "--"]
         for row, cards in first_place_state.visible_rows[first_player].items()
@@ -760,16 +762,16 @@ def test_gui_replayer_uses_private_ofc_deal_phase_only_when_capture_has_dealt_ca
 
     model = replayer._build_ofc_replay_model(ofc_hand)
 
-    assert [state.phase for state in model.states] == ["deal", "place", "place", "result"]
-    assert model.states[0].pending_cards == ["2c", "2d", "2h"]
+    assert [state.phase for state in model.states] == ["deal", "place", "result"]
+    assert model.states[0].pending_cards == ["0", "0", "0"]
     assert not any(
         card and card != "--"
         for row in ("top", "middle", "bottom")
         for card in model.states[0].visible_rows["alice"][row]
     )
-    assert model.states[2].placed_cards == ["2c", "2d", "2h"]
-    assert model.states[2].round_index == 1
-    assert model.states[2].visible_rows["alice"] == {
+    assert model.states[1].placed_cards == ["2c", "2d", "2h"]
+    assert model.states[1].round_index == 1
+    assert model.states[1].visible_rows["alice"] == {
         "top": ["2c", "--", "--"],
         "middle": ["2d", "--", "--", "--", "--"],
         "bottom": ["2h", "--", "--", "--", "--"],
@@ -823,14 +825,12 @@ def test_gui_replayer_models_ofcp_public_initial_five_then_private_three():
 
     model = replayer._build_ofc_replay_model(ofc_hand)
 
-    assert [state.phase for state in model.states] == ["deal", "place", "deal", "place", "result"]
-    assert model.states[0].pending_cards == ["As", "Kd", "Qh", "Jh", "10h"]
-    assert model.states[0].private_pending is False
-    assert model.states[2].pending_cards == ["0", "0", "0"]
-    assert model.states[2].private_pending is True
-    assert model.states[3].placed_cards == ["2c", "3d"]
-    assert model.states[3].visible_rows["alice"]["middle"] == ["Kd", "2c", "--", "--", "--"]
-    assert model.states[3].visible_rows["alice"]["bottom"] == ["Qh", "Jh", "10h", "3d", "--"]
+    # Placements alone cannot establish a deal or the identities of dealt cards.
+    assert [state.phase for state in model.states] == ["place", "place", "result"]
+    assert all(not state.pending_cards for state in model.states)
+    assert model.states[1].placed_cards == ["2c", "3d"]
+    assert model.states[1].visible_rows["alice"]["middle"] == ["Kd", "2c", "--", "--", "--"]
+    assert model.states[1].visible_rows["alice"]["bottom"] == ["Qh", "Jh", "Th", "3d", "--"]
 
 
 def test_swc_adapter_extracts_collections_from_event_table_messages():

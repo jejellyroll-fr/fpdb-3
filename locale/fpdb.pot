@@ -2970,6 +2970,63 @@ msgstr ""
 msgid "This hand has no big blind to count amounts in"
 msgstr ""
 
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiStudyDashboard.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Hero"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
+msgid "Unknown"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "pts"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Unassigned rows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Bottom"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Middle"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Top"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Middle or bottom"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Unknown row"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Session total"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Final result"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback is unavailable because this capture has no timeline."
+msgstr ""
+
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "More options…"
 msgstr ""
@@ -3626,15 +3683,6 @@ msgstr ""
 msgid "Rate"
 msgstr ""
 
-#: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/longitudinal_curve_widget.py
-#: fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/replay_range_dialog.py
-#: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Unknown"
-msgstr ""
-
 #: fpdb_3_legacy/GuiResearchBrowser.py fpdb_3_legacy/gui_import_origin.py
 #: fpdb_3_legacy/hh_batch_dialog.py fpdb_3_legacy/research_decision_dialog.py
 msgid "Unsupported"
@@ -4159,14 +4207,6 @@ msgstr ""
 msgid "Sample is out of date. Refresh to measure it again."
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py
-#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py
-msgid "Hero"
-msgstr ""
-
 #: fpdb_3_legacy/GuiStudyDashboard.py
 msgid "Selected population"
 msgstr ""
@@ -4618,6 +4658,14 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Choose a layout"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "A shortcut for this layout already exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Replace shortcut?"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -5994,7 +6042,7 @@ msgid ">>"
 msgstr ""
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
-msgid "Open DB Replayer"
+msgid "Open Replayer"
 msgstr ""
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
@@ -6007,6 +6055,14 @@ msgstr ""
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 msgid "SwC"
+msgstr ""
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Use the shared Replayer"
+msgstr ""
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Open Replayer to review this saved OFC hand."
 msgstr ""
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
@@ -12863,7 +12919,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 11:41+0100\n"
+"POT-Creation-Date: 2027-01-02 12:31+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"

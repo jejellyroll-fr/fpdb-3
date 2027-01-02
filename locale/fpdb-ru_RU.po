@@ -3244,6 +3244,10 @@ msgid "Auto-play hands"
 msgstr "Автосохранение изменений"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Bottom"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Calculated low"
 msgstr ""
 
@@ -3286,6 +3290,11 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "Проигрыватель раздач FPDB"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Final result"
+msgstr "Чистый результат (BB)"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Flush"
@@ -3333,6 +3342,15 @@ msgstr ""
 msgid "Hand >|"
 msgstr "Раздача"
 
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiStudyDashboard.py
+#: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiTrackerMigration.py
+#: fpdb_3_legacy/filter_model/definitions.py
+#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+msgid "Hero"
+msgstr "Герой"
+
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
 msgid "Hide Cards"
@@ -3350,6 +3368,16 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "List the hand's actions and jump to one of them (A)"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Middle"
+msgstr "Средний цвет:"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Middle or bottom"
+msgstr "Средний цвет:"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3421,6 +3449,10 @@ msgid "Play or pause"
 msgstr "Имя пользователя"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Playback is unavailable because this capture has no timeline."
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Playback speed"
 msgstr ""
 
@@ -3470,6 +3502,12 @@ msgstr ""
 #, fuzzy
 msgid "Send this hand's preflop decisions to PreflopAdvisor"
 msgstr "Отправить префлоп-решения этой раздачи в PreflopAdvisor"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Session Stats"
+msgid "Session total"
+msgstr "Статистика по сессиям"
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/hand_share_dialog.py
 #, fuzzy
@@ -3564,8 +3602,34 @@ msgid "Three of a kind"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "Top"
+msgstr "Для:"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Two pair"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Unassigned rows"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/GuiResearchBrowser.py
+#: fpdb_3_legacy/longitudinal_curve_widget.py
+#: fpdb_3_legacy/native_room_totals_dialog.py
+#: fpdb_3_legacy/replay_range_dialog.py
+#: fpdb_3_legacy/research_decision_dialog.py
+#: fpdb_3_legacy/research_shared_dialog.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown"
+msgstr "Неизвестный сайт"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Unknown Site"
+msgid "Unknown row"
+msgstr "Неизвестный сайт"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -3590,6 +3654,11 @@ msgstr ""
 #, fuzzy, python-format
 msgid "cashout %s"
 msgstr "EV-кэшаут"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "pts"
+msgstr "Действия"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-format
@@ -4386,17 +4455,6 @@ msgid "Try one of these:"
 msgstr "Попробуйте один из этих:"
 
 #: fpdb_3_legacy/GuiResearchBrowser.py
-#: fpdb_3_legacy/longitudinal_curve_widget.py
-#: fpdb_3_legacy/native_room_totals_dialog.py
-#: fpdb_3_legacy/replay_range_dialog.py
-#: fpdb_3_legacy/research_decision_dialog.py
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-#| msgid "Unknown Site"
-msgid "Unknown"
-msgstr "Неизвестный сайт"
-
-#: fpdb_3_legacy/GuiResearchBrowser.py
 #, fuzzy, python-brace-format
 msgid "Unknown group-by dimension(s): {names}. Known: {known}."
 msgstr "Неизвестные измерения группировки: {names}. Известные: {known}."
@@ -4690,15 +4748,6 @@ msgstr "Сравнить с полем"
 msgid "Decision threshold not applied to hand counts."
 msgstr ""
 
-#: fpdb_3_legacy/GuiStudyDashboard.py fpdb_3_legacy/GuiStudyExplorer.py
-#: fpdb_3_legacy/GuiTrackerMigration.py
-#: fpdb_3_legacy/filter_model/definitions.py
-#: fpdb_3_legacy/player_scatter_dialog.py fpdb_3_legacy/research_labels.py
-#: fpdb_3_legacy/research_shared_dialog.py
-#, fuzzy
-msgid "Hero"
-msgstr "Герой"
-
 #: fpdb_3_legacy/GuiStudyDashboard.py
 #, python-brace-format
 msgid "Hero: {hero} · Field: {field}"
@@ -4910,6 +4959,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "6-max"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "A shortcut for this layout already exists. Replace it?"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -5129,6 +5182,11 @@ msgstr ""
 #, fuzzy
 msgid "Remove criterion"
 msgstr "Удалить условие"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Replace shortcut?"
+msgstr "Сохранить раздачу"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
@@ -6810,13 +6868,17 @@ msgstr "MIDDLE:"
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
-msgid "Open DB Replayer"
-msgstr "Открыть проигрыватель БД"
+msgid "Open Hand Folder"
+msgstr "Открыть папку раздач"
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
-msgid "Open Hand Folder"
-msgstr "Открыть папку раздач"
+msgid "Open Replayer"
+msgstr "Открыть проигрыватель БД"
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Open Replayer to review this saved OFC hand."
+msgstr ""
 
 #: fpdb_3_legacy/capture/swc_poker_console.py
 #, fuzzy
@@ -6867,6 +6929,10 @@ msgstr "SwC Poker - Консоль захвата и проигрыватель"
 #, fuzzy
 msgid "TOP :"
 msgstr "TOP:"
+
+#: fpdb_3_legacy/capture/swc_poker_console.py
+msgid "Use the shared Replayer"
+msgstr ""
 
 #: fpdb_3_legacy/cards_table_dialog.py fpdb_3_legacy/session_guard_dialog.py
 #, fuzzy
@@ -14412,7 +14478,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 11:41+0100\n"
+"POT-Creation-Date: 2027-01-02 12:31+0100\n"
 "PO-Revision-Date: 2011-06-16 13:21+0000\n"
 "Last-Translator: Lexej <alexej@glyvin.com>\n"
 "Language-Team: Russian (Russia) (http://www.transifex.net/projects/p/fpdb/"

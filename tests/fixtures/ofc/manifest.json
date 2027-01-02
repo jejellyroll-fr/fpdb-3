@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "baseline": "1f522a0c104bfd5b6bffa5a316218ba816b5a7e0",
+  "samples": [
+    {
+      "source": "synthetic_http",
+      "reference": "tests/test_http_capture_models.py::_normalized_complete_ofc_hand",
+      "hand_id": 777001,
+      "scores": {"alice": 5, "bob": -5},
+      "final_card_count": 26,
+      "snapshots": 2,
+      "unknown": ["exact intermediate decisions"]
+    },
+    {
+      "source": "local_native_redacted",
+      "file": "native_local_redacted.json",
+      "reference": "Private local archive, normalized with the baseline native decoder",
+      "review": "Signed scores and session markers checked against dealer text; row ownership remains unknown",
+      "hands": 6,
+      "scored_hands": 4,
+      "rows_present": 4,
+      "starts": 1,
+      "ends": 1,
+      "unknown": ["row ownership", "five-card row roles", "placement order", "discard identities"]
+    }
+  ],
+  "gaps": [
+    "No verified native placement history in the inspected archive",
+    "No reviewed real three-player sample",
+    "Documented table examples do not establish variant or completeness by themselves"
+  ]
+}
