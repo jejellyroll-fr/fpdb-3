@@ -20,10 +20,12 @@ from __future__ import annotations
 ########################################################################
 import datetime
 import re
+from dataclasses import replace
 from decimal import Decimal
 
 from fpdb_3_legacy import MergeStructures
 from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
+from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -285,6 +287,28 @@ class Merge(HandHistoryConverter):
             ["tour", "draw", "pl"],
             ["tour", "draw", "nl"],
         ]
+
+    def processHand(self, handText):
+        """The Merge XML header identifies a format, without identifying a skin."""
+        declaration = self.source_declaration
+        if declaration and (
+            declaration.kind != SourceKind.NATIVE or declaration.room != "Merge"
+            or declaration.network not in (None, "Merge") or declaration.id_namespace not in (None, "Merge")
+        ):
+            self.provenance_counts[SourceReason.CONFLICT.value] = (
+                self.provenance_counts.get(SourceReason.CONFLICT.value, 0) + 1
+            )
+            raise FpdbParseError("Conflicting Merge source declaration")
+        header = self.re_HandInfo.search(handText)
+        if header is None:
+            raise FpdbParseError("Missing Merge source header")
+        source_id = f"{header['HID1']}-{header['HID2']}"
+        hand = super().processHand(handText)
+        if str(hand.handid) != header['HID1'] + header['HID2']:
+            raise FpdbParseError("Conflicting Merge hand identifier")
+        decision = resolve_provenance(text_format="Merge", compatible_room="Merge", declaration=declaration)
+        hand.source_provenance = replace(decision, source_hand_id=source_id)
+        return hand
 
     def parseHeader(self, handText, whole_file):
         gametype = self.determineGameType(handText)
