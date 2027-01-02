@@ -22,7 +22,7 @@ ENGINES = ["sqlite", *filter(None, os.environ.get("FPDB_ADMISSION_ENGINES", "").
 DECLARATION = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
 
 
-def _import(config, path, barrier=None):
+def _import(config, path):
     db = Database(config)
     importer = Importer(None, {"testData": False, "threads": 1}, config)
     importer.database.disconnect()
@@ -37,16 +37,27 @@ def _import(config, path, barrier=None):
     importer.zmq_sender = Sender()
     try:
         assert importer.addImportFile(str(path), source_declaration=DECLARATION)
-        if barrier is not None:
-            barrier.wait(timeout=30)
         result = importer.runImport()
         return result[:3], sent
     finally:
         importer.close()
 
 
+def _reference_counts(tmp_path, source):
+    directory = tmp_path / "reference"
+    directory.mkdir()
+    config = build_config(directory, config_file=ROOT / "HUD_config.xml.example")
+    db = Database(config)
+    try:
+        db.recreate_tables()
+    finally:
+        db.disconnect()
+    assert _import(config, source)[0] == (1, 0, 0)
+    return {table: len(rows) for table, rows in _snapshot(config).items()}
+
+
 @pytest.mark.parametrize("backend", ENGINES)
-def test_concurrent_conflicting_tournament_leaves_no_orphans(tmp_path, backend):
+def test_concurrent_conflicting_tournament_leaves_no_orphans(tmp_path, backend, monkeypatch):
     if backend not in {"sqlite", "postgresql", "mariadb", "mysql"}:
         pytest.fail("Unsupported disposable backend")
     with ExitStack() as stack:
@@ -70,8 +81,16 @@ def test_concurrent_conflicting_tournament_leaves_no_orphans(tmp_path, backend):
         for path, content in zip(paths, (cash, tournament), strict=True):
             path.write_text(content, encoding="utf-8")
         barrier = Barrier(2)
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            results = list(pool.map(lambda path: _import(config, path, barrier), paths))
+        original_lock = Database.lock_hand_admission
+
+        def simultaneous_admission(db):
+            barrier.wait(timeout=30)
+            return original_lock(db)
+
+        with monkeypatch.context() as patch:
+            patch.setattr(Database, "lock_hand_admission", simultaneous_admission)
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                results = list(pool.map(lambda path: _import(config, path), paths))
         assert sorted(result for result, _ in results) == [(0, 0, 1), (1, 0, 0)]
         winner = next(i for i, (result, _) in enumerate(results) if result[0])
         assert [len(sent) for _, sent in results] == ([1, 0] if winner == 0 else [0, 1])
@@ -90,6 +109,7 @@ def test_concurrent_conflicting_tournament_leaves_no_orphans(tmp_path, backend):
         finally:
             db.disconnect()
         before = _snapshot(config)
+        assert {table: len(rows) for table, rows in before.items()} == _reference_counts(tmp_path, paths[winner])
         assert _import(config, paths[winner]) == ((0, 1, 0), [])
         assert _import(config, paths[1 - winner]) == ((0, 0, 1), [])
         assert _snapshot(config) == before
