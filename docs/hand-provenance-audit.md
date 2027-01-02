@@ -50,3 +50,14 @@ an ID namespace. The parser counts this as explicit, unresolved evidence.
 The provenance storage change excludes unresolved hands from statistics and
 live HUD publication. Use the read-only audit and independent evidence before
 treating such attribution as verified.
+
+## Declared converted histories
+
+For supported PokerStars-format exports, the manual import preview accepts a
+converted history when the original room is supported, the original ID
+namespace is supplied, and the user attests that the IDs are the original room’s
+hand IDs. Use a stable namespace for the original room’s ID system. The stored
+provenance retains the converted source kind, optional converter, namespace and
+hand ID. An explicit conflicting header or an ID the legacy numeric schema
+cannot represent is refused. The attestation records the user’s declaration and
+does not independently verify the converter or the original history.

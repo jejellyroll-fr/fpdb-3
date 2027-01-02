@@ -14,7 +14,6 @@ from fpdb_3_legacy.hand_provenance import (
     SourceKind,
     SourceReason,
     native_room_names,
-    resolve_provenance,
 )
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError
 from fpdb_3_legacy.parse_logging import private_parse_logging
@@ -102,9 +101,9 @@ def _inspect_block(block, ordinal, config, declaration):
         status = PreviewStatus.AMBIGUOUS if not room or room == "Poker" else PreviewStatus.UNSUPPORTED
         return None, PreviewHand(ordinal, status, SourceReason.MISSING.value)
     converted = declaration is not None and declaration.kind == SourceKind.CONVERTED
-    parser_class = GGPoker if gg_declared else PokerStars
+    parser_class = GGPoker if gg_declared and not converted else PokerStars
     parser = parser_class(
-        config, in_path="preview.txt", autostart=False, source_declaration=None if converted else declaration
+        config, in_path="preview.txt", autostart=False, source_declaration=declaration
     )
     try:
         hand = parser.processHand(block)
@@ -116,12 +115,6 @@ def _inspect_block(block, ordinal, config, declaration):
         return None, PreviewHand(ordinal, status, reason)
 
     decision = hand.source_provenance
-    if converted:
-        header = decision.room if decision and decision.reason == SourceReason.EXPLICIT else "PokerStars"
-        proposed = resolve_provenance(text_format="PokerStars", header_room=header, declaration=declaration)
-        status = PreviewStatus.CONFLICTING if proposed.reason == SourceReason.CONFLICT else PreviewStatus.UNSUPPORTED
-        reason = SourceReason.CONFLICT if status == PreviewStatus.CONFLICTING else SourceReason.REFUSED
-        return None, PreviewHand(ordinal, status, reason.value)
     if decision is None or not decision.resolved:
         return None, PreviewHand(
             ordinal, PreviewStatus.AMBIGUOUS, decision.reason.value if decision else "missing_evidence"
@@ -134,8 +127,8 @@ def preview_stars_origins(text, config, declaration=None, *, lookup_stored=None,
 
     ``lookup_stored`` may provide a read-only snapshot of legacy identities for
     the parsed, declared hands. Without it, duplicates are checked in the
-    selection only. Converted sources remain unsupported until lossless storage
-    is available. The result contains no hand text, names or paths.
+    selection only. Converted sources require an explicit original-ID
+    attestation and namespace. The result contains no hand text, names or paths.
     """
     _validate_input(text, declaration)
     if cancelled():
