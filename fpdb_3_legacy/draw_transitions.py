@@ -190,7 +190,7 @@ def _raise_kind(aggression_count: int, player: str, checked: set[str]) -> str:
     return "check_raise" if player in checked else "raise"
 
 
-def _pressure_by_action(events: Sequence[DrawTransitionEvent]) -> dict[int, DrawPressure]:
+def _pressure_by_action(events: Sequence[DrawTransitionEvent]) -> dict[int, DrawPressure]:  # noqa: C901, PLR0912 - existing cohesive routine
     """Track actual aggression and checks, including intervening multiway actions."""
     result: dict[int, DrawPressure] = {}
     street = -1
