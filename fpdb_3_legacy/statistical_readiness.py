@@ -48,15 +48,25 @@ def _state(expected_revision, evidence):
     return evidence.outcome
 
 
+def _valid_revision(value):
+    return value is None or (isinstance(value, str) and bool(value.strip()))
+
+
 def _valid_evidence(item, names, source_revisions, indexed):
+    if not isinstance(item.key.hand_id, int) or isinstance(item.key.hand_id, bool):
+        return False
+    if not _valid_revision(item.source_revision):
+        return False
     key = (item.key.rule, item.key.hand_id)
-    if key in indexed or key[0] not in names or key[1] not in source_revisions or isinstance(key[1], bool):
+    if key in indexed or key[0] not in names or key[1] not in source_revisions:
         return False
     if not isinstance(item.key.version, int) or isinstance(item.key.version, bool) or item.key.version < 1:
         return False
     if item.outcome not in {"calculated", "pending", "failed", "excluded"}:
         return False
-    return item.outcome != "excluded" or bool(item.exclusion_reason)
+    return item.outcome != "excluded" or (
+        isinstance(item.exclusion_reason, str) and bool(item.exclusion_reason.strip())
+    )
 
 
 def statistical_readiness(rules: Iterable[str], source_revisions: Mapping[int, str | None],
@@ -65,12 +75,15 @@ def statistical_readiness(rules: Iterable[str], source_revisions: Mapping[int, s
 
     Missing evidence is pending. An unverified or changed source makes existing
     evidence stale. An exclusion requires an explicit evaluated reason.
+    Invalid scope revisions or evidence reject the entire request.
     """
     names = tuple(sorted(set(rules)))
     if not names or any(name not in RULES for name in names):
         raise ValueError("Unknown or empty statistical rule selection")
     if any(not isinstance(hand, int) or isinstance(hand, bool) or hand <= 0 for hand in source_revisions):
         raise ValueError("Invalid hand scope")
+    if any(not _valid_revision(revision) for revision in source_revisions.values()):
+        raise ValueError("Invalid source revision")
     indexed: dict[tuple[str, int], WorkEvidence] = {}
     for item in evidence:
         key = (item.key.rule, item.key.hand_id)

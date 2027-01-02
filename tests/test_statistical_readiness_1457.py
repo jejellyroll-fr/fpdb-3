@@ -43,3 +43,24 @@ def test_readiness_requires_matching_version_source_and_evaluated_exclusion():
         statistical_readiness([rule], {1: "original"}, [replace(item, outcome="excluded")])
     with pytest.raises(ValueError):
         statistical_readiness(["unknown"], {1: "original"}, [])
+
+
+@pytest.mark.parametrize("reason", [None, "", "  ", 1, True])
+def test_exclusion_requires_a_nonempty_text_reason(reason):
+    rule = "squeeze"
+    item = WorkEvidence(WorkKey(rule, RULES[rule].version, 1), "original", "excluded", reason)
+    with pytest.raises(ValueError):
+        statistical_readiness([rule], {1: "original"}, [item])
+
+
+def test_invalid_revisions_and_noninteger_evidence_ids_cannot_be_ready():
+    rule = "squeeze"
+    item = WorkEvidence(WorkKey(rule, RULES[rule].version, 1), "original", "calculated")
+    for revision in (1, True, "", "  "):
+        with pytest.raises(ValueError):
+            statistical_readiness([rule], {1: revision}, [replace(item, source_revision=revision)])
+    for hand in (1.0, True):
+        with pytest.raises(ValueError):
+            statistical_readiness([rule], {1: "original"}, [replace(item, key=replace(item.key, hand_id=hand))])
+    with pytest.raises(ValueError):
+        statistical_readiness([rule], {1: "original"}, [replace(item, source_revision=1)])
