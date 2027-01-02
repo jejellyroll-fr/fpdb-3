@@ -459,6 +459,59 @@ def test_concurrent_publications_preserve_the_first_private_mapping(tmp_path, re
         second_job.release()
 
 
+_RACE_BEFORE_COMMIT = """
+import os, time
+from pathlib import Path
+from fpdb_3_legacy.hh_batch import staging, worker
+root = Path(os.environ["SAVE_RACE_ROOT"])
+commit = staging.commit
+def gated(*args, **kwargs):
+    (root / str(os.getpid())).touch()
+    deadline = time.monotonic() + 30
+    while not (root / "go").exists():
+        if time.monotonic() >= deadline:
+            raise TimeoutError
+        time.sleep(0.01)
+    return commit(*args, **kwargs)
+staging.commit = gated
+raise SystemExit(worker.main())
+"""
+
+
+def test_independent_save_workers_cannot_conflict_on_private_mapping(tmp_path, reviewed, monkeypatch):
+    preview, source, output, mapping = reviewed
+    gate = tmp_path / "gate"
+    gate.mkdir()
+    monkeypatch.setenv("SAVE_RACE_ROOT", str(gate))
+    monkeypatch.setattr(client, "_worker_command", lambda: [sys.executable, "-c", _RACE_BEFORE_COMMIT])
+    previews = [replace(preview, mapping={"names": {"New": alias}}) for alias in ("bob", "carol")]
+    destinations = [tmp_path / "first", tmp_path / "second"]
+    with client.BatchJob.start_save(previews[0], destinations[0]) as first, client.BatchJob.start_save(
+        previews[1], destinations[1]
+    ) as second:
+        jobs = (first, second)
+        deadline = time.monotonic() + 30
+        while len(list(gate.iterdir())) < 2:
+            assert time.monotonic() < deadline and not any(job.done() for job in jobs), "workers did not reach gate"
+            time.sleep(0.01)
+        (gate / "go").touch()
+        outcomes = []
+        for job in jobs:
+            try:
+                job.result(30)
+            except BatchError as error:
+                outcomes.append(error.code)
+            else:
+                outcomes.append("saved")
+    assert sorted(outcomes) == ["save.mapping_conflict", "saved"]
+    winner = outcomes.index("saved")
+    assert (destinations[winner] / "hands_0.txt").read_bytes() == b"masked output"
+    assert not destinations[1 - winner].exists()
+    assert json.loads(mapping.read_bytes())["names"] == {"Synthetic": "alice", "New": ("bob", "carol")[winner]}
+    assert source.read_bytes() == b"synthetic source" and output.read_bytes() == b"masked output"
+    assert not list(tmp_path.glob(f"{staging.PARTIAL_PREFIX}*"))
+
+
 def test_mapping_replaced_between_check_and_move_is_restored(tmp_path, reviewed, monkeypatch):
     preview, _source, _output, mapping = reviewed
     destination = tmp_path / "saved"
