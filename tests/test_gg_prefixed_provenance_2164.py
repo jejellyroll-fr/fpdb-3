@@ -12,6 +12,15 @@ from tests.test_study_provenance_2164 import study_db
 __all__ = ["study_db"]
 
 
+def test_tab_separated_header_keeps_source_identity(legacy_config):
+    source = history().replace("Poker Hand #", "Poker\tHand\t#", 1)
+    parser = GGPoker(legacy_config, in_path="synthetic.txt", autostart=False, sitename="GGPoker")
+    parser.setFileType("", "utf8")
+    parser.whole_file = source
+    hand = parser.processHand(source)
+    assert hand.source_provenance.source_hand_id == "SD123456789"
+
+
 @pytest.mark.parametrize("prefix", ["SD", "OM"])
 def test_prefixed_header_is_provisional_unless_declared(legacy_config, prefix):
     source = history().replace("SD123456789", prefix + "123456789")
