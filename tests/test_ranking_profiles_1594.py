@@ -7,6 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, resolve_provenance
 from fpdb_3_legacy.ranking_profiles import load_registry, select_hand_profile, select_profile, validate_registry
 from fpdb_3_legacy.short_deck_reference import exact_equity, rank_hand
 
@@ -121,6 +122,9 @@ def test_undated_conflicting_sources_do_not_certify_a_rule(registry, start, end,
 def test_parser_metadata_is_sufficient_and_payout_is_never_read(registry, monkeypatch):
     class ParsedHand:
         sitename = "Test Skin"
+        source_provenance = resolve_provenance(
+            text_format="PokerStars", declaration=SourceDeclaration("Test Skin", SourceKind.NATIVE)
+        )
         startTime = date(2021, 4, 1)
         gametype = {"type": "ring", "category": "6_holdem"}
 
@@ -131,6 +135,19 @@ def test_parser_metadata_is_sufficient_and_payout_is_never_read(registry, monkey
     monkeypatch.setattr("fpdb_3_legacy.ranking_profiles.load_registry", lambda: registry)
     result = select_hand_profile(ParsedHand(), operation="equity", engine="test/1", supported_rules={STRAIGHT})
     assert result.rule_id == STRAIGHT
+
+
+@pytest.mark.parametrize("source_room", [None, "Other Skin"])
+def test_hand_selection_rejects_unproven_or_mismatched_room(registry, monkeypatch, source_room):
+    source = (
+        resolve_provenance(text_format="PokerStars", declaration=SourceDeclaration(source_room, SourceKind.NATIVE))
+        if source_room else resolve_provenance(text_format="PokerStars", compatible_room="Test Skin")
+    )
+    hand = SimpleNamespace(sitename="Test Skin", source_provenance=source, startTime=date(2021, 4, 1),
+                           gametype={"type": "ring", "category": "6_holdem"})
+    monkeypatch.setattr("fpdb_3_legacy.ranking_profiles.load_registry", lambda: registry)
+    result = select_hand_profile(hand, operation="ranking", engine="test/1", supported_rules={STRAIGHT})
+    assert not result.available and result.reason == "unverified_room"
 
 
 @pytest.mark.parametrize(("hand", "reason"), [
