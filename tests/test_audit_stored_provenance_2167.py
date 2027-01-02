@@ -48,7 +48,8 @@ def test_stored_provenance_counts_are_private_and_read_only(tmp_path):
     assert "Private room" not in json.dumps(report)
     assert hashlib.sha256(path.read_bytes()).digest() == before
     script = Path(__file__).resolve().parents[1] / "tools" / "audit_hand_provenance.py"
-    result = subprocess.run([sys.executable, str(script), "--database", str(path), "--format", "json"],
+    # The interpreter and script are fixed by the test environment.
+    result = subprocess.run([sys.executable, str(script), "--database", str(path), "--format", "json"],  # nosec B603  # nosemgrep
                             capture_output=True, text=True, check=True, cwd=tmp_path)
     assert json.loads(result.stdout)["stored_provenance"] == report["stored_provenance"]
 
