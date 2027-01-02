@@ -1519,7 +1519,8 @@ msgstr "Big Blinds"
 msgid "Board {id}"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
@@ -1744,8 +1745,8 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/chip_flow_privacy.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -3200,6 +3201,14 @@ msgid "%s (wins)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "2-7 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "A-5 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and "
 "each figure's assumptions"
@@ -3209,6 +3218,10 @@ msgstr ""
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Änderungen automatisch speichern"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Calculated low"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Card decks and table skin"
@@ -3249,6 +3262,20 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "FPDB Hand-Replayer"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Number of Hands:"
+msgid "Four of a kind"
+msgstr "Hände:"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Full house"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-brace-format
@@ -3331,8 +3358,20 @@ msgid ""
 msgstr "Dieses Spiel hat keinen Big Blind zum Umrechnen."
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "No pair"
+msgstr "Pocket Pairs"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "One pair"
+msgstr "Pocket Pairs"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
@@ -3465,6 +3504,14 @@ msgid "Start of the hand"
 msgstr "Spieler in der Hand"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy, python-brace-format
 msgid "The HUD's statistics could not be read: {reason}"
 msgstr ""
@@ -3492,6 +3539,16 @@ msgstr "Dieses Spiel hat keinen Big Blind zum Umrechnen."
 #, fuzzy
 msgid "This replay is not a stored hand, so it cannot be annotated."
 msgstr "%s ist kein startbares Programm."
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Three of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "Two pair"
+msgstr "Pocket Pairs"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -11609,6 +11666,7 @@ msgid "Are you sure you want to delete the popup '{name}'?"
 msgstr "Regel '%s' wirklich löschen?"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 #, fuzzy
 #| msgid "Ring Player Stats"
 msgid "Available Stats"
@@ -14450,7 +14508,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 09:56+0100\n"
+"POT-Creation-Date: 2027-01-02 11:41+0100\n"
 "PO-Revision-Date: 2011-12-04 06:20+0200\n"
 "Last-Translator: Steffen Schaumburg <steffen@schaumburger.info>\n"
 "Language-Team: Fpdb\n"
@@ -14475,6 +14533,11 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Assumed range · %d cards and weight per line"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -14527,6 +14590,13 @@ msgstr ""
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Eligible pot: %(pot)s · Call: %(call)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Enter %d cards and a nonnegative weight per line. Rake must be a nonnegative "
+"integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -21259,9 +21329,6 @@ msgstr ""
 #~ "Achtung: Fehlermeldungen werden nach fpdb-errors.txt und HUD-errors.txt "
 #~ "in %s umgeleitet."
 
-#~ msgid "Number of Hands:"
-#~ msgstr "Hände:"
-
 #~ msgid "Number of Seats:"
 #~ msgstr "Zahl der Sitze:"
 
@@ -21432,9 +21499,6 @@ msgstr ""
 #~ msgid "Please select which sites you play on and enter your usernames."
 #~ msgstr ""
 #~ "Bite wähle auf welchen Seiten Du spielst und gib Deine Benutzernamen ein."
-
-#~ msgid "Pocket pairs"
-#~ msgstr "Pocket Pairs"
 
 #, fuzzy
 #~ msgid "PokerStarsToFpdb.readHandInfo: '%s'"

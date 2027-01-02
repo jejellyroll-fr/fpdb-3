@@ -1520,7 +1520,8 @@ msgstr "Nagyvakok"
 msgid "Board {id}"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
@@ -1746,8 +1747,8 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/chip_flow_privacy.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -3201,6 +3202,14 @@ msgid "%s (wins)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "2-7 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "A-5 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and "
 "each figure's assumptions"
@@ -3210,6 +3219,10 @@ msgstr ""
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "Változások automatikus mentése"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Calculated low"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Card decks and table skin"
@@ -3251,6 +3264,20 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "FPDB leosztás-visszajátszó"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Amount of rake paid"
+msgid "Four of a kind"
+msgstr "Fizetett jutalék"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Full house"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-brace-format
@@ -3333,8 +3360,20 @@ msgid ""
 msgstr "Ebben a játékban nincs nagyvak, amelyben számolni lehetne."
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "No pair"
+msgstr "Osztott párok"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "One pair"
+msgstr "Osztott párok"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
@@ -3467,6 +3506,14 @@ msgid "Start of the hand"
 msgstr "Játékosok a leosztásban"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy, python-brace-format
 msgid "The HUD's statistics could not be read: {reason}"
 msgstr ""
@@ -3494,6 +3541,16 @@ msgstr "Ebben a játékban nincs nagyvak, amelyben számolni lehetne."
 #, fuzzy
 msgid "This replay is not a stored hand, so it cannot be annotated."
 msgstr "A(z) %s nem indítható program."
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Three of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "Two pair"
+msgstr "Osztott párok"
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -11610,6 +11667,7 @@ msgid "Are you sure you want to delete the popup '{name}'?"
 msgstr "Biztosan törli a(z) '%s' szabályt?"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 #, fuzzy
 #| msgid "Ring Player Stats"
 msgid "Available Stats"
@@ -14459,7 +14517,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.20.905 plus git\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-02 09:56+0100\n"
+"POT-Creation-Date: 2027-01-02 11:41+0100\n"
 "PO-Revision-Date: 2011-08-23 23:08+0200\n"
 "Last-Translator: Ferenc Erki <erkiferenc@gmail.com>\n"
 "Language-Team: Hungarian <erkiferenc@gmail.com>\n"
@@ -14483,6 +14541,11 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Assumed range · %d cards and weight per line"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -14535,6 +14598,13 @@ msgstr ""
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Eligible pot: %(pot)s · Call: %(call)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Enter %d cards and a nonnegative weight per line. Rake must be a nonnegative "
+"integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -20213,9 +20283,6 @@ msgstr ""
 #~ msgid "Amount Won when Show Down seen"
 #~ msgstr "nyeremény, amikor terítésig ment"
 
-#~ msgid "Amount of rake paid"
-#~ msgstr "Fizetett jutalék"
-
 #~ msgid "An invalid DB version or missing tables have been detected."
 #~ msgstr "Érvénytelen adatbázis verziót vagy hiányzó táblá(ka)t találtam."
 
@@ -21966,9 +22033,6 @@ msgstr ""
 #~ msgstr ""
 #~ "Kérlek válaszd ki, hogy melyik termekben játszol, és írd be a "
 #~ "felhasználóneveidet."
-
-#~ msgid "Pocket pairs"
-#~ msgstr "Osztott párok"
 
 #, fuzzy
 #~ msgid "PokerStarsToFpdb.readHandInfo: '%s'"

@@ -87,7 +87,7 @@ FORMATTERS = {
 }
 
 
-def check(stats, names, expected):
+def check(stats, names, expected, unknown=None):
     for player, name in names.items():
         for metric, basic_formatter, opp, done, success in (
             ("vpip", hud.vpip, "vpip_opp", "vpip", name in expected["voluntary"]),
@@ -98,6 +98,11 @@ def check(stats, names, expected):
         for metric, (opp, done) in METRICS.items():
             eligible, successes = expected[metric]
             pair = (int(name in eligible), int(name in successes))
+            if unknown and name in unknown.get(metric, ()):
+                expected_action = None if name in unknown.get(metric + "_action", ()) else 0
+                assert (stats[player][opp], stats[player][done]) == (None, expected_action), (metric, name)
+                assert FORMATTERS[metric](stats, player)[1] == "NA", (metric, name)
+                continue
             assert (stats[player][opp], stats[player][done]) == pair, (metric, name)
             display = FORMATTERS[metric](stats, player)
             if pair[0]:
@@ -281,7 +286,12 @@ def test_native_omaha_preflop_labels(tmp_path, cards):
         for rebuilt in (False, True):
             if rebuilt:
                 db.rebuild_cache(None, None, "HudCache")
-            check(db.get_stats_from_hand(hand_id), names, expected)
-            check(db.get_stats_from_hands([hand_id])[hand_id], names, expected)
+            # Five- and six-card pot-limit raise rights have no verified sizing policy.
+            unknown = (
+                {"three_bet": {"Hero", "Player2", "Player3", "Player4"}, "squeeze": {"Player3", "Player4"}}
+                if cards == 5 else {"three_bet": {"Player3"}, "three_bet_action": {"Player3"}}
+            )
+            check(db.get_stats_from_hand(hand_id), names, expected, unknown)
+            check(db.get_stats_from_hands([hand_id])[hand_id], names, expected, unknown)
     finally:
         db.close_connection()
