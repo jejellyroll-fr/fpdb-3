@@ -8,7 +8,6 @@ import hashlib
 import io
 import json
 import os
-import re
 import shutil
 import subprocess  # nosec B404 - isolated local worker and Git
 import sys
@@ -17,7 +16,7 @@ import tempfile
 from contextlib import closing
 from pathlib import Path
 
-from audit_ipoker_results_1661 import audit, fingerprint, open_snapshot
+from audit_ipoker_results_1661 import audit, fingerprint, open_snapshot, verify_session_header
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = "11d61a1d343d4d67189c0e8a8e3e8be4a3e035a3"
@@ -38,14 +37,8 @@ def evidence_for(case: tuple) -> tuple[bytes, dict]:
     filename, player, number, rank, prize, literal = case
     raw = (ROOT / "regression-test-files/tour/iPoker" / filename).read_bytes()
     # Independent assertions against the native header, not parser output.
-    table = re.search(rb"<tablename>([^<]*)</tablename>", raw)
-    if not table or not re.search(rb"\b" + number.encode() + rb"\b", table.group(1)):
-        raise ValueError(f"Fixture tournament identity changed: {filename}")
-    for token in (b"<place>" + str(rank).encode() + b"</place>", b"<win>" + literal + b"</win>",
-                  b"<buyin>$5+$0.50</buyin>", b"<currency>USD</currency>",
-                  b"<nickname>" + player.encode() + b"</nickname>"):
-        if token not in raw:
-            raise ValueError(f"Fixture evidence changed: {filename}")
+    verify_session_header(raw, player=player, tournament=number, rank=rank, prize=literal.decode("ascii"),
+                          buyin="$5+$0.50", currency="USD")
     first = raw.split(b"</game>", 1)[0] + b"</game></session>"
     evidence = {"site": "iPoker", "tournament": number, "player": player, "entry_id": None,
                 "rank": rank, "buyin": 500, "fee": 50, "entry_currency": "USD",

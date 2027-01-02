@@ -51,6 +51,11 @@ sessions into separate disposable databases. Evidence is checked against
 the native headers. The following results were observed on SQLite 3.55.0.
 Amounts are USD cents.
 
+The comparison now checks the player, tournament, rank, prize, buy-in and
+currency together in the first session header. Fields in a later game or a
+duplicate header field cannot establish the expected result. The strict
+header check is covered by synthetic tests and requires well-formed XML.
+
 | Fixture | Baseline buy-in / fee / prize | Expected and current |
 | --- | --- | --- |
 | NLHE-USD-MTT-5r-201112.Sample.xml | 550 / 0 / 0 | 500 / 50 / 11392 |
