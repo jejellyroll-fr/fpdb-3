@@ -2,6 +2,7 @@
 
 import os
 import tempfile
+from collections import Counter
 from contextlib import ExitStack
 from copy import deepcopy
 from decimal import Decimal
@@ -9,14 +10,14 @@ from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.fixed_limit_eligibility import FixedLimitRules
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
-from fpdb_3_legacy.research_stud8_public import stud8_public_decisions
+from fpdb_3_legacy.research_stud8_public import stud8_low_segment, stud8_public_decisions
 from fpdb_3_legacy.research_stud8_report import run_stud8_research
+from tests.helpers.analytics_golden import build_config
 from tools.wave9_database_parity import _server
 
 
@@ -91,7 +92,32 @@ def _check_parsed(source, config, classification, folds):
     changed.holecards["THIRD"]["Aster"] = (["4s"], ["Ac", "Ad"])
     changed.holecards["SIXTH"] = {"Beryl": (["7s"], [])}
     assert stud8_public_decisions(changed, rules_by_street=_rules()) == direct
-    return fourth
+    high = PokerStars(config=config, in_path="synthetic", autostart=False).processHand(
+        source.read_text().replace("7 Card Stud Hi/Lo Limit", "7 Card Stud Limit")
+    )
+    assert not stud8_public_decisions(high, rules_by_street=_rules())
+    return [row for row in direct if row.player == "Beryl" and row.street in (1, 2)]
+
+
+def _decision_fields(row):
+    return (row.action_no, row.street, row.metric, row.action, row.catch, row.eligible, row.occurred,
+            row.previous_low_count, row.opposing_low_count, row.own_ranks, row.opposing_ranks)
+
+
+def _check_segments(report):
+    expected = {}
+    for row in report.ledger:
+        key = stud8_low_segment(row)
+        if key is not None:
+            expected.setdefault(key, []).append(row)
+    assert expected and set(report.low_segments) == set(expected)
+    for key, rows in expected.items():
+        rate = report.low_segments[key]
+        counts = Counter((row.eligible, row.occurred) for row in rows)
+        assert (rate.numerator, rate.denominator, rate.unknown) == (
+            counts[True, True], counts[True, True] + counts[True, False], sum(n for (eligible, _), n in counts.items() if eligible is None)
+        )
+        assert report.low_segment_decisions(key) == tuple(rows)
 
 
 @pytest.mark.parametrize("engine", ["sqlite", *_engines(os.environ.get("FPDB_STUD8_CATCH_ENGINES", ""))])
@@ -102,16 +128,17 @@ def test_native_low_catches_and_report_after_rebuild(tmp_path, engine, catch, cl
         pytest.skip("Disposable SQL servers require a non-root POSIX account")
     source = tmp_path / "synthetic.txt"
     source.write_text(_history(catch, folds), encoding="utf-8")
-    config = Config(file="HUD_config.xml.example")
-    fourth = _check_parsed(source, config, classification, folds)
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    db_params = config.get_db_parameters()
+    decisions = _check_parsed(source, config, classification, folds)
     with ExitStack() as stack:
         if engine == "sqlite":
-            config.get_db_parameters().update({"db-backend": Database.SQLITE, "db-server": "sqlite",
+            db_params.update({"db-backend": Database.SQLITE, "db-server": "sqlite",
                                                "db-databaseName": str(tmp_path / "stud8.db")})
         else:
             folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-catches-", dir="/tmp"))
             params = stack.enter_context(_server(engine, Path(folder), os.environ.get("FPDB_STUD8_CATCH_MYSQL_BINARY")))
-            config.get_db_parameters().update(params)
+            db_params.update(params)
         db = Database(config)
         stack.callback(db.disconnect)
         db.recreate_tables()
@@ -127,11 +154,9 @@ def test_native_low_catches_and_report_after_rebuild(tmp_path, engine, catch, cl
         assert before.candidate_hands == 1 and before.unavailable_hands == 0
         unknown = run_stud8_research(db, {})
         assert unknown.ledger and all(row.eligible is None for row in unknown.ledger)
-        stored = [row for row in before.ledger if row.player == "Beryl" and row.street == 1]
-        assert sorted((r.action_no, r.metric, r.catch, r.eligible, r.occurred) for r in stored) == sorted(
-            (r.action_no, r.metric, r.catch, r.eligible, r.occurred) for r in fourth
-        )
-        assert all(before.low_segment_decisions(segment) for segment in before.low_segments)
+        stored = [row for row in before.ledger if row.player == "Beryl" and row.street in (1, 2)]
+        assert sorted(map(_decision_fields, stored)) == sorted(map(_decision_fields, decisions))
+        _check_segments(before)
         importer.clearFileList()
         importer.addImportFile(str(source), "PokerStars", source_declaration=declaration)
         assert importer.runImport()[:2] == (0, 1)
