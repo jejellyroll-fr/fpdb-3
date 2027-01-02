@@ -49,9 +49,9 @@ log = get_logger("ggpoker_parser")
 # time, which put every hand five or six hours late -- and on the next day for
 # anything played in the evening.
 RE_FILE_SESSION_START = re.compile(r"^GG(?P<STAMP>\d{8}-\d{4})\b")
-RE_HAND_NUMBER = re.compile(r"^Poker Hand #[A-Z]{0,2}(?P<HID>\d+):", re.MULTILINE)
+RE_HAND_NUMBER = re.compile(r"^Poker[ \t]+Hand[ \t]+#[A-Z]{0,2}(?P<HID>\d+):", re.MULTILINE)
 RE_HAND_TIME = re.compile(
-    r"^Poker Hand #[A-Z]{0,2}(?P<HID>\d+):.* - (?P<TIME>\d{4}/\d{2}/\d{2} \d{1,2}:\d{2}:\d{2})\s*$",
+    r"^Poker[ \t]+Hand[ \t]+#[A-Z]{0,2}(?P<HID>\d+):.* - (?P<TIME>\d{4}/\d{2}/\d{2} \d{1,2}:\d{2}:\d{2})\s*$",
     re.MULTILINE,
 )
 HAND_TIME_FORMAT = "%Y/%m/%d %H:%M:%S"
@@ -635,7 +635,7 @@ class GGPoker(HandHistoryConverter):
         return head + separator + "\n".join(normalize_line(line) for line in body.split("\n"))
 
     def processHand(self, handText):
-        generic = re.match(r"^Poker Hand #\d+:", handText) is not None
+        generic = re.match(r"^Poker[ \t]+Hand[ \t]+#\d+:", handText) is not None
         declaration = self.source_declaration
         if declaration and (declaration.room != "GGPoker" or declaration.kind != SourceKind.NATIVE):
             raise FpdbParseError("Conflicting GG source declaration")
@@ -651,7 +651,8 @@ class GGPoker(HandHistoryConverter):
         )
         # The legacy numeric column drops the prefix. Retain the exact source
         # token so admission can distinguish different IDs with equal digits.
-        source_id = re.search(r"^Poker Hand #([A-Z]{0,2}[0-9]+):", handText.removeprefix("\ufeff"), re.MULTILINE | re.IGNORECASE)
+        source_id = re.search(r"^Poker[ \t]+Hand[ \t]+#([A-Z]{0,2}[0-9]+):", handText.removeprefix("\ufeff"),
+                              re.MULTILINE | re.IGNORECASE)
         if source_id is None:
             raise FpdbParseError("Missing GGPoker source hand identifier")
         hand.source_provenance = replace(provenance, source_hand_id=source_id.group(1))
