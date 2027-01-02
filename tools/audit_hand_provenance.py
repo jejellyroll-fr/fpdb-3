@@ -15,6 +15,7 @@ if __package__ in (None, ""):
 from fpdb_3_legacy.hand_provenance import MAX_PROVENANCE_BYTES, decode_hand_provenance
 
 MAX_EVIDENCE_LINE_BYTES = 65536
+SQLITE_HEADER = b"SQLite format 3\x00"
 _AMBIGUOUS = object()
 
 
@@ -407,6 +408,11 @@ def audit_snapshot(database, evidence=None):
     if not path.is_file():
         raise AuditError("An explicit SQLite snapshot file is required")
     before = _snapshot_state(path)
+    # SQLite accepts an empty file as a new database. An audit needs an
+    # existing snapshot, so do not report an empty file as a successful audit.
+    with path.open("rb") as snapshot:
+        if snapshot.read(len(SQLITE_HEADER)) != SQLITE_HEADER:
+            raise AuditError("An existing SQLite snapshot is required")
     evidence_path, evidence_before = _evidence_snapshot(evidence)
     uri = path.as_uri() + "?mode=ro&immutable=1"
     db = sqlite3.connect(uri, uri=True)
