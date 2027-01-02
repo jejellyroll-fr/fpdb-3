@@ -196,6 +196,50 @@ class LocalFirstSync:
     def _ensure_outbox(self) -> None:
         with self._outbox_transaction() as c:
             c.execute(OUTBOX_DDL)  # nosemgrep
+            if self.local_db.backend == 4:
+                self._ensure_tournament_result_queue(c)
+
+    @staticmethod
+    def _ensure_tournament_result_queue(cursor: Any) -> None:
+        """Queue changed results only for hands already enrolled in local-first sync."""
+        cursor.execute("CREATE TABLE IF NOT EXISTS fpdb_sync_tourney_results "
+                       "(player_id INTEGER PRIMARY KEY, hand_id INTEGER NOT NULL, token TEXT NOT NULL)")
+        cursor.execute("CREATE TABLE IF NOT EXISTS fpdb_sync_tourney_metadata "
+                       "(tourney_id INTEGER PRIMARY KEY, hand_id INTEGER NOT NULL, token TEXT NOT NULL)")
+        cursor.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'TourneysPlayers'")
+        if cursor.fetchone() is not None:
+            cursor.execute("""
+                CREATE TRIGGER IF NOT EXISTS fpdb_sync_tourney_result_changed
+                AFTER UPDATE OF rank, winnings, winningsCurrency ON TourneysPlayers
+                WHEN OLD.rank IS NOT NEW.rank OR OLD.winnings IS NOT NEW.winnings
+                     OR OLD.winningsCurrency IS NOT NEW.winningsCurrency
+                BEGIN
+                    INSERT OR REPLACE INTO fpdb_sync_tourney_results (player_id, hand_id, token)
+                    SELECT NEW.id, hp.handId, hex(randomblob(16))
+                    FROM HandsPlayers hp JOIN fpdb_sync_outbox o ON o.local_hand_id = hp.handId
+                    WHERE hp.tourneysPlayersId = NEW.id
+                    ORDER BY o.pushed DESC, hp.handId DESC LIMIT 1;
+                END
+            """)
+        cursor.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'Tourneys'")
+        if cursor.fetchone() is None:
+            return
+        cursor.execute("""
+            CREATE TRIGGER IF NOT EXISTS fpdb_sync_tourney_metadata_changed
+            AFTER UPDATE OF entries, prizepool, startTime, endTime, totalRebuyCount,
+                            totalAddOnCount, added, addedCurrency ON Tourneys
+            WHEN OLD.entries IS NOT NEW.entries OR OLD.prizepool IS NOT NEW.prizepool
+              OR OLD.startTime IS NOT NEW.startTime OR OLD.endTime IS NOT NEW.endTime
+              OR OLD.totalRebuyCount IS NOT NEW.totalRebuyCount OR OLD.totalAddOnCount IS NOT NEW.totalAddOnCount
+              OR OLD.added IS NOT NEW.added OR OLD.addedCurrency IS NOT NEW.addedCurrency
+            BEGIN
+                INSERT OR REPLACE INTO fpdb_sync_tourney_metadata (tourney_id, hand_id, token)
+                SELECT NEW.id, h.id, hex(randomblob(16))
+                FROM Hands h JOIN fpdb_sync_outbox o ON o.local_hand_id = h.id
+                WHERE h.tourneyId = NEW.id
+                ORDER BY o.pushed DESC, h.id DESC LIMIT 1;
+            END
+        """)
 
     def mark(self, local_hand_ids: list) -> None:
         """Register locally imported hands for pushing (call after local commit)."""
@@ -293,6 +337,8 @@ class LocalFirstSync:
         local_ids = self.pending()
         latency_profile.gauge("sync_outbox_pending", len(local_ids))
         if not local_ids:
+            self._push_tournament_results()
+            self._push_tournament_metadata()
             return 0
         pushed = 0
         done: list[tuple[int, int | None]] = []
@@ -325,8 +371,77 @@ class LocalFirstSync:
                     server.close_connection()
                 except Exception:
                     pass  # nosec B110  # nosemgrep
+            # A blocked hand batch must not starve already-pushed results.
+            self._retry_tournament_updates()
         latency_profile.gauge("sync_outbox_pending", len(self.pending()))
         return pushed
+
+    def _retry_tournament_updates(self) -> None:
+        for update in (self._push_tournament_results, self._push_tournament_metadata):
+            try:
+                update()
+            except Exception:
+                log.exception("Tournament update push failed; will retry")
+
+    def _push_tournament_metadata(self) -> None:
+        """Retry tournament summaries for enrolled hands without requiring a new hand."""
+        if self.local_db.backend != 4:
+            return
+        with self._outbox_lock:
+            cursor = self._local_conn().cursor()
+            try:
+                cursor.execute("SELECT r.tourney_id, r.hand_id, r.token FROM fpdb_sync_tourney_metadata r "
+                               "JOIN fpdb_sync_outbox o ON o.local_hand_id = r.hand_id "
+                               "WHERE o.pushed = 1 ORDER BY r.tourney_id LIMIT ?", (self.batch_size,))
+                rows = cursor.fetchall()
+            finally:
+                cursor.close()
+        if not rows:
+            return
+        server = self.server_db_factory()
+        try:
+            sph = server.sql.query["placeholder"]
+            hand_ids = list(dict.fromkeys(row[1] for row in rows))
+            with server.transaction():
+                self._push_referentials(server, hand_ids, sph)
+                self._push_tournaments(server, hand_ids, sph)
+            with self._outbox_transaction() as cursor:
+                cursor.executemany("DELETE FROM fpdb_sync_tourney_metadata WHERE tourney_id = ? AND token = ?",
+                                   [(row[0], row[2]) for row in rows])
+        finally:
+            server.close_connection()
+
+    def _push_tournament_results(self) -> None:
+        """Retry changed results independently of the hand outbox.
+
+        A token prevents acknowledging a newer change made while the server
+        transaction was in flight. No hand outside the outbox is enrolled.
+        """
+        if self.local_db.backend != 4:
+            return
+        with self._outbox_lock:
+            cursor = self._local_conn().cursor()
+            try:
+                cursor.execute("SELECT r.player_id, r.hand_id, r.token FROM fpdb_sync_tourney_results r "
+                               "JOIN fpdb_sync_outbox o ON o.local_hand_id = r.hand_id "
+                               "WHERE o.pushed = 1 ORDER BY r.player_id LIMIT ?", (self.batch_size,))
+                rows = cursor.fetchall()
+            finally:
+                cursor.close()
+        if not rows:
+            return
+        server = self.server_db_factory()
+        try:
+            sph = server.sql.query["placeholder"]
+            hand_ids = list(dict.fromkeys(row[1] for row in rows))
+            with server.transaction():
+                self._push_referentials(server, hand_ids, sph)
+                self._push_tournaments(server, hand_ids, sph)
+            with self._outbox_transaction() as cursor:
+                cursor.executemany("DELETE FROM fpdb_sync_tourney_results WHERE player_id = ? AND token = ?",
+                                   [(row[0], row[2]) for row in rows])
+        finally:
+            server.close_connection()
 
     # Referential tables pushed before any hand, deduped by their natural keys,
     # so the server's foreign keys hold. (table, dedup columns)
@@ -453,8 +568,8 @@ class LocalFirstSync:
         """Push the Tourneys and TourneysPlayers this batch's hands reference.
 
         Unlike the referentials these only ever grow with the number of hands
-        played, so they are not re-read in full for every batch. Rows the server
-        already has are left alone: it may know a result this machine does not.
+        played, so they are not re-read in full for every batch. Existing server
+        results are preserved, with missing results filled from this batch.
         A later summary can change a tournament's type. Match a known tournament
         by its room and source number before considering the derived type.
         """
@@ -472,11 +587,91 @@ class LocalFirstSync:
             else:
                 server_id, server_type = existing
                 self._id_maps.setdefault("Tourneys", {})[record["id"]] = server_id
+                self._fill_tournament_metadata(server, server_id, record, server_type, sph)
             self._tourney_types[server_id] = server_type
         for record in self._local_rows("TourneysPlayers", tourneys_players_ids):
             record["tourneyId"] = self._server_id("Tourneys", record["tourneyId"])
             record["playerId"] = self._server_id("Players", record["playerId"])
             self._find_or_insert(server, "TourneysPlayers", record, ("tourneyId", "playerId", "entryId"), sph)
+            server_id = self._server_id("TourneysPlayers", record["id"])
+            self._fill_tournament_result(server, server_id, record, sph)
+
+    def _fill_tournament_metadata(self, server: Any, server_id: Any, record: dict, server_type: Any, sph: str) -> None:
+        """Fill absent summary facts while preserving the server's existing values and currency."""
+        if not any(record.get(column) is not None for column in (
+            "entries", "totalRebuyCount", "totalAddOnCount", "startTime", "endTime", "prizepool", "added", "addedCurrency"
+        )):
+            return
+        cursor = server.connection.cursor()
+        try:
+            updates = {
+                "entries": "UPDATE Tourneys SET entries = ? WHERE id = ? AND entries IS NULL",
+                "totalRebuyCount": "UPDATE Tourneys SET totalRebuyCount = ? WHERE id = ? AND totalRebuyCount IS NULL",
+                "totalAddOnCount": "UPDATE Tourneys SET totalAddOnCount = ? WHERE id = ? AND totalAddOnCount IS NULL",
+                "startTime": "UPDATE Tourneys SET startTime = ? WHERE id = ? AND startTime IS NULL",
+                "endTime": "UPDATE Tourneys SET endTime = ? WHERE id = ? AND endTime IS NULL",
+            }
+            for column in ("entries", "totalRebuyCount", "totalAddOnCount"):
+                value = record.get(column)
+                if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+                    cursor.execute(updates[column].replace("?", sph), (value, server_id))
+            for column in ("startTime", "endTime"):
+                if value := record.get(column):
+                    cursor.execute(updates[column].replace("?", sph), (value, server_id))
+            prize = record.get("prizepool")
+            if isinstance(prize, int) and not isinstance(prize, bool) and prize > 0:
+                cursor.execute(f"SELECT currency FROM TourneyTypes WHERE id IN ({sph}, {sph})",  # nosec B608  # nosemgrep
+                               (record["tourneyTypeId"], server_type))
+                currencies = [row[0] for row in cursor.fetchall()]
+                if currencies and all(currencies) and len(set(currencies)) == 1 and (
+                    record["tourneyTypeId"] == server_type or len(currencies) == 2
+                ):
+                    cursor.execute(f"UPDATE Tourneys SET prizepool = {sph} "  # nosec B608  # nosemgrep
+                                   f"WHERE id = {sph} AND prizepool IS NULL", (prize, server_id))
+            added, currency = record.get("added"), record.get("addedCurrency")
+            if added is not None and currency:
+                cursor.execute(f"UPDATE Tourneys SET added = {sph}, addedCurrency = {sph} "  # nosec B608  # nosemgrep
+                               f"WHERE id = {sph} AND added IS NULL AND (addedCurrency IS NULL OR addedCurrency = {sph})",
+                               (added, currency, server_id, currency))
+        finally:
+            cursor.close()
+
+    def _fill_tournament_result(self, server: Any, server_id: Any, record: dict, sph: str) -> None:
+        """Fill missing results without replacing server evidence."""
+        from fpdb_3_legacy.Database import Database
+
+        mysql = server.backend == Database.MYSQL_INNODB
+        rank_sql = (
+            "UPDATE TourneysPlayers SET `rank` = %s WHERE id = %s AND `rank` IS NULL"
+            if mysql else
+            "UPDATE TourneysPlayers SET rank = %s WHERE id = %s AND rank IS NULL"
+        )
+        winnings_sql = "UPDATE TourneysPlayers SET winnings = %s, winningsCurrency = %s WHERE id = %s AND winnings IS NULL AND (winningsCurrency IS NULL OR winningsCurrency = %s)"
+        guarded_sql = (
+            "UPDATE TourneysPlayers SET winnings = %s, winningsCurrency = %s WHERE id = %s AND winnings IS NULL "
+            "AND (winningsCurrency IS NULL OR winningsCurrency = %s) AND (`rank` IS NULL OR `rank` = %s)"
+            if mysql else
+            "UPDATE TourneysPlayers SET winnings = %s, winningsCurrency = %s WHERE id = %s AND winnings IS NULL "
+            "AND (winningsCurrency IS NULL OR winningsCurrency = %s) AND (rank IS NULL OR rank = %s)"
+        )
+        if sph == "?":
+            rank_sql, winnings_sql, guarded_sql = (sql.replace("%s", "?") for sql in (rank_sql, winnings_sql, guarded_sql))
+        elif sph != "%s":
+            raise ValueError("Unsupported SQL parameter style")
+        cursor = server.connection.cursor()
+        try:
+            rank = record.get("rank")
+            valid_rank = isinstance(rank, int) and not isinstance(rank, bool) and rank > 0
+            if valid_rank:
+                cursor.execute(rank_sql, (rank, server_id))
+            winnings, currency = record.get("winnings"), record.get("winningsCurrency")
+            if winnings is not None and currency:
+                params = [winnings, currency, server_id, currency]
+                if valid_rank:
+                    params.append(rank)
+                cursor.execute(guarded_sql if valid_rank else winnings_sql, params)
+        finally:
+            cursor.close()
 
     @staticmethod
     def _existing_tournament(server: Any, record: dict, sph: str) -> tuple | None:
