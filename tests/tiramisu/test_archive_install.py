@@ -10,7 +10,18 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.tiramisu import archive_install as installer
+from fpdb_3_legacy.tiramisu import installs
 from fpdb_3_legacy.tiramisu.archive_plan import plan_archive
+
+
+@pytest.mark.parametrize("suffix", [".app", ".APP"])
+def test_app_bundles_are_rejected_on_linux(tmp_path, monkeypatch, suffix):
+    executable = tmp_path / ("FPDB" + suffix) / "Contents/MacOS/fpdb"
+    executable.parent.mkdir(parents=True)
+    executable.write_text("synthetic")
+    executable.chmod(0o755)
+    monkeypatch.setattr(installs.sys, "platform", "linux")
+    assert installs._platform_check(executable).code == "unsupported_platform"
 
 
 def make_archive(path, entries):
@@ -60,6 +71,22 @@ def test_ambiguous_roots_require_explicit_selection(tmp_path):
     dest = installer.install_archive(archive, tmp_path / "out", expected=plan, root="release")
     assert (dest / "_internal/gfx/table").read_bytes() == b"asset"
     assert not (dest / "pyproject.toml").exists()
+
+
+@pytest.mark.parametrize("suffix", [".zip", ".tar.gz"])
+def test_uppercase_app_root_requires_an_app_destination(tmp_path, suffix):
+    entries = {
+        "FPDB.APP/Contents/MacOS/fpdb": b"never execute",
+        "FPDB.APP/Contents/Resources/gfx/asset": b"synthetic",
+    }
+    archive = make_archive(tmp_path / ("app" + suffix), entries)
+    plan = plan_archive(archive)
+    assert plan.roots == ("FPDB.APP",)
+    with pytest.raises(installer.ArchiveInstallError, match="must end in .app"):
+        installer.install_archive(archive, tmp_path / "not-an-app", expected=plan)
+    destination = tmp_path / "Installed.APP"
+    assert installer.install_archive(archive, destination, expected=plan) == destination
+    assert (destination / "Contents/Resources/gfx/asset").read_bytes() == b"synthetic"
 
 
 def test_changed_archive_and_existing_destination_are_preserved(tmp_path):

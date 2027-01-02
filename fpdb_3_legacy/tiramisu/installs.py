@@ -309,7 +309,7 @@ def _packaged_entry(root: Path) -> tuple[Path, Path | None] | None:
     The package folder is evidence that the executable is fpdb's, and where its source is
     read. A lone executable with the right name proves nothing, and is not reported.
     """
-    if root.suffix == ".app":
+    if root.suffix.casefold() == ".app":
         executable = root / "Contents" / "MacOS" / "fpdb"
         homes = [root / "Contents" / "Resources", root / "Contents" / "Frameworks"]
     else:
@@ -327,7 +327,8 @@ def _packaged_entry(root: Path) -> tuple[Path, Path | None] | None:
 def _platform_check(executable: Path) -> Check:
     """Whether this system can run the file, from its name, its place and its permissions."""
     windows = executable.suffix.lower() == ".exe"
-    if windows != (sys.platform == "win32") or (".app" in str(executable) and sys.platform != "darwin"):
+    app_bundle = any(part.casefold().endswith(".app") for part in executable.parts)
+    if windows != (sys.platform == "win32") or (app_bundle and sys.platform != "darwin"):
         return Check(
             PROBLEM, "This build is for another operating system.", "Download the build for this one from the releases.",
             code="unsupported_platform",
