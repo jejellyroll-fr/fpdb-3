@@ -39,6 +39,9 @@ BOUNDARIES = (
     "updateHudCache", "insertHandsPlayers", "insertHandsActions", "store_hand_provenance",
 )
 DECLARATION = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+CONVERTED = SourceDeclaration("PokerBros", SourceKind.CONVERTED, network="Synthetic network",
+                              producer="Synthetic converter", id_namespace="PokerBros original hand IDs",
+                              preserves_source_ids=True)
 
 
 def _snapshot(config):
@@ -54,7 +57,7 @@ def _snapshot(config):
         db.disconnect()
 
 
-def _import(config, source, sent):
+def _import(config, source, sent, declaration=DECLARATION):
     db = Database(config)
     importer = Importer(None, {"testData": False, "threads": 1}, config)
     importer.database.disconnect()
@@ -67,14 +70,15 @@ def _import(config, source, sent):
     importer.callHud = True
     importer.zmq_sender = Sender()
     try:
-        assert importer.addImportFile(str(source), source_declaration=DECLARATION)
+        assert importer.addImportFile(str(source), source_declaration=declaration)
         return importer.runImport()
     finally:
         importer.close()
 
 
 @pytest.mark.parametrize("backend", ENGINES)
-def test_failures_after_each_write_restore_all_business_rows(tmp_path, backend, monkeypatch):
+@pytest.mark.parametrize("declaration", [DECLARATION, CONVERTED], ids=["native", "converted"])
+def test_failures_after_each_write_restore_all_business_rows(tmp_path, backend, declaration, monkeypatch):
     if backend not in {"sqlite", "postgresql", "mariadb", "mysql"}:
         pytest.fail("Unsupported disposable backend")
     with ExitStack() as stack:
@@ -97,8 +101,9 @@ def test_failures_after_each_write_restore_all_business_rows(tmp_path, backend, 
         baseline = tmp_path / "baseline.txt"
         baseline.write_text(history("PokerStars", 1001), encoding="utf-8")
         sent = []
-        assert _import(config, baseline, sent)[0] == 1
-        assert len(sent) == 1
+        assert _import(config, baseline, sent, declaration)[0] == 1
+        # PokerStars-format offline rooms are never published to the live HUD.
+        assert len(sent) == (1 if declaration.kind == SourceKind.NATIVE else 0)
         before = _snapshot(config)
         source = tmp_path / "tournaments.txt"
         source.write_text("\n".join(
@@ -127,11 +132,11 @@ def test_failures_after_each_write_restore_all_business_rows(tmp_path, backend, 
             sent.clear()
             with monkeypatch.context() as patch:
                 patch.setattr(owner, boundary, make_failure(original, reached, boundary))
-                result = _import(config, source, sent)
+                result = _import(config, source, sent, declaration)
             assert reached, boundary
             assert result[0] == 0 and result[4] == 1, boundary
             assert not sent, boundary
             assert _snapshot(config) == before, boundary
             assert source.read_bytes() == original_bytes
-        assert _import(config, source, sent)[0] == 2
-        assert len(sent) == 2
+        assert _import(config, source, sent, declaration)[0] == 2
+        assert len(sent) == (2 if declaration.kind == SourceKind.NATIVE else 0)
