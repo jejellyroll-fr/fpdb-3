@@ -211,6 +211,40 @@ def test_the_results_query_matches_the_detailed_stats(two_sngs) -> None:
     assert summary.bounties == pytest.approx(sum(row["bounties"] for row in detailed))
 
 
+def test_unresolved_hands_do_not_create_tournament_results(two_sngs) -> None:
+    cursor = two_sngs.get_cursor()
+    cursor.execute("UPDATE Hands SET sourceResolved = 0, sourceProvenance = '{}'")
+    cursor.execute("UPDATE TourneysPlayers SET rank = NULL, winnings = NULL, koCount = NULL, koWinnings = NULL")
+    two_sngs.commit()
+    hero_ids = [row[0] for row in cursor.execute("SELECT id FROM Players WHERE name = 'Hero'")]
+    site_ids = [row[0] for row in cursor.execute("SELECT DISTINCT siteId FROM TourneyTypes")]
+    tab = SimpleNamespace(
+        db=two_sngs, detailFilters=[],
+        filters=SimpleNamespace(getDates=lambda: ("1970-01-01", "2100-01-01"), getTourneyFormat=lambda: "all"),
+    )
+
+    def rows(query):
+        cursor.execute(GuiTourneyPlayerStats.refineQuery(tab, query, 0, [], hero_ids, site_ids, None))
+        return cursor.fetchall()
+
+    detailed = two_sngs.sql.query["tourneyPlayerDetailedStats"]
+    assert rows(TOURNEY_RESULTS_QUERY) == []
+    assert rows(detailed) == []
+    cursor.execute("SELECT DISTINCT tourneyId FROM Hands WHERE tourneyId IS NOT NULL ORDER BY tourneyId")
+    first, second = [row[0] for row in cursor.fetchall()]
+    cursor.execute("UPDATE TourneysPlayers SET rank = 1, winnings = 2000 WHERE tourneyId = ?", (first,))
+    cursor.execute("UPDATE Hands SET sourceResolved = 1 WHERE id = (SELECT MIN(id) FROM Hands WHERE tourneyId = ?)", (second,))
+    two_sngs.commit()
+    results = [result_from_row(dict(zip([col[0] for col in cursor.description], row, strict=True)))
+               for row in rows(TOURNEY_RESULTS_QUERY)]
+    assert {r.tourney_id for r in results} == {first, second}
+    assert sorted(r.hands for r in results) == [0, 1]
+    detail_rows = rows(detailed)
+    count_index = [col[0].lower() for col in cursor.description].index("tourneycount")
+    assert sum(row[count_index] for row in detail_rows) == 2
+    cursor.close()
+
+
 def test_a_re_entered_tournament_counts_its_hands_once() -> None:
     # Every entry carries the tournament-wide hand count.
     entries = [result(1, hands=100, entries=2), result(1, hands=100), result(2, hands=40)]

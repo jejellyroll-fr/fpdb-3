@@ -62,6 +62,13 @@ class PokerTracker(HandHistoryConverter):
         # A file-level skin selection cannot identify every hand in an export.
         self.sitename, self.site_id = network, network_id
         hand = super().processHand(handText)
+        if network == "iPoker" and hand.tourNo is not None:
+            # The first number is the table ID when the export includes both.
+            tournament = re.search(
+                r"^Table [^\r\n]+?,\s*\d+,\s*(\d+)\s+\(Tournament:", handText, re.MULTILINE,
+            )
+            if tournament:
+                hand.tourNo = tournament.group(1)
         grammar = (self.re_GameInfo2 if network == "Everest" else
                    self.re_GameInfo3 if network == "Microgaming" else self.re_GameInfo1)
         header = grammar.search(handText)
@@ -72,6 +79,8 @@ class PokerTracker(HandHistoryConverter):
             decision, network=network, producer="PokerTracker", kind=SourceKind.CONVERTED,
             reason=SourceReason.EXPLICIT, source_hand_id=header.group("HID"),
         )
+        key = hand.source_provenance.reason.value
+        self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
         if self.is_ipoker_skin():
             refunds = re.findall(r"^Uncalled bet \([€$£]?([\d.,]+)\) returned to (.+?)\s*$", handText, re.MULTILINE)
             for amount, player in refunds:

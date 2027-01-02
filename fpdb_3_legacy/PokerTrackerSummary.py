@@ -20,7 +20,6 @@ import re
 from decimal import Decimal
 from typing import ClassVar
 
-from fpdb_3_legacy import ipoker_rooms
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.TourneySummary import TourneySummary
@@ -154,11 +153,10 @@ class PokerTrackerSummary(TourneySummary):
         if "SITE" in mg:
             room = self.site_name_map.get(mg["SITE"])
             if room is not None:
-                # "iPoker" is only the network: keep the room IdentifySite gave
-                # this summary, the one its tournament's hands are filed under (#702).
-                if room != ipoker_rooms.GENERIC_ROOM or not ipoker_rooms.is_room(self.config, self.siteName):
-                    self.siteName = room
-                    self.siteId = self.SITEIDS.get(room)
+                # Converted hands use the header's network. Keep their summaries
+                # in the same namespace even when a skin is configured.
+                self.siteName = room
+                self.siteId = self.SITEIDS.get(room)
             else:
                 tmp = self.summaryText[0:200]
                 log.error("Unsupported site summary '%s'", tmp)

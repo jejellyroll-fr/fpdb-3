@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from fpdb_3_legacy import ipoker_rooms
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.IdentifySite import IdentifySite
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.PokerTrackerSummary import PokerTrackerSummary
@@ -189,17 +190,17 @@ def test_a_table_name_chooses_no_room(undecided, table) -> None:
     assert found.undecided_hero == "alice"
 
 
-def test_the_scan_previews_each_account_under_its_room(accounts) -> None:
+def test_the_scan_previews_converted_hands_under_the_network(accounts) -> None:
     scan = scan_folder(accounts, str(EXPORT))
 
-    assert {room: len(files) for room, files in scan.rooms.items()} == {"PMU Poker": 1, "Bwin.fr Poker": 3}
+    assert {room: len(files) for room, files in scan.rooms.items()} == {"iPoker": 4}
     assert not scan.undecided
 
 
-def test_the_scan_holds_back_a_hero_only_the_user_can_place(undecided) -> None:
+def test_the_scan_does_not_require_a_skin_for_converted_hands(undecided) -> None:
     scan = scan_folder(undecided, str(EXPORT))
 
-    assert {hero: len(files) for hero, files in scan.undecided.items()} == {"alice": 1, "bob": 2}
+    assert not scan.undecided
     assert {room: len(files) for room, files in scan.rooms.items()} == {"iPoker": 4}
 
 
@@ -211,10 +212,10 @@ def test_a_merge_hand_keeps_the_room_its_header_names(accounts) -> None:
     assert {hand.sitename for hand in hands} == {"Merge"}
 
 
-def test_the_parser_keeps_the_room_it_is_given(accounts) -> None:
+def test_the_parser_uses_the_header_even_when_given_a_skin(accounts) -> None:
     parser = PokerTracker(config=accounts, in_path=str(BOB_HAND), autostart=True, sitename="Bwin.fr Poker")
 
-    assert {hand.sitename for hand in parser.getProcessedHands()} == {"Bwin.fr Poker"}
+    assert {hand.sitename for hand in parser.getProcessedHands()} == {"iPoker"}
 
 
 def test_a_parser_given_no_room_stays_on_the_network(accounts) -> None:
@@ -266,15 +267,14 @@ def test_archive_xml_of_an_unknown_hero_waits_for_the_user(undecided, tmp_path) 
 # --- a real import ----------------------------------------------------------
 
 
-def test_each_account_imports_into_its_room_with_its_tournament(fresh_db, accounts) -> None:
+def test_converted_accounts_import_into_the_network_with_their_tournament(fresh_db, accounts) -> None:
     importer = _importer(accounts, fresh_db)
 
     assert importer.addBulkImportImportFileOrDir(str(EXPORT))
     importer.runImport()
 
-    assert _rows(fresh_db, HANDS_BY_ROOM) == {"PMU Poker": 2, "Bwin.fr Poker": 3}
-    assert _rows(fresh_db, TOURNEYS_BY_ROOM) == {"Bwin.fr Poker": 1}
-    assert {result.site for result in importer.file_results.values()} == {"PMU Poker", "Bwin.fr Poker"}
+    assert _rows(fresh_db, HANDS_BY_ROOM) == {"iPoker": 5}
+    assert _rows(fresh_db, TOURNEYS_BY_ROOM) == {"iPoker": 1}
 
 
 def test_the_summary_completes_the_tournament_its_hands_opened(fresh_db, accounts) -> None:
@@ -289,7 +289,7 @@ def test_the_summary_completes_the_tournament_its_hands_opened(fresh_db, account
     assert cursor.fetchone()[0] == 1
     cursor.execute("SELECT COUNT(*) FROM TourneysPlayers")
     assert cursor.fetchone()[0] == 3
-    assert _rows(fresh_db, TOURNEYS_BY_ROOM) == {"Bwin.fr Poker": 1}
+    assert _rows(fresh_db, TOURNEYS_BY_ROOM) == {"iPoker": 1}
 
 
 def test_archive_xml_imports_into_the_room_of_its_nickname(fresh_db, accounts, tmp_path) -> None:
@@ -297,7 +297,7 @@ def test_archive_xml_imports_into_the_room_of_its_nickname(fresh_db, accounts, t
     shutil.copy(ARCHIVE_XML, path)
     importer = _importer(accounts, fresh_db)
 
-    assert importer.addImportFile(str(path))
+    assert importer.addImportFile(str(path), source_declaration=SourceDeclaration("PMU Poker", SourceKind.NATIVE, "iPoker"))
     importer.runImport()
 
     assert set(_rows(fresh_db, HANDS_BY_ROOM)) == {"PMU Poker"}
@@ -315,15 +315,15 @@ def test_archive_xml_nothing_places_stays_on_the_network(fresh_db, undecided, tm
     assert set(_rows(fresh_db, HANDS_BY_ROOM)) == {"iPoker"}
 
 
-def test_the_users_answers_place_hands_and_summaries(fresh_db, undecided) -> None:
+def test_user_skin_choices_do_not_change_converted_hands_or_summaries(fresh_db, undecided) -> None:
     importer = _importer(undecided, fresh_db)
     importer.setIpokerRooms({"alice": "PMU Poker", "bob": "FDJ Poker"})
 
     assert importer.addBulkImportImportFileOrDir(str(EXPORT))
     importer.runImport()
 
-    assert _rows(fresh_db, HANDS_BY_ROOM) == {"PMU Poker": 2, "FDJ Poker": 3}
-    assert _rows(fresh_db, TOURNEYS_BY_ROOM) == {"FDJ Poker": 1}
+    assert _rows(fresh_db, HANDS_BY_ROOM) == {"iPoker": 5}
+    assert _rows(fresh_db, TOURNEYS_BY_ROOM) == {"iPoker": 1}
 
 
 def test_an_unplaced_export_stays_on_the_network_outside_the_wizard(fresh_db, undecided) -> None:
