@@ -6,7 +6,7 @@ from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, SourceR
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.MergeToFpdb import Merge
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 
 
 def history(first, second):
@@ -92,3 +92,6 @@ def test_merge_concatenated_id_collision_is_not_a_duplicate(tmp_path, legacy_con
     finally:
         importer.database = None
         importer.close()
+
+
+__all__ = ['study_db']
