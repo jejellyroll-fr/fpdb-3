@@ -224,7 +224,14 @@ def transition_inputs(hand: Any, players: Any, actions: Any, *, situations: Any 
         for row in sorted(actions.values(), key=lambda row: int(row["actionNo"]))
     ]
     if situations is None:
-        situations = enumerate_situations(hand, players, actions)
+        stats = getattr(hand, "stats", None)
+        # Reuse only the exact prepared rows and player state. External or
+        # modified inputs must still be reconstructed from their own evidence.
+        if (stats is not None and stats.getHandsActions() is actions and stats.getHandsPlayers() is players
+                and stats.getNormalizedActionRows() is not None):
+            situations = stats.getSituations()
+        else:
+            situations = enumerate_situations(hand, players, actions)
     positions = {s.action_no: s.in_position_vs_facing for s in situations}
     return events, positions
 

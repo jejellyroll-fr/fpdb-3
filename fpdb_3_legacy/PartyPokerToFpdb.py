@@ -22,9 +22,11 @@ from __future__ import annotations
 # _ = L10n.get_translation()
 import datetime
 import re
+from dataclasses import replace
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
+from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -62,7 +64,7 @@ class PartyPoker(HandHistoryConverter):
     db: Any
     sitename = "PartyPoker"
     codepage = ("utf8", "cp1252")
-    siteId = 9
+    site_id = 9
     filetype = "text"
     sym = {"USD": r"\$", "EUR": "\u20ac", "T$": "", "play": "play"}
     currencies = {
@@ -179,12 +181,18 @@ class PartyPoker(HandHistoryConverter):
         "PokerMaster": ("PokerMaster", 25),
         "IPoker": ("iPoker", 14),
         "Party": ("PartyPoker", 9),
+        "PartyPoker": ("PartyPoker", 9),
         "Pacific": ("PacificPoker", 10),
         "WPN": ("WinningPoker", 24),
         "PokerBros": ("PokerBros", 29),
     }
 
     # Static regexes
+    re_SourceHeader = re.compile(
+        r"^[ \t\ufeff]*\*{5}[ \t]+Hand[ \t]+History[ \t]+[fF]or[ \t]+Game[ \t]+(?P<HID>\w+)"
+        r"[ \t]+\*{5}(?:[ \t]+\((?P<SITE>[^)\r\n]+)\))?[ \t\r]*$",
+        re.MULTILINE,
+    )
     re_GameInfo = re.compile(
         """
             \\*{{5}}\\sHand\\sHistory\\s(F|f)or\\sGame\\s(?P<HID>\\w+)\\s\\*{{5}}(\\s\\((?P<SITE>Poker\\sStars|PokerMaster|Party|PartyPoker|IPoker|Pacific|WPN|PokerBros)\\))?\\s+
@@ -370,6 +378,7 @@ class PartyPoker(HandHistoryConverter):
         sitename="PartyPoker",
         error_handler=None,
         seat_observer=None,
+        source_declaration=None,
     ) -> None:
         if not getattr(error_handler, "redact_diagnostics", False):
             log.debug(
@@ -402,6 +411,7 @@ class PartyPoker(HandHistoryConverter):
             sitename,
             seat_observer=seat_observer,
             error_handler=error_handler,
+            source_declaration=source_declaration,
         )
 
         log.info("Initialized base parser")
@@ -558,6 +568,40 @@ class PartyPoker(HandHistoryConverter):
         # Matches the pipeline's own default for an unstated currency.
         return "USD"
 
+    def processHand(self, handText):
+        """Resolve each Party-format header independently of preceding hands."""
+        header = self.re_SourceHeader.search(handText)
+        if header is None:
+            raise FpdbParseError("Missing PartyPoker source header")
+        marker = header["SITE"]
+        if marker is not None and marker not in self.sites:
+            raise FpdbParseError("Unsupported PartyPoker room marker")
+        room, site_id = self.sites[marker] if marker else ("PartyPoker", 9)
+        declaration = self.source_declaration
+        conflict = declaration is not None and (
+            declaration.kind != SourceKind.NATIVE or declaration.room != "PartyPoker" or room != "PartyPoker"
+            or declaration.network not in (None, "PartyPoker")
+            or declaration.id_namespace not in (None, "PartyPoker")
+        )
+        if conflict:
+            self.provenance_counts[SourceReason.CONFLICT.value] = (
+                self.provenance_counts.get(SourceReason.CONFLICT.value, 0) + 1
+            )
+            raise FpdbParseError("Conflicting PartyPoker source declaration")
+        previous = self.sitename, self.site_id
+        self.sitename, self.site_id = room, site_id
+        try:
+            hand = super().processHand(handText)
+        finally:
+            self.sitename, self.site_id = previous
+        if str(hand.handid) != self._normalized_hand_id(hand, header["HID"]):
+            raise FpdbParseError("Conflicting PartyPoker hand identifier")
+        decision = resolve_provenance(text_format="PartyPoker", compatible_room=room, declaration=declaration)
+        if declaration is None and marker:
+            decision = replace(decision, room=room, reason=SourceReason.EXPLICIT, evidence=("header",))
+        hand.source_provenance = replace(decision, source_hand_id=header["HID"])
+        return hand
+
     def determineGameType(self, handText):
         log.debug("Starting game type determination")
 
@@ -622,7 +666,7 @@ class PartyPoker(HandHistoryConverter):
 
         # Set site info if available
         if mg.get("SITE"):
-            self.sitename, self.siteId = self.sites.get(mg["SITE"], (self.sitename, self.siteId))
+            self.sitename, self.site_id = self.sites.get(mg["SITE"], (self.sitename, self.site_id))
             log.info(
                 f"Site determined site_name: {self.sitename}, site_id: {self.siteId}",
             )
@@ -975,9 +1019,7 @@ class PartyPoker(HandHistoryConverter):
             msg = "Error parsing date"
             raise FpdbParseError(msg)
 
-    def _processHID(self, hand, hid) -> None:
-        log.debug(f"Processing hand ID raw_hid: {hid}")
-
+    def _normalized_hand_id(self, hand, hid) -> str:
         if str(hid) == "1111111111":
             import hashlib
 
@@ -993,22 +1035,15 @@ class PartyPoker(HandHistoryConverter):
             source_text = getattr(hand, "handText", None) or getattr(self, "handText", None)
             if source_text:
                 h = hashlib.md5(source_text.encode("utf-8")).hexdigest()
-                hand.handid = str(int(h[:12], 16))
-            else:
-                hand.handid = "1779858996758"
+                return str(int(h[:12], 16))
+            return "1779858996758"
+        return hid[:13] if re.search("[a-z]", hid) else hid
 
+    def _processHID(self, hand, hid) -> None:
+        log.debug(f"Processing hand ID raw_hid: {hid}")
+        hand.handid = self._normalized_hand_id(hand, hid)
+        if str(hid) == "1111111111" or re.search("[a-z]", hid):
             hand.roundPenny = True
-            log.debug(f"Generated deterministic hand ID hand_id: {hand.handid}, round_penny: True")
-        else:
-            if re.search("[a-z]", hid):
-                hand.handid = hid[:13]
-                hand.roundPenny = True
-            else:
-                hand.handid = hid
-
-            log.debug(
-                f"Set hand ID hand_id: {hand.handid}, round_penny: {hand.roundPenny}",
-            )
 
     def _processTable(self, hand, info) -> None:
         log.debug("Processing table info")
