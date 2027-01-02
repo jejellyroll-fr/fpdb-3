@@ -38,7 +38,7 @@ def test_relocated_preview_is_readonly_and_scoped(tmp_path):
         result = preview_recovery(record, parser, lookup, parser_name="ParserA", parser_version="2",
                                   candidates=(moved,))
         assert (result.status, result.source_status, result.new) == ("recoverable", "relocated", state)
-    assert calls == [("RoomA", "0001", 2)] * 2
+    assert calls == [("RoomA", "RoomA", "0001", 2)] * 2
     assert moved.read_bytes() == b"head0001tail"
     assert sorted(p.name for p in tmp_path.iterdir()) == ["moved.txt"]
 

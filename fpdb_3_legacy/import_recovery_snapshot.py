@@ -103,15 +103,15 @@ class SnapshotLookup:
         self.namespace = namespace
         self.room = room
 
-    def __call__(self, namespace, external_id, hero_seat):
+    def __call__(self, namespace, room, external_id, hero_seat):
         from fpdb_3_legacy.Exceptions import FpdbError
         from fpdb_3_legacy.Hand import hand_factory
         from fpdb_3_legacy.import_recovery_stars import state_from_hand
         from fpdb_3_legacy.parse_logging import private_parse_logging
 
         number = legacy_hand_number(external_id)
-        if namespace != self.namespace or number is None or not self.room:
-            raise UnverifiableIdentity("Identity is outside the verified namespace")
+        if namespace != self.namespace or room != self.room or number is None or not self.room:
+            raise UnverifiableIdentity("Identity is outside the verified room and namespace")
         try:
             cursor = self.connection.cursor()
             cursor.execute("SELECT h.id,h.heroSeat,h.sourceResolved,h.sourceProvenance FROM Hands h "
