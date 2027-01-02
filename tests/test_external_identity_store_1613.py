@@ -313,11 +313,13 @@ def _install_race_schema(connection, backend):
         for statement in schema_statements(backend):
             cursor.execute(statement)
         cursor.execute("INSERT INTO Hands VALUES (1), (2)")
+        cursor.execute("INSERT INTO Tourneys VALUES (1), (2)")
     connection.commit()
 
 
 @pytest.mark.parametrize("backend", [engine for engine in ENGINES if engine != "sqlite"])
-def test_server_concurrent_bind_retries_after_unique_conflict(backend):
+@pytest.mark.parametrize("kind", ["hand", "tournament"])
+def test_server_concurrent_bind_retries_after_unique_conflict(backend, kind):
     from tools.wave9_database_parity import _server
 
     # Keep socket paths short and use a separate disposable server per test.
@@ -339,7 +341,8 @@ def test_server_concurrent_bind_retries_after_unique_conflict(backend):
                 _install_race_schema(connection, backend)
 
                 barrier = Barrier(2, timeout=15)
-                identity = ExternalIdentity("hand", 1, "test", "same")
+                token = "12345678-1234-1234-1234-123456789abc" if kind == "tournament" else "same"
+                identity = ExternalIdentity(kind, 1, "test", token)
 
                 class RacingStore(ExternalIdentityStore):
                     def _query(self, sql, values):
@@ -379,14 +382,18 @@ def test_server_concurrent_bind_retries_after_unique_conflict(backend):
                     results = list(executor.map(lambda _: bind(), range(2)))
                 assert sorted(results) == ["inserted", "retried"]
                 cursor = connection.cursor()
-                cursor.execute("SELECT handId FROM HandExternalIds")
+                cursor.execute(
+                    "SELECT handId FROM HandExternalIds" if kind == "hand"
+                    else "SELECT tourneyId FROM TourneyExternalIds"
+                )
                 assert list(cursor.fetchall()) == [(1,)]
                 cursor.close()
             finally:
                 connection.close()
 
 
-def test_concurrent_bind_is_idempotent_or_retries_after_unique_conflict(tmp_path):
+@pytest.mark.parametrize("kind", ["hand", "tournament"])
+def test_concurrent_bind_is_idempotent_or_retries_after_unique_conflict(tmp_path, kind):
     path = tmp_path / "race.sqlite3"
     with sqlite3.connect(path) as connection:
         connection.execute("PRAGMA foreign_keys=ON")
@@ -395,8 +402,10 @@ def test_concurrent_bind_is_idempotent_or_retries_after_unique_conflict(tmp_path
         for statement in schema_statements("sqlite"):
             connection.execute(statement)
         connection.execute("INSERT INTO Hands VALUES (1)")
+        connection.execute("INSERT INTO Tourneys VALUES (1)")
     barrier = Barrier(2, timeout=10)
-    identity = ExternalIdentity("hand", 1, "test", "same")
+    token = "12345678-1234-1234-1234-123456789abc" if kind == "tournament" else "same"
+    identity = ExternalIdentity(kind, 1, "test", token)
     results = []
 
     class RacingStore(ExternalIdentityStore):
@@ -429,4 +438,5 @@ def test_concurrent_bind_is_idempotent_or_retries_after_unique_conflict(tmp_path
     assert "inserted" in results
     assert all(result in ("inserted", 1) for result in results)
     with sqlite3.connect(path) as connection:
-        assert connection.execute("SELECT COUNT(*) FROM HandExternalIds").fetchone()[0] == 1
+        query = "SELECT COUNT(*) FROM HandExternalIds" if kind == "hand" else "SELECT COUNT(*) FROM TourneyExternalIds"
+        assert connection.execute(query).fetchone()[0] == 1
