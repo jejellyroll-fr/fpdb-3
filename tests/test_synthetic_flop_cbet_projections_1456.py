@@ -35,6 +35,15 @@ Aster: bets $0.40
 {response}"""
 
 
+def _assert_research_outcomes(db, first, second):
+    from fpdb_3_legacy.analytics_query import Query, run_decision_ids
+
+    filters = {"street": "flop", "situation": "facing_cbet", "player": "Beryl"}
+    for response, hand_id in (("fold", first), ("call", second)):
+        query = Query("fold_frequency", {**filters, "response": response})
+        assert run_decision_ids(db, query) == [(hand_id, "Beryl", 7)]
+
+
 def _assert_projections(db):
     from fpdb_3_legacy.analytics_query import Query, run_decision_ids, run_query
     from fpdb_3_legacy.hud_analytics_stats import AnalyticsStatBinding, AnalyticsStatProvider, PlayerScope
@@ -63,16 +72,40 @@ def _assert_projections(db):
         query = Query("fold_frequency", {"street": "flop", "situation": "facing_cbet", "player": "Beryl"})
         ids = set(run_decision_ids(db, query))
         assert ids == {(first, "Beryl", 7), (second, "Beryl", 7)}
+        _assert_research_outcomes(db, first, second)
         result = run_query(db, query).rows[0]
         assert (result.actions, result.opportunities) == (1, 2)
         hud = db.get_stats_from_hand(first, num_seats=2)
-        assert fold_to_cbet_flop(hud, player)[1] == "50.0"
+        formatted = fold_to_cbet_flop(hud, player)
+        assert formatted[1] == "50.0" and formatted[4] == "(1/2)"
         value = AnalyticsStatProvider(use_aggregate_cache=False).compute(
             db, AnalyticsStatBinding("fold_to_cbet_flop", "fold_to_cbet_flop", min_sample=1),
             PlayerScope(alias="Beryl", site="PokerStars.COM"),
         )
         assert value.available and (value.numerator, value.sample) == (1, 2)
+        assert value.text == "50%"
     finally:
+        cursor.close()
+
+
+def _check_swapped_research_responses(db):
+    from fpdb_3_legacy.analytics_query import Query, _placeholder, run_query
+
+    cursor = db.get_cursor()
+    mark = _placeholder(db)
+    try:
+        cursor.execute("SELECT id FROM Hands ORDER BY siteHandNo")
+        first, second = [row[0] for row in cursor.fetchall()]
+        update = "UPDATE HandsSituations SET response=? WHERE handId=? AND actionNo=7".replace("?", mark)
+        cursor.execute(update, ("call", first))
+        cursor.execute(update, ("fold", second))
+        query = Query("fold_frequency", {"street": "flop", "situation": "facing_cbet", "player": "Beryl"})
+        result = run_query(db, query).rows[0]
+        assert (result.actions, result.opportunities) == (1, 2)
+        with pytest.raises(AssertionError):
+            _assert_research_outcomes(db, first, second)
+    finally:
+        db.rollback()
         cursor.close()
 
 
@@ -128,6 +161,7 @@ def test_flop_cbet_response_projections(study_db, legacy_config, tmp_path):
         _assert_projections(restarted)
         restarted.rebuild_hand_caches()
         _assert_projections(restarted)
+        _check_swapped_research_responses(restarted)
         _check_swapped_responses(restarted)
         _assert_projections(restarted)
     finally:
