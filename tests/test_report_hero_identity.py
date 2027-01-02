@@ -42,13 +42,13 @@ def test_a_room_alias_stands_for_every_alias_configured_there(db, room) -> None:
     assert db.get_selected_player_ids(room, "alice_old") == sorted([current, old])
 
 
-def test_a_room_whose_aliases_are_not_imported_reads_the_name_selected(db, room) -> None:
-    """Variant-aware: the hero's account under a site skin still shows."""
+def test_a_room_does_not_read_an_unrelated_data_source(db, room) -> None:
+    """A matching name on a different source does not establish identity."""
     db.config.set_hero_aliases(room, ["yourname"])
     skin = db.get_site_id(PHH_SITE_NAME)[0][0]  # any other site holding the name alone
-    elsewhere = int(db.insertPlayer("yourname", skin, False))
+    db.insertPlayer("yourname", skin, False)
 
-    assert db.get_selected_player_ids(room, "yourname") == [elsewhere]
+    assert db.get_selected_player_ids(room, "yourname") == []
 
 
 def test_an_unknown_phh_player_is_no_one(db) -> None:
@@ -84,6 +84,17 @@ def test_an_exact_link_does_not_widen_to_the_skins(db) -> None:
     db.config.save_hero_profile("Me", [("PokerStars", "alice")])
 
     assert db.get_hero_player_ids_by_site("Me") == {"PokerStars": [room_account]}
+
+
+def test_a_regional_profile_link_does_not_borrow_a_sibling_account(db) -> None:
+    french = player(db, "alice", "PokerStars.FR")
+    american = player(db, "bob", "PokerStars.COM")
+    player(db, "bob", "Winamax")
+    db.config.save_hero_profile("Me", [("PokerStars.FR", "alice"), ("PokerStars.FR", "bob")])
+
+    assert db.get_hero_player_ids_by_site("Me") == {"PokerStars.FR": [french]}
+    assert db.get_hero_player_ids(profile="Me") == [french]
+    assert american not in db.get_hero_player_ids(profile="Me")
 
 
 def test_a_player_identity_is_their_own_site_and_name(db) -> None:

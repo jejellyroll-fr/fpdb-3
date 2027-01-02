@@ -98,6 +98,7 @@ FILTER_LABELS: Final[dict[str, str]] = {
     "hand_tag_all": N_("Hand has all of these tags"),
     # -- game ---------------------------------------------------------------
     "site": N_("Poker room"),
+    "site_id": N_("Poker room ID"),
     "game": N_("Game"),
     "game_base": N_("Game family"),
     "limit": N_("Limit"),
@@ -229,6 +230,7 @@ FILTER_DESCRIPTIONS: Final[dict[str, str]] = {
     "hand_tag_any": N_("Favorite hands carrying at least one of these tag ids."),
     "hand_tag_all": N_("Favorite hands carrying every one of these tag ids."),
     "site": N_("Which poker room the hands were played on."),
+    "site_id": N_("The database ID of the poker room where the hands were played."),
     "game": N_("The game variant, such as Hold'em or Omaha."),
     "game_base": N_("The game family: hold'em/omaha, stud or draw."),
     "limit": N_("Fixed limit, no limit and the other betting structures."),

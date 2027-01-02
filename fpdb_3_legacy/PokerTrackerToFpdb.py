@@ -248,7 +248,7 @@ class PokerTracker(HandHistoryConverter):
 
     re_HandInfo_Tour = re.compile(
         r"""
-          ^Table\s(?P<TABLE>[^\r\n]+?),\s(?P<TOURNO>\d+)(,\s\d+(?:-[A-Za-z]+\d*)?)?\s
+          ^Table\s(?P<TABLE>[^\r\n]+?),\s(?:\d{{6,}},\s(?=\d{{6,}}\s\(Tournament:))?(?P<TOURNO>\d+)(,\s\d+(?:-[A-Za-z]+\d*)?)?\s
           (?P<TOUR>\(Tournament:\s([^\r\n]+)?\sBuy\-In:\s
           (?:(?P<BUYIN>(?P<BIAMT>[{LS}\d.,]+)\s?\+?\s?((?P<BIBOUNTY>[{LS}\d.,]+)\s?\+\s?)?(?P<BIRAKE>[{LS}\d.,]+))
           |(?P<TICKET_BUYIN>Satellite[^)\r\n]*))\))

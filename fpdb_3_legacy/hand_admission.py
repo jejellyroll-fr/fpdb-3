@@ -96,7 +96,8 @@ def _source_identity(decision):
             decision = HandProvenance.from_record(json.loads(decision))
         except (ValueError, KeyError, TypeError, AttributeError):
             return ("invalid_provenance",)
-    return (decision.room, decision.network, decision.id_namespace, decision.kind, decision.reason)
+    return (decision.room, decision.network, decision.id_namespace, decision.kind, decision.reason,
+            decision.source_hand_id)
 
 
 def _action_identity(hand):

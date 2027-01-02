@@ -1546,7 +1546,8 @@ msgstr "大盲注"
 msgid "Board {id}"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
@@ -1769,8 +1770,8 @@ msgstr ""
 msgid "Today"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/chip_flow_privacy.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -3235,6 +3236,14 @@ msgid "%s (wins)"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "2-7 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "A-5 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and "
 "each figure's assumptions"
@@ -3244,6 +3253,10 @@ msgstr ""
 #, fuzzy
 msgid "Auto-play hands"
 msgstr "自动保存更改"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Calculated low"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Card decks and table skin"
@@ -3282,6 +3295,18 @@ msgstr ""
 #, fuzzy
 msgid "FPDB Hand Replayer"
 msgstr "FPDB 手牌回放器"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Four of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Full house"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-brace-format
@@ -3364,7 +3389,16 @@ msgid ""
 msgstr "此游戏没有可用于计算的大盲注。"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+msgid "No pair"
+msgstr "保存预设"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "One pair"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
@@ -3498,6 +3532,14 @@ msgid "Start of the hand"
 msgstr "文件名：%s"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy, python-brace-format
 msgid "The HUD's statistics could not be read: {reason}"
 msgstr ""
@@ -3525,6 +3567,14 @@ msgstr "此游戏没有可用于计算的大盲注。"
 #, fuzzy
 msgid "This replay is not a stored hand, so it cannot be annotated."
 msgstr "%s 不是可以启动的程序。"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Three of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Two pair"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, fuzzy
@@ -4859,6 +4909,10 @@ msgid "6-max"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "A shortcut for this layout already exists. Replace it?"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All questions"
 msgstr ""
 
@@ -4921,6 +4975,16 @@ msgstr "取消"
 #, fuzzy
 msgid "Check the selected filter."
 msgstr "没有手牌匹配所选筛选。"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Choose a layout"
+msgstr "选择手牌…"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Choose a shortcut"
+msgstr "选择手牌…"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Clear question"
@@ -5031,11 +5095,19 @@ msgid "Min stake"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No local layouts saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No matching studies. Change the search or spot."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No studies in this view. Change the search or choose All studies."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No study shortcuts saved."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -5057,6 +5129,11 @@ msgstr ""
 msgid "Remove criterion"
 msgstr "删除条件"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Replace shortcut?"
+msgstr "保存手牌"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 #, fuzzy
 msgid "Research"
@@ -5071,12 +5148,35 @@ msgid "Reset discovery preferences"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Room name (optional)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Room verification requires an open database."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Save layout shortcut…"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Save study shortcut…"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Shortcut name"
+msgstr "文件%s无法找到"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Stake"
@@ -5107,6 +5207,21 @@ msgstr ""
 #, python-brace-format
 msgid "Study requires table size: {size}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Study shortcut"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Study shortcuts"
+msgstr "保存手牌"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Study shortcuts…"
+msgstr "保存手牌"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Study-defined constraints remain in effect."
@@ -5143,6 +5258,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Unable to verify the requested room."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -5391,6 +5510,17 @@ msgstr "你的样本群体"
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Prepare gallery submission…"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Rename"
+msgstr "文件名：%s"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+msgid "Rename layout"
+msgstr "保存手牌"
 
 #: fpdb_3_legacy/GuiStudyLayouts.py
 #, fuzzy
@@ -10534,6 +10664,10 @@ msgid "Export the whole database to a text file (slow)"
 msgstr "将整个数据库导出到文本文件（较慢）"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Find a screen…"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "From Another Tracker…"
 msgstr ""
 
@@ -11439,6 +11573,7 @@ msgid "Are you sure you want to delete the popup '{name}'?"
 msgstr "确定要删除规则 '%s' 吗?"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 #, fuzzy
 msgid "Available Stats"
 msgstr "现金局玩家统计"
@@ -12115,11 +12250,6 @@ msgstr ""
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
-msgid "Rename"
-msgstr "文件名：%s"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
@@ -12803,6 +12933,38 @@ msgstr ""
 #, fuzzy
 msgid "Study explorer"
 msgstr "学习浏览器"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Choose a screen and press Enter."
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Find a screen"
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "No available screens match."
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Screen unavailable"
+msgstr "更新预览"
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Screens"
+msgstr "昵称:"
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Search screens"
+msgstr "搜索站点..."
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "This screen is unavailable."
+msgstr "需要数据库名称。"
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
 #, python-format
@@ -14178,7 +14340,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 16:54+0100\n"
+"POT-Creation-Date: 2027-01-02 11:33+0100\n"
 "PO-Revision-Date: 2011-04-07 08:53+0000\n"
 "Last-Translator: steffen123 <steffen@schaumburger.info>\n"
 "Language-Team: Chinese (China) <>\n"
@@ -14202,6 +14364,11 @@ msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Assumed range · %d cards and weight per line"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -14254,6 +14421,13 @@ msgstr ""
 #: fpdb_3_legacy/replay_range_dialog.py
 #, python-format
 msgid "Eligible pot: %(pot)s · Call: %(call)s"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Enter %d cards and a nonnegative weight per line. Rake must be a nonnegative "
+"integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -15756,6 +15930,11 @@ msgstr "扑克室"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Poker room ID"
+msgstr "扑克室"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Position and stack"
 msgstr "位置与筹码"
 
@@ -15980,6 +16159,11 @@ msgstr "以数字表示的公共牌街，翻牌为一。"
 #, fuzzy
 msgid "The currency the game was played in."
 msgstr "游戏所用的货币。"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "The database ID of the poker room where the hands were played."
+msgstr "手牌所在的扑克室。"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -17892,6 +18076,16 @@ msgstr "处理输入历史记录"
 #, fuzzy
 msgid "Statistic formula"
 msgstr "统计名称"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Unavailable evidence: "
+msgstr "更新预览"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+msgid "Unavailable filter: %s"
+msgstr "规则重复"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Value (JSON)"

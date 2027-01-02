@@ -1453,7 +1453,8 @@ msgstr "Grosses blindes"
 msgid "Board {id}"
 msgstr "Tableau {id}"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 msgid "Cash"
@@ -1666,8 +1667,8 @@ msgstr "Jusqu’au"
 msgid "Today"
 msgstr "Aujourd'hui"
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/chip_flow_privacy.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -2951,6 +2952,14 @@ msgid "%s (wins)"
 msgstr "%s (gagne)"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "2-7 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "A-5 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid ""
 "Also show the pot odds ratio, the pot breakdown, MDF and fold equity, and "
 "each figure's assumptions"
@@ -2961,6 +2970,12 @@ msgstr ""
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Auto-play hands"
 msgstr "Enchaîner les mains"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Calculate equity"
+msgid "Calculated low"
+msgstr "Calculer l’équité"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Card decks and table skin"
@@ -2994,6 +3009,18 @@ msgstr "Saisir ou appliquer la structure de gains de ce tournoi, pour l'ICM"
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "FPDB Hand Replayer"
 msgstr "Rejoueur de mains FPDB"
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Four of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Full house"
+msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
 #, python-brace-format
@@ -3073,8 +3100,20 @@ msgstr ""
 "elle sont donc inconnues"
 
 #: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "No pair"
+msgstr "Paires servies"
+
+#: fpdb_3_legacy/GuiReplayer.py
 msgid "Odds for all players"
 msgstr "Cotes de tous les joueurs"
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "One pair"
+msgstr "Paires servies"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid ""
@@ -3200,6 +3239,14 @@ msgid "Start of the hand"
 msgstr "Début de la main"
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-brace-format
 msgid "The HUD's statistics could not be read: {reason}"
 msgstr "Les statistiques du HUD n'ont pas pu être lues : {reason}"
@@ -3224,6 +3271,16 @@ msgstr "Cette main n'a pas de grosse blinde pour compter les montants"
 msgid "This replay is not a stored hand, so it cannot be annotated."
 msgstr ""
 "Ce replay n'est pas une main enregistrée : elle ne peut pas être annotée."
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Three of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+#, fuzzy
+#| msgid "Pocket pairs"
+msgid "Two pair"
+msgstr "Paires servies"
 
 #: fpdb_3_legacy/GuiReplayer.py
 msgid "Use the arrows or space to review the decisions"
@@ -4499,6 +4556,10 @@ msgid "6-max"
 msgstr "6 joueurs maximum"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "A shortcut for this layout already exists. Replace it?"
+msgstr "Un raccourci existe déjà pour cette disposition. Le remplacer ?"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "All questions"
 msgstr "Toutes les questions"
 
@@ -4557,6 +4618,18 @@ msgstr "Annuler"
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Check the selected filter."
 msgstr "Vérifiez le filtre sélectionné."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Choose a player"
+msgid "Choose a layout"
+msgstr "Choisir un joueur"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Choose a time shift"
+msgid "Choose a shortcut"
+msgstr "Choisir un décalage horaire"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Clear question"
@@ -4666,6 +4739,10 @@ msgid "Min stake"
 msgstr "Limite min."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No local layouts saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No matching studies. Change the search or spot."
 msgstr "Aucune étude correspondante. Modifiez la recherche ou la situation."
 
@@ -4674,6 +4751,10 @@ msgid "No studies in this view. Change the search or choose All studies."
 msgstr ""
 "Aucune étude dans cette vue. Modifiez la recherche ou choisissez Toutes les "
 "études."
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No study shortcuts saved."
+msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, python-brace-format
@@ -4692,6 +4773,10 @@ msgstr "Récentes"
 msgid "Remove criterion"
 msgstr "Retirer un critère"
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Replace shortcut?"
+msgstr "Remplacer le raccourci ?"
+
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/nav_sidebar.py
 msgid "Research"
 msgstr "Recherche"
@@ -4705,12 +4790,41 @@ msgid "Reset discovery preferences"
 msgstr "Réinitialiser les préférences de découverte"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Converter (optional)"
+msgid "Room name (optional)"
+msgstr "Convertisseur (facultatif)"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Room verification requires an open database."
+msgstr "Pas de parties retournées par la base de données"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Saved layouts…"
+msgid "Save layout shortcut…"
+msgstr "Dispositions enregistrées…"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Saved study layouts"
+msgid "Save study shortcut…"
+msgstr "Dispositions d’étude enregistrées"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies"
 msgstr "Rechercher des études"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
 msgstr "Rechercher une étude, ex. c-bet, 3-bet, défense BB…"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Layout name"
+msgid "Shortcut name"
+msgstr "Nom de la disposition"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Stake"
@@ -4741,6 +4855,24 @@ msgstr "Filtres de l’étude"
 #, python-brace-format
 msgid "Study requires table size: {size}"
 msgstr "Taille de table requise par l’étude : {size}"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Study layout"
+msgid "Study shortcut"
+msgstr "Disposition d’étude"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Study layouts"
+msgid "Study shortcuts"
+msgstr "Dispositions d’étude"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Study layouts"
+msgid "Study shortcuts…"
+msgstr "Dispositions d’étude"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Study-defined constraints remain in effect."
@@ -4777,6 +4909,12 @@ msgstr "Cette taille de table est fixée par l’étude."
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
 msgstr "Au AAAA-MM-JJ"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Unable to open the review cohort."
+msgid "Unable to verify the requested room."
+msgstr "Impossible d’ouvrir la cohorte de revue."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Unapplied changes"
@@ -5008,6 +5146,17 @@ msgstr "Population"
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Prepare gallery submission…"
 msgstr "Préparer une contribution à la galerie…"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Rename"
+msgstr "Renommer"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+#| msgid "Replace layout?"
+msgid "Rename layout"
+msgstr "Remplacer la disposition ?"
 
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Replace layout?"
@@ -9920,6 +10069,10 @@ msgid "Export the whole database to a text file (slow)"
 msgstr "Exporter toute la base de données dans un fichier texte (lent)"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Find a screen…"
+msgstr "Trouver un écran…"
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "From Another Tracker…"
 msgstr "Depuis un autre tracker…"
 
@@ -10750,6 +10903,7 @@ msgid "Are you sure you want to delete the popup '{name}'?"
 msgstr "Voulez-vous vraiment supprimer le popup « {name} » ?"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 msgid "Available Stats"
 msgstr "Statistiques disponibles"
 
@@ -11385,10 +11539,6 @@ msgid "Redo the change just undone (Ctrl+Shift+Z)"
 msgstr "Rétablir la modification annulée (Ctrl+Maj+Z)"
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Rename"
-msgstr "Renommer"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Rename Imported Profile"
 msgstr "Renommer le profil importé"
 
@@ -12020,6 +12170,36 @@ msgstr "Barre latérale"
 #: fpdb_3_legacy/nav_sidebar.py
 msgid "Study explorer"
 msgstr "Explorateur d’étude"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Choose a screen and press Enter."
+msgstr "Choisissez un écran et appuyez sur Entrée."
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+#| msgid "Find a screen…"
+msgid "Find a screen"
+msgstr "Trouver un écran…"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "No available screens match."
+msgstr "Aucun écran disponible ne correspond."
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Screen unavailable"
+msgstr "Écran indisponible"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Screens"
+msgstr "Écrans"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Search screens"
+msgstr "Rechercher un écran"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "This screen is unavailable."
+msgstr "Cet écran est indisponible."
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
 #, python-format
@@ -13337,7 +13517,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 16:54+0100\n"
+"POT-Creation-Date: 2027-01-02 11:33+0100\n"
 "PO-Revision-Date: 2011-07-11 11:13+0000\n"
 "Last-Translator: kibbitzer <thomas.joannes@gmail.com>\n"
 "Language-Team: French (France) (http://www.transifex.net/projects/p/fpdb/"
@@ -13366,6 +13546,12 @@ msgstr ""
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
 msgstr "Range supposée de l’adversaire"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy, python-format
+#| msgid "Assumed range · two cards and weight per line"
+msgid "Assumed range · %d cards and weight per line"
+msgstr "Range supposée · deux cartes et un poids par ligne"
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed range · four cards and weight per line"
@@ -13420,6 +13606,18 @@ msgstr "Chaque combinaison doit contenir deux cartes"
 #, python-format
 msgid "Eligible pot: %(pot)s · Call: %(call)s"
 msgstr "Pot éligible : %(pot)s · Call : %(call)s"
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, fuzzy, python-format
+#| msgid ""
+#| "Enter two cards and a nonnegative weight per line. Rake must be a "
+#| "nonnegative integer."
+msgid ""
+"Enter %d cards and a nonnegative weight per line. Rake must be a nonnegative "
+"integer."
+msgstr ""
+"Saisissez deux cartes et un poids positif ou nul par ligne. Le rake doit "
+"être un entier positif ou nul."
 
 #: fpdb_3_legacy/replay_range_dialog.py
 msgid "Enter an explicit range to calculate equity."
@@ -14864,6 +15062,10 @@ msgid "Poker room"
 msgstr "Salle de poker"
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Poker room ID"
+msgstr "Identifiant de la salle de poker"
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Position and stack"
 msgstr "Position et tapis"
 
@@ -15055,6 +15257,12 @@ msgstr "La street du board sous forme de nombre, le flop valant un."
 #: fpdb_3_legacy/research_labels.py
 msgid "The currency the game was played in."
 msgstr "La devise dans laquelle la partie a été jouée."
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The database ID of the poker room where the hands were played."
+msgstr ""
+"L’identifiant en base de données de la salle de poker où les mains ont été "
+"jouées."
 
 #: fpdb_3_legacy/research_labels.py
 msgid "The decision, normalized: fold, check, call, bet or raise."
@@ -16650,9 +16858,6 @@ msgstr "Décision"
 msgid "Duplicate filter: %s"
 msgstr "Filtre en double : %s"
 
-msgid "Unavailable filter: %s"
-msgstr "Filtre indisponible : %s"
-
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Examples of values: \"preflop\", true, 3, [\"flop\", \"turn\"]."
 msgstr "Exemples de valeurs : \"preflop\", true, 3, [\"flop\", \"turn\"]."
@@ -16800,6 +17005,17 @@ msgstr "La statistique a changé. Relancez l’aperçu."
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Statistic formula"
 msgstr "Formule de la statistique"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+#| msgid "Unavailable filter: %s"
+msgid "Unavailable evidence: "
+msgstr "Filtre indisponible : %s"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Unavailable filter: %s"
+msgstr "Filtre indisponible : %s"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Value (JSON)"
@@ -19572,10 +19788,6 @@ msgstr ""
 #~ msgid "No player ids found"
 #~ msgstr "Pas d'Ids de joueur trouvés"
 
-#, fuzzy
-#~ msgid "No positions returned from database"
-#~ msgstr "Pas de parties retournées par la base de données"
-
 #~ msgid "No sites selected - defaulting to PokerStars"
 #~ msgstr "Pas de site sélectionné - Pokerstars par défaut"
 
@@ -19764,9 +19976,6 @@ msgstr ""
 #~ msgstr ""
 #~ "Veuillez sélectionner les sites sur lesquels vous jouez et renseigner vos "
 #~ "noms d'utilisateurs."
-
-#~ msgid "Pocket pairs"
-#~ msgstr "Paires servies"
 
 #~ msgid ""
 #~ "PokerStars forbids in-game statistics that change automatically with the "
@@ -20762,24 +20971,3 @@ msgstr ""
 
 #~ msgid "↓ Down"
 #~ msgstr "↓ Descendre"
-
-msgid "Find a screen…"
-msgstr "Trouver un écran…"
-
-msgid "Search screens"
-msgstr "Rechercher un écran"
-
-msgid "Screens"
-msgstr "Écrans"
-
-msgid "Choose a screen and press Enter."
-msgstr "Choisissez un écran et appuyez sur Entrée."
-
-msgid "Screen unavailable"
-msgstr "Écran indisponible"
-
-msgid "No available screens match."
-msgstr "Aucun écran disponible ne correspond."
-
-msgid "This screen is unavailable."
-msgstr "Cet écran est indisponible."

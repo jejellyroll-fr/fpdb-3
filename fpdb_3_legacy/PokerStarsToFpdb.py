@@ -590,9 +590,22 @@ class PokerStars(HandHistoryConverter):
     )
     # Blank lines can occur inside an exported hand. Split at the next
     # recognized header instead of treating every blank line as a boundary.
-    # Generic Poker headers require a declaration during parsing. They still
-    # delimit hands before EvenBet normalization when a room is declared.
-    re_split_hands = re.compile(rf"\n(?=[ \t]*(?:{_room_header}|Poker(?= Hand #)){_hand_header})")
+    # An unrecognized room can still delimit a hand. Keep it separate so it
+    # cannot damage or lend evidence to the preceding recognized hand.
+    _unknown_hand_header = (
+        r"[A-Za-z][A-Za-z0-9_]{0,40}(?:[ \t]+[A-Za-z0-9_]{1,41}){0,3}"
+        r"[ \t]+(?:Hand|Game|GAME|Home[ \t]+Game(?:[ \t]+Hand)?|(?:Zoom|Rush)[ \t]+Hand) #\d+:"
+    )
+    # Unknown room headers must also delimit hands. Parsing still requires
+    # supported provenance, so an unknown hand is rejected independently.
+    # Bound the room name and anchor at the start of a line to avoid splitting
+    # on ordinary action text containing a hand number.
+    # An unknown room needs a dated header. Player names can themselves end
+    # in "Hand #123", followed by an ordinary action and a colon.
+    _unknown_header = rf"[A-Za-z0-9][A-Za-z0-9 ._+\-]{{0,80}}?{_hand_header}(?=[^\r\n]*\b\d{{4}}[/.-]\d{{2}}[/.-]\d{{2}}\b)"
+    _boundary_header = rf"(?:{_room_header}{_hand_header}|{_unknown_header})"
+    re_split_hands = re.compile(rf"\n(?=[ \t]*{_boundary_header})")
+    re_hand_boundary = re.compile(rf"^[ \t]*(?={_boundary_header})", re.MULTILINE)
     re_tail_split_hands = re.compile("(\n\n\n+)")
     re_button = re.compile(r"Seat #(?P<BUTTON>\d+) is the button", re.MULTILINE)
     re_board = re.compile(r"\[(?P<CARDS>.+)\]")
@@ -1283,9 +1296,9 @@ class PokerStars(HandHistoryConverter):
         """
         hands = []
 
-        # Find all hand starts
-        hand_pattern = r"PokerStars (Game|Hand) #\d+"
-        hand_starts = list(re.finditer(hand_pattern, text))
+        # Use the same boundaries as the file splitter, including unsupported
+        # rooms, so a foreign hand cannot be folded into a native hand.
+        hand_starts = list(self.re_hand_boundary.finditer(text))
 
         if len(hand_starts) <= 1:
             # Only one or no hand headers found, return as is
@@ -1522,6 +1535,12 @@ class PokerStars(HandHistoryConverter):
         # parser format is compact, so normalize these harmless variations
         # before applying the shared header expression.
         hand_text = self._normalize_game_header(hand_text)
+
+        first_line = hand_text.lstrip()
+        if re.match(self._unknown_hand_header, first_line) and not self.re_identify.match(first_line):
+            key = SourceReason.UNSUPPORTED.value
+            self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
+            raise FpdbParseError("Unsupported explicit PokerStars-format room")
 
         m = self.re_game_info.search(hand_text)
         if not m:
@@ -2536,7 +2555,9 @@ class PokerStars(HandHistoryConverter):
                 draw_streets = [
                     s for s in getattr(hand, "holeStreets", []) if s not in ("PREFLOP", "DEAL")
                 ]
-                next_draw = 0
+                # Embedded draw lines are interleaved by player. A single
+                # counter assigns the second player's first draw to round two.
+                next_draw: dict[str, int] = {}
                 seen_initial = False
                 for found in m:
                     player = found.group("PNAME")
@@ -2561,8 +2582,7 @@ class PokerStars(HandHistoryConverter):
                     elif draw_streets:
                         # An embedded draw line: store the kept/drawn cards on the
                         # appropriate draw street instead of overwriting the deal.
-                        target = draw_streets[min(next_draw, len(draw_streets) - 1)]
-                        next_draw += 1
+                        target = self._next_embedded_draw_street(draw_streets, next_draw, player)
                         kept, newcards = self._draw_cards(
                             hand, target, player, oldcards.split(" ") if oldcards else [], newcards
                         )
@@ -2620,6 +2640,14 @@ class PokerStars(HandHistoryConverter):
                     mucked=False,
                     dealt=False,
                 )
+
+    @staticmethod
+    def _next_embedded_draw_street(streets: list[str], counters: dict[str, int], player: str) -> str:
+        index = counters.get(player, 0)
+        if index >= len(streets):
+            raise FpdbHandPartial("Too many embedded draws for a player")
+        counters[player] = index + 1
+        return streets[index]
 
     @staticmethod
     def _draw_cards(hand, street, player, kept, newcards):

@@ -78,6 +78,7 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
     kind: SourceKind
     reason: SourceReason
     evidence: tuple[str, ...]
+    source_hand_id: str | None = None
 
     @property
     def resolved(self) -> bool:
@@ -95,7 +96,7 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
 
     def to_record(self) -> dict:
         """Return a versioned, JSON-compatible storage contract."""
-        return {
+        record = {
             "version": 1,
             "room": self.room,
             "network": self.network,
@@ -108,6 +109,9 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
             "certainty": self.certainty.value,
             "evidence": list(self.evidence),
         }
+        if self.source_hand_id is not None:
+            record["source_hand_id"] = self.source_hand_id
+        return record
 
     @classmethod
     def from_record(cls, record: dict) -> "HandProvenance":
@@ -125,6 +129,12 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
         kind, reason = SourceKind(record["kind"]), SourceReason(record["reason"])
         if reason == SourceReason.DECLARED and (not record["room"] or not record["room"].strip() or kind == SourceKind.UNKNOWN):
             raise ValueError("Declared provenance requires a room and source kind")
+        source_hand_id = record.get("source_hand_id")
+        if source_hand_id is not None and (
+            not isinstance(source_hand_id, str) or not source_hand_id
+            or len(source_hand_id.encode("utf-8")) > 512 or "\0" in source_hand_id
+        ):
+            raise ValueError("Invalid source hand identifier")
         return cls(
             record["room"],
             record["network"],
@@ -135,6 +145,7 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
             kind,
             reason,
             tuple(record["evidence"]),
+            source_hand_id,
         )
 
 

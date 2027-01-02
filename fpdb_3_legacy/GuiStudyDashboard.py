@@ -373,7 +373,7 @@ class GuiStudyDashboard(QWidget):
             page_layout.addWidget(status)
             visual: QWidget | None = None
             if panel.kind in {"sizing_distribution", "response_distribution"}:
-                chart = DistributionChartWidget()
+                chart = DistributionChartWidget(adaptive_labels=True)
                 chart.bin_clicked.connect(self._distribution_bin_clicked)
                 self._distribution_widgets[panel.id] = chart
                 visual = chart

@@ -156,7 +156,8 @@ def test_native_pot_limit_raise_rights_remain_unknown_without_policy():
     assert stats.handsplayers["Btn"]["street1_3BDone"] is None
 
 
-def test_native_pot_limit_unknown_survives_sql_and_cache_rebuild(tmp_path):
+def test_native_pot_limit_unknown_survives_sql_and_cache_rebuild(tmp_path, monkeypatch):
+    monkeypatch.setattr(derived_stats_postflop, "resolve_pot_limit_policy", lambda _hand: None)
     history = _hand().replace("Hold'em No Limit", "Omaha Pot Limit").replace(
         "Dealt to Btn [4c 8h]", "Dealt to Btn [4c 8h 5d 6d]"
     )

@@ -36,7 +36,6 @@ from PySide6.QtGui import (
     QFontMetrics,
     QImage,
     QKeySequence,
-    QLinearGradient,
     QPaintDevice,
     QPainter,
     QPen,
@@ -83,12 +82,16 @@ from fpdb_3_legacy.hand_review_dialog import HandReviewDialog
 from fpdb_3_legacy.hand_review_pane import HandReviewPane, repository_for
 from fpdb_3_legacy.hand_share import big_blind, game_name, supports_bb_amounts
 from fpdb_3_legacy.hand_share_dialog import HandShareDialog
-from fpdb_3_legacy.http_capture_ofc import OFCHand, build_ofc_hand, load_ofc_hand
+from fpdb_3_legacy.http_capture_ofc import OFCHand, load_ofc_hand
 from fpdb_3_legacy.hud_day import as_utc, parse_time
 from fpdb_3_legacy.hud_profiles import HudContext
 from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import format_currency, format_number, format_utc_datetime
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.ofc_capture_adapter import adapt_ofc_capture
+from fpdb_3_legacy.ofc_replay_projection import OFCReplayState, build_ofc_states, project_saved_ofc_events
+from fpdb_3_legacy.ofc_scene_layout import layout_ofc_scene
+from fpdb_3_legacy.ofc_scene_painter import paint_ofc_ground, paint_ofc_seat_frame
 from fpdb_3_legacy.plo4_scenario_dialog import review_scenario
 from fpdb_3_legacy.replay_chip_series import ChipSeries
 from fpdb_3_legacy.replay_context import (
@@ -99,7 +102,7 @@ from fpdb_3_legacy.replay_context import (
 )
 from fpdb_3_legacy.replay_down_cards import DOWN_CARD_DROP, DOWN_CARD_TINT, down_card_slots
 from fpdb_3_legacy.replay_felt import FeltContour
-from fpdb_3_legacy.replay_history import ACTION, PHASE, phase_heading, replay_history_entries
+from fpdb_3_legacy.replay_history import ACTION, PHASE, ReplayHistoryEntry, phase_heading, replay_history_entries
 from fpdb_3_legacy.replay_history_dialog import ReplayHistoryDialog
 from fpdb_3_legacy.replay_hud_reader import HUD_ERROR, ReplayHudService, live_session_reason
 from fpdb_3_legacy.replay_hud_stats import ReplayHudQuestion
@@ -342,11 +345,11 @@ def best_hand(holecards: list[str], board: list[str], base: str, category: str, 
 
         if ranking_rule is None or len(hole) != 2 or not 3 <= len(board) <= 5:
             return (None, frozenset())
-        pool = hole + board
+        short_pool = hole + board
         try:
-            rank_hand(pool, ranking_rule)  # Validate the complete set of cards.
+            rank_hand(short_pool, ranking_rule)  # Validate the complete set of cards.
             return max(((rank_hand(five, ranking_rule), frozenset(five))
-                        for five in itertools.combinations(pool, 5)), key=lambda item: item[0])
+                        for five in itertools.combinations(short_pool, 5)), key=lambda item: item[0])
         except ValueError:
             return (None, frozenset())
     if cat in ("27_razz", "razz"):
@@ -613,20 +616,6 @@ def replay_button_streets(hand: Any) -> list[str]:
     if not getattr(hand, "bombPot", 0):
         return [group[0] for group in groups]
     return [group[0].rstrip("123") if len(group) > 1 else group[0] for group in groups]
-
-
-@dataclass
-class OFCReplayState:
-    round_index: int
-    phase: str
-    rounds: list
-    current_round: dict | None
-    visible_rows: dict[str, dict[str, list[str]]]
-    actor: str | None = None
-    pending_cards: list[str] = field(default_factory=list)
-    placed_cards: list[str] = field(default_factory=list)
-    discarded_cards: list[str] = field(default_factory=list)
-    private_pending: bool = True
 
 
 def hidden_card_count(category: str, known_cards: list[str] | None = None) -> int:
@@ -1336,7 +1325,9 @@ class GuiReplayer(QWidget):
         self.main_window = mainwin
         self.sql = querylist
         self.newpot = Decimal()
-        self.db = resolve_replayer_db(self.conf, self.sql, mainwin, db)
+        self.db = None if db is None and handlist and all(isinstance(h, OFCHand) for h in handlist) else resolve_replayer_db(
+            self.conf, self.sql, mainwin, db
+        )
         self.states: list[Any] = []  # List with all table states.
         # Which of those states the canvas shows (#1109). The playback slider
         # drives it, and a caller can select a frame by index without moving it.
@@ -2053,14 +2044,15 @@ class GuiReplayer(QWidget):
         if isinstance(entry, OFCHand):
             return True
         if isinstance(entry, dict):
-            return entry.get("ofc_variant") is not None or (entry.get("game") or {}).get("base") == "ofc"
+            return (entry.get("ofc_variant") is not None or (entry.get("game") or {}).get("base") == "ofc"
+                    or ("game" not in entry and all(k in entry for k in ("variant", "result", "total", "showdown_rows"))))
         return isinstance(entry, str) and entry.startswith("ofc:")
 
     def _load_ofc_replay_entry(self, entry) -> OFCHand:
         if isinstance(entry, OFCHand):
             return entry
         if isinstance(entry, dict):
-            return build_ofc_hand(entry)
+            return adapt_ofc_capture(entry)
         if isinstance(entry, str) and entry.startswith("ofc:"):
             return load_ofc_hand(self.db, entry.split(":", 1)[1])
         raise ValueError(f"unsupported OFC replay entry: {entry!r}")
@@ -2070,116 +2062,14 @@ class GuiReplayer(QWidget):
         return f"{variant} hand n° {ofc_hand.hand_id} played on {ofc_hand.site}"
 
     def _build_ofc_replay_model(self, ofc_hand: OFCHand) -> ReplayModel:
-        states = []
-        row_limits = {"top": 3, "middle": 5, "bottom": 5}
-        visible_rows = {
-            player.name: {row: ["--"] * limit for row, limit in row_limits.items()} for player in ofc_hand.players
-        }
-        if ofc_hand.rounds:
-            for index in range(len(ofc_hand.rounds)):
-                current_round = ofc_hand.rounds[index]
-                actor = str(current_round.get("player") or "")
-                actor_rows = visible_rows.setdefault(
-                    actor,
-                    {row: ["--"] * limit for row, limit in row_limits.items()},
-                )
-                has_actor_board = any(card and card != "--" for cards in actor_rows.values() for card in cards)
-                round_placed_cards = [card for cards in (current_round.get("placed") or {}).values() for card in cards]
-                captured_pending = list(current_round.get("dealt") or current_round.get("active") or [])
-                pending_cards = captured_pending
-                private_pending = True
-                if captured_pending and len(captured_pending) == 5 and not has_actor_board:
-                    private_pending = False
-                elif not captured_pending and len(round_placed_cards) == 5 and not has_actor_board:
-                    pending_cards = list(round_placed_cards)
-                    private_pending = False
-                elif (
-                    not captured_pending
-                    and len(round_placed_cards) == 2
-                    and has_actor_board
-                    and ofc_hand.variant.get("pineapple")
-                ):
-                    pending_cards = ["0", "0", "0"]
-                    private_pending = True
-                discarded_cards = list(current_round.get("discarded") or [])
-                if pending_cards:
-                    states.append(
-                        OFCReplayState(
-                            round_index=index,
-                            phase="deal",
-                            rounds=ofc_hand.rounds[: index + 1],
-                            current_round=current_round,
-                            visible_rows={
-                                player: {row: list(cards) for row, cards in rows.items()}
-                                for player, rows in visible_rows.items()
-                            },
-                            actor=actor,
-                            pending_cards=pending_cards,
-                            discarded_cards=discarded_cards,
-                            private_pending=private_pending,
-                        )
-                    )
-                player_rows = visible_rows.setdefault(
-                    actor,
-                    {row: ["--"] * limit for row, limit in row_limits.items()},
-                )
-                placed_cards = []
-                placed_slots = current_round.get("placed_slots") or {}
-                if placed_slots:
-                    for row, slots in placed_slots.items():
-                        row_cards = player_rows.setdefault(row, ["--"] * row_limits.get(row, 5))
-                        for slot in slots:
-                            slot_index = int(slot.get("index", 0))
-                            card = slot.get("card")
-                            if card and 0 <= slot_index < len(row_cards):
-                                row_cards[slot_index] = card
-                                placed_cards.append(card)
-                    for row, cards in (current_round.get("layout") or {}).items():
-                        limit = row_limits.get(row, len(cards))
-                        player_rows[row] = (list(cards) + ["--"] * limit)[:limit]
-                else:
-                    for row, cards in (current_round.get("placed") or {}).items():
-                        row_cards = player_rows.setdefault(row, ["--"] * row_limits.get(row, 5))
-                        for card in cards:
-                            if not card or card in row_cards:
-                                continue
-                            try:
-                                slot_index = row_cards.index("--")
-                            except ValueError:
-                                continue
-                            row_cards[slot_index] = card
-                            placed_cards.append(card)
-                states.append(
-                    OFCReplayState(
-                        round_index=index,
-                        phase="place",
-                        rounds=ofc_hand.rounds[: index + 1],
-                        current_round=current_round,
-                        visible_rows={
-                            player: {row: list(cards) for row, cards in rows.items()}
-                            for player, rows in visible_rows.items()
-                        },
-                        actor=actor,
-                        placed_cards=placed_cards,
-                        discarded_cards=discarded_cards,
-                    )
-                )
-            states.append(
-                OFCReplayState(
-                    round_index=len(ofc_hand.rounds),
-                    phase="result",
-                    rounds=list(ofc_hand.rounds),
-                    current_round=None,
-                    visible_rows={
-                        player: {row: list(cards) for row, cards in rows.items()}
-                        for player, rows in visible_rows.items()
-                    },
-                )
-            )
-        else:
-            states.append(
-                OFCReplayState(round_index=0, phase="result", rounds=[], current_round=None, visible_rows=visible_rows)
-            )
+        states = build_ofc_states(ofc_hand)
+        projected = project_saved_ofc_events(ofc_hand, allow_partial=True)
+        if projected:
+            if projected[-1].phase != "result":
+                result = states[-1]
+                if result.phase == "result":
+                    projected.append(result)
+            states = projected
         return ReplayModel(
             hand=ofc_hand,
             info=self._format_ofc_info(ofc_hand),
@@ -2194,10 +2084,13 @@ class GuiReplayer(QWidget):
             return f"Deal {state.round_index + 1}"
         if state.phase == "place":
             return f"Place {state.round_index + 1}"
-        return "Result"
+        if state.phase in ("discard", "commit"):
+            return f"{state.phase.title()} {state.turn_number or ''}"
+        return "Partial capture" if state.phase == "partial" else "Result"
 
     def _draw_ofc_header(self, painter: QPainter) -> None:
-        painter.setPen(QColor(getattr(self, "_replayer_text_color", "#eef3f7")))
+        ink = "#eef3f7" if self._replay_skin() is not None else getattr(self, "_replayer_text_color", "#eef3f7")
+        painter.setPen(QColor(ink))
         painter.setFont(QFont("Helvetica", 14, QFont.Weight.Bold))
         painter.drawText(QRectF(28, 18, self._canvas_width() - 56, 28), Qt.AlignmentFlag.AlignLeft, self.info)
         state = self.states[self.stateSlider.value()] if self.states else None
@@ -2208,258 +2101,160 @@ class GuiReplayer(QWidget):
         painter.drawText(
             QRectF(28, 48, self._canvas_width() - 56, 24),
             Qt.AlignmentFlag.AlignLeft,
-            f"{label}{actor}  ·  step {self.stateSlider.value() + 1}/{max(1, len(self.states))}",
+            f"{label}{actor}  ·  step {self.stateSlider.value() + 1}",
         )
 
-    def _ofc_table_rect(self) -> QRectF:
-        right_margin = TIMELINE_WIDTH + 68 if self._canvas_width() >= TIMELINE_MIN_WINDOW_WIDTH else 28
-        return QRectF(
-            28,
-            HEADER_HEIGHT,
-            max(620, self._canvas_width() - right_margin - 28),
-            max(360, self._canvas_height() - HEADER_HEIGHT - self._reserved_bottom() - 18),
+    def _ofc_scene_layout(self, hand, state):
+        hero = hand.result.get("hero")
+        hero_index = next((i for i, player in enumerate(hand.players) if player.name == hero), None)
+        return layout_ofc_scene(
+            self._canvas_width(), self._canvas_height(), len(hand.players),
+            reserved_bottom=self._reserved_bottom(), pending_count=len(state.pending_cards) if state.phase == "deal" else 0,
+            unassigned_sizes=tuple(len(row) for row in state.unassigned_rows[:9] if row),
+            hero_index=hero_index,
         )
 
-    def _draw_ofc_table(self, painter: QPainter, table_rect: QRectF) -> None:
-        painter.fillRect(self._canvas_rect(), QColor(getattr(self, "_replayer_background_color", "#20262b")))
-        rail = QLinearGradient(table_rect.topLeft(), table_rect.bottomRight())
-        rail.setColorAt(0, QColor("#57636c"))
-        rail.setColorAt(0.45, QColor("#11161a"))
-        rail.setColorAt(1, QColor("#7c8790"))
-        painter.setPen(QPen(QColor("#0c1013"), 5))
-        painter.setBrush(rail)
-        painter.drawEllipse(table_rect)
+    @staticmethod
+    def _ofc_rect(rect):
+        return QRectF(rect.x, rect.y, rect.width, rect.height)
 
-        felt_rect = table_rect.adjusted(30, 26, -30, -26)
-        felt = QLinearGradient(felt_rect.topLeft(), felt_rect.bottomRight())
-        felt.setColorAt(0, QColor("#263338"))
-        felt.setColorAt(0.55, QColor("#11191d"))
-        felt.setColorAt(1, QColor("#324047"))
-        painter.setPen(QPen(QColor("#72808a"), 1))
-        painter.setBrush(felt)
-        painter.drawEllipse(felt_rect)
+    def _draw_ofc_cards(self, painter, rects, cards, highlight=()):
+        for rect, card in zip(rects, cards):
+            target = self._ofc_rect(rect)
+            painter.setPen(QPen(QColor("#46545e"), 1))
+            painter.setBrush(QColor(13, 19, 22, 130))
+            painter.drawRoundedRect(target, 4, 4)
+            if card and card != "--":
+                self.render_card_width = rect.width
+                self.render_card_height = rect.height
+                self.render_card_spacing = rect.width + 3
+                self._draw_cards(painter, [card], target, overlap=False, highlight=set(highlight), lift_highlight=False)
 
-        painter.save()
-        painter.setOpacity(0.18)
-        painter.setPen(QColor("#dce7ee"))
-        logo_font = QFont("Helvetica", max(22, int(felt_rect.width() * 0.055)), QFont.Weight.Black)
-        logo_font.setItalic(True)
-        painter.setFont(logo_font)
-        painter.drawText(felt_rect, Qt.AlignmentFlag.AlignCenter, "OFC")
-        painter.restore()
-
-    def _ofc_board_center(self, table_rect: QRectF, index: int, player_count: int) -> QPointF:
-        if player_count == 1:
-            return table_rect.center()
-        angle = -pi / 2 + (2 * pi * index / player_count)
-        return QPointF(
-            table_rect.center().x() + cos(angle) * table_rect.width() * 0.21,
-            table_rect.center().y() + sin(angle) * table_rect.height() * 0.20,
-        )
-
-    def _ofc_seat_center(self, table_rect: QRectF, index: int, player_count: int) -> QPointF:
-        if player_count == 1:
-            angle = pi / 2
-        else:
-            angle = -pi / 2 + (2 * pi * index / player_count)
-        return QPointF(
-            table_rect.center().x() + cos(angle) * table_rect.width() * 0.43,
-            table_rect.center().y() + sin(angle) * table_rect.height() * 0.43,
-        )
-
-    def _draw_ofc_seat(self, painter: QPainter, player, center: QPointF, active: bool) -> None:
-        panel = QRectF(center.x() - 92, center.y() - 29, 184, 58)
-        painter.setPen(QPen(QColor("#78b7ff") if active else QColor("#40505b"), 2 if active else 1))
-        painter.setBrush(QColor("#1b252b"))
-        painter.drawRoundedRect(panel, 8, 8)
-
-        painter.setPen(QColor("#eef3f7"))
-        painter.setFont(QFont("Helvetica", 10, QFont.Weight.Bold))
-        painter.drawText(panel.adjusted(10, 7, -10, -28), Qt.AlignmentFlag.AlignLeft, player.name)
-        painter.setFont(QFont("Helvetica", 8, QFont.Weight.DemiBold))
-        painter.setPen(QColor("#9aa5ad"))
-        painter.drawText(
-            panel.adjusted(10, 26, -10, -6),
-            Qt.AlignmentFlag.AlignLeft,
-            f"Seat {format_number(player.seat_idx, 0)}  ·  {format_number(player.points, 0)} pts  ·  "
-            f"{format_replay_amount(player.collected, self.currency_code)}",
-        )
-
-    def _draw_ofc_board(
-        self, painter: QPainter, center: QPointF, rows: dict[str, list[str]], highlight: set[str]
-    ) -> None:
-        row_defs = [("top", "Top", 3), ("middle", "Middle", 5), ("bottom", "Bottom", 5)]
-        card_w = max(28, min(46, int(self._ofc_table_rect().width() / 30), int(self._ofc_table_rect().height() / 8)))
-        card_h = int(card_w * CARD_HEIGHT / CARD_WIDTH)
-        gap = 4
-        board_w = 5 * card_w + 4 * gap + 56
-        board_h = 3 * card_h + 28
-        board = QRectF(center.x() - board_w / 2, center.y() - board_h / 2, board_w, board_h)
-
-        painter.setPen(QPen(QColor("#3e4d57"), 1))
-        painter.setBrush(QColor(24, 32, 37, 190))
-        painter.drawRoundedRect(board, 10, 10)
-
-        self.render_card_width = card_w
-        self.render_card_height = card_h
-        self.render_card_spacing: float = float(card_w + gap)
-        for row_index, (row_key, label, limit) in enumerate(row_defs):
-            y = board.y() + 10 + row_index * (card_h + 4)
-            painter.setFont(QFont("Helvetica", 8, QFont.Weight.Bold))
-            painter.setPen(QColor("#9aa5ad"))
-            painter.drawText(QRectF(board.x() + 9, y, 42, card_h), Qt.AlignmentFlag.AlignVCenter, label)
-
-            row_width = limit * card_w + (limit - 1) * gap
-            x = board.x() + 52 + (5 * card_w + 4 * gap - row_width) / 2
-            for slot in range(limit):
-                slot_rect = QRectF(x + slot * (card_w + gap), y, card_w, card_h)
-                painter.setPen(QPen(QColor("#46545e"), 1))
-                painter.setBrush(QColor(13, 19, 22, 130))
-                painter.drawRoundedRect(slot_rect, 4, 4)
-
-            cards = list(rows.get(row_key, []))
-            for slot, card in enumerate(cards[:limit]):
-                if not card or card == "--":
-                    continue
-                slot_rect = QRectF(x + slot * (card_w + gap), y, card_w, card_h)
-                self._draw_cards(
-                    painter,
-                    [card],
-                    slot_rect,
-                    overlap=False,
-                    highlight=highlight,
-                    lift_highlight=False,
-                )
-
-    def _draw_ofc_pending_cards(self, painter: QPainter, table_rect: QRectF, state: OFCReplayState) -> None:
-        if state.phase != "deal" or not state.pending_cards:
+    def _draw_ofc_scene(self, painter: QPainter, hand: OFCHand, state: OFCReplayState) -> None:
+        if len(hand.players) > 3:
+            painter.fillRect(self._canvas_rect(), QColor(getattr(self, "_replayer_background_color", "#20262b")))
+            painter.drawText(self._canvas_rect(), Qt.AlignmentFlag.AlignCenter, "Unsupported player count")
             return
-        max_cards_per_row = 8
-        card_w = max(28, min(48, int(table_rect.width() / 32)))
-        card_h = int(card_w * CARD_HEIGHT / CARD_WIDTH)
-        gap = 5
-        rows = [
-            state.pending_cards[index : index + max_cards_per_row]
-            for index in range(0, len(state.pending_cards), max_cards_per_row)
-        ]
-        tray_w = max(len(row) for row in rows) * card_w + (max(len(row) for row in rows) - 1) * gap + 28
-        tray_h = len(rows) * card_h + (len(rows) - 1) * gap + 46
-        tray = QRectF(table_rect.center().x() - tray_w / 2, table_rect.center().y() - tray_h / 2, tray_w, tray_h)
-
-        painter.setPen(QPen(QColor("#78b7ff"), 2))
-        painter.setBrush(QColor(20, 29, 34, 225))
-        painter.drawRoundedRect(tray, 10, 10)
-        painter.setFont(QFont("Helvetica", 10, QFont.Weight.Bold))
-        painter.setPen(QColor("#eef3f7"))
-        painter.drawText(
-            tray.adjusted(14, 8, -14, -tray.height() + 32), Qt.AlignmentFlag.AlignLeft, f"{state.actor} receives"
-        )
-
-        self.render_card_width = card_w
-        self.render_card_height = card_h
-        self.render_card_spacing = card_w + gap
-        for row_index, cards in enumerate(rows):
-            row_w = len(cards) * card_w + max(0, len(cards) - 1) * gap
-            x = tray.center().x() - row_w / 2
-            y = tray.y() + 34 + row_index * (card_h + gap)
-            self._draw_cards(
-                painter,
-                ["0"] * len(cards) if state.private_pending else cards,
-                QRectF(x, y, row_w, card_h),
-                overlap=False,
-                highlight=set() if state.private_pending else set(cards),
-                lift_highlight=False,
-            )
-
-    def _draw_ofc_result_summary(
-        self, painter: QPainter, table_rect: QRectF, ofc_hand: OFCHand, state: OFCReplayState
-    ) -> None:
-        if state.phase != "result":
-            return
-        panel = QRectF(table_rect.center().x() - 180, table_rect.center().y() - 62, 360, 124)
-        painter.setPen(QPen(QColor("#d5b85b"), 2))
-        painter.setBrush(QColor(18, 25, 29, 230))
-        painter.drawRoundedRect(panel, 10, 10)
-
-        painter.setFont(QFont("Helvetica", 12, QFont.Weight.Bold))
-        painter.setPen(QColor("#eef3f7"))
-        painter.drawText(panel.adjusted(14, 10, -14, -88), Qt.AlignmentFlag.AlignCenter, "Final result")
-        painter.setFont(QFont("Helvetica", 9, QFont.Weight.DemiBold))
-        y = panel.y() + 42
-        for player in sorted(ofc_hand.players, key=lambda item: item.points, reverse=True):
-            line = f"{player.name}: {format_number(player.points, 0)} pts"
-            if player.collected:
-                line += f" · collected {format_replay_amount(player.collected, self.currency_code)}"
-            painter.setPen(
-                QColor("#9ee6a7")
-                if player.points > 0
-                else QColor("#f0a0a0")
-                if player.points < 0
-                else QColor("#c4cdd4")
-            )
-            painter.drawText(QRectF(panel.x() + 18, y, panel.width() - 36, 20), Qt.AlignmentFlag.AlignLeft, line)
-            y += 21
-
-    def _draw_ofc_scene(self, painter: QPainter, ofc_hand: OFCHand, state: OFCReplayState) -> None:
-        table_rect = self._ofc_table_rect()
-        self._draw_ofc_table(painter, table_rect)
-
-        current = state.current_round or {}
-        current_player = state.actor or current.get("player")
-        highlight_cards = set(state.pending_cards) if state.phase == "deal" else set(state.placed_cards)
-        highlight_by_player = {current_player: highlight_cards} if current_player else {}
-        player_count = max(1, len(ofc_hand.players))
-
-        for index, player in enumerate(ofc_hand.players):
-            active = player.name == current_player
-            self._draw_ofc_board(
-                painter,
-                self._ofc_board_center(table_rect, index, player_count),
-                state.visible_rows.get(player.name, {}),
-                highlight_by_player.get(player.name, set()),
-            )
-            self._draw_ofc_seat(painter, player, self._ofc_seat_center(table_rect, index, player_count), active)
-        self._draw_ofc_pending_cards(painter, table_rect, state)
-        self._draw_ofc_result_summary(painter, table_rect, ofc_hand, state)
+        layout = self._ofc_scene_layout(hand, state)
+        table = self._ofc_rect(layout.table)
+        skin = self._replay_skin()
+        paint_ofc_ground(painter, self._canvas_rect(), table, skin,
+                         getattr(self, "_replayer_background_color", "#20262b"))
+        for player, board in zip(hand.players, layout.boards):
+            panel = self._ofc_rect(board.panel)
+            painter.setPen(QPen(QColor("#78b7ff") if state.actor == player.name else QColor("#40505b"), 1))
+            painter.setBrush(QColor("#202c32"))
+            painter.drawRoundedRect(panel, 7, 7)
+            painter.setFont(QFont("Helvetica", 10, QFont.Weight.Bold))
+            painter.setPen(QColor("#eef3f7"))
+            active = state.actor == player.name and state.phase != "result"
+            hero = hand.result.get("hero") == player.name
+            title = ("▶ " if active else "") + (_("Hero") + " · " if hero else "") + player.name
+            name_rect = paint_ofc_seat_frame(painter, self._ofc_rect(board.name), skin,
+                                             active=active)
+            painter.setFont(QFont("Helvetica", 9, QFont.Weight.Bold))
+            painter.setPen(QColor("#eef3f7"))
+            score = state.scores.get(player.name) if state.phase == "result" else None
+            if state.phase == "result":
+                top = QRectF(name_rect.x(), name_rect.y(), name_rect.width(), name_rect.height() / 2)
+                bottom = top.translated(0, top.height())
+                precision = max(0, -score.normalize().as_tuple().exponent) if score is not None else 0
+                score_text = _("Unknown") if score is None else f"{format_number(score, precision, show_plus=True)} { _('pts')}"
+            else:
+                top, bottom, score_text = name_rect, None, ""
+            title = QFontMetrics(painter.font()).elidedText(title, Qt.TextElideMode.ElideRight, int(top.width()))
+            painter.drawText(top, Qt.AlignmentFlag.AlignVCenter, title)
+            if bottom is not None:
+                painter.drawText(bottom, Qt.AlignmentFlag.AlignVCenter, score_text)
+            for row, rects in board.rows.items():
+                cards = state.visible_rows.get(player.name, {}).get(row, [])
+                self._draw_ofc_cards(painter, rects, cards, state.placed_cards if state.actor == player.name else ())
+        if layout.tray:
+            tray = self._ofc_rect(layout.tray)
+            painter.setPen(QPen(QColor("#78b7ff"), 1))
+            painter.setBrush(QColor("#202c32"))
+            painter.drawRoundedRect(tray, 7, 7)
+            painter.setPen(QColor("#eef3f7"))
+            painter.drawText(tray.adjusted(8, 3, -8, -tray.height() + 24), Qt.AlignmentFlag.AlignLeft,
+                             f"{state.actor} receives")
+            self._draw_ofc_cards(painter, layout.pending_cards, state.pending_cards)
+        if layout.unassigned:
+            band = self._ofc_rect(layout.unassigned.panel)
+            painter.setPen(QPen(QColor("#40505b"), 1))
+            painter.setBrush(QColor("#202c32"))
+            painter.drawRoundedRect(band, 7, 7)
+            painter.setPen(QColor("#eef3f7"))
+            painter.drawText(self._ofc_rect(layout.unassigned.label), Qt.AlignmentFlag.AlignLeft, _("Unassigned rows"))
+            for rects, label, cards, role in zip(layout.unassigned.rows, layout.unassigned.row_labels,
+                                                 state.unassigned_rows, state.unassigned_roles):
+                painter.setPen(QColor("#eef3f7"))
+                role_text = {"top": _("Top"), "middle": _("Middle"), "bottom": _("Bottom")}.get(
+                    role, _("Middle or bottom") if len(cards) == 5 else _("Unknown row"))
+                painter.drawText(self._ofc_rect(label), Qt.AlignmentFlag.AlignVCenter, role_text)
+                self._draw_ofc_cards(painter, rects, cards)
+        if state.phase == "result" and not hand.players:
+            painter.setPen(QColor("#eef3f7"))
+            painter.drawText(table.adjusted(12, 12, -12, -12), Qt.AlignmentFlag.AlignTop,
+                             "\n".join(f"{name}: {points} pts" for name, points in state.scores.items()))
 
     def _draw_ofc_timeline(self, painter: QPainter, state: OFCReplayState) -> None:
-        width = 280
-        rect = QRectF(
-            self._canvas_width() - width - 28,
-            HEADER_HEIGHT,
-            width,
-            self._canvas_height() - HEADER_HEIGHT - self._reserved_bottom() - 18,
-        )
-        if rect.x() < 680:
+        hand = self.replay_model.hand
+        if len(hand.players) > 3:
             return
+        layout = self._ofc_scene_layout(hand, state)
+        if layout.timeline is None:
+            return
+        rect = self._ofc_rect(layout.timeline)
         painter.setPen(QPen(QColor("#46505a"), 1))
         painter.setBrush(QColor("#171d22"))
         painter.drawRoundedRect(rect, 7, 7)
-        painter.setFont(QFont("Helvetica", 12, QFont.Weight.Bold))
-        painter.setPen(QColor("#eef3f7"))
-        painter.drawText(rect.adjusted(14, 12, -14, -12), Qt.AlignmentFlag.AlignTop, "OFC rounds")
         painter.setFont(QFont("Helvetica", 9, QFont.Weight.Medium))
-        y = rect.y() + 44
-        row_h = 44
-        max_rows = max(3, int((rect.height() - 54) // row_h))
-        for round_info in state.rounds[-max_rows:]:
-            placed = round_info.get("placed") or {}
-            parts = [f"{row}: {' '.join(cards)}" for row, cards in placed.items()]
-            entry = f"{round_info.get('round')}. {round_info.get('player')}\n" + ("; ".join(parts) or "no placement")
-            entry_rect = QRectF(rect.x() + 10, y, rect.width() - 20, row_h - 5)
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor("#20272d"))
-            painter.drawRoundedRect(entry_rect, 4, 4)
+        painter.setPen(QColor("#c4cdd4"))
+        if state.phase == "result":
+            lines = [f"{name}: {points} pts" for name, points in state.scores.items()]
+            lines.extend(f"{name}: payout {amount}" for name, amount in state.payouts.items())
+            lines.extend(f"{name}: {_('Session total')} {points}" for name, points in state.session_totals.items())
+            if layout.timeline_mode == "compact":
+                painter.drawText(rect.adjusted(10, 5, -10, -5),
+                                 Qt.AlignmentFlag.AlignLeft | Qt.TextFlag.TextWordWrap, " · ".join(lines))
+                return
+            painter.setFont(QFont("Helvetica", 12, QFont.Weight.Bold))
+            painter.setPen(QColor("#eef3f7"))
+            painter.drawText(QRectF(rect.x() + 12, rect.y() + 12, rect.width() - 24, 26),
+                             Qt.AlignmentFlag.AlignVCenter, _("Final result"))
+            painter.setFont(QFont("Helvetica", 10, QFont.Weight.Medium))
             painter.setPen(QColor("#c4cdd4"))
-            painter.drawText(
-                entry_rect.adjusted(8, 2, -8, -2), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, entry
+            y = rect.y() + 44
+            for line in lines:
+                if y + 22 > rect.bottom() - 8:
+                    break
+                text = QFontMetrics(painter.font()).elidedText(line, Qt.TextElideMode.ElideRight, int(rect.width() - 24))
+                painter.drawText(QRectF(rect.x() + 12, y, rect.width() - 24, 22), Qt.AlignmentFlag.AlignVCenter, text)
+                y += 24
+            return
+        if layout.timeline_mode == "compact":
+            text = self._ofc_state_label(state)
+            if state.actor:
+                text += f" · {state.actor}"
+            text += f" · {self.stateSlider.value() + 1}"
+            text = QFontMetrics(painter.font()).elidedText(text, Qt.TextElideMode.ElideRight, int(rect.width() - 20))
+            painter.drawText(rect.adjusted(10, 0, -10, 0), Qt.AlignmentFlag.AlignVCenter, text)
+            return
+        painter.drawText(rect.adjusted(10, 8, -10, -8), Qt.AlignmentFlag.AlignTop, "OFC rounds")
+        y = rect.y() + 30
+        for item in state.rounds[-max(1, int((rect.height() - 38) // 38)):]:
+            placed = item.get("placed") or {}
+            text = f"{item.get('round')}. {item.get('player')}\n" + ", ".join(
+                f"{row}: {' '.join(cards)}" for row, cards in placed.items()
             )
-            y += row_h
+            painter.drawText(QRectF(rect.x() + 10, y, rect.width() - 20, 36),
+                             Qt.AlignmentFlag.AlignVCenter | Qt.TextFlag.TextWordWrap, text)
+            y += 38
 
     def _paint_ofc_replay(self, painter: QPainter) -> None:
-        ofc_hand = self.replay_model.hand
+        hand = self.replay_model.hand
         state = self.states[self.stateSlider.value()]
-        self._draw_ofc_scene(painter, ofc_hand, state)
+        self._draw_ofc_scene(painter, hand, state)
         self._draw_ofc_header(painter)
         self._draw_ofc_timeline(painter, state)
 
@@ -2499,6 +2294,23 @@ class GuiReplayer(QWidget):
     def _sync_replayer_controls(self) -> None:
         if getattr(self, "replay_mode", "hand") == "ofc":
             current_round = f"ROUND{self.stateSlider.value() + 1}"
+            if self.states:
+                state = self.states[self.stateSlider.value()]
+                details = [self._ofc_state_label(state)]
+                for name, rows in state.visible_rows.items():
+                    details.append(f"{name}: " + " / ".join(" ".join(rows[row]) for row in ("top", "middle", "bottom")))
+                if state.pending_cards:
+                    details.append(" ".join(state.pending_cards))
+                if state.discarded_cards:
+                    details.append(" ".join(state.discarded_cards))
+                if state.phase == "result":
+                    details.extend(f"{name}: {score} pts" for name, score in state.scores.items())
+                    details.extend(f"{name}: {amount}" for name, amount in state.payouts.items())
+                    details.extend(f"{name}: {_('Session total')} {score}" for name, score in state.session_totals.items())
+                    details.extend(f"{_('Unassigned rows')}: {' '.join(row)}" for row in state.unassigned_rows)
+                description = "\n".join(details)
+                self.canvas.setToolTip(description)
+                self.canvas.setAccessibleDescription(description)
             for round_name, button in getattr(self, "streetButtons", {}).items():
                 active = round_name == current_round
                 button.setProperty("streetActive", active)
@@ -2506,6 +2318,16 @@ class GuiReplayer(QWidget):
                 button.style().polish(button)
             self.prevButton.setEnabled(self.stateSlider.value() > 0)
             self.nextButton.setEnabled(self.stateSlider.value() < self.stateSlider.maximum())
+            has_timeline = len(self.states) > 1
+            self.playPauseButton.setEnabled(has_timeline)
+            self.stateSlider.setEnabled(has_timeline)
+            for button in self.speedButtons.values():
+                button.setEnabled(has_timeline)
+            self.playPauseButton.setToolTip(
+                _with_shortcut(_("Play or pause"), _("Space")) if has_timeline
+                else _("Playback is unavailable because this capture has no timeline.")
+            )
+            self._refresh_inspector()
             return
         index = self._frame_on_screen() if self.states else 0
         current_state = self.states[index] if self.states else None
@@ -2820,7 +2642,26 @@ class GuiReplayer(QWidget):
         collectees = getattr(hand, "collectees", {}) or {}
         combinations = dict(showdown_strings)
         evaluated_players = {}
-        if hand.gametype.get("category", "").lower() == "studhilo":
+        lowball_text = {}
+        category = hand.gametype.get("category", "").lower()
+        if category in ("razz", "27_razz"):
+            from fpdb_3_legacy.lowball_value import stud_lowball_showdown
+
+            frame = self._frame_from_state(states_shown[-1])
+            shown_names = set(getattr(hand, "shown", ()) or ()) - set(getattr(hand, "mucked", ()) or ())
+            labels = {"NoPair": _("No pair"), "OnePair": _("One pair"), "TwoPair": _("Two pair"),
+                      "Trips": _("Three of a kind"), "Straight": _("Straight"), "Flush": _("Flush"),
+                      "FlHouse": _("Full house"), "Quads": _("Four of a kind"), "StFlush": _("Straight flush")}
+            for player in frame.players:
+                if player.name not in shown_names or player.action == "folds":
+                    continue
+                evidence = stud_lowball_showdown(player.holecards, category)
+                if evidence is not None:
+                    value = evidence.result
+                    rule_label = _("2-7 low") if evidence.rule == "27" else _("A-5 low")
+                    lowball_text[player.name] = f"{rule_label} · {labels[value.category]} · {' '.join(value.cards)}"
+                    combinations.setdefault(player.name, "")
+        if category == "studhilo":
             frame = self._frame_from_state(states_shown[-1])
             evaluated_players = {player.name: player for player in frame.players}
             for player in frame.players:
@@ -2832,6 +2673,9 @@ class GuiReplayer(QWidget):
             if shown is not None and (shown.hi_winner or shown.lo_winner):
                 result = seat_result(shown.hi_winner, shown.lo_winner)
                 text = f"{combo} ({result})" if combo else result
+            if name in lowball_text:
+                calculated = _("Calculated low") + f" ({lowball_text[name]})"
+                text = f"{text} · {calculated}" if text else calculated
             if text:
                 entries.append((last, named_line(name, text), "result"))
         for name, amount in (getattr(hand, "cashOutAmounts", {}) or {}).items():
@@ -3245,7 +3089,9 @@ class GuiReplayer(QWidget):
     def _weighted_range_request(self, index: int, frame: ReplayFrame) -> ReplayRangeRequest | None:
         hand = getattr(self, "shared_hand", None)
         gametype = getattr(hand, "gametype", None) or {}
-        if gametype.get("type") != "ring" or (gametype.get("category"), gametype.get("limitType")) not in {("holdem", "nl"), ("omahahi", "pl"), ("omahahilo", "pl")}:
+        supported = {("holdem", "nl"), ("omahahi", "pl"), ("omahahilo", "pl"), ("5_omahahi", "pl"),
+                     ("5_omaha8", "pl"), ("6_omahahi", "pl"), ("6_omaha8", "pl")}
+        if gametype.get("type") != "ring" or (gametype.get("category"), gametype.get("limitType")) not in supported:
             return None
         hero = next((player for player in frame.players if player.name == self.Heroes), None)
         if hero is None:
@@ -3450,7 +3296,10 @@ class GuiReplayer(QWidget):
         painter = QPainter(widget)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         if getattr(self, "replay_mode", "hand") == "ofc":
-            self._paint_ofc_replay(painter)
+            try:
+                self._paint_ofc_replay(painter)
+            finally:
+                painter.end()
             return
         index = self._frame_on_screen()
         state = self.states[index]
@@ -3465,7 +3314,10 @@ class GuiReplayer(QWidget):
         from fpdb_3_legacy.replay_scene import ReplayScenePainter
 
         scene = ReplayScenePainter(self._scene_options(layout, index, frame, is_final_frame))
-        scene.paint(painter, layout, frame, money)
+        try:
+            scene.paint(painter, layout, frame, money)
+        finally:
+            painter.end()
         self.chips = scene.chips  # keep the widget's public chip state for tooltips and tests
 
     def _scene_options(self, layout: ReplayLayout, index: int, frame: ReplayFrame, is_final_frame: bool):
@@ -3690,18 +3542,18 @@ class GuiReplayer(QWidget):
         self._street_balance = QSpacerItem(0, 0)
         self.buttonBox.addItem(self._street_balance)
         self.buttonBox.addStretch()
-        if is_ofc:
-            button_names = [f"ROUND{index + 1}" for index in range(len(self.states))]
-        else:
-            button_names = replay_button_streets(hand)
+        # A slider and one button per future event disclose the suffix length.
+        # OFC retains the shared start, previous, next, play and end controls.
+        self.stateSlider.setVisible(not is_ofc)
+        if not is_ofc:
+            self.stateSlider.setEnabled(True)
+            self.playPauseButton.setEnabled(True)
+            self.playPauseButton.setToolTip(_with_shortcut(_("Play or pause"), _("Space")))
+            for button in self.speedButtons.values():
+                button.setEnabled(True)
+        button_names = [] if is_ofc else replay_button_streets(hand)
         for street in button_names:
-            if is_ofc:
-                try:
-                    label = self._ofc_state_label(self.states[int(street.replace("ROUND", "")) - 1])
-                except (ValueError, IndexError):
-                    label = street.replace("ROUND", "Step ")
-            else:
-                label = street_label(street)
+            label = street_label(street)
             btn = QPushButton(label)
             btn.clicked.connect(lambda checked=False, s=street: self.street_clicked(checked, s))
             btn.setEnabled(street in self.replay_model.seen_streets)
@@ -3718,8 +3570,9 @@ class GuiReplayer(QWidget):
         # hold: setValue(0) emits nothing when it is already 0, as on a reload (#1109).
         self.frame_index = 0
         self._sync_replayer_controls()
-        self.history_button.setEnabled(not is_ofc)
-        if is_ofc:
+        self.history_button.setEnabled(not is_ofc or len(self.states) > 1)
+        if is_ofc and len(self.states) <= 1:
+            self._pause_playback()
             if self.history_dialog is not None:
                 self.history_dialog.close()
         else:
@@ -4191,10 +4044,17 @@ class GuiReplayer(QWidget):
 
     def _history_blind(self) -> Decimal | None:
         """The big blind the history counts amounts in, once the replayer can show them (#824)."""
+        if getattr(self, "replay_mode", "hand") == "ofc":
+            return None
         active_big_blind = getattr(self, "_active_big_blind", lambda: None)
         return active_big_blind()
 
     def _history_entries(self) -> list:
+        if getattr(self, "replay_mode", "hand") == "ofc":
+            # Only the already visible prefix may enter the detached dialog.
+            return [ReplayHistoryEntry(i, PHASE, self._ofc_state_label(state)
+                                       + (f" · {state.actor}" if state.actor else ""))
+                    for i, state in enumerate(self.states[:self.stateSlider.value() + 1])]
         if getattr(self, "replay_mode", "hand") != "hand" or not getattr(self, "states", None):
             return []
         return replay_history_entries(
@@ -4213,7 +4073,7 @@ class GuiReplayer(QWidget):
             return
         blind = self._history_blind()
         index = self._frame_on_screen()
-        if rebuild or blind != dialog.blind:
+        if rebuild or blind != dialog.blind or getattr(self, "replay_mode", "hand") == "ofc":
             dialog.set_entries(self._history_entries(), index, blind)
         else:
             dialog.sync(index)
@@ -4354,13 +4214,16 @@ class GuiReplayer(QWidget):
 
     def history_clicked(self, _checked: bool = False) -> None:
         """Open the action history, or close it when it is already open."""
-        if getattr(self, "replay_mode", "hand") != "hand" or not getattr(self, "states", None):
+        if not getattr(self, "states", None) or (
+            getattr(self, "replay_mode", "hand") == "ofc" and len(self.states) <= 1
+        ):
             return
         if self.history_dialog is not None and self.history_dialog.isVisible():
             self.history_dialog.close()
             return
         if self.history_dialog is None:
             self.history_dialog = ReplayHistoryDialog(self, self.history_seek, self.keyPressEvent)
+            self.history_dialog.finished.connect(lambda _result: self.history_button.setFocus())
             # Amounts follow the big-blind toggle where the replayer has one (#824).
             toggle = getattr(self, "bbAmounts", None)
             if toggle is not None and hasattr(toggle, "toggled"):
@@ -4429,6 +4292,8 @@ class GuiReplayer(QWidget):
         return max(0.0, min(1.0, (time.monotonic() - t0) / self._FOLD_DURATION))
 
     def play_clicked(self, checkState) -> None:  # noqa: F811
+        if not self.playing and getattr(self, "replay_mode", "hand") == "ofc" and len(self.states) <= 1:
+            return
         self.playing = not self.playing
         if not getattr(self, "playTimer", None):
             self.playTimer = QTimer()

@@ -3,6 +3,6 @@
 
 def execute_hand_read(cursor, operation, sql, params):
     """Keep normal database cursors on their existing single-hand queries."""
-    if execute := getattr(cursor, "execute_hand_read", None):
-        return execute(operation, sql, params)
+    if execute := getattr(type(cursor), "execute_hand_read", None):
+        return execute(cursor, operation, sql, params)
     return cursor.execute(sql, params)

@@ -3,6 +3,7 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from types import MappingProxyType
+from typing import Any
 
 from .pot_settlement_evidence import PotSlice
 from .research_stud8_public import Stud8PublicDecision
@@ -17,7 +18,7 @@ class Stud8OutcomeEvidence:
     site: str | None = None
     site_hand_id: int | str | None = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         object.__setattr__(self, "seats_by_player", MappingProxyType(dict(self.seats_by_player)))
         object.__setattr__(self, "showdown", replace(
             self.showdown, seats=MappingProxyType(dict(self.showdown.seats))
@@ -29,11 +30,11 @@ def _integer(value: object) -> bool:
 
 
 def _site_hand_id(value: int | str | None) -> str | None:
-    if _integer(value):
+    if isinstance(value, int) and not isinstance(value, bool):
         return str(value) if value > 0 else None
     if isinstance(value, str) and value.strip():
-        value = value.strip()
-        return str(int(value)) if value.isascii() and value.isdigit() else value
+        # Source tokens are opaque unless a format proves a normalization.
+        return value
     return None
 
 
@@ -49,7 +50,7 @@ class Stud8DecisionOutcome:
     outcome: Stud8SeatOutcome | None = None
 
 
-def stud8_outcome_evidence(hand, database_hand_id: int, *, scale: int, charges: int | None,
+def stud8_outcome_evidence(hand: Any, database_hand_id: int, *, scale: int, charges: int | None,
                            pots: Sequence[PotSlice]) -> Stud8OutcomeEvidence:
     """Build outcome evidence from the same verified database hand as the ledger."""
     selected = getattr(hand, "handid_selected", None)

@@ -52,7 +52,7 @@ def run_bundle(bundle: Path, *, probe_source: Path) -> int:
                 TMPDIR=str(root / "tmp"),
                 TEMP=str(root / "tmp"),
                 TMP=str(root / "tmp"),
-                QT_QPA_PLATFORM="offscreen",
+                QT_QPA_PLATFORM=os.environ.get("FPDB_FROZEN_PROBE_QPA", "offscreen"),
             )
             # The selected bundle is executed directly with fixed dispatcher arguments.
             process = subprocess.run(  # nosec B603  # nosemgrep

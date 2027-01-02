@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +41,7 @@ from fpdb_3_legacy.research_study_shortcuts import (
     StudyShortcutStore,
     create_layout_shortcut,
     create_shortcut,
+    layout_shortcut_context,
     resolve_layout_shortcut,
     resolve_shortcut,
 )
@@ -731,8 +733,12 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             if shortcut.layout_id:
                 from .GuiStudyLayouts import show_layout_window  # noqa: PLC0415
 
-                layout = resolve_layout_shortcut(shortcut, self.layout_store)
-                show_layout_window(self, layout, self.model.registry, self.conf, self.sql, self.main_window, self.db)
+                rooms = self._shortcut_rooms() if shortcut.room else ()
+                layout = resolve_layout_shortcut(shortcut, self.layout_store, available_rooms=rooms)
+                context = layout_shortcut_context(shortcut, layout, self.model.registry, available_rooms=rooms)
+                options = {"context_filters": context} if context else {}
+                show_layout_window(self, layout, self.model.registry, self.conf, self.sql, self.main_window, self.db,
+                                   **options)
                 return
             rooms = self._shortcut_rooms() if shortcut.room else ()
             selection = resolve_shortcut(shortcut, self.model, available_rooms=rooms)
@@ -752,10 +758,27 @@ class GuiStudyExplorer(QWidget):  # pylint: disable=too-many-instance-attributes
             name, accepted = QInputDialog.getItem(self, _("Study shortcut"), _("Choose a layout"), names, 0, False)
             if not accepted:
                 return
+            layout_id = self.layout_store.id_for_name(name)
+            existing = next((item for item in self.shortcuts.read() if item.layout_id == layout_id), None)
+            if existing and QMessageBox.question(
+                self, _("Replace shortcut?"), _("A shortcut for this layout already exists. Replace it?")
+            ) != QMessageBox.StandardButton.Yes:
+                return
             label, accepted = QInputDialog.getText(self, _("Study shortcut"), _("Shortcut name"))
+            if not accepted:
+                return
+            room, accepted = QInputDialog.getText(self, _("Study shortcut"), _("Room name (optional)"))
+            if not accepted:
+                return
+            formats = [_("Any format"), _("Cash"), _("Tournament")]
+            selected, accepted = QInputDialog.getItem(self, _("Study shortcut"), _("Format"), formats, 0, False)
             if accepted:
-                shortcut = create_layout_shortcut(self.layout_store, self.layout_store.id_for_name(name), label)
-                self.shortcuts.save(shortcut)
+                study_format = (None, "cash", "tournament")[formats.index(selected)]
+                shortcut = create_layout_shortcut(self.layout_store, layout_id, label,
+                                                  room=room.strip() or None, study_format=study_format)
+                if existing:
+                    shortcut = replace(shortcut, id=existing.id)
+                self.shortcuts.save(shortcut, replace_existing=existing is not None)
         except (ValueError, OSError) as exc:
             QMessageBox.warning(self, _("Study shortcuts"), str(exc))
 
