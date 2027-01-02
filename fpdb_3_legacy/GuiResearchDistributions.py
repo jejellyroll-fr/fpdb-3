@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from math import ceil
 from typing import Any
 
 import pyqtgraph as pg
@@ -20,8 +21,9 @@ class DistributionChartWidget(QWidget):
 
     bin_clicked = Signal(str, object, str)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, *, adaptive_labels: bool = False) -> None:
         super().__init__(parent)
+        self._adaptive_labels = adaptive_labels
         self._bins: tuple[DistributionBin, ...] = ()
         self._hero: DistributionSeries | None = None
         self._field: DistributionSeries | None = None
@@ -44,6 +46,27 @@ class DistributionChartWidget(QWidget):
         self.plot.showGrid(x=False, y=True, alpha=0.2)
         self.plot.scene().sigMouseClicked.connect(self._scene_clicked)
         layout.addWidget(self.plot)
+
+    def resizeEvent(self, event) -> None:  # noqa: N802 - Qt override
+        super().resizeEvent(event)
+        if self._adaptive_labels and self._bins:
+            self._set_axis_labels()
+
+    def _set_axis_labels(self) -> None:
+        labels = [item.label for item in self._bins]
+        indices = list(range(len(labels)))
+        if self._adaptive_labels and len(labels) > 1:
+            # Reserve space for the left axis and plot margins. Keep the
+            # endpoints and thin only the labels, leaving every bar active.
+            width = max(1, self.width() - 85)
+            label_width = max(self.plot.fontMetrics().horizontalAdvance(label) for label in labels) + 10
+            stride = max(1, ceil(label_width * (len(labels) - 1) / width))
+            indices = list(range(0, len(labels), stride))
+            if indices[-1] != len(labels) - 1:
+                if len(indices) > 1 and len(labels) - 1 - indices[-1] < stride:
+                    indices.pop()
+                indices.append(len(labels) - 1)
+        self.plot.getAxis("bottom").setTicks([[(i, labels[i]) for i in indices]])
 
     def set_series(self, series: DistributionSeries) -> None:
         self._hero = series
@@ -145,7 +168,7 @@ class DistributionChartWidget(QWidget):
             self.plot.addItem(field_bars)
             self._bar_items.extend((hero_bars, field_bars))
             max_value = max([*hero_values, *field_values], default=0.0)
-        self.plot.getAxis("bottom").setTicks([list(enumerate(labels))])
+        self._set_axis_labels()
         self.plot.setYRange(0, max(100.0, max_value * 1.15), padding=0)
         self._describe(palette)
 
