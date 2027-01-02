@@ -17,10 +17,15 @@ pytestmark = pytest.mark.qt
 
 
 @pytest.mark.skipif(
-    sys.platform != "darwin" or os.environ.get("FPDB_TEST_NATIVE_TRASH") != "1",
-    reason="Opt in to moving a synthetic file through the macOS system trash",
+    sys.platform not in ("darwin", "linux") or os.environ.get("FPDB_TEST_NATIVE_TRASH") != "1",
+    reason="Opt in to moving a synthetic file through the system trash",
 )
 def test_native_trash_can_recover_reviewed_archive(tmp_path, monkeypatch):
+    if sys.platform == "linux":
+        # Keep the freedesktop trash inside this disposable test directory.
+        data_home = tmp_path / "xdg-data"
+        data_home.mkdir()
+        monkeypatch.setenv("XDG_DATA_HOME", str(data_home))
     archive = source_archive(tmp_path / f"{tmp_path.name}-synthetic.zip")
     original = archive.read_bytes()
     plan = archive_dialog.plan_archive(archive)
@@ -40,6 +45,8 @@ def test_native_trash_can_recover_reviewed_archive(tmp_path, monkeypatch):
         archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, lambda: False)
         assert not archive.exists() and len(trashed) == 1
         assert trashed[0].read_bytes() == original
+        if sys.platform == "linux":
+            assert trashed[0].is_relative_to(data_home)
         assert not list(tmp_path.glob(".fpdb-trash-*"))
     finally:
         # Restore only the synthetic file moved by this test.
