@@ -1,6 +1,7 @@
 """Conservative result merges use only isolated synthetic tournament rows."""
 
 import sqlite3
+from contextlib import nullcontext
 from types import SimpleNamespace
 
 from fpdb_3_legacy.local_first_sync import LocalFirstSync
@@ -80,5 +81,74 @@ def test_push_uses_mapped_tournament_player_for_result_merge(monkeypatch):
         assert connection.execute("SELECT * FROM TourneysPlayers ORDER BY id").fetchall() == [
             (50, 2, 120, "USD"), (51, None, None, None),
         ]
+    finally:
+        connection.close()
+
+
+def test_result_queue_retries_and_keeps_changes_during_push(tmp_path, monkeypatch):
+    connection = sqlite3.connect(tmp_path / "local.sqlite")
+    try:
+        connection.executescript("""
+            CREATE TABLE Hands (id INTEGER PRIMARY KEY);
+            CREATE TABLE HandsPlayers (handId INTEGER, tourneysPlayersId INTEGER);
+            CREATE TABLE TourneysPlayers (id INTEGER PRIMARY KEY, rank INTEGER,
+                                          winnings INTEGER, winningsCurrency TEXT);
+            INSERT INTO Hands VALUES (10), (11);
+            INSERT INTO HandsPlayers VALUES (10, 1), (11, 2);
+            INSERT INTO TourneysPlayers VALUES (1, NULL, NULL, NULL), (2, NULL, NULL, NULL);
+        """)
+        server = SimpleNamespace(sql=SimpleNamespace(query={"placeholder": "?"}),
+                                 transaction=nullcontext, close_connection=lambda: None)
+        sync = LocalFirstSync(SimpleNamespace(connection=connection, backend=4), lambda: server)
+        sync.mark([10])
+        connection.execute("UPDATE fpdb_sync_outbox SET pushed = 1 WHERE local_hand_id = 10")
+        connection.execute("UPDATE TourneysPlayers SET rank = 2")
+        connection.commit()
+        assert connection.execute("SELECT player_id, hand_id FROM fpdb_sync_tourney_results").fetchall() == [(1, 10)]
+        monkeypatch.setattr(sync, "_push_referentials", lambda *_: None)
+
+        def fail(*_):
+            raise RuntimeError("synthetic failure")
+
+        monkeypatch.setattr(sync, "_push_tournaments", fail)
+        import pytest
+
+        with pytest.raises(RuntimeError, match="synthetic failure"):
+            sync._push_tournament_results()
+        assert connection.execute("SELECT COUNT(*) FROM fpdb_sync_tourney_results").fetchone() == (1,)
+
+        def change_during_push(_server, hands, _placeholder):
+            assert hands == [10]
+            connection.execute("UPDATE TourneysPlayers SET winnings = 120, winningsCurrency = 'USD' WHERE id = 1")
+            connection.commit()
+
+        monkeypatch.setattr(sync, "_push_tournaments", change_during_push)
+        sync._push_tournament_results()
+        assert connection.execute("SELECT COUNT(*) FROM fpdb_sync_tourney_results").fetchone() == (1,)
+        monkeypatch.setattr(sync, "_push_tournaments", lambda *_: None)
+        sync._push_tournament_results()
+        assert connection.execute("SELECT COUNT(*) FROM fpdb_sync_tourney_results").fetchone() == (0,)
+        connection.execute("UPDATE TourneysPlayers SET rank = 2 WHERE id = 1")
+        connection.commit()
+        assert connection.execute("SELECT COUNT(*) FROM fpdb_sync_tourney_results").fetchone() == (0,)
+    finally:
+        connection.close()
+
+
+def test_failed_hand_batch_still_attempts_result_updates(tmp_path, monkeypatch):
+    import pytest
+
+    connection = sqlite3.connect(tmp_path / "local.sqlite")
+    try:
+        def fail_server():
+            raise RuntimeError("hand batch failed")
+
+        sync = LocalFirstSync(SimpleNamespace(connection=connection, backend=4), fail_server)
+        monkeypatch.setattr(sync, "pending", lambda: [10])
+        attempts = []
+        monkeypatch.setattr(sync, "_push_tournament_results", lambda: attempts.append(True))
+        with pytest.raises(RuntimeError, match="hand batch failed"):
+            sync.push_once()
+        assert attempts == [True]
     finally:
         connection.close()

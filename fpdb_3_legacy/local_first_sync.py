@@ -196,6 +196,30 @@ class LocalFirstSync:
     def _ensure_outbox(self) -> None:
         with self._outbox_transaction() as c:
             c.execute(OUTBOX_DDL)  # nosemgrep
+            if self.local_db.backend == 4:
+                self._ensure_tournament_result_queue(c)
+
+    @staticmethod
+    def _ensure_tournament_result_queue(cursor: Any) -> None:
+        """Queue changed results only for hands already enrolled in local-first sync."""
+        cursor.execute("CREATE TABLE IF NOT EXISTS fpdb_sync_tourney_results "
+                       "(player_id INTEGER PRIMARY KEY, hand_id INTEGER NOT NULL, token TEXT NOT NULL)")
+        cursor.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'TourneysPlayers'")
+        if cursor.fetchone() is None:
+            return
+        cursor.execute("""
+            CREATE TRIGGER IF NOT EXISTS fpdb_sync_tourney_result_changed
+            AFTER UPDATE OF rank, winnings, winningsCurrency ON TourneysPlayers
+            WHEN OLD.rank IS NOT NEW.rank OR OLD.winnings IS NOT NEW.winnings
+                 OR OLD.winningsCurrency IS NOT NEW.winningsCurrency
+            BEGIN
+                INSERT OR REPLACE INTO fpdb_sync_tourney_results (player_id, hand_id, token)
+                SELECT NEW.id, hp.handId, hex(randomblob(16))
+                FROM HandsPlayers hp JOIN fpdb_sync_outbox o ON o.local_hand_id = hp.handId
+                WHERE hp.tourneysPlayersId = NEW.id
+                ORDER BY o.pushed DESC, hp.handId DESC LIMIT 1;
+            END
+        """)
 
     def mark(self, local_hand_ids: list) -> None:
         """Register locally imported hands for pushing (call after local commit)."""
@@ -293,6 +317,7 @@ class LocalFirstSync:
         local_ids = self.pending()
         latency_profile.gauge("sync_outbox_pending", len(local_ids))
         if not local_ids:
+            self._push_tournament_results()
             return 0
         pushed = 0
         done: list[tuple[int, int | None]] = []
@@ -325,8 +350,45 @@ class LocalFirstSync:
                     server.close_connection()
                 except Exception:
                     pass  # nosec B110  # nosemgrep
+            # A blocked hand batch must not starve already-pushed results.
+            try:
+                self._push_tournament_results()
+            except Exception:
+                log.exception("Tournament result push failed; will retry")
         latency_profile.gauge("sync_outbox_pending", len(self.pending()))
         return pushed
+
+    def _push_tournament_results(self) -> None:
+        """Retry changed results independently of the hand outbox.
+
+        A token prevents acknowledging a newer change made while the server
+        transaction was in flight. No hand outside the outbox is enrolled.
+        """
+        if self.local_db.backend != 4:
+            return
+        with self._outbox_lock:
+            cursor = self._local_conn().cursor()
+            try:
+                cursor.execute("SELECT r.player_id, r.hand_id, r.token FROM fpdb_sync_tourney_results r "
+                               "JOIN fpdb_sync_outbox o ON o.local_hand_id = r.hand_id "
+                               "WHERE o.pushed = 1 ORDER BY r.player_id LIMIT ?", (self.batch_size,))
+                rows = cursor.fetchall()
+            finally:
+                cursor.close()
+        if not rows:
+            return
+        server = self.server_db_factory()
+        try:
+            sph = server.sql.query["placeholder"]
+            hand_ids = list(dict.fromkeys(row[1] for row in rows))
+            with server.transaction():
+                self._push_referentials(server, hand_ids, sph)
+                self._push_tournaments(server, hand_ids, sph)
+            with self._outbox_transaction() as cursor:
+                cursor.executemany("DELETE FROM fpdb_sync_tourney_results WHERE player_id = ? AND token = ?",
+                                   [(row[0], row[2]) for row in rows])
+        finally:
+            server.close_connection()
 
     # Referential tables pushed before any hand, deduped by their natural keys,
     # so the server's foreign keys hold. (table, dedup columns)
