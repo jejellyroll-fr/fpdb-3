@@ -22,11 +22,13 @@ from __future__ import annotations
 # _ = L10n.get_translation()
 import datetime
 import re
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any
 
 from fpdb_3_legacy import Card
 from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
+from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -352,6 +354,27 @@ class KingsClub(HandHistoryConverter):
             ["tour", "draw", "pl"],
             ["tour", "draw", "nl"],
         ]
+
+    def processHand(self, handText):
+        """The numeric KingsClub-format header does not prove a native room."""
+        declaration = self.source_declaration
+        if declaration and (
+            declaration.kind != SourceKind.NATIVE or declaration.room != "KingsClub"
+            or declaration.network not in (None, "KingsClub") or declaration.id_namespace not in (None, "KingsClub")
+        ):
+            self.provenance_counts[SourceReason.CONFLICT.value] = (
+                self.provenance_counts.get(SourceReason.CONFLICT.value, 0) + 1
+            )
+            raise FpdbParseError("Conflicting KingsClub source declaration")
+        header = self.re_GameInfo.search(handText)
+        if header is None:
+            raise FpdbParseError("Missing KingsClub source header")
+        hand = super().processHand(handText)
+        if str(hand.handid) != header["HID"]:
+            raise FpdbParseError("Conflicting KingsClub hand identifier")
+        decision = resolve_provenance(text_format="KingsClub", compatible_room="KingsClub", declaration=declaration)
+        hand.source_provenance = replace(decision, source_hand_id=header["HID"])
+        return hand
 
     def determineGameType(self, handText):
         info: dict[str, Any] = {}
