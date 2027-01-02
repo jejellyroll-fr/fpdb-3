@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
-from typing import BinaryIO
+from typing import Any, BinaryIO
 
 from fpdb_3_legacy.http_capture_diff import diff_snapshot_steps
 from fpdb_3_legacy.http_capture_models import swc_game_definition_by_name
@@ -1457,6 +1457,8 @@ def _native_draw_actions(  # noqa: C901, PLR0912 - validate ordered wire and dea
             elif code in (18, 19):
                 ordinal = rounds.get(step["native_round"])
                 player = event.get("player_name_evidence")
+                if ordinal is None or player is None:
+                    return None
                 matches = [
                     i
                     for i, draw in enumerate(pending)
@@ -1515,8 +1517,8 @@ def _native_draw_ante(
     if not opening or not previous or not evidence:
         return []
     participants = {a["player"] for a in evidence} | {c["player"] for c in collections}
-    first = {p.name: p.stack_units for p in opening[0].players}
-    paid = Counter()
+    first = {p.name: p.stack_units for p in opening[0].players if p.stack_units is not None}
+    paid: Counter[str] = Counter()
     for action in evidence:
         if action["step_num"] == 1 and action["action"] in _NATIVE_MONETARY_ACTIONS:
             paid[action["player"]] += action["funds_byte"]
@@ -1567,8 +1569,8 @@ def _native_draw_visible_cards(
 ) -> tuple:
     """Keep only complete observed holdings, with their actual street."""
     count = 4 if category == "badugi" else 5
-    initial = {}
-    final = {}
+    initial: dict[str, Any] = {}
+    final: dict[str, Any] = {}
     showdown_round = 4 if category in _SINGLE_NATIVE_DRAW_CATEGORIES else 8
     shown_seats = {
         event["native_index"]
