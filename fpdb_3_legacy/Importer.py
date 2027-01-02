@@ -899,6 +899,7 @@ class Importer:
 
             filter_name = fpdbfile.site.filter_name
             if (filter_name == "PokerStars"
+                    or (filter_name == "Merge" and folder_source_declaration.room == "Merge")
                     or (filter_name == "KingsClub" and folder_source_declaration.room == "KingsClub")
                     or (filter_name == "Unibet" and folder_source_declaration.room == "Unibet")
                     or (filter_name == "PartyPoker" and folder_source_declaration.room == "PartyPoker")
@@ -920,6 +921,7 @@ class Importer:
             from fpdb_3_legacy.WinningToFpdb import WPN_ROOMS
 
             filter_name = fpdbfile.site.filter_name if fpdbfile.site else None
+            merge_declaration = filter_name == "Merge" and source_declaration.room == "Merge"
             kingsclub_declaration = filter_name == "KingsClub" and source_declaration.room == "KingsClub"
             unibet_declaration = filter_name == "Unibet" and source_declaration.room == "Unibet"
             party_declaration = filter_name == "PartyPoker" and source_declaration.room == "PartyPoker"
@@ -933,7 +935,7 @@ class Importer:
             betonline_declaration = filter_name == "BetOnline" and source_declaration.room in BETONLINE_ROOMS
             wpn_declaration = filter_name == "Winning" and source_declaration.room in WPN_ROOMS
             ipoker_declaration = filter_name == "iPoker" and source_declaration.room in ipoker_native_rooms(self.config)
-            if (filter_name != "PokerStars" and not kingsclub_declaration and not unibet_declaration
+            if (filter_name != "PokerStars" and not merge_declaration and not kingsclub_declaration and not unibet_declaration
                     and not party_declaration and not fulltilt_declaration
                     and not gg_declaration and not winamax_declaration
                     and not betrivers_declaration and not coinpoker_declaration and not betonline_declaration

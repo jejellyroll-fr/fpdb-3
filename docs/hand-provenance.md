@@ -45,13 +45,15 @@ hand review and do not contribute to statistical caches or live HUD updates.
 No historical records are relabelled automatically.
 
 The room must match the format and any explicit room marker. Supported
-declarations include PokerStars skins, Full Tilt, PartyPoker, Unibet, KingsClub, mapped EvenBet and iPoker rooms,
+declarations include PokerStars skins, Full Tilt, PartyPoker, Unibet, KingsClub, Merge, mapped EvenBet and iPoker rooms,
 GGPoker, Winamax, BetRivers, CoinPoker, BetOnline Poker, Tiger Gaming and the
 mapped WPN rooms. The room choices in the import dialog reflect the available
 declarations. BetOnline network headers without a distinct site mapping are
 refused. WPN headers do not identify a room, so a declaration is needed to
 distinguish rooms sharing the same hand number. A declaration records the
 operator's statement and does not independently verify the source.
+Merge uses the existing network-level site entry. Its XML header does not identify
+an individual skin, and the original hyphenated hand identifier is retained.
 
 For Auto Import, stop the importer and use **Declare a native PokerStars
 history folder** to confirm a configured room and its folder for the current
