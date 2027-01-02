@@ -2820,7 +2820,26 @@ class GuiReplayer(QWidget):
         collectees = getattr(hand, "collectees", {}) or {}
         combinations = dict(showdown_strings)
         evaluated_players = {}
-        if hand.gametype.get("category", "").lower() == "studhilo":
+        lowball_text = {}
+        category = hand.gametype.get("category", "").lower()
+        if category in ("razz", "27_razz"):
+            from fpdb_3_legacy.lowball_value import stud_lowball_showdown
+
+            frame = self._frame_from_state(states_shown[-1])
+            shown_names = set(getattr(hand, "shown", ()) or ()) - set(getattr(hand, "mucked", ()) or ())
+            labels = {"NoPair": _("No pair"), "OnePair": _("One pair"), "TwoPair": _("Two pair"),
+                      "Trips": _("Three of a kind"), "Straight": _("Straight"), "Flush": _("Flush"),
+                      "FlHouse": _("Full house"), "Quads": _("Four of a kind"), "StFlush": _("Straight flush")}
+            for player in frame.players:
+                if player.name not in shown_names or player.action == "folds":
+                    continue
+                evidence = stud_lowball_showdown(player.holecards, category)
+                if evidence is not None:
+                    value = evidence.result
+                    rule_label = _("2-7 low") if evidence.rule == "27" else _("A-5 low")
+                    lowball_text[player.name] = f"{rule_label} · {labels[value.category]} · {' '.join(value.cards)}"
+                    combinations.setdefault(player.name, "")
+        if category == "studhilo":
             frame = self._frame_from_state(states_shown[-1])
             evaluated_players = {player.name: player for player in frame.players}
             for player in frame.players:
@@ -2832,6 +2851,9 @@ class GuiReplayer(QWidget):
             if shown is not None and (shown.hi_winner or shown.lo_winner):
                 result = seat_result(shown.hi_winner, shown.lo_winner)
                 text = f"{combo} ({result})" if combo else result
+            if name in lowball_text:
+                calculated = _("Calculated low") + f" ({lowball_text[name]})"
+                text = f"{text} · {calculated}" if text else calculated
             if text:
                 entries.append((last, named_line(name, text), "result"))
         for name, amount in (getattr(hand, "cashOutAmounts", {}) or {}).items():
