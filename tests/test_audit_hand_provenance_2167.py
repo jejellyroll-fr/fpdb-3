@@ -272,13 +272,19 @@ def test_evidence_changed_during_audit_is_refused(tmp_path, monkeypatch, replace
                 replacement.replace(evidence)
             except PermissionError:
                 pytest.skip("Filesystem prevents replacing an open file")
+        elif sys.platform == "win32":
+            with pytest.raises(PermissionError):
+                evidence.write_bytes(changed)
         else:
             evidence.write_bytes(changed)
         return parse(line, seen)
 
     monkeypatch.setattr(audit, "_evidence_record", change_after_read)
-    with pytest.raises(AuditError, match="Evidence changed during the audit"):
+    if sys.platform == "win32" and not replace:
         audit_snapshot(path, evidence)
+    else:
+        with pytest.raises(AuditError, match="Evidence changed during the audit"):
+            audit_snapshot(path, evidence)
     assert digest(path) == before
 
 
@@ -378,3 +384,52 @@ def test_live_wal_is_refused_without_checkpoint_or_backup(tmp_path):
         assert writer.execute("SELECT COUNT(*) FROM Hands").fetchone() == (1,)
     finally:
         writer.close()
+
+def test_evidence_path_and_descriptor_timestamps_may_differ(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from tools import audit_hand_provenance as audit
+
+    evidence = tmp_path / "evidence.jsonl"
+    evidence.write_bytes(b'{"hand_id":1}\n')
+    original_stat = Path.stat
+
+    def different_ctime(path, *args, **kwargs):
+        info = original_stat(path, *args, **kwargs)
+        if path == evidence:
+            return SimpleNamespace(st_mode=info.st_mode, st_dev=info.st_dev, st_ino=info.st_ino,
+                                   st_size=info.st_size, st_mtime_ns=info.st_mtime_ns,
+                                   st_ctime_ns=info.st_ctime_ns + 1)
+        return info
+
+    monkeypatch.setattr(Path, "stat", different_ctime)
+    assert list(audit._evidence_lines(evidence)) == ['{"hand_id":1}\n']
+
+
+def test_evidence_symlink_replacement_is_refused(tmp_path):
+    from tools import audit_hand_provenance as audit
+
+    first, second = tmp_path / "first", tmp_path / "second"
+    first.write_bytes(b'{"hand_id":1}\n')
+    second.write_bytes(b'{"hand_id":2}\n')
+    link, replacement = tmp_path / "evidence", tmp_path / "replacement"
+    try:
+        link.symlink_to(first)
+        replacement.symlink_to(second)
+    except OSError:
+        pytest.skip("Symlinks are unavailable")
+    lines = audit._evidence_lines(link)
+    assert next(lines) == '{"hand_id":1}\n'
+    replacement.replace(link)
+    with pytest.raises(AuditError, match="Evidence changed during the audit"):
+        list(lines)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows sharing semantics")
+def test_evidence_rejects_an_open_writer_on_windows(tmp_path):
+    from tools import audit_hand_provenance as audit
+
+    evidence = tmp_path / "evidence"
+    with evidence.open("wb"):
+        with pytest.raises(AuditError, match="Evidence cannot be opened safely"):
+            list(audit._evidence_lines(evidence))

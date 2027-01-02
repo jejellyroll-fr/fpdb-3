@@ -221,13 +221,47 @@ def _room_key(value):
     return value.strip().casefold() or None
 
 
+def _open_evidence(path):
+    if sys.platform != "win32":
+        flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
+        return os.fdopen(os.open(path, flags), "rb")
+
+    # Deny concurrent writers while allowing replacement to be detected by
+    # the final pathname identity check.
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    create = kernel.CreateFileW
+    create.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, wintypes.LPVOID,
+                       wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
+    create.restype = wintypes.HANDLE
+    close = kernel.CloseHandle
+    close.argtypes = (wintypes.HANDLE,)
+    close.restype = wintypes.BOOL
+    handle = create(str(path), 0x80000000, 0x00000001 | 0x00000004, None, 3, 0x80, None)
+    if handle == ctypes.c_void_p(-1).value:
+        raise AuditError("Evidence cannot be opened safely")
+    try:
+        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+    except OSError:
+        close(handle)
+        raise AuditError("Evidence cannot be opened safely") from None
+    return os.fdopen(fd, "rb")
+
+
 def _evidence_identity(info):
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
 def _evidence_unchanged(evidence, path, before, digest):
     try:
-        if before != _evidence_identity(os.fstat(evidence.fileno())) or before != _evidence_identity(path.stat()):
+        def unchanged_metadata():
+            descriptor, named = os.fstat(evidence.fileno()), path.stat()
+            return before == _evidence_identity(descriptor) and (descriptor.st_dev, descriptor.st_ino) == (named.st_dev, named.st_ino)
+
+        if not unchanged_metadata():
             return False
         if digest is None:
             return True
@@ -238,8 +272,7 @@ def _evidence_unchanged(evidence, path, before, digest):
         for chunk in iter(lambda: evidence.read(1024 * 1024), b""):
             current.update(chunk)
         return (current.digest() == digest.digest()
-                and before == _evidence_identity(os.fstat(evidence.fileno()))
-                and before == _evidence_identity(path.stat()))
+                and unchanged_metadata())
     except OSError:
         return False
 
@@ -250,8 +283,7 @@ def _evidence_lines(evidence_path):
         raise AuditError("Evidence must be a regular file")
     # A regular file can be replaced by a FIFO after is_file(). Do not block
     # opening it, and verify the opened descriptor before reading.
-    flags = os.O_RDONLY | getattr(os, "O_NONBLOCK", 0) | getattr(os, "O_BINARY", 0)
-    with os.fdopen(os.open(path, flags), "rb") as evidence:
+    with _open_evidence(path) as evidence:
         initial = os.fstat(evidence.fileno())
         if not stat.S_ISREG(initial.st_mode):
             raise AuditError("Evidence must be a regular file")
