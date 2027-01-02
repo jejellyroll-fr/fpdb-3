@@ -488,8 +488,8 @@ def _unavailable(
 # Cache.
 # ---------------------------------------------------------------------------
 
-#: ``(query fingerprint, cell format, cell minimum sample, (alias, site))``.
-CacheKey = tuple[str, str, int | None, tuple[str, str]]
+#: ``(query fingerprint, cell binding, (alias, site))``.
+CacheKey = tuple[str, tuple[str, str, str, int | None], tuple[str, str]]
 
 #: ``(binding identity, (alias, site))`` -- how a caller finds its own cell.
 BatchKey = tuple[str, str, str, int | None, tuple[str, str]]
@@ -500,9 +500,8 @@ class AnalyticsStatCache:
 
     The key is the compiled query's fingerprint (which already includes the
     filters, so a definition and the same definition narrowed by a date window
-    never collide), the cell's own format and minimum sample (two cells bound to
-    one definition may legitimately be shown differently), and the player's
-    identity. Two cells bound identically for the same player therefore share
+    never collide), the cell binding including its definition and display name,
+    and the player's identity. Two cells bound identically for the same player share
     one entry -- which is what makes ``N(cells) x N(seats)`` cells cost one
     query per distinct ``(definition, player)`` instead of one each.
 
@@ -522,7 +521,7 @@ class AnalyticsStatCache:
 
     @staticmethod
     def key(fingerprint: str, binding: AnalyticsStatBinding, scope: PlayerScope) -> CacheKey:
-        return (fingerprint, binding.fmt, binding.min_sample, scope.key())
+        return (fingerprint, binding.key(), scope.key())
 
     def get(self, fingerprint: str, binding: AnalyticsStatBinding, scope: PlayerScope) -> AnalyticsStatValue | None:
         return self._entries.get(self.key(fingerprint, binding, scope))

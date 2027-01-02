@@ -5,6 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, QThread
 from PySide6.QtWidgets import (
     QAbstractButton,
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -134,6 +135,7 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
         self.producer = QLineEdit()
         self.producer.setMaxLength(100)
         self.form.addRow(_("Converter (optional)"), self.producer)
+        self._add_conversion_identity()
         self.preview_button = QPushButton(_("Preview"))
         body_layout.addWidget(self.preview_button)
         self.status = QLabel(_("Choose an origin mode, then preview this file."))
@@ -141,7 +143,7 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
         body_layout.addWidget(self.status)
         self.details = _issue_details()
         body_layout.addWidget(self.details)
-        note = QLabel(_("Stored duplicates are checked during import. Converted histories require lossless storage."))
+        note = QLabel(_("Stored duplicates are checked during import. Converted histories require original ID evidence."))
         note.setWordWrap(True)
         body_layout.addWidget(note)
         body_layout.addStretch(1)
@@ -154,6 +156,16 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
         self._connect_controls()
         self._selection_changed()
 
+    def _add_conversion_identity(self):
+        self.network = QLineEdit()
+        self.network.setMaxLength(100)
+        self.form.addRow(_("Original network (optional)"), self.network)
+        self.namespace = QLineEdit()
+        self.namespace.setMaxLength(100)
+        self.form.addRow(_("Original ID namespace"), self.namespace)
+        self.original_ids = QCheckBox(_("Converted IDs are the original room hand IDs"))
+        self.form.addRow(self.original_ids)
+
     def _connect_controls(self):
         self.buttons.button(QDialogButtonBox.StandardButton.Ok).setText(_("OK"))
         self.buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(_("Cancel"))
@@ -162,16 +174,26 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
         self.preview_button.clicked.connect(self._start_preview)
         self.mode.currentIndexChanged.connect(self._selection_changed)
         self.room.currentIndexChanged.connect(self._selection_changed)
-        self.original_room.textChanged.connect(self._selection_changed)
-        self.producer.textChanged.connect(self._selection_changed)
+        self.original_room.textChanged.connect(self._conversion_identity_changed)
+        self.producer.textChanged.connect(self._conversion_identity_changed)
+        self.network.textChanged.connect(self._conversion_identity_changed)
+        self.namespace.textChanged.connect(self._conversion_identity_changed)
+        self.original_ids.toggled.connect(self._selection_changed)
+
+    def _conversion_identity_changed(self, *_args):
+        self.original_ids.setChecked(False)
+        self._selection_changed()
 
     def _selection(self):
         mode = self.mode.currentData()
         if mode == "native" and self.room.currentData():
             return SourceDeclaration(self.room.currentData(), SourceKind.NATIVE)
-        if mode == "converted" and self.original_room.text().strip():
+        if (mode == "converted" and self.original_room.text().strip() and self.namespace.text().strip()
+                and self.original_ids.isChecked()):
             return SourceDeclaration(
-                self.original_room.text().strip(), SourceKind.CONVERTED, producer=self.producer.text().strip() or None
+                self.original_room.text().strip(), SourceKind.CONVERTED, producer=self.producer.text().strip() or None,
+                network=self.network.text().strip() or None, id_namespace=self.namespace.text().strip(),
+                preserves_source_ids=True,
             )
         return None
 
@@ -186,9 +208,15 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
         self.room.setEnabled(mode == "native")
         self.original_room.setEnabled(mode == "converted")
         self.producer.setEnabled(mode == "converted")
+        self.network.setEnabled(mode == "converted")
+        self.namespace.setEnabled(mode == "converted")
+        self.original_ids.setEnabled(mode == "converted")
         self.form.setRowVisible(self.room, mode == "native")
         self.form.setRowVisible(self.original_room, mode == "converted")
         self.form.setRowVisible(self.producer, mode == "converted")
+        self.form.setRowVisible(self.network, mode == "converted")
+        self.form.setRowVisible(self.namespace, mode == "converted")
+        self.form.setRowVisible(self.original_ids, mode == "converted")
         ready = mode == "auto" or self._selection() is not None
         self.preview_button.setEnabled(ready and self.worker is None)
         self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(False)
@@ -201,7 +229,8 @@ class ImportOriginDialog(QDialog):  # pylint: disable=too-many-instance-attribut
             return
         self.worker = OriginPreviewThread(self.path, self.config, self._selection(), self)
         self.worker.selection_revision = self._selection_revision
-        for control in (self.mode, self.room, self.original_room, self.producer, self.preview_button):
+        for control in (self.mode, self.room, self.original_room, self.producer, self.network, self.namespace,
+                        self.original_ids, self.preview_button):
             control.setEnabled(False)
         self.status.setText(_("Reading the preview…"))
         self.worker.finished.connect(self._preview_finished)

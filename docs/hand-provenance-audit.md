@@ -34,6 +34,9 @@ Report version 3 also counts stored provenance as historical unknown, resolved,
 unresolved or invalid. Invalid includes malformed or duplicate-key JSON,
 oversized records and disagreement with the resolved flag. These counts check
 the storage contract and do not independently verify the declared room.
+The room comparison counts consistent declarations, mismatches for review,
+unverifiable site links and ambiguous joins. It excludes invalid and unresolved
+records. A mismatch can reflect a room alias and requires independent evidence.
 
 For recovery, retain the original database and independently verified histories.
 Review conflicts and propose any reimport or repair separately on a disposable
@@ -47,3 +50,15 @@ an ID namespace. The parser counts this as explicit, unresolved evidence.
 The provenance storage change excludes unresolved hands from statistics and
 live HUD publication. Use the read-only audit and independent evidence before
 treating such attribution as verified.
+
+## Declared converted histories
+
+For supported PokerStars-format exports, the manual import preview accepts a
+converted history when the original room is supported, the original ID
+namespace is supplied, and the user attests that the IDs are the original room’s
+hand IDs. The original network may also be supplied when known. Use a stable
+namespace for the original room’s ID system. The stored
+provenance retains the converted source kind, network, optional converter, namespace and
+hand ID. An explicit conflicting header or an ID the legacy numeric schema
+cannot represent is refused. The attestation records the user’s declaration and
+does not independently verify the converter or the original history.

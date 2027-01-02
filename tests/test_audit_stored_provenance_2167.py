@@ -59,3 +59,50 @@ def test_old_schema_does_not_claim_provenance_coverage(tmp_path):
     with sqlite3.connect(path) as db:
         db.execute("CREATE TABLE Hands(id INTEGER)")
     assert audit_snapshot(path)["stored_provenance"] == {"coverage": "unavailable", "counts": None}
+
+
+def test_stored_room_comparison_preserves_ambiguous_joins(tmp_path):
+    path = tmp_path / "rooms.sqlite"
+    decision = resolve_provenance(
+        text_format="PokerStars", declaration=SourceDeclaration("Room A", SourceKind.NATIVE),
+    )
+    payload = json.dumps(decision.to_record())
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+            CREATE TABLE Hands(id INTEGER, gametypeId INTEGER, sourceProvenance TEXT, sourceResolved BOOLEAN);
+            CREATE TABLE Gametypes(id INTEGER, siteId INTEGER);
+            CREATE TABLE Sites(id INTEGER, name TEXT);
+            INSERT INTO Sites VALUES (1,' room a '), (2,'Room B'), (3,'Room A'), (3,'Room B');
+            INSERT INTO Gametypes VALUES (1,1), (2,2), (3,3), (4,1), (4,2);
+        """)
+        db.executemany("INSERT INTO Hands VALUES (?, ?, ?, ?)", [
+            (1, 1, payload, 1), (2, 2, payload, 1), (3, 3, payload, 1),
+            (4, 4, payload, 1), (5, 999, payload, 1), (6, 1, "invalid", 1), (7, 1, payload, 0),
+        ])
+    before = hashlib.sha256(path.read_bytes()).digest()
+    report = audit_snapshot(path)
+    assert report["stored_room_comparison"] == {
+        "coverage": "complete",
+        "counts": {"consistent": 1, "mismatch_candidate": 1, "unverifiable": 1, "ambiguous": 2},
+    }
+    assert hashlib.sha256(path.read_bytes()).digest() == before
+    assert "Room A" not in json.dumps(report)
+
+
+def test_text_resolution_flag_is_not_counted_as_a_room_match(tmp_path):
+    path = tmp_path / "invalid-flag.sqlite"
+    decision = resolve_provenance(
+        text_format="PokerStars", declaration=SourceDeclaration("Room A", SourceKind.NATIVE),
+    )
+    with sqlite3.connect(path) as db:
+        db.executescript("""
+            CREATE TABLE Hands(id INTEGER, gametypeId INTEGER, sourceProvenance TEXT, sourceResolved TEXT);
+            CREATE TABLE Gametypes(id INTEGER, siteId INTEGER);
+            CREATE TABLE Sites(id INTEGER, name TEXT);
+            INSERT INTO Gametypes VALUES (1, 1);
+            INSERT INTO Sites VALUES (1, 'Room A');
+        """)
+        db.execute("INSERT INTO Hands VALUES (1, 1, ?, '1')", (json.dumps(decision.to_record()),))
+    report = audit_snapshot(path)
+    assert report["stored_provenance"]["counts"]["invalid"] == 1
+    assert not any(report["stored_room_comparison"]["counts"].values())

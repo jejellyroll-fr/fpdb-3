@@ -589,10 +589,16 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
             self.legal_button.setEnabled(True)
             self.cancel_button.setEnabled(False)
             return
+        sample = result.get("metric_sample")
+        sample_text = ""
+        if sample:
+            unit = _("hands") if sample["unit"] == "hands" else _("decisions")
+            sample_text = "\n" + _("Overall metric sample (%(unit)s): %(numerator)s / %(opportunities)s") % {**sample, "unit": unit}
         self.status.setText(
             _("Reference decisions: %(candidates)s · Eligible: %(eligible)s · Numerator: %(numerator)s · "
               "Outside population: %(excluded)s · Distinct hands: %(hands)s") % result
             + "\n" + _("Metric results use the full statistic population. Reference counts use the preview filters.")
+            + sample_text
             + "\n" + format_preview_values(result["display"])
             + ("\n" + _("Unavailable evidence: ") + ", ".join(result["unavailable_reasons"])
                if result.get("unavailable_reasons") else "")
