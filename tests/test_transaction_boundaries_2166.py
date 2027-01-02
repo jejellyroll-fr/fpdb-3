@@ -17,9 +17,13 @@ from tests.test_stars_room_boundaries_2163 import history
 ROOT = Path(__file__).resolve().parents[1]
 ENGINES = ["sqlite", *filter(None, os.environ.get("FPDB_ADMISSION_ENGINES", "").split(","))]
 TABLES = (
-    "Hands", "HandsPlayers", "HandsActions", "HandsSituations", "HandsPots",
-    "Players", "Gametypes", "Tourneys", "TourneyTypes", "TourneysPlayers",
-    "HudCache", "CardsCache", "PositionsCache",
+    ("Hands", "SELECT * FROM Hands"), ("HandsPlayers", "SELECT * FROM HandsPlayers"),
+    ("HandsActions", "SELECT * FROM HandsActions"), ("HandsSituations", "SELECT * FROM HandsSituations"),
+    ("HandsPots", "SELECT * FROM HandsPots"), ("Players", "SELECT * FROM Players"),
+    ("Gametypes", "SELECT * FROM Gametypes"), ("Tourneys", "SELECT * FROM Tourneys"),
+    ("TourneyTypes", "SELECT * FROM TourneyTypes"), ("TourneysPlayers", "SELECT * FROM TourneysPlayers"),
+    ("HudCache", "SELECT * FROM HudCache"), ("CardsCache", "SELECT * FROM CardsCache"),
+    ("PositionsCache", "SELECT * FROM PositionsCache"),
 )
 
 
@@ -28,8 +32,8 @@ def _snapshot(config):
     try:
         cursor = db.get_cursor()
         rows = {}
-        for table in TABLES:
-            cursor.execute(f"SELECT * FROM {table}")
+        for table, query in TABLES:
+            cursor.execute(query)
             rows[table] = sorted(map(repr, cursor.fetchall()))
         return rows
     finally:
@@ -78,7 +82,7 @@ def test_import_failure_boundaries_leave_no_partial_rows(tmp_path, backend, monk
 
                     original = provenance.store_hand_provenance
 
-                    def fail(*args, **kwargs):
+                    def fail(*args, original=original, calls=calls, **kwargs):
                         original(*args, **kwargs)
                         calls.append(True)
                         raise RuntimeError("synthetic rollback")
@@ -87,7 +91,7 @@ def test_import_failure_boundaries_leave_no_partial_rows(tmp_path, backend, monk
                 else:
                     original = getattr(Hand, boundary)
 
-                    def fail(*args, **kwargs):
+                    def fail(*args, original=original, calls=calls, **kwargs):
                         result = original(*args, **kwargs)
                         calls.append(True)
                         if len(calls) == 2:
