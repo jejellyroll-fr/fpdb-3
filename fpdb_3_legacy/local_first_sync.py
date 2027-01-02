@@ -597,19 +597,20 @@ class LocalFirstSync:
             return
         cursor = server.connection.cursor()
         try:
+            updates = {
+                "entries": "UPDATE Tourneys SET entries = ? WHERE id = ? AND entries IS NULL",
+                "totalRebuyCount": "UPDATE Tourneys SET totalRebuyCount = ? WHERE id = ? AND totalRebuyCount IS NULL",
+                "totalAddOnCount": "UPDATE Tourneys SET totalAddOnCount = ? WHERE id = ? AND totalAddOnCount IS NULL",
+                "startTime": "UPDATE Tourneys SET startTime = ? WHERE id = ? AND startTime IS NULL",
+                "endTime": "UPDATE Tourneys SET endTime = ? WHERE id = ? AND endTime IS NULL",
+            }
             for column in ("entries", "totalRebuyCount", "totalAddOnCount"):
                 value = record.get(column)
                 if isinstance(value, int) and not isinstance(value, bool) and value > 0:
-                    cursor.execute(  # nosec B608  # nosemgrep
-                        f"UPDATE Tourneys SET {column} = {sph} WHERE id = {sph} AND {column} IS NULL",
-                        (value, server_id),
-                    )
+                    cursor.execute(updates[column].replace("?", sph), (value, server_id))
             for column in ("startTime", "endTime"):
                 if value := record.get(column):
-                    cursor.execute(  # nosec B608  # nosemgrep
-                        f"UPDATE Tourneys SET {column} = {sph} WHERE id = {sph} AND {column} IS NULL",
-                        (value, server_id),
-                    )
+                    cursor.execute(updates[column].replace("?", sph), (value, server_id))
             prize = record.get("prizepool")
             if isinstance(prize, int) and not isinstance(prize, bool) and prize > 0:
                 cursor.execute(f"SELECT currency FROM TourneyTypes WHERE id IN ({sph}, {sph})",  # nosec B608  # nosemgrep
