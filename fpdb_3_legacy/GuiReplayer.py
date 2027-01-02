@@ -714,7 +714,7 @@ def action_colors(action: str | None, highlighted: bool = False) -> tuple[QColor
     normalized = (action or "").lower()
     if normalized == "folds":
         return QColor("#2a2226"), QColor("#ff6f79"), QColor("#ff6f79")
-    if normalized in {"bets", "raises"}:
+    if normalized in {"bets", "raises", "completes"}:
         return QColor("#202735"), QColor("#d45aff"), QColor("#ffe769")
     if normalized in {"calls", "checks"}:
         return QColor("#17252a"), QColor("#58d68d"), QColor("#9ee8b6")
@@ -4584,7 +4584,7 @@ class TableState:
         if action[1] == "folds" or action[1] == "checks":
             if action[1] == "folds":
                 player.folded = True
-        elif action[1] == "raises" or action[1] == "bets":
+        elif action[1] in ("raises", "bets", "completes"):
             if self.allinThisStreet:
                 self.called = Decimal(self.bet)
             else:

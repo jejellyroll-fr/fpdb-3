@@ -59,7 +59,9 @@ from fpdb_3_legacy.GuiReplayer import (
     stud_hilo_winners,
 )
 from fpdb_3_legacy.hand_share import game_name
+from fpdb_3_legacy.i18n import gettext as _
 from fpdb_3_legacy.localized_formats import get_format_locale, set_format_locale
+from fpdb_3_legacy.lowball_value import evaluate_lowball
 from fpdb_3_legacy.ranking_profiles import RULE_IDS, select_hand_profile
 from fpdb_3_legacy.replay_context import DRAW_ACTIONS, STEP_ACTION, STEP_END, STEP_PHASE, ReplayStep
 from fpdb_3_legacy.replay_draw_exchanges import (
@@ -438,6 +440,32 @@ def compute_run_winners(players: list[ReplayPlayer], board_runs: list[list[str]]
     return runs_info
 
 
+def _razz27_showdown(cards, combination, is_winner):
+    """Select a winner's five cards only when all seven are known."""
+    low = evaluate_lowball(cards, "27") if is_winner and len(cards) == 7 else None
+    if low is None:
+        return combination, frozenset()
+    label = combination or _("2-7 low") + " · " + "-".join(card[0] for card in low.cards)
+    return label, frozenset(low.cards)
+
+
+def _board_runs(board):
+    """Keep run-it boards separate, or use the ordinary board."""
+    runs = []
+    for r in (1, 2, 3):
+        cards = []
+        for street in (f"FLOP{r}", f"TURN{r}", f"RIVER{r}"):
+            cards.extend(normalized_cards(board.get(street) or []))
+        if cards:
+            runs.append(cards)
+    if not runs:
+        cards = []
+        for street in ("FLOPET", "FLOP", "TURN", "RIVER"):
+            cards.extend(normalized_cards(board.get(street) or []))
+        runs = [cards]
+    return runs
+
+
 def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
     """Build the drawable frame for one replay *state* of *hand* (no widget)."""
     is_showdown = getattr(state, "ended", False)
@@ -456,18 +484,7 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
     # copy of run 1 for RIT hands, so use them only when there are no runs
     # (normal hands). This keeps board_runs aligned with what _draw_board
     # shows, so per-run winner/combination data is not shifted.
-    board_runs = []
-    for r in (1, 2, 3):
-        rc = []
-        for street in (f"FLOP{r}", f"TURN{r}", f"RIVER{r}"):
-            rc.extend(normalized_cards(board.get(street) or []))
-        if rc:
-            board_runs.append(rc)
-    if not board_runs:
-        single = []
-        for street in ("FLOPET", "FLOP", "TURN", "RIVER"):
-            single.extend(normalized_cards(board.get(street) or []))
-        board_runs = [single] if single else [[]]
+    board_runs = _board_runs(board)
     players = []
     for player in state.players.values():
         exchange = _frame_exchange(state, player)
@@ -488,7 +505,11 @@ def frame_from_state(hand: Any, state: Any) -> ReplayFrame:
             # exposed cards as the winning hand. Recompute the exact
             # five-card high/low result below instead of highlighting all
             # seven cards from that ambiguous payload.
-            if explicit and category.lower() not in ("studhilo", "sstudhilo"):
+            if category == "27_razz":
+                # Room awards identify the winner. A fold does not establish a showdown.
+                contested = any(p.name != player.name and not p.folded for p in state.players.values())
+                combination, winning_cards = _razz27_showdown(visible_hole, combination, is_winner and contested)
+            elif explicit and category.lower() not in ("studhilo", "sstudhilo"):
                 winning_cards = frozenset(normalized_cards(explicit))
             elif (
                 is_winner and category.lower() not in ("studhilo", "sstudhilo", "razz", "27_razz")

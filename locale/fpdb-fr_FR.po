@@ -20783,3 +20783,6 @@ msgstr "Aucun écran disponible ne correspond."
 
 msgid "This screen is unavailable."
 msgstr "Cet écran est indisponible."
+
+msgid "2-7 low"
+msgstr "Basse 2-7"

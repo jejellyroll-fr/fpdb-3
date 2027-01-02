@@ -17053,3 +17053,7 @@ msgstr ""
 #: fpdb_3_legacy/update_notice.py
 msgid "GitHub could not be reached. Check your connection and try again later."
 msgstr ""
+
+#: fpdb_3_legacy/replay_render.py
+msgid "2-7 low"
+msgstr ""
