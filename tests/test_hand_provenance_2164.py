@@ -14,6 +14,17 @@ from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 from tests.test_stars_room_boundaries_2163 import history
 
 
+@pytest.mark.parametrize("room", [None, "", " "])
+def test_declared_record_requires_a_room(room):
+    decision = resolve_provenance(
+        text_format="PokerStars", declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+    )
+    record = decision.to_record()
+    record["room"] = room
+    with pytest.raises(ValueError, match="requires a room"):
+        HandProvenance.from_record(record)
+
+
 @pytest.mark.parametrize(
     "header,compatible,declaration,reason",
     [

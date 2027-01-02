@@ -122,6 +122,9 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
             or not all(isinstance(item, str) for item in record["evidence"])
         ):
             raise ValueError("Invalid hand provenance fields")
+        kind, reason = SourceKind(record["kind"]), SourceReason(record["reason"])
+        if reason == SourceReason.DECLARED and (not record["room"] or not record["room"].strip() or kind == SourceKind.UNKNOWN):
+            raise ValueError("Declared provenance requires a room and source kind")
         return cls(
             record["room"],
             record["network"],
@@ -129,8 +132,8 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
             record["text_format"],
             record["format_version"],
             record["producer"],
-            SourceKind(record["kind"]),
-            SourceReason(record["reason"]),
+            kind,
+            reason,
             tuple(record["evidence"]),
         )
 
