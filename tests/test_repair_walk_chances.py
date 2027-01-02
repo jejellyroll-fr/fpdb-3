@@ -12,6 +12,7 @@ import pytest
 
 from fpdb_3_legacy.database_rebuild import COUNT_WRONG_WALK_CHANCES, REPAIR_WALK_CHANCES
 from fpdb_3_legacy.DerivedStats import DerivedStats
+from tests.helpers.declared_history import simulate_legacy_provenance
 from tests.test_maintenance_lock import _method
 
 FLOP = Path(__file__).resolve().parents[1] / "regression-test-files" / "cash" / "Stars" / "Flop"
@@ -50,6 +51,7 @@ def _import(importer, *paths: Path) -> None:
     for path in paths:
         importer.addBulkImportImportFileOrDir(str(path))
     importer.runImport()
+    simulate_legacy_provenance(importer.database)
 
 
 def _as_the_affected_versions_stored_it(stats, hand) -> None:

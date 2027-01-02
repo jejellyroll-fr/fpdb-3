@@ -1375,7 +1375,8 @@ msgstr ""
 msgid "All games"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/nav_sidebar.py
 msgid "Cash"
@@ -1472,8 +1473,8 @@ msgstr ""
 msgid "Source"
 msgstr ""
 
-#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorerDetail.py
-#: fpdb_3_legacy/chip_flow_privacy.py
+#: fpdb_3_legacy/GuiChipFlows.py fpdb_3_legacy/GuiStudyExplorer.py
+#: fpdb_3_legacy/GuiStudyExplorerDetail.py fpdb_3_legacy/chip_flow_privacy.py
 #: fpdb_3_legacy/longitudinal_stake_widget.py fpdb_3_legacy/menu_layout.py
 #: fpdb_3_legacy/native_room_totals_dialog.py fpdb_3_legacy/research_labels.py
 #: fpdb_3_legacy/tourney_payouts_dialog.py
@@ -2994,8 +2995,56 @@ msgid "Hand %(position)d/%(total)d"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py
+msgid "No pair"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "One pair"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Two pair"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Three of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Four of a kind"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Full house"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Straight flush"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_render.py
+msgid "2-7 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "A-5 low"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
 #, python-format
 msgid "%s (wins)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiReplayer.py
+msgid "Calculated low"
 msgstr ""
 
 #: fpdb_3_legacy/GuiReplayer.py fpdb_3_legacy/replay_scene.py
@@ -4288,6 +4337,18 @@ msgid "Reset discovery preferences"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Save study shortcut…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Save layout shortcut…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study shortcuts…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Study filters"
 msgstr ""
 
@@ -4527,6 +4588,46 @@ msgstr ""
 msgid "Study requires table size: {size}"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Shortcut name"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study shortcut"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Room name (optional)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No study shortcuts saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Study shortcuts"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Choose a shortcut"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No local layouts saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Choose a layout"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Room verification requires an open database."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Unable to verify the requested room."
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyExplorerDetail.py
 #, python-brace-format
 msgid "Table size {size}"
@@ -4707,6 +4808,11 @@ msgstr ""
 msgid "Open"
 msgstr ""
 
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+msgid "Rename"
+msgstr ""
+
 #: fpdb_3_legacy/GuiStudyLayouts.py fpdb_3_legacy/cards_table_dialog.py
 #: fpdb_3_legacy/deck_picker.py fpdb_3_legacy/replay_skin_picker.py
 msgid "Reset"
@@ -4724,6 +4830,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Prepare gallery submission…"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+msgid "Rename layout"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyLayouts.py
@@ -9539,6 +9649,10 @@ msgid "Navigation layout…"
 msgstr ""
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Find a screen…"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "Language"
 msgstr ""
 
@@ -10050,6 +10164,7 @@ msgid "Panels"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#: fpdb_3_legacy/modern_hud_preferences/stat_catalog_widget.py
 msgid "Available Stats"
 msgstr ""
 
@@ -10617,10 +10732,6 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 msgid "Overwrite"
-msgstr ""
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-msgid "Rename"
 msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
@@ -11305,6 +11416,34 @@ msgstr ""
 
 #: fpdb_3_legacy/nav_sidebar.py
 msgid "Cash   ·   Study   ·   Tournaments   ·   Import"
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Find a screen"
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Search screens"
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Screens"
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Choose a screen and press Enter."
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Screen unavailable"
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "No available screens match."
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "This screen is unavailable."
 msgstr ""
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
@@ -12638,6 +12777,11 @@ msgid "Assumed range · four cards and weight per line"
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid "Assumed range · %d cards and weight per line"
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
 msgid "Assumed opponent range"
 msgstr ""
 
@@ -12651,6 +12795,13 @@ msgstr ""
 msgid ""
 "Enter four cards and a nonnegative weight per line. Rake must be a "
 "nonnegative integer."
+msgstr ""
+
+#: fpdb_3_legacy/replay_range_dialog.py
+#, python-format
+msgid ""
+"Enter %d cards and a nonnegative weight per line. Rake must be a nonnegative "
+"integer."
 msgstr ""
 
 #: fpdb_3_legacy/replay_range_dialog.py
@@ -12712,7 +12863,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fpdb\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 16:54+0100\n"
+"POT-Creation-Date: 2027-01-02 11:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -13525,6 +13676,10 @@ msgid "Poker room"
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
+msgid "Poker room ID"
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
 msgid "Game family"
 msgstr ""
 
@@ -13916,6 +14071,10 @@ msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
 msgid "Which poker room the hands were played on."
+msgstr ""
+
+#: fpdb_3_legacy/research_labels.py
+msgid "The database ID of the poker room where the hands were played."
 msgstr ""
 
 #: fpdb_3_legacy/research_labels.py
@@ -15656,6 +15815,11 @@ msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 #, python-format
+msgid "Unavailable filter: %s"
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
 msgid "Duplicate filter: %s"
 msgstr ""
 
@@ -15822,6 +15986,10 @@ msgstr ""
 msgid ""
 "Metric results use the full statistic population. Reference counts use the "
 "preview filters."
+msgstr ""
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+msgid "Unavailable evidence: "
 msgstr ""
 
 #: fpdb_3_legacy/stat_editor_dialog.py
@@ -17052,8 +17220,4 @@ msgstr ""
 
 #: fpdb_3_legacy/update_notice.py
 msgid "GitHub could not be reached. Check your connection and try again later."
-msgstr ""
-
-#: fpdb_3_legacy/replay_render.py
-msgid "2-7 low"
 msgstr ""

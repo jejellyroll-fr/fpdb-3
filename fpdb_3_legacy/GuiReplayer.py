@@ -3267,7 +3267,9 @@ class GuiReplayer(QWidget):
     def _weighted_range_request(self, index: int, frame: ReplayFrame) -> ReplayRangeRequest | None:
         hand = getattr(self, "shared_hand", None)
         gametype = getattr(hand, "gametype", None) or {}
-        if gametype.get("type") != "ring" or (gametype.get("category"), gametype.get("limitType")) not in {("holdem", "nl"), ("omahahi", "pl"), ("omahahilo", "pl")}:
+        supported = {("holdem", "nl"), ("omahahi", "pl"), ("omahahilo", "pl"), ("5_omahahi", "pl"),
+                     ("5_omaha8", "pl"), ("6_omahahi", "pl"), ("6_omaha8", "pl")}
+        if gametype.get("type") != "ring" or (gametype.get("category"), gametype.get("limitType")) not in supported:
             return None
         hero = next((player for player in frame.players if player.name == self.Heroes), None)
         if hero is None:

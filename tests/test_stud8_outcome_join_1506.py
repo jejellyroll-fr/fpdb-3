@@ -26,7 +26,7 @@ def test_outcome_join_preserves_frozen_decisions_and_handles_missing_evidence():
     scoop = report((main,), [(1, 50), (2, 50)], [(1, 100)])
     split = pot(0, 0, 100, [1, 2], [2], [1], [(2, 50, "hi"), (1, 50, "low")])
     low = report((split,), [(1, 50), (2, 50)], [(1, 50), (2, 50)])
-    evidence = Stud8OutcomeEvidence(11, {"A": 1, "B": 2}, scoop, "PokerStars", "00123")
+    evidence = Stud8OutcomeEvidence(11, {"A": 1, "B": 2}, scoop, "PokerStars", "123")
     joined = research.decision_outcomes({11: evidence})
     assert tuple(item.decision for item in joined) == ledger
     assert [item.status for item in joined] == ["resolved", "resolved", "unknown"]
@@ -43,7 +43,8 @@ def test_outcome_join_refuses_conflicting_or_unreconciled_seats():
     missing = report((main,), [(1, 50), (2, 50)], [(1, 100)], charges=None)
     evidence = Stud8OutcomeEvidence(11, {"A": 1, "B": 2}, missing, "PokerStars", 123)
     assert join_stud8_outcomes((row,), {11: evidence})[0].reason == "undocumented_charges"
-    for bad in (replace(evidence, site_hand_id=124), replace(evidence, site="Other"),
+    for bad in (replace(evidence, site_hand_id=124), replace(evidence, site_hand_id="00123"),
+                replace(evidence, site_hand_id=" 123 "), replace(evidence, site="Other"),
                 replace(evidence, database_hand_id=12), replace(evidence, site_hand_id=None)):
         joined, = join_stud8_outcomes((row,), {11: bad})
         assert joined.status == "unknown" and joined.reason == "hand_identity_conflict"

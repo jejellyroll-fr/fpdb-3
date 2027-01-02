@@ -82,7 +82,11 @@ def imported_db():
             try:
                 importer.setCallHud(False)
                 importer.setMode("bulk")
-                importer.addBulkImportImportFileOrDir(str(HANDS_DIR), site=SITE)
+                from tests.helpers.declared_history import NATIVE_POKERSTARS
+
+                for path in HANDS_DIR.rglob("*"):
+                    if path.is_file() and importer._is_valid_import_file(str(path)):
+                        importer.addImportFile(str(path), site=SITE, source_declaration=NATIVE_POKERSTARS)
                 importer.runImport()
                 db.connection.commit()
 

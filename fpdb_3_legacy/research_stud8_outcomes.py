@@ -33,8 +33,8 @@ def _site_hand_id(value: int | str | None) -> str | None:
     if isinstance(value, int) and not isinstance(value, bool):
         return str(value) if value > 0 else None
     if isinstance(value, str) and value.strip():
-        value = value.strip()
-        return str(int(value)) if value.isascii() and value.isdigit() else value
+        # Source tokens are opaque unless a format proves a normalization.
+        return value
     return None
 
 
