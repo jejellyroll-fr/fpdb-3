@@ -24,6 +24,18 @@ def history():
 <action no="3" player="Aster" type="0" sum="0"/></round></game></session>"""
 
 
+def test_requeue_does_not_restore_an_earlier_declaration(tmp_path, importer):
+    path = tmp_path / "history.xml"
+    path.write_text(history())
+    declaration = SourceDeclaration("PMU Poker", SourceKind.NATIVE)
+    assert importer.addImportFile(str(path), source_declaration=declaration)
+    assert importer.filelist[str(path)].source_declaration == declaration
+    importer.clearFileList()
+    path.write_text(history().replace('sessioncode="555"', 'sessioncode="556"'))
+    assert importer.addImportFile(str(path))
+    assert importer.filelist[str(path)].source_declaration is None
+
+
 def parse(config, path, declaration=None):
     parser = iPoker(config, in_path=path, autostart=False, sitename="PMU Poker", source_declaration=declaration)
     parser.whole_file = history()

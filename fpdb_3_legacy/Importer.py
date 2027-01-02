@@ -879,7 +879,10 @@ class Importer:
 
         self.idsite.processFile(filename)
         if self.idsite.get_fobj(filename):
-            fpdbfile = self.idsite.filelist[filename]
+            # Keep per-import declarations out of the identifier's cached result.
+            from copy import copy
+
+            fpdbfile = copy(self.idsite.filelist[filename])
         else:
             reason = self.idsite.unsupported_reason(filename)
             if reason:
