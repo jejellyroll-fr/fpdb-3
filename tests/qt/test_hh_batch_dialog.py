@@ -89,7 +89,9 @@ def test_change_navigation_uses_only_current_highlights_without_reparsing(qtbot,
     assert not dialog.next_change.isEnabled()
 
 
-def test_preview_reveal_invalidate_and_save(qtbot, tmp_path):
+def test_preview_reveal_invalidate_and_save(qtbot, tmp_path, monkeypatch):
+    from fpdb_3_legacy.hh_batch.qt_job import QtBatchJob
+
     source = tmp_path / "synthetic.txt"
     source.write_text(HORSE_TRANSCRIPT, encoding="utf-8")
     dialog = HandHistoryBatchDialog()
@@ -108,11 +110,20 @@ def test_preview_reveal_invalidate_and_save(qtbot, tmp_path):
     dialog.approve.setChecked(True)
     assert dialog.save.isEnabled()
     dialog.destination.setText(str(tmp_path / "published-again"))
+    assert not dialog.approve.isChecked()
     assert not dialog.save.isEnabled()
+    with monkeypatch.context() as patch:
+        patch.setattr(QtBatchJob, "start_save", lambda *_a, **_kw: pytest.fail("Unapproved save"))
+        dialog._save()
+        dialog.destination.setText(str(tmp_path / "published"))
+        assert not dialog.approve.isChecked()
+        dialog._save()
+        dialog.destination.setText(str(tmp_path / "published-again"))
     dialog.approve.setChecked(True)
     dialog.save.click()
     qtbot.waitUntil(lambda: dialog._active is None, timeout=30000)
     assert list((tmp_path / "published-again").glob("*.txt"))
+    assert not (tmp_path / "published").exists()
     assert source.read_text(encoding="utf-8") == HORSE_TRANSCRIPT
     dialog.profile.setCurrentIndex(1)
     assert dialog._preview is None and not dialog.reveal.isChecked()
