@@ -30,10 +30,10 @@ class _BatchCursor:
         self._cursor: Any = None
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> Any:
-        # Provenance uses a direct cursor read, including for buffered hands.
+        # Match both database placeholder styles used by the provenance loader.
         provenance_queries = (
-            "SELECT sourceProvenance FROM Hands WHERE id=?",
-            "SELECT sourceProvenance FROM Hands WHERE id=%s",
+            "SELECT sourceProvenance, sourceResolved FROM Hands WHERE id=?",
+            "SELECT sourceProvenance, sourceResolved FROM Hands WHERE id=%s",
         )
         key = "handProvenance" if sql in provenance_queries else None
         return self.execute_hand_read(key, sql, params)

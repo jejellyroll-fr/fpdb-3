@@ -62,6 +62,22 @@ def test_ambiguous_roots_require_explicit_selection(tmp_path):
     assert not (dest / "pyproject.toml").exists()
 
 
+@pytest.mark.parametrize("suffix", [".zip", ".tar.gz"])
+def test_uppercase_app_root_requires_an_app_destination(tmp_path, suffix):
+    entries = {
+        "FPDB.APP/Contents/MacOS/fpdb": b"never execute",
+        "FPDB.APP/Contents/Resources/gfx/asset": b"synthetic",
+    }
+    archive = make_archive(tmp_path / ("app" + suffix), entries)
+    plan = plan_archive(archive)
+    assert plan.roots == ("FPDB.APP",)
+    with pytest.raises(installer.ArchiveInstallError, match="must end in .app"):
+        installer.install_archive(archive, tmp_path / "not-an-app", expected=plan)
+    destination = tmp_path / "Installed.APP"
+    assert installer.install_archive(archive, destination, expected=plan) == destination
+    assert (destination / "Contents/Resources/gfx/asset").read_bytes() == b"synthetic"
+
+
 def test_changed_archive_and_existing_destination_are_preserved(tmp_path):
     archive = make_archive(tmp_path / "download.zip", SOURCE)
     plan = plan_archive(archive)

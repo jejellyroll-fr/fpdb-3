@@ -309,7 +309,7 @@ def _packaged_entry(root: Path) -> tuple[Path, Path | None] | None:
     The package folder is evidence that the executable is fpdb's, and where its source is
     read. A lone executable with the right name proves nothing, and is not reported.
     """
-    if root.suffix == ".app":
+    if root.suffix.casefold() == ".app":
         executable = root / "Contents" / "MacOS" / "fpdb"
         homes = [root / "Contents" / "Resources", root / "Contents" / "Frameworks"]
     else:

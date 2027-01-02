@@ -39,6 +39,37 @@ def test_source_decisions_round_trip(header, compatible, declaration, reason):
     assert decision.resolved == (reason == SourceReason.DECLARED)
 
 
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [("version", True), ("room", None), ("room", "  "), ("network", []),
+     ("text_format", None), ("evidence", "header"), ("evidence", [None]),
+     ("certainty", "provisional"), ("source_hand_id", 123)],
+)
+def test_invalid_stored_records_cannot_certify_a_source(field, value):
+    decision = resolve_provenance(
+        text_format="PokerStars", declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+    )
+    record = decision.to_record()
+    record[field] = value
+    with pytest.raises(ValueError):
+        HandProvenance.from_record(record)
+
+
+def test_invalid_provenance_is_rejected_before_storage():
+    from dataclasses import replace
+    from types import SimpleNamespace
+
+    from fpdb_3_legacy.hand_provenance import store_hand_provenance
+
+    decision = resolve_provenance(
+        text_format="PokerStars", declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
+    )
+    invalid = replace(decision, room=None)
+    assert not invalid.resolved
+    with pytest.raises(ValueError):
+        store_hand_provenance(None, [SimpleNamespace(source_provenance=invalid, dbid_hands=1)])
+
+
 def test_compatibility_is_not_native_proof_and_paths_do_not_change_it(legacy_config):
     results = []
     for path in ("a.txt", "PokerStars.FR/converted.txt"):

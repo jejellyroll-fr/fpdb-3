@@ -7,12 +7,38 @@ import pytest
 
 from fpdb_3_legacy.research_batch_sql import batch_read_sql
 from fpdb_3_legacy.research_draw_batch import BatchHandLoader, _BatchDatabase
+from fpdb_3_legacy.research_hand_batch import _BatchDatabase as ProvenanceBatchDatabase
 from tests.test_wave9_draw_batch import _import_hands, _run
 
 OPERATIONS = (
     "hero_seat", "get_gameinfo_from_hid", "playerHand", "singleHand",
     "handActions", "get_hands_showdown", "get_hands_cashout", "get_hands_splash",
 )
+
+
+def test_provenance_reads_use_one_batch_and_preserve_flags(importer, fresh_db, tmp_path):
+    ids = _import_hands(importer, fresh_db, tmp_path)
+    batch = ProvenanceBatchDatabase(fresh_db, ids)
+    statements = []
+    fresh_db.connection.set_trace_callback(statements.append)
+    try:
+        cursor = batch.get_cursor()
+        rows = []
+        for hand_id in ids:
+            cursor.execute("SELECT sourceProvenance, sourceResolved FROM Hands WHERE id=?", (hand_id,))
+            rows.append(cursor.fetchone())
+        cursor.close()
+    finally:
+        fresh_db.connection.set_trace_callback(None)
+    assert len([sql for sql in statements if sql.lstrip().upper().startswith("SELECT")]) == 1
+    assert "handProvenance" in batch._buffers
+    cursor = fresh_db.get_cursor()
+    try:
+        for hand_id, row in zip(ids, rows, strict=True):
+            cursor.execute("SELECT sourceProvenance, sourceResolved FROM Hands WHERE id=?", (hand_id,))
+            assert tuple(row) == tuple(cursor.fetchone())
+    finally:
+        cursor.close()
 
 
 def assert_read_matches(operation, actual, expected):

@@ -44,7 +44,7 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
+        WHERE ((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
           AND gt.siteId = ? AND p.name = ? AND gt.type = 'ring'
         """
 
@@ -55,7 +55,7 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
+        WHERE ((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
           AND gt.siteId = %s AND p.name = %s AND gt.type = 'ring'
         """
 
@@ -66,7 +66,7 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
+        WHERE ((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
           AND gt.siteId = ? AND p.name = ? AND gt.type = 'ring'
         """
 
@@ -104,7 +104,7 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
+        WHERE ((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
           AND gt.siteId = ? AND p.name = ?
         """
 
@@ -115,7 +115,7 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
+        WHERE ((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
           AND gt.siteId = %s AND p.name = %s
         """
 
@@ -126,7 +126,7 @@ def filter_queries(db_server: str) -> dict[str, str]:
         JOIN Hands h ON gt.id = h.gametypeId
         JOIN HandsPlayers hp ON h.id = hp.handId
         JOIN Players p ON hp.playerId = p.id
-        WHERE (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
+        WHERE ((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
           AND gt.siteId = ? AND p.name = ?
         """
 
@@ -160,7 +160,7 @@ def filter_queries(db_server: str) -> dict[str, str]:
     query["getPositions"] = """select distinct gt.position
                                   from HandsPlayers gt
                                   join Hands h on h.id = gt.handId
-                                  where (h.sourceResolved = TRUE OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
+                                  where ((h.sourceResolved = TRUE AND h.sourceProvenance IS NOT NULL) OR (h.sourceResolved IS NULL AND h.sourceProvenance IS NULL))
                                   order by gt.position"""
 
     return query
