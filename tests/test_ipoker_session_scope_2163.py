@@ -50,6 +50,15 @@ def test_repeated_codes_use_game_content_or_refuse_ambiguity(legacy_config):
     assert parser.whole_file == first + identical_game
 
 
+def test_repeated_codes_match_normalized_nonbreaking_spaces(legacy_config):
+    first, second = sessions()
+    second = second.replace('gamecode="123456790"', 'gamecode="123456789"')
+    second = second.replace("Beryl", "Beryl\xa0Name")
+    parser = iPoker(legacy_config, in_path="synthetic.xml", autostart=False)
+    parser.whole_file = first + second
+    assert parser._session_for_hand(game_of(second).replace("\xa0", " ")) == second
+
+
 def test_import_persists_each_session_stakes(tmp_path, legacy_config, study_db):
     from fpdb_3_legacy.Importer import Importer
 

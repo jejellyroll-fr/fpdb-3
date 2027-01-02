@@ -130,8 +130,11 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
             raise FpdbParseError("Missing iPoker session identity")
         candidates = by_game.get(match[1], [])
         if len(candidates) > 1:
-            block = match[0].removesuffix("</game>").strip().replace("\r\n", "\n")
-            candidates = [session for session in candidates if block in session.replace("\r\n", "\n")]
+            def normalized(text):
+                return text.replace("\r\n", "\n").replace("\xa0", " ")
+
+            block = normalized(match[0].removesuffix("</game>").strip())
+            candidates = [session for session in candidates if block in normalized(session)]
         if len(candidates) != 1:
             raise FpdbParseError("Ambiguous iPoker session identity")
         return candidates[0]
