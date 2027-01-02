@@ -1,0 +1,13 @@
+"""Keep the frozen sample probe usable against the source application too."""
+
+import pytest
+
+from tools.hh_samples_frozen_smoke import exercise
+
+
+@pytest.mark.qt
+def test_sample_probe_preserves_real_selection(qapp, tmp_path):
+    result = exercise(tmp_path)
+    assert result["batch_selection"] == "unchanged"
+    assert result["approval"] == "not_granted"
+    assert (tmp_path / "selected-batch.txt").read_bytes() == b"synthetic batch selection"
