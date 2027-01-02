@@ -215,3 +215,54 @@ def test_equal_hand_numbers_and_aliases_remain_room_scoped(study_db, legacy_conf
     finally:
         importer.database = None
         importer.close()
+
+
+def test_declared_conversion_and_unresolved_room_have_distinct_consumers(study_db, legacy_config, tmp_path):
+    from fpdb_3_legacy.hand_provenance import load_hand_provenance
+    from fpdb_3_legacy.Importer import Importer
+
+    importer = Importer(None, {"testData": False, "threads": 1}, legacy_config)
+    importer.database.disconnect()
+    importer.database = study_db
+    try:
+        cases = (
+            ("PokerStars", 1101, SourceDeclaration("PokerBros", SourceKind.CONVERTED,
+             producer="Synthetic converter", id_namespace="PokerBros original hand IDs", preserves_source_ids=True)),
+            ("PokerBros", 1102, None),
+            ("PokerStars", 1103, SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)),
+        )
+        for header, number, declaration in cases:
+            path = tmp_path / f"synthetic-{number}.txt"
+            path.write_text(history(header, number), encoding="utf-8")
+            assert importer.addImportFile(str(path), source_declaration=declaration)
+            assert importer.runImport()[0] == 1
+
+        cursor = study_db.get_cursor()
+        try:
+            cursor.execute("SELECT id, sourceResolved FROM Hands ORDER BY siteHandNo")
+            (converted, resolved), (unknown, unresolved), (native, native_resolved) = cursor.fetchall()
+            assert resolved and not unresolved and native_resolved
+            assert load_hand_provenance(study_db, converted).kind == SourceKind.CONVERTED
+            assert not load_hand_provenance(study_db, unknown).resolved
+            query = Query("opportunities", {"site": "PokerBros"})
+            assert run_hand_ids(study_db, query) == [converted]
+            assert {row[0] for row in run_decision_ids(study_db, query)} == {converted}
+            assert set(run_hand_ids(study_db, Query("opportunities"))) == {converted, native}
+            money = run_query(study_db, Query("total_profit", group_by=("site", "player")))
+            assert {(row.group["site"], row.group["player"]): row.value for row in money.rows} == {
+                (site, player): value for site in ("PokerBros", "PokerStars.COM")
+                for player, value in (("Aster", -5), ("Beryl", 5))
+            }
+            cache_sql = ("SELECT s.name, SUM(hc.n) FROM HudCache hc JOIN Gametypes g ON g.id=hc.gametypeId "
+                         "JOIN Sites s ON s.id=g.siteId GROUP BY s.name")
+            for rebuild in (False, True):
+                if rebuild:
+                    study_db.rebuild_hand_caches()
+                cursor.execute(cache_sql)
+                assert dict(cursor.fetchall()) == {"PokerBros": 2, "PokerStars.COM": 2}
+                assert run_hand_ids(study_db, query) == [converted]
+        finally:
+            cursor.close()
+    finally:
+        importer.database = None
+        importer.close()
