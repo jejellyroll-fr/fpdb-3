@@ -42,13 +42,13 @@ def test_a_room_alias_stands_for_every_alias_configured_there(db, room) -> None:
     assert db.get_selected_player_ids(room, "alice_old") == sorted([current, old])
 
 
-def test_a_room_whose_aliases_are_not_imported_reads_the_name_selected(db, room) -> None:
-    """Variant-aware: the hero's account under a site skin still shows."""
+def test_a_room_does_not_read_an_unrelated_data_source(db, room) -> None:
+    """A matching name on a different source does not establish identity."""
     db.config.set_hero_aliases(room, ["yourname"])
     skin = db.get_site_id(PHH_SITE_NAME)[0][0]  # any other site holding the name alone
-    elsewhere = int(db.insertPlayer("yourname", skin, False))
+    db.insertPlayer("yourname", skin, False)
 
-    assert db.get_selected_player_ids(room, "yourname") == [elsewhere]
+    assert db.get_selected_player_ids(room, "yourname") == []
 
 
 def test_an_unknown_phh_player_is_no_one(db) -> None:
