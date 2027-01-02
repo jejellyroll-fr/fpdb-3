@@ -43,7 +43,7 @@ def test_probe_only_reports_complete_aggregate_evidence(tmp_path, monkeypatch, c
         assert "PYTHONPATH" not in kwargs["env"]
         assert kwargs["stdout"] == kwargs["stderr"] == subprocess.DEVNULL
         if outcome == "timeout":
-            raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+            raise subprocess.TimeoutExpired("fpdb", kwargs["timeout"])
         evidence = dict(EXPECTED_EVIDENCE)
         if outcome == "extra":
             evidence["private"] = "private-marker"
