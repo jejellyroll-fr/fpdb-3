@@ -266,3 +266,49 @@ def test_audit_has_no_network_or_publisher_imports(tmp_path, monkeypatch):
     before = set(sys.modules)
     audit_snapshot(path)
     assert not any("publisher" in name.lower() or "hud" in name.lower() for name in set(sys.modules) - before)
+
+
+def test_public_seats_are_distinct_and_audit_never_creates_a_backup(tmp_path, monkeypatch):
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    with sqlite3.connect(path) as db:
+        db.execute("INSERT INTO Hands VALUES (5,100,1,NULL,1)")
+    before = digest(path)
+    connect = sqlite3.connect
+    connections = []
+
+    class ReadOnlyConnection(sqlite3.Connection):
+        def backup(self, *args, **kwargs):
+            raise AssertionError("Audit must not create a backup")
+
+    def readonly_connect(database, **kwargs):
+        connections.append(database)
+        assert database.endswith("?mode=ro&immutable=1") and kwargs["uri"]
+        return connect(database, factory=ReadOnlyConnection, **kwargs)
+
+    monkeypatch.setattr(sqlite3, "connect", readonly_connect)
+    report = audit_snapshot(path)
+    assert len(connections) == 1
+    assert report["checks"]["cross_site_id_groups"]["count"] == 1
+    assert report["checks"]["same_site_id_groups"]["count"] == 1
+    assert report["checks"]["same_site_id_and_seat_groups"]["count"] == 1
+    assert digest(path) == before
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_live_wal_is_refused_without_checkpoint_or_backup(tmp_path):
+    path = tmp_path / "live.sqlite"
+    writer = sqlite3.connect(path)
+    try:
+        assert writer.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+        writer.execute("CREATE TABLE Hands(id INTEGER)")
+        writer.execute("INSERT INTO Hands VALUES (1)")
+        writer.commit()
+        before = {p.name: digest(p) for p in tmp_path.iterdir()}
+        assert before["live.sqlite-wal"]
+        with pytest.raises(AuditError, match="nonempty journal or WAL"):
+            audit_snapshot(path)
+        assert {p.name: digest(p) for p in tmp_path.iterdir()} == before
+        assert writer.execute("SELECT COUNT(*) FROM Hands").fetchone() == (1,)
+    finally:
+        writer.close()

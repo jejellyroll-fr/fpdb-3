@@ -9,6 +9,7 @@ from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 def test_unmatched_game_type_raises_once_without_mutating_error_count() -> None:
     converter = PokerStars.__new__(PokerStars)
     converter.sitename = "PokerStars"
+    converter.source_declaration = None
     converter.copyGameHeader = False
     converter.numErrors = 0
     converter.isPartial = lambda _hand_text: False
