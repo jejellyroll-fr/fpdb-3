@@ -213,12 +213,13 @@ def save_layout_dialog(layout: StudyLayout, store: StudyLayoutStore, parent: Any
 
 def show_layout_window(
     owner: Any, layout: StudyLayout, registry: StudyRegistry, config: Any, querylist: Any, mainwin: Any, db: Any,
+    *, context_filters: dict | None = None,
 ) -> None:
     """Open a separate window so the original study and its filters remain intact."""
     from .GuiStudyDashboard import GuiStudyDashboard  # noqa: PLC0415
     from .research_study_layouts import open_layout  # noqa: PLC0415
 
-    model = open_layout(layout, registry)
+    model = open_layout(layout, registry, context_filters=context_filters)
     window = QDialog(owner, Qt.WindowType.Window)
     window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
     window.setWindowTitle(layout.name)
