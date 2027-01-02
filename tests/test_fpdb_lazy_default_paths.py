@@ -40,7 +40,13 @@ def _load_method(name: str, namespace: dict[str, Any]) -> Any:
     compiled = compile(module, str(SOURCE), "exec")
     code = next(item for item in compiled.co_consts if isinstance(item, CodeType) and item.co_name == name)
     defaults = tuple(ast.literal_eval(default) for default in method.args.defaults)
-    return FunctionType(code, namespace, name, defaults)
+    function = FunctionType(code, namespace, name, defaults)
+    function.__kwdefaults__ = {
+        arg.arg: ast.literal_eval(value)
+        for arg, value in zip(method.args.kwonlyargs, method.args.kw_defaults, strict=True)
+        if value is not None
+    }
+    return function
 
 
 def _tab_host(settings: dict[str, Any], config: Any) -> SimpleNamespace:
