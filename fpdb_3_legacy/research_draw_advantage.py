@@ -565,7 +565,7 @@ def _exclude_invalid_actions(
     return [(context, action) for context, action in decisions if context.action_no not in invalid]
 
 
-def _normalized_draw_rows(hand, stats, actions):
+def _normalized_draw_rows(hand: Any, stats: Any, actions: Any) -> Any:
     from .player_situations import _betting_prefix_rows, _ordered_rows
 
     get_rows = getattr(stats, "getNormalizedActionRows", None)
