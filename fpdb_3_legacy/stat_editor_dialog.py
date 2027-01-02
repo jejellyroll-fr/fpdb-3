@@ -171,6 +171,23 @@ def format_preview_values(values: list[tuple[dict[str, Any], str]]) -> str:
     return "\n".join(lines) or "-"
 
 
+def preview_reason_label(reason: str) -> str:
+    """Translate known legal comparison reasons for the preview table."""
+    labels = {
+        "legal_four_bet_opportunity": _("Legal 4-bet opportunity"),
+        "legal_fold_response": _("Legal fold response"),
+        "no_responsive_opponent": _("No responsive opponent"),
+        "raise_unavailable": _("Raise unavailable"),
+        "fold_unavailable": _("Fold unavailable"),
+        "unknown_raise_rights": _("Raise rights unknown"),
+        "unknown_fold_rights": _("Fold rights unknown"),
+        "unverified_source_action": _("Unverified source action"),
+        "inconsistent_observed_action": _("Observed action conflicts with the rules"),
+        "unsupported_betting_structure": _("Unsupported betting structure"),
+    }
+    return labels.get(reason, reason.replace("_", " "))
+
+
 class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
     def __init__(self, parent: QWidget | None = None, db: Any = None, packs_dir: str | Path | None = None) -> None:
         super().__init__(parent)
@@ -186,6 +203,7 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.translations: dict[str, dict[str, str]] = {"label": {}, "description": {}}
         self.current_language = "en"
         self.preview_rows: list[Any] = []
+        self._preview_reasons: list[str] = []
         self.page_index = 0
         self.setWindowTitle(_("Stat editor"))
         self.resize(1000, 620)
@@ -286,8 +304,10 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         self.status = QLabel()
         self.status.setTextFormat(Qt.TextFormat.PlainText)
         self.status.setWordWrap(True)
-        self.results = QTableWidget(0, 4)
-        self.results.setHorizontalHeaderLabels([_("Hand"), _("Player"), _("Decision"), _("Classification")])
+        self.results = QTableWidget(0, 5)
+        self.results.setHorizontalHeaderLabels([_("Hand"), _("Player"), _("Decision"), _("Classification"), _("Reason")])
+        self.results.setColumnHidden(4, True)
+        self.results.verticalHeader().hide()
         self.results.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.results.horizontalHeader().setStretchLastSection(True)
         preview_page = QWidget()
@@ -410,6 +430,7 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         if self._preview_displayed:
             self._preview_displayed = False
             self.preview_rows = []
+            self._preview_reasons = []
             self.results.setRowCount(0)
             self.previous_page.setEnabled(False)
             self.next_page.setEnabled(False)
@@ -582,7 +603,9 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
                 + "\n" + (_("No rate at the current minimum sample.") if result["rate"] is None
                            else _("Rate: %.1f%%") % (100 * result["rate"]))
             )
-            self.preview_rows = [(identity, state + " · " + reason) for identity, state, reason in result["decisions"]]
+            self.preview_rows = [(identity, state) for identity, state, _reason in result["decisions"]]
+            self._preview_reasons = [reason for _identity, _state, reason in result["decisions"]]
+            self.results.setColumnHidden(4, False)
             self.show_page(0)
             self.worker = None
             self.preview_button.setEnabled(True)
@@ -604,6 +627,8 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
                if result.get("unavailable_reasons") else "")
         )
         self.preview_rows = result["decisions"]
+        self._preview_reasons = []
+        self.results.setColumnHidden(4, True)
         self.show_page(0)
         self.worker = None
         self.preview_button.setEnabled(True)
@@ -616,9 +641,25 @@ class StatEditorDialog(QDialog):  # pylint: disable=too-many-instance-attributes
         start = self.page_index * page_size
         decisions = self.preview_rows[start:start + page_size]
         self.results.setRowCount(len(decisions))
-        labels = {"numerator": _("Numerator"), "eligible": _("Eligible"), "outside population": _("Outside population")}
+        labels = {"numerator": _("Numerator"), "eligible": _("Eligible"), "outside population": _("Outside population"),
+                  "excluded": _("Excluded"), "unknown": _("Unknown"), "unsupported": _("Unsupported")}
         for index, (identity, classification) in enumerate(decisions):
             for column, value in enumerate((*identity, labels.get(classification, classification))):
-                self.results.setItem(index, column, QTableWidgetItem(str(value)))
+                item = QTableWidgetItem(str(value))
+                item.setToolTip(str(value))
+                self.results.setItem(index, column, item)
+            if self._preview_reasons:
+                reason = preview_reason_label(self._preview_reasons[start + index])
+                item = QTableWidgetItem(reason)
+                item.setToolTip(reason)
+                self.results.setItem(index, 4, item)
+        self.results.resizeColumnsToContents()
+        header = self.results.horizontalHeader()
+        for column in range(self.results.columnCount()):
+            if not self.results.isColumnHidden(column):
+                title = self.results.horizontalHeaderItem(column).text()
+                # Theme styles add padding beyond Qt's default size hint.
+                width = max(self.results.columnWidth(column), header.fontMetrics().horizontalAdvance(title))
+                self.results.setColumnWidth(column, width + 40)
         self.previous_page.setEnabled(start > 0)
         self.next_page.setEnabled(start + page_size < len(self.preview_rows))
