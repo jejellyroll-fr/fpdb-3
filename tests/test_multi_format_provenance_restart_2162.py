@@ -2,16 +2,17 @@
 
 import json
 
-from fpdb_3_legacy.analytics_query import Query, _placeholder, run_hand_ids
+from fpdb_3_legacy.analytics_query import Query, run_hand_ids
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, load_hand_provenance
 from fpdb_3_legacy.Importer import Importer
 from tests.test_fulltilt_provenance_2164 import history as fulltilt_history
 from tests.test_party_room_boundaries_2163 import history as party_history
 from tests.test_stars_room_boundaries_2163 import history as stars_history
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 from tests.test_unibet_provenance_2164 import history as unibet_history
 
+__all__ = ["study_db"]
 
 def test_native_rooms_survive_reverse_reimport_and_cache_rebuild(tmp_path, legacy_config, study_db):
     samples = (
@@ -84,9 +85,10 @@ def test_older_stars_provenance_without_raw_id_remains_idempotent(tmp_path, lega
             ((hand_id,),) = cursor.fetchall()
             record = load_hand_provenance(study_db, hand_id).to_record()
             assert record.pop("source_hand_id") == "1001"
-            placeholder = _placeholder(study_db)
-            cursor.execute(f"UPDATE Hands SET sourceProvenance={placeholder} WHERE id={placeholder}",
-                           (json.dumps(record), hand_id))
+            query = ("UPDATE Hands SET sourceProvenance=? WHERE id=?"
+                     if study_db.sql.query["placeholder"] == "?"
+                     else "UPDATE Hands SET sourceProvenance=%s WHERE id=%s")
+            cursor.execute(query, (json.dumps(record), hand_id))
             study_db.commit()
         finally:
             cursor.close()
