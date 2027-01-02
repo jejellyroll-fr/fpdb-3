@@ -32,18 +32,27 @@ def test_changed_destination_requires_fresh_approval_for_save_and_package(qtbot,
     monkeypatch.setattr(QtBatchJob, "start_save", lambda preview, destination, **kw: calls.append(destination) or job)
     monkeypatch.setattr(dialog, "_watch", lambda *_args: None)
 
-    def unexpected_package_dialog(*_args, **_kwargs):
-        pytest.fail("package selection opened without fresh approval")
+    package_calls = []
+    def package_selection(*args, **_kwargs):
+        from types import SimpleNamespace
 
-    monkeypatch.setattr(package_dialog, "PackageSelectionDialog", unexpected_package_dialog)
+        package_calls.append(args)
+        return SimpleNamespace(exec=lambda: 0)
+
+    monkeypatch.setattr(package_dialog, "PackageSelectionDialog", package_selection)
     dialog.destination.setText(str(second))
     assert not dialog.approve.isChecked() and not dialog.save.isEnabled()
     dialog._save()
     dialog._package()
-    assert not calls and not first.exists() and not second.exists()
+    dialog.save.click()
+    dialog.package.click()
+    assert not calls and not package_calls and not first.exists() and not second.exists()
 
     dialog.approve.setChecked(True)
-    dialog._save()
+    dialog.save.click()
     assert calls == [second]
     assert not dialog.approve.isChecked()
+    dialog.approve.setChecked(True)
+    dialog.package.click()
+    assert len(package_calls) == 1
     assert source.read_text(encoding="utf-8") == HORSE_TRANSCRIPT
