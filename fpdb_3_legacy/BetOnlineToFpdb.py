@@ -19,13 +19,17 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA 02111-1307 USA
 
 import datetime
 import re
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any, ClassVar, NoReturn
 
+from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
 log = get_logger("parser")
+# Only headers with a distinct site entry can be routed without guessing.
+BETONLINE_ROOMS = {"BetOnline Poker": 103, "Tiger Gaming": 105}
 # BetOnline HH Format
 
 
@@ -263,6 +267,42 @@ class BetOnline(HandHistoryConverter):
         if hands and hands[0].strip() == "Tournament will start in a moment.":
             return hands[1:]
         return hands
+
+    def processHand(self, handText):
+        match = self.re_game_info.search(handText)
+        if match is None or (match.start() and handText[match.start() - 1] != "\n"):
+            raise FpdbParseError("Missing BetOnline source header")
+        room = match["SKIN"]
+        if room not in BETONLINE_ROOMS:
+            self.provenance_counts[SourceReason.UNSUPPORTED.value] = (
+                self.provenance_counts.get(SourceReason.UNSUPPORTED.value, 0) + 1
+            )
+            raise FpdbParseError("Unsupported BetOnline network room")
+        declaration = self.source_declaration
+        if declaration and (
+            declaration.room != room or declaration.kind != SourceKind.NATIVE
+            or declaration.network not in (None, "BetOnline")
+            or declaration.id_namespace not in (None, room)
+        ):
+            self.provenance_counts[SourceReason.CONFLICT.value] = (
+                self.provenance_counts.get(SourceReason.CONFLICT.value, 0) + 1
+            )
+            raise FpdbParseError("Conflicting BetOnline source declaration")
+        previous = self.sitename, self.site_id, self.skin
+        self.sitename, self.site_id, self.skin = room, BETONLINE_ROOMS[room], self.skins[room]
+        try:
+            hand = super().processHand(handText)
+            decision = resolve_provenance(
+                text_format="BetOnline", compatible_room=room, declaration=declaration
+            )
+            if declaration is None:
+                decision = replace(decision, room=room, reason=SourceReason.EXPLICIT, evidence=("header",))
+            hand.source_provenance = replace(
+                decision, network="BetOnline", id_namespace=room, source_hand_id=match["HID"]
+            )
+            return hand
+        finally:
+            self.sitename, self.site_id, self.skin = previous
 
     def compilePlayerRegexs(self, hand: Any) -> None:
         """Compile player-specific regex patterns (not implemented)."""

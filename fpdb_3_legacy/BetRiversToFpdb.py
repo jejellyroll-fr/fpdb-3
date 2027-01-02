@@ -45,9 +45,11 @@ from __future__ import annotations
 
 import datetime
 import re
+from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
@@ -133,7 +135,18 @@ class BetRivers(HandHistoryConverter):
 
     @scoped_private_hand_parse
     def processHand(self, handText: str) -> Hand:
+        declaration = self.source_declaration
+        if declaration and (declaration.room != "BetRivers" or declaration.kind != SourceKind.NATIVE
+                            or declaration.network not in (None, "BetRivers")):
+            raise FpdbParseError("Conflicting BetRivers source declaration")
         hand = super().processHand(handText)
+        header = self.re_TourGameInfo.search(handText) or self.re_GameInfo.search(handText)
+        if header is None:
+            raise FpdbParseError("Missing BetRivers source header")
+        decision = resolve_provenance(text_format="BetRivers", compatible_room="BetRivers", declaration=declaration)
+        if declaration is None:
+            decision = replace(decision, room="BetRivers", reason=SourceReason.EXPLICIT, evidence=("header",))
+        hand.source_provenance = replace(decision, source_hand_id=header.group("HID"))
         if hand.gametype["type"] == "tour":
             summary = self.re_Rake.search(handText)
             if summary is None:

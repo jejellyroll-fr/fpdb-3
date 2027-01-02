@@ -53,9 +53,11 @@ from __future__ import annotations
 
 import datetime
 import re
+from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
+from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
@@ -155,7 +157,14 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         payouts. That is the room's rake except when an all-in was insured:
         the cash-out fee the room kept would then be booked as rake.
         """
+        declaration = self.source_declaration
+        if declaration and (declaration.room != "CoinPoker" or declaration.kind != SourceKind.NATIVE
+                            or declaration.network not in (None, "CoinPoker")):
+            raise FpdbParseError("Conflicting CoinPoker source declaration")
         tour = self.re_TourGameInfo.search(handText)
+        header = tour or self.re_GameInfo.search(handText)
+        if header is None:
+            raise FpdbParseError("Missing CoinPoker source header")
         table_tour = None if tour else self.re_TournamentTable.search(handText)
         summary = self.re_TotalPot.search(handText)
         if table_tour and summary is None:
@@ -163,6 +172,10 @@ class CoinPoker(HandHistoryConverter):  # pylint: disable=too-many-public-method
         if (tour or table_tour) and summary is None:
             raise FpdbHandPartial("CoinPoker tournament lacks a supported pot and rake summary")
         hand = super().processHand(handText)
+        decision = resolve_provenance(text_format="CoinPoker", compatible_room="CoinPoker", declaration=declaration)
+        if declaration is None:
+            decision = replace(decision, room="CoinPoker", reason=SourceReason.EXPLICIT, evidence=("header",))
+        hand.source_provenance = replace(decision, source_hand_id=header.group("HID"))
         rake = self._summary_rake(hand.handText)
         if tour or table_tour:
             if (

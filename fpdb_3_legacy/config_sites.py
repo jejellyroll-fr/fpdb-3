@@ -573,6 +573,8 @@ class ConfigSitesMixin(ConfigBase):
                 "PKR": 13,
                 "iPoker": 14,
                 "BetOnline": 19,
+                "BetOnline Poker": 103,
+                "Tiger Gaming": 105,
                 "Microgaming": 20,
                 "Bovada": 21,
                 "Enet": 22,

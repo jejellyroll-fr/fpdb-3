@@ -6,6 +6,7 @@ import pytest
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.HandHistoryConverter import FpdbParseError
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.WinningToFpdb import Winning
@@ -191,7 +192,9 @@ def test_settlement_survives_import_and_reload(tmp_path, source, gross, rake, pr
     for expected in ((1, 0), (0, 1)):
         importer = Importer(None, {"testData": False, "threads": 1}, config)
         try:
-            importer.addImportFile(str(path), "Winning")
+            importer.addImportFile(
+                str(path), "Winning", source_declaration=SourceDeclaration("WinningPoker", SourceKind.NATIVE)
+            )
             assert importer.runImport()[:2] == expected
         finally:
             importer.close()

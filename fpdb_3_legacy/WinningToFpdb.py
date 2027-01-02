@@ -22,18 +22,24 @@ from __future__ import annotations
 # _ = L10n.get_translation()
 import datetime
 import re
+from dataclasses import replace
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any
+
+from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_provenance
 
 # _ = L10n.get_translation()
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
+from fpdb_3_legacy.wpn_rooms import WPN_ROOMS
 
 if TYPE_CHECKING:
     from fpdb_3_legacy.Hand import Hand
 
 # Winning HH Format
 log = get_logger("winning_parser")
+# WPN's unbranded headers cannot establish which room produced the file.
+
 
 
 class Winning(HandHistoryConverter):
@@ -466,7 +472,31 @@ class Winning(HandHistoryConverter):
         return hands
 
     def processHand(self, handText):
-        hand = super().processHand(handText)
+        header = self.re_GameInfo2.search(handText) or self.re_GameInfo1.search(handText)
+        if header is None:
+            raise FpdbParseError("Missing WPN source header")
+        declaration = self.source_declaration
+        if declaration and (
+            declaration.kind != SourceKind.NATIVE or declaration.room not in WPN_ROOMS
+            or declaration.network not in (None, "WPN")
+            or declaration.id_namespace not in (None, declaration.room)
+        ):
+            self.provenance_counts[SourceReason.CONFLICT.value] = (
+                self.provenance_counts.get(SourceReason.CONFLICT.value, 0) + 1
+            )
+            raise FpdbParseError("Conflicting WPN source declaration")
+        previous = self.sitename, self.site_id
+        self.sitename = declaration.room if declaration else "WinningPoker"
+        self.site_id = WPN_ROOMS[self.sitename]
+        try:
+            hand = super().processHand(handText)
+        finally:
+            self.sitename, self.site_id = previous
+        decision = resolve_provenance(text_format="Winning", compatible_room="WinningPoker", declaration=declaration)
+        hand.source_provenance = replace(
+            decision, network="WPN", id_namespace=declaration.room if declaration else None,
+            source_hand_id=header["HID"],
+        )
         if hand.gametype["type"] == "tour":
             _, _, summary = handText.partition("*** SUMMARY ***")
             totals = re.findall(r"^Total pot (\d+(?:,\d{3})*(?:\.\d+)?)[ \t\r]*$", summary, re.MULTILINE)

@@ -67,12 +67,14 @@ def ipoker_native_rooms(config=None) -> frozenset[str]:
 def native_room_names(config=None) -> frozenset[str]:
     """Rooms accepted by the native history preview and import controls."""
     # These converters also import this module, so resolve the lists at call time.
+    from fpdb_3_legacy.BetOnlineToFpdb import BETONLINE_ROOMS
     from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS
     from fpdb_3_legacy.offline_stars_rooms import EXPLICIT_STARS_SITES
     from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
+    from fpdb_3_legacy.wpn_rooms import WPN_ROOMS
 
-    return frozenset((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, *EXPLICIT_STARS_SITES, "GGPoker", "Winamax",
-                      *ipoker_native_rooms(config)))
+    return frozenset((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, *EXPLICIT_STARS_SITES, "GGPoker", "Winamax", "BetRivers", "CoinPoker",
+                      *BETONLINE_ROOMS, *WPN_ROOMS, *ipoker_native_rooms(config)))
 
 
 @dataclass(frozen=True)
