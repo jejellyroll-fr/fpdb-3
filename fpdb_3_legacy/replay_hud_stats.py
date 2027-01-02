@@ -26,6 +26,7 @@ from fpdb_3_legacy.analytics_query import bound_value
 from fpdb_3_legacy.cache_rebuild import HUDCACHE_POSITION_SQL, stat_expressions
 from fpdb_3_legacy.database_caches import CACHE_KEYS, HUDCACHE_EXTRA_KEYS
 from fpdb_3_legacy.database_hud_stats import _DEFAULT_HUD_PARAMS, DatabaseHudStatsMixin
+from fpdb_3_legacy.hand_provenance import statistics_eligibility_sql
 from fpdb_3_legacy.hud_room_policy import hero_hands_only_sql
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.replay_population import SESSION_LENGTH, poker_day_start
@@ -61,7 +62,7 @@ _HISTORY: Final = """SELECT hp.playerId AS playerId
                                    AND   same.type = replayed.type
                                    AND   same.category = replayed.category
                                    AND   same.limitType = replayed.limitType
-                                   AND   replayed.id = %s)<hero_hands_only>
+                                   AND   replayed.id = %s)<hero_hands_only><eligibility>
             GROUP BY hp.playerId, h.gametypeId, h.seats, <position>"""
 
 #: Every seat of the hand as it was dealt: nothing here depends on how it ended.
@@ -113,7 +114,9 @@ class ReplayHudQuestion:
         )
 
 
-def aggregate_before_sql(live_sql: str, db_server: str, placeholder: str, hero_hands_only: str = "") -> str:
+def aggregate_before_sql(
+    live_sql: str, db_server: str, placeholder: str, hero_hands_only: str = "", eligibility: str = ""
+) -> str:
     """The live aggregate with HudCache replaced by the hands before the cutoff.
 
     ``live_sql`` is refused when the line to replace is not in it: running it as
@@ -130,6 +133,7 @@ def aggregate_before_sql(live_sql: str, db_server: str, placeholder: str, hero_h
         _HISTORY.replace("<position>", HUDCACHE_POSITION_SQL)
         .replace("<columns>", columns)
         .replace("<hero_hands_only>", hero_hands_only)
+        .replace("<eligibility>", " AND " + eligibility if eligibility else "")
         .replace("%s", placeholder)
     )
     return live_sql.replace(_CACHE_JOIN, _HISTORY_JOIN.replace("<history>", history))
@@ -143,6 +147,7 @@ def _aggregate(db: Any, question: ReplayHudQuestion, gametype_id: int) -> tuple[
         db.db_server,
         placeholder,
         hero_hands_only_sql(db.hero_hands_only_user_ids()),
+        statistics_eligibility_sql(db),
     )
     hand_id, hero_id = question.hand_id, question.hero_id
     villain_mult, hero_mult = question.parameter("agg_bb_mult"), question.parameter("h_agg_bb_mult")

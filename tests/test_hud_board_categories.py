@@ -217,6 +217,9 @@ def _parser_hold_categories() -> set[str]:
             # ("hold", "draw") there is a tuple of bases, not a category mapping.
             continue
         found.update(pair.findall(path.read_text(encoding="utf-8")))
+    # Membership checks can also contain ("hold", "draw"). These are bases,
+    # not game categories emitted by a parser.
+    found.discard("draw")
     return found
 
 

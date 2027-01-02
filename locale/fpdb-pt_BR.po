@@ -4940,6 +4940,16 @@ msgid "Check the selected filter."
 msgstr "Nenhuma mão corresponde aos filtros selecionados."
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Choose a layout"
+msgstr "Escolher mãos…"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Choose a shortcut"
+msgstr "Escolher mãos…"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Clear question"
 msgstr ""
 
@@ -5048,11 +5058,19 @@ msgid "Min stake"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No local layouts saved."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No matching studies. Change the search or spot."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "No studies in this view. Change the search or choose All studies."
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "No study shortcuts saved."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py fpdb_3_legacy/GuiStudyExplorerDetail.py
@@ -5089,12 +5107,38 @@ msgid "Reset discovery preferences"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Room name (optional)"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Room verification requires an open database."
+msgstr "Nenhum tipo de jogo retornou da database"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Save layout shortcut…"
+msgstr "Salvar Layout do HUD"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Save study shortcut…"
+msgstr "Salvar Layout do HUD"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies"
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Search studies, e.g. c-bet, 3-bet, BB defend…"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+msgid "Shortcut name"
+msgstr "Torneios"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Stake"
@@ -5125,6 +5169,24 @@ msgstr ""
 #, python-brace-format
 msgid "Study requires table size: {size}"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Study shortcut"
+msgstr "Salvar Layout do HUD"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Study shortcuts"
+msgstr "Salvar Layout do HUD"
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Study shortcuts…"
+msgstr "Salvar Layout do HUD"
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "Study-defined constraints remain in effect."
@@ -5161,6 +5223,10 @@ msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
 msgid "To YYYY-MM-DD"
+msgstr ""
+
+#: fpdb_3_legacy/GuiStudyExplorer.py
+msgid "Unable to verify the requested room."
 msgstr ""
 
 #: fpdb_3_legacy/GuiStudyExplorer.py
@@ -5410,6 +5476,18 @@ msgstr "Sua população"
 #: fpdb_3_legacy/GuiStudyLayouts.py
 msgid "Prepare gallery submission…"
 msgstr ""
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
+#, fuzzy
+msgid "Rename"
+msgstr "Nome de Usuário"
+
+#: fpdb_3_legacy/GuiStudyLayouts.py
+#, fuzzy
+#| msgid "Save HUD Layout"
+msgid "Rename layout"
+msgstr "Salvar Layout do HUD"
 
 #: fpdb_3_legacy/GuiStudyLayouts.py
 #, fuzzy
@@ -10578,6 +10656,10 @@ msgid "Export the whole database to a text file (slow)"
 msgstr "Exportar todo o banco de dados para um arquivo de texto (lento)"
 
 #: fpdb_3_legacy/menu_layout.py
+msgid "Find a screen…"
+msgstr ""
+
+#: fpdb_3_legacy/menu_layout.py
 msgid "From Another Tracker…"
 msgstr ""
 
@@ -12189,11 +12271,6 @@ msgstr ""
 
 #: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
 #, fuzzy
-msgid "Rename"
-msgstr "Nome de Usuário"
-
-#: fpdb_3_legacy/modern_hud_preferences/main_dialog.py
-#, fuzzy
 msgid "Rename Imported Profile"
 msgstr "Novo perfil"
 
@@ -12886,6 +12963,38 @@ msgstr ""
 #, fuzzy
 msgid "Study explorer"
 msgstr "Study Explorer"
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Choose a screen and press Enter."
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "Find a screen"
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+msgid "No available screens match."
+msgstr ""
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Screen unavailable"
+msgstr "Atualizar prévia"
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Screens"
+msgstr "Nome na sala:"
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "Search screens"
+msgstr "Pesquisar salas..."
+
+#: fpdb_3_legacy/navigation_palette.py
+#, fuzzy
+msgid "This screen is unavailable."
+msgstr "É necessário um nome de banco de dados."
 
 #: fpdb_3_legacy/pack_gallery_dialog.py
 #, python-format
@@ -14275,7 +14384,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Free Poker Database\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2027-01-01 16:54+0100\n"
+"POT-Creation-Date: 2027-01-02 09:56+0100\n"
 "PO-Revision-Date: 2011-07-27 15:17+0000\n"
 "Last-Translator: pkpkpkdo <ofelipedbzgt@hotmail.com>\n"
 "Language-Team: Portuguese (Brazilian) (http://www.transifex.net/projects/p/"
@@ -15862,6 +15971,11 @@ msgstr "Sala de pôquer"
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
+msgid "Poker room ID"
+msgstr "Sala de pôquer"
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
 msgid "Position and stack"
 msgstr "Posição e stack"
 
@@ -16086,6 +16200,11 @@ msgstr "A street do board como número, sendo o flop um."
 #, fuzzy
 msgid "The currency the game was played in."
 msgstr "A moeda em que se jogou."
+
+#: fpdb_3_legacy/research_labels.py
+#, fuzzy
+msgid "The database ID of the poker room where the hands were played."
+msgstr "Em qual sala de pôquer as mãos foram jogadas."
 
 #: fpdb_3_legacy/research_labels.py
 #, fuzzy
@@ -18006,6 +18125,16 @@ msgstr "Copiar histórico da mão"
 #, fuzzy
 msgid "Statistic formula"
 msgstr "Nome da estatística"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy
+msgid "Unavailable evidence: "
+msgstr "Atualizar prévia"
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, fuzzy, python-format
+msgid "Unavailable filter: %s"
+msgstr "Regra duplicada"
 
 #: fpdb_3_legacy/stat_editor_dialog.py
 msgid "Value (JSON)"
@@ -20189,10 +20318,6 @@ msgstr ""
 
 #~ msgid "No player ids found"
 #~ msgstr "ID dos jogadores não encontrados"
-
-#, fuzzy
-#~ msgid "No positions returned from database"
-#~ msgstr "Nenhum tipo de jogo retornou da database"
 
 #~ msgid "No tourney types returned from database"
 #~ msgstr "Nenhum tipo de torneio retornou da database"

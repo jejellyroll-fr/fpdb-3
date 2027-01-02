@@ -17,6 +17,7 @@ from decimal import Decimal
 
 from fpdb_3_legacy import phenom_stud
 from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
+from fpdb_3_legacy.draw_replacement_storage import STREETS
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
@@ -518,12 +519,13 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             if str(exc) == "discard_not_in_previous":
                 raise FpdbHandPartial("Phenom discarded cards were not in the previous hand") from exc
             raise FpdbHandPartial("Duplicate Phenom replacement cards") from exc
-        key = (street, player)
-        existing = hand.drawReplacementEvidence.get(key)
-        if existing is not None and existing != exchange.replacements:
-            raise FpdbHandPartial("Conflicting Phenom replacement cards")
-        # Only the explicit draws line establishes replacement provenance.
-        hand.drawReplacementEvidence[key] = exchange.replacements
+        if street in STREETS:
+            key = (street, player)
+            existing = hand.drawReplacementEvidence.get(key)
+            if existing is not None and existing != exchange.replacements:
+                raise FpdbHandPartial("Conflicting Phenom replacement cards")
+            # Only the explicit draws line establishes replacement provenance.
+            hand.drawReplacementEvidence[key] = exchange.replacements
         hand.addHoleCards(street, player, closed=list(exchange.kept), open=list(exchange.replacements), dealt=False)
 
     def _read_discard(self, hand, street, player, amount, cards, drawn, discarded):

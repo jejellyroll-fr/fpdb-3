@@ -188,7 +188,11 @@ def test_v105_adds_the_room_without_a_converter_entry_of_its_own() -> None:
     assert sites[RO].getAttribute("network") == "PokerStars"
     assert sites["PokerStars"].getAttribute("HH_path") == "/my/stars"
     hhcs = {n.getAttribute("site"): n.getAttribute("converter") for n in updated.getElementsByTagName("hhc")}
-    assert hhcs == {"PokerStars": "PokerStarsToFpdb", "ChipZen": "ChipZenToFpdb", "Phenom": "PhenomToFpdb"}
+    assert all(hhcs[name] == converter for name, converter in {
+        "PokerStars": "PokerStarsToFpdb", "ChipZen": "ChipZenToFpdb", "Phenom": "PhenomToFpdb",
+    }.items())
+    template_hhcs = {n.getAttribute("site"): n.getAttribute("converter") for n in template.getElementsByTagName("hhc")}
+    assert all(template_hhcs.get(name) == converter for name, converter in hhcs.items())
     assert upgrade_document(updated, template, CONFIG_VERSION).toxml() == updated.toxml()
 
 

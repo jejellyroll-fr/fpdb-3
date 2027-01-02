@@ -9,7 +9,7 @@ from fpdb_3_legacy.import_recovery_preview import HandState, ParsedRecovery, Sav
 def setup_record(tmp_path, status="rejected"):
     source = tmp_path / "source.txt"
     source.write_bytes(b"head0001tail")
-    record = capture_record(source, "RoomA", 4, 4, "utf-8", "ParserA", "1", "parse_error", status)
+    record = capture_record(source, "RoomA", 4, 4, "utf-8", "PokerStars", "stars-r0", "parse_error", status)
     state = HandState("RoomA", "0001", 2, "RoomA", "T01", ((2, "hero"),), (("call", "10"),),
                       (), (("hero", "20"),), "0", "USD", True)
     return source, record, state
@@ -17,7 +17,7 @@ def setup_record(tmp_path, status="rejected"):
 
 def preview(record, parsed, matches=(), **kwargs):
     return preview_recovery(record, lambda data, encoding: parsed, lambda *identity: matches,
-                            parser_name="ParserA", parser_version="2", **kwargs)
+                            parser_name="PokerStars", parser_version="stars-r1", **kwargs)
 
 
 def test_relocated_preview_is_readonly_and_scoped(tmp_path):
@@ -35,7 +35,7 @@ def test_relocated_preview_is_readonly_and_scoped(tmp_path):
         return ()
 
     for _ in range(2):
-        result = preview_recovery(record, parser, lookup, parser_name="ParserA", parser_version="2",
+        result = preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="stars-r1",
                                   candidates=(moved,))
         assert (result.status, result.source_status, result.new) == ("recoverable", "relocated", state)
     assert calls == [("RoomA", "0001", 2)] * 2
@@ -50,10 +50,10 @@ def test_rewrite_never_calls_parser_or_lookup(tmp_path):
     def forbidden(*args):
         raise AssertionError("unverified source was used")
 
-    result = preview_recovery(record, forbidden, forbidden, parser_name="ParserA", parser_version="2")
+    result = preview_recovery(record, forbidden, forbidden, parser_name="PokerStars", parser_version="stars-r1")
     assert result.status == result.source_status == "modified"
     source.unlink()
-    result = preview_recovery(record, forbidden, forbidden, parser_name="ParserA", parser_version="2")
+    result = preview_recovery(record, forbidden, forbidden, parser_name="PokerStars", parser_version="stars-r1")
     assert result.status == "missing"
 
 
@@ -103,8 +103,8 @@ def test_parser_and_outcomes_are_checked(tmp_path):
     def parser(*args):
         return ParsedRecovery("accepted", state)
 
-    assert preview_recovery(record, parser, lookup, parser_name="Other", parser_version="2").status == "unsupported"
-    assert preview_recovery(record, parser, lookup, parser_name="ParserA", parser_version="1").status == "unsupported"
+    assert preview_recovery(record, parser, lookup, parser_name="Other", parser_version="stars-r1").status == "unsupported"
+    assert preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="stars-r0").status == "unsupported"
     assert preview(record, ParsedRecovery("unsupported")).status == "unsupported"
     assert preview(record, ParsedRecovery("rejected")).status == "rejected_again"
     assert preview(record, ParsedRecovery("partial", state)).status == "partially_improved"
