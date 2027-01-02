@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from fpdb_3_legacy.Configuration import Config
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.research_draw_advantage import DrawRuleProfile, run_draw_advantage_research
+from tests.helpers.analytics_golden import build_config
 from tools.wave9_database_parity import _server
 
 
@@ -119,22 +119,28 @@ def _assert_source_actions(db, report):
             assert actor == row["player_id"] and street == row["draw_number"] + 1
             assert kind in {"stands pat", "discards"}
         for pressure in row["pressure_exposures"]:
-            assert actions[hand, pressure["aggression_action_no"]][0] == pressure["aggressor"]
-            assert actions[hand, pressure["response_action_no"]][0] == row["player_id"]
+            actor, street, kind = actions[hand, pressure["aggression_action_no"]]
+            assert (actor, street) == (pressure["aggressor"], row["draw_number"])
+            assert kind == {"bet": "bets", "raise": "raises"}[pressure["kind"]]
+            actor, street, kind = actions[hand, pressure["response_action_no"]]
+            assert (actor, street) == (row["player_id"], row["draw_number"])
+            assert kind in {"calls", "folds", "raises"}
 
 
 @pytest.mark.parametrize("engine", ["sqlite", *_engines(os.environ.get("FPDB_DRAW_POSITION_ENGINES", ""))])
 def test_native_position_and_pressure_after_reconnect(tmp_path, engine):
     if engine != "sqlite" and (os.name != "posix" or os.geteuid() == 0):
         pytest.skip("Disposable SQL servers require a non-root POSIX account")
-    config = Config(file="HUD_config.xml.example")
+    config = build_config(tmp_path, config_file="HUD_config.xml.example")
+    db_params = config.get_db_parameters()
     with ExitStack() as stack:
         if engine == "sqlite":
-            config.get_db_parameters().update({"db-backend": "sqlite", "db-databaseName": str(tmp_path / "draw.db")})
+            db_params.update({"db-backend": 4, "db-databaseName": str(tmp_path / "draw.db")})
         else:
             folder = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-position-", dir="/tmp"))
             params = stack.enter_context(_server(engine, Path(folder), os.environ.get("FPDB_DRAW_POSITION_MYSQL_BINARY")))
-            config.get_db_parameters().update(params)
+            db_params.update(params)
+        assert config.get_db_parameters()["db-databaseName"] == db_params["db-databaseName"]
         db = Database(config)
         try:
             db.recreate_tables()
