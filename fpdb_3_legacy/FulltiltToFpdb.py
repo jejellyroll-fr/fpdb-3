@@ -19,11 +19,13 @@
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from decimal import Decimal
 
 from fpdb_3_legacy import L10n
 from fpdb_3_legacy.draw_exchange import DrawExchangeKey, reconstruct_exchange
 from fpdb_3_legacy.en_datetime import parse_en_datetime
+from fpdb_3_legacy.hand_provenance import SourceKind, SourceReason, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter, log
 
 _ = L10n.get_translation()
@@ -189,6 +191,7 @@ class Fulltilt(HandHistoryConverter):
         re.VERBOSE,
     )
     re_Identify = re.compile("FullTiltPoker|Full\\sTilt\\sPoker\\sGame\\s#\\d+:")
+    re_SourceHeader = re.compile(r"^(?:FullTiltPoker|Full Tilt Poker) Game #(?P<HID>[0-9]+):", re.MULTILINE)
     # Split on a blank-line run that precedes a hand header. A bare "\n\n\n+"
     # both misses exports that separate hands with only "\n\n" (e.g. the 10-game
     # mix sample, which collapses into one 84-marker blob) and can split a single
@@ -443,6 +446,30 @@ class Fulltilt(HandHistoryConverter):
                 info["bb"] = str(Decimal(sb).quantize(Decimal("0.01")))
 
         return info
+
+    def processHand(self, handText):
+        """Keep a Full Tilt header distinct from a declaration of native origin."""
+        declaration = self.source_declaration
+        if declaration and (
+            declaration.room != "Full Tilt Poker" or declaration.kind != SourceKind.NATIVE
+            or declaration.network not in (None, "Full Tilt Poker")
+            or declaration.id_namespace not in (None, "Full Tilt Poker")
+        ):
+            self.provenance_counts[SourceReason.CONFLICT.value] = (
+                self.provenance_counts.get(SourceReason.CONFLICT.value, 0) + 1
+            )
+            raise FpdbParseError("Conflicting Full Tilt source declaration")
+        header = self.re_SourceHeader.search(handText)
+        if header is None:
+            raise FpdbParseError("Missing Full Tilt source header")
+        hand = super().processHand(handText)
+        if hand.handid != header.group("HID"):
+            raise FpdbParseError("Conflicting Full Tilt hand identifier")
+        decision = resolve_provenance(text_format="Fulltilt", compatible_room="Full Tilt Poker", declaration=declaration)
+        if declaration is None:
+            decision = replace(decision, room="Full Tilt Poker", reason=SourceReason.EXPLICIT, evidence=("header",))
+        hand.source_provenance = replace(decision, source_hand_id=header.group("HID"))
+        return hand
 
     def readHandInfo(self, hand):
         m = self.re_HandInfo.search(hand.handText)
