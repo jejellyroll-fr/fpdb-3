@@ -324,10 +324,10 @@ class DatabasePlayersMixin:
             return sorted(exact)
         if self._is_data_source(site_name):
             return []
-        # A generic PokerStars selection may refer to a regional skin. An
-        # explicitly selected skin must not borrow a sibling skin's player.
+        # A generic room may refer to a regional skin. An explicitly selected
+        # skin must not borrow a sibling skin's player.
         key = _SITE_NAME_ALIASES.get(_site_key(site_name), _site_key(site_name))
-        if key in _POKERSTARS_FAMILY and key != "pokerstars":
+        if (key in _POKERSTARS_FAMILY and key != "pokerstars") or key in {"bwinfr", "bwinit", "bwines", "bwinde"}:
             return []
         return sorted(self._resolve_alias_skin_ids(site_name, name))
 
