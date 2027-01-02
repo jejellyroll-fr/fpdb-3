@@ -5,7 +5,9 @@ from contextlib import nullcontext
 from types import SimpleNamespace
 
 from fpdb_3_legacy.local_first_sync import LocalFirstSync
-from tests.test_local_first_sync import sync_destination as sync_destination
+from tests import test_local_first_sync as _fixture_module
+
+sync_destination = _fixture_module.sync_destination
 
 
 def test_fill_missing_results_preserves_conflicts_and_currency():

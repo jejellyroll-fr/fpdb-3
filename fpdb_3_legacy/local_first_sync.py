@@ -543,34 +543,39 @@ class LocalFirstSync:
             self._fill_tournament_result(server, server_id, record, sph)
 
     def _fill_tournament_result(self, server: Any, server_id: Any, record: dict, sph: str) -> None:
-        """Fill missing results on a later hand push without replacing server evidence.
+        """Fill missing results without replacing server evidence."""
+        from fpdb_3_legacy.Database import Database
 
-        Winnings and their currency are one fact. Conditional updates also protect
-        results written by another client after this batch started.
-        """
+        mysql = server.backend == Database.MYSQL_INNODB
+        rank_sql = (
+            "UPDATE TourneysPlayers SET `rank` = %s WHERE id = %s AND `rank` IS NULL"
+            if mysql else
+            "UPDATE TourneysPlayers SET rank = %s WHERE id = %s AND rank IS NULL"
+        )
+        winnings_sql = "UPDATE TourneysPlayers SET winnings = %s, winningsCurrency = %s WHERE id = %s AND winnings IS NULL AND (winningsCurrency IS NULL OR winningsCurrency = %s)"
+        guarded_sql = (
+            "UPDATE TourneysPlayers SET winnings = %s, winningsCurrency = %s WHERE id = %s AND winnings IS NULL "
+            "AND (winningsCurrency IS NULL OR winningsCurrency = %s) AND (`rank` IS NULL OR `rank` = %s)"
+            if mysql else
+            "UPDATE TourneysPlayers SET winnings = %s, winningsCurrency = %s WHERE id = %s AND winnings IS NULL "
+            "AND (winningsCurrency IS NULL OR winningsCurrency = %s) AND (rank IS NULL OR rank = %s)"
+        )
+        if sph == "?":
+            rank_sql, winnings_sql, guarded_sql = (sql.replace("%s", "?") for sql in (rank_sql, winnings_sql, guarded_sql))
+        elif sph != "%s":
+            raise ValueError("Unsupported SQL parameter style")
         cursor = server.connection.cursor()
         try:
             rank = record.get("rank")
-            if isinstance(rank, int) and not isinstance(rank, bool) and rank > 0:
-                column = self._server_column(server, "rank")
-                cursor.execute(  # nosec B608  # nosemgrep
-                    f"UPDATE TourneysPlayers SET {column} = {sph} WHERE id = {sph} AND {column} IS NULL",
-                    (rank, server_id),
-                )
+            valid_rank = isinstance(rank, int) and not isinstance(rank, bool) and rank > 0
+            if valid_rank:
+                cursor.execute(rank_sql, (rank, server_id))
             winnings, currency = record.get("winnings"), record.get("winningsCurrency")
             if winnings is not None and currency:
-                rank_guard = ""
                 params = [winnings, currency, server_id, currency]
-                if isinstance(rank, int) and not isinstance(rank, bool) and rank > 0:
-                    column = self._server_column(server, "rank")
-                    rank_guard = f" AND ({column} IS NULL OR {column} = {sph})"
+                if valid_rank:
                     params.append(rank)
-                cursor.execute(  # nosec B608  # nosemgrep
-                    f"UPDATE TourneysPlayers SET winnings = {sph}, winningsCurrency = {sph} "
-                    f"WHERE id = {sph} AND winnings IS NULL "
-                    f"AND (winningsCurrency IS NULL OR winningsCurrency = {sph}){rank_guard}",
-                    params,
-                )
+                cursor.execute(guarded_sql if valid_rank else winnings_sql, params)
         finally:
             cursor.close()
 
