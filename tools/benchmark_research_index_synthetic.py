@@ -39,7 +39,8 @@ def linear_prefix_lengths(rows, keys):
         hand_count = street_count = 0
         for row in rows:
             if row["actionNo"] == number and row["player"] == player and row["street"] == street:
-                assert street_count == local
+                if street_count != local:
+                    raise AssertionError("Synthetic street index mismatch")
                 results.append((hand_count, street_count))
                 break
             hand_count += 1
@@ -61,7 +62,8 @@ def measure(count, runs):
         looked_up = time.process_time_ns()
         expected = linear_prefix_lengths(rows, keys)
         scanned = time.process_time_ns()
-        assert lengths == expected
+        if lengths != expected:
+            raise AssertionError("Research index differs from the linear scan")
         build_ms.append((built - start) / 1e6)
         lookup_ms.append((looked_up - built) / 1e6)
         scan_ms.append((scanned - looked_up) / 1e6)
