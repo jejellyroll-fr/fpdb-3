@@ -10,7 +10,18 @@ from pathlib import Path
 import pytest
 
 from fpdb_3_legacy.tiramisu import archive_install as installer
+from fpdb_3_legacy.tiramisu import installs
 from fpdb_3_legacy.tiramisu.archive_plan import plan_archive
+
+
+@pytest.mark.parametrize("suffix", [".app", ".APP"])
+def test_app_bundles_are_rejected_on_linux(tmp_path, monkeypatch, suffix):
+    executable = tmp_path / ("FPDB" + suffix) / "Contents/MacOS/fpdb"
+    executable.parent.mkdir(parents=True)
+    executable.write_text("synthetic")
+    executable.chmod(0o755)
+    monkeypatch.setattr(installs.sys, "platform", "linux")
+    assert installs._platform_check(executable).code == "unsupported_platform"
 
 
 def make_archive(path, entries):
