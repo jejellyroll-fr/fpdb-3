@@ -7,8 +7,8 @@ import pytest
 
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import Hand
-from fpdb_3_legacy.Importer import Importer
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
+from fpdb_3_legacy.Importer import Importer
 from tests.helpers.disposable_repair_sql import open_disposable_server
 from tests.test_stars_room_boundaries_2163 import history
 
