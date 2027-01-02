@@ -178,3 +178,17 @@ python -m pytest -q -o addopts= tests/test_external_identity_store_1613.py \
 
 The PostgreSQL and MariaDB executables must be on PATH. The plan check uses
 synthetic tokens and does not measure production import throughput.
+
+## Read-only ownership audit
+
+`audit_external_ownership_batch` checks existing hand or tournament mappings
+against the site of their owning game or tournament type. It reports internal
+owner IDs and reason codes, without source tokens. Start with `after_owner_id=0`,
+use the returned `last_owner_id` for the next batch, and stop at `done`.
+The batch limit is 1–1,000 owners. Owners with more than 1,000 mappings are
+reported for separate review. The first batch also reports the lowest invalid
+nonpositive owner ID, if present. Use a stable snapshot for a complete audit.
+
+The audit only reads existing mappings. It does not establish source provenance,
+find unmapped roots, repair records, or enable opaque imports. Resolve reported
+issues through a separately reviewed process before rollout.
