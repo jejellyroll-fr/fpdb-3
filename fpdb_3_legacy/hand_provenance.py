@@ -4,6 +4,8 @@ import json
 from dataclasses import dataclass
 from enum import StrEnum
 
+MAX_PROVENANCE_BYTES = 16384
+
 
 class SourceKind(StrEnum):
     NATIVE = "native"
@@ -246,6 +248,30 @@ def _storage_available(db):
     return cached
 
 
+def decode_hand_provenance(payload):
+    """Decode stored evidence without accepting ambiguous JSON object keys."""
+    if (not isinstance(payload, str) or len(payload) > MAX_PROVENANCE_BYTES
+            or len(payload.encode("utf-8")) > MAX_PROVENANCE_BYTES):
+        raise ValueError("Invalid hand provenance size")
+
+    def unique_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("Duplicate hand provenance field")
+            result[key] = value
+        return result
+
+    def invalid_constant(_value):
+        raise ValueError("Invalid hand provenance constant")
+
+    try:
+        record = json.loads(payload, object_pairs_hook=unique_keys, parse_constant=invalid_constant)
+        return HandProvenance.from_record(record)
+    except RecursionError as exc:
+        raise ValueError("Invalid hand provenance nesting") from exc
+
+
 def store_hand_provenance(db, hands):
     """Persist decisions in the same transaction as their owning hands."""
     rows = []
@@ -256,7 +282,7 @@ def store_hand_provenance(db, hands):
         values = decision.to_record()
         HandProvenance.from_record(values)
         record = json.dumps(values, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
-        if len(record) > 16384:
+        if len(record) > MAX_PROVENANCE_BYTES:
             raise ValueError("Hand provenance exceeds the storage limit")
         rows.append((record, decision.resolved, hand.dbid_hands))
     if not rows:
@@ -321,7 +347,7 @@ def load_hand_provenance(db, hand_id):
     if row[0] is None:
         return None if row[1] is None else _invalid_stored_provenance()
     try:
-        decision = HandProvenance.from_record(json.loads(row[0]))
+        decision = decode_hand_provenance(row[0])
         if row[1] not in (0, 1) or bool(row[1]) != decision.resolved:
             return _invalid_stored_provenance()
         return decision
