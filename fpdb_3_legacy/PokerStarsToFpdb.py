@@ -592,7 +592,12 @@ class PokerStars(HandHistoryConverter):
     # recognized header instead of treating every blank line as a boundary.
     # Generic Poker headers require a declaration during parsing. They still
     # delimit hands before EvenBet normalization when a room is declared.
-    re_split_hands = re.compile(rf"\n(?=[ \t]*(?:{_room_header}|Poker(?= Hand #)){_hand_header})")
+    # An unrecognized room can still delimit a hand. Keep it separate so it
+    # cannot damage or lend evidence to the preceding recognized hand.
+    _unknown_hand_header = r"[A-Za-z][A-Za-z0-9_]{0,40} Hand \#\d+:"
+    re_split_hands = re.compile(
+        rf"\n(?=[ \t]*(?:(?:{_room_header}|Poker(?= Hand #)){_hand_header}|{_unknown_hand_header}))"
+    )
     re_tail_split_hands = re.compile("(\n\n\n+)")
     re_button = re.compile(r"Seat #(?P<BUTTON>\d+) is the button", re.MULTILINE)
     re_board = re.compile(r"\[(?P<CARDS>.+)\]")
@@ -1522,6 +1527,12 @@ class PokerStars(HandHistoryConverter):
         # parser format is compact, so normalize these harmless variations
         # before applying the shared header expression.
         hand_text = self._normalize_game_header(hand_text)
+
+        first_line = hand_text.lstrip()
+        if re.match(self._unknown_hand_header, first_line) and not self.re_identify.match(first_line):
+            key = SourceReason.UNSUPPORTED.value
+            self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
+            raise FpdbParseError("Unsupported explicit PokerStars-format room")
 
         m = self.re_game_info.search(hand_text)
         if not m:
