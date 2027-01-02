@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from fpdb_3_legacy.local_first_sync import LocalFirstSync
-from tests.test_local_first_sync import sync_destination as sync_destination
+from tests import test_local_first_sync
 
 
 def test_summary_fills_missing_fields_without_overwriting_or_mixing_currencies():
@@ -112,3 +112,6 @@ def test_summary_merge_on_disposable_backend(sync_destination):
     finally:
         cursor.close()
         server.disconnect()
+
+
+sync_destination = test_local_first_sync.sync_destination
