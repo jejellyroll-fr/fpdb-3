@@ -2,7 +2,7 @@
 
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from tests.test_stars_room_boundaries_2163 import history
-from tests.test_study_provenance_2164 import study_db as study_db
+from tests.test_study_provenance_2164 import study_db
 
 
 def test_report_aliases_do_not_borrow_homonyms_from_other_rooms(study_db, legacy_config, tmp_path):
@@ -36,3 +36,6 @@ def test_report_aliases_do_not_borrow_homonyms_from_other_rooms(study_db, legacy
     finally:
         importer.database = None
         importer.close()
+
+
+__all__ = ['study_db']
