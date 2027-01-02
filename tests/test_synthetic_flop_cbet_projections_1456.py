@@ -87,11 +87,11 @@ def _check_swapped_responses(db):
             "JOIN Hands h ON h.id=hp.handId WHERE p.name='Beryl' ORDER BY h.siteHandNo"
         )
         (first, player), (second, _) = cursor.fetchall()
-        update = f"UPDATE HandsPlayers SET foldToStreet1CBDone={mark} WHERE handId={mark} AND playerId={mark}"
+        update = "UPDATE HandsPlayers SET foldToStreet1CBDone=? WHERE handId=? AND playerId=?".replace("?", mark)
         cursor.execute(update, (False, first, player))
         cursor.execute(update, (True, second, player))
         cursor.execute(
-            f"SELECT SUM(CASE WHEN foldToStreet1CBDone THEN 1 ELSE 0 END) FROM HandsPlayers WHERE playerId={mark}",
+            "SELECT SUM(CASE WHEN foldToStreet1CBDone THEN 1 ELSE 0 END) FROM HandsPlayers WHERE playerId=?".replace("?", mark),
             (player,),
         )
         assert cursor.fetchone()[0] == 1
