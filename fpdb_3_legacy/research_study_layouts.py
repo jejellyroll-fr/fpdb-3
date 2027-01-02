@@ -22,6 +22,7 @@ from .research_studies import StudyRegistry
 from .research_study_dashboard import COMPARISON_MODES, CrossFilter, StudyDashboardModel
 from .research_study_explorer import StudySelection
 from .sizing_buckets import DEFAULT_BUCKETS, UNKNOWN_BUCKET
+from .study_store_lock import study_store_lock
 
 LAYOUT_VERSION = 3
 LAYOUT_SUFFIX = ".fpdbstudy"
@@ -283,6 +284,10 @@ class StudyLayoutStore:
         return decode_layout(entry["data"], self.registry)
 
     def save(self, layout: StudyLayout, *, overwrite: bool = False, layout_id: str | None = None) -> None:
+        with study_store_lock(self.path):
+            self._save_locked(layout, overwrite=overwrite, layout_id=layout_id)
+
+    def _save_locked(self, layout: StudyLayout, *, overwrite: bool, layout_id: str | None) -> None:
         data = encode_layout(layout, self.registry)
         entries = self._entries()
         name = layout.name.casefold()
