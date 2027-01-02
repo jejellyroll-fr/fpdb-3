@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 MAX_EVIDENCE_LINE_BYTES = 65536
-_CHECK_SNAPSHOT_CONTENT = os.name == "nt"
+_CHECK_SNAPSHOT_CONTENT = True
 _CHECK_EVIDENCE_CONTENT = os.name == "nt"
 
 
@@ -33,10 +33,15 @@ def _snapshot_state(path):
         sidecar = Path(str(path) + suffix)
         if sidecar.exists() and sidecar.stat().st_size:
             raise AuditError("Snapshot has a nonempty journal or WAL")
-    stat = path.stat()
-    # Windows may expose creation time as ctime, so compare content there too.
+    before = path.stat()
     content = _snapshot_digest(path) if _CHECK_SNAPSHOT_CONTENT else None
-    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns, content
+    after = path.stat()
+    def identity(stat):
+        return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+    if identity(before) != identity(after):
+        raise AuditError("Snapshot changed during the audit")
+    return identity(after), content
 
 
 def _columns(db):

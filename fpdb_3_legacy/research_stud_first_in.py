@@ -7,7 +7,7 @@ legal opportunities remain unknown. This module does not change legacy stats.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any
@@ -149,6 +149,7 @@ def _stacks(hand: Any) -> dict[str, Decimal] | None:
 def stud_first_in_for_hand(
     hand: Any, *, rules_by_street: Mapping[int, FixedLimitRules] | None = None,
     bring_in_policy: StudBringInPolicy | None = None,
+    ante_all_in: Collection[str] = (), clockwise: Sequence[str] | None = None,
 ) -> StudFirstInLedger | None:
     """Build a drillable ledger from one parsed fixed limit Stud hand.
 
@@ -240,7 +241,7 @@ def stud_first_in_for_hand(
     audit = None
     if bring_in_policy is not None:
         policy = bring_in_policy if bring_in_policy.variant == variant else None
-        audit = audit_stud_bring_in(doors, posters[0], policy)
+        audit = audit_stud_bring_in(doors, posters[0], policy, ante_all_in=ante_all_in, clockwise=clockwise)
     return StudFirstInLedger(tuple(first_in), tuple(defence), audit)
 
 

@@ -1343,6 +1343,13 @@ class KingsClub(HandHistoryConverter):
                         except ValueError as exc:
                             raise FpdbHandPartial("Conflicting KingsClub draw cards") from exc
                         oldcards = list(exchange.kept)
+                        if second_cards is None and hand.gametype.get("base") == "draw":
+                            key = (street, player)
+                            evidence = tuple("0x" if card == "X" else card for card in drawn)
+                            previous_evidence = hand.drawReplacementEvidence.get(key)
+                            if previous_evidence is not None and previous_evidence != evidence:
+                                raise FpdbHandPartial("Conflicting KingsClub draw replacements")
+                            hand.drawReplacementEvidence[key] = evidence
                     else:
                         for discarded in discards:
                             slot = "0x" if discarded == "X" else discarded
