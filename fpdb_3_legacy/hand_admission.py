@@ -220,11 +220,17 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
                    for previous, previous_source, previous_actions in known[key]):
                 duplicates += 1
                 known[key].add((facts, source, actions))
+                if key[2] is not None:
+                    known[(number, hand.siteId, None)].add((facts, source, actions))
                 if duplicate_hands is not None:
                     duplicate_hands.append(hand)
             else:
                 conflicts += 1
             continue
-        known[key] = {(facts, source, actions)}
+        # Index a newly admitted hand at both grains, just as stored rows are
+        # indexed above. Mixed public and ordinary imports can share a batch.
+        entry = (facts, source, actions)
+        known.setdefault((number, hand.siteId, None), set()).add(entry)
+        known.setdefault((number, hand.siteId, hero_seat(hand)), set()).add(entry)
         accepted.append(hand)
     return accepted, duplicates, conflicts
