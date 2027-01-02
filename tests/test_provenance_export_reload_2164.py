@@ -2,7 +2,8 @@
 
 import pytest
 
-from fpdb_3_legacy.analytics_query import Query, run_decision_ids, run_hand_ids
+from fpdb_3_legacy.analytics_cache import cached_query
+from fpdb_3_legacy.analytics_query import Query, run_decision_ids, run_hand_ids, run_query
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.Hand import hand_factory
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, load_hand_provenance
@@ -77,9 +78,26 @@ def test_reloaded_sources_remain_distinct_through_export(tmp_path, legacy_config
             (None, SourceKind.UNKNOWN, False),
         ]
         assert sources[0].id_namespace != sources[1].id_namespace
+        assert [source.source_hand_id for source in sources[:3]] == ["1001"] * 3
         query = Query("opportunities")
         assert set(run_hand_ids(reopened, query)) == set(ids[:3])
         assert {row[0] for row in run_decision_ids(reopened, query)} == set(ids[:3])
+        for index, room in enumerate(("PokerBros", "PokerMaster", "PokerStars.COM")):
+            assert run_hand_ids(reopened, Query("opportunities", {"site": room})) == [ids[index]]
+        cursor = reopened.get_cursor()
+        try:
+            cursor.execute(
+                "SELECT s.name,p.name,SUM(hp.totalProfit) FROM HandsPlayers hp "
+                "JOIN Hands h ON h.id=hp.handId JOIN Gametypes g ON g.id=h.gametypeId "
+                "JOIN Sites s ON s.id=g.siteId JOIN Players p ON p.id=hp.playerId "
+                "WHERE h.sourceResolved=TRUE GROUP BY s.name,p.name"
+            )
+            expected_money = {(site, player): profit for site, player, profit in cursor.fetchall()}
+        finally:
+            cursor.close()
+        money = run_query(reopened, Query("total_profit", group_by=("site", "player")))
+        assert {(row.group["site"], row.group["player"]): row.value for row in money.rows} == expected_money
+        opportunities = run_query(reopened, query).total_opportunities
         for hand_id in ids:
             hand = hand_factory(hand_id, legacy_config, reopened)
             text = export_hand(hand, legacy_config)
@@ -88,5 +106,6 @@ def test_reloaded_sources_remain_distinct_through_export(tmp_path, legacy_config
         reopened.rebuild_hand_caches()
         assert [load_hand_provenance(reopened, hand_id) for hand_id in ids] == sources
         assert set(run_hand_ids(reopened, query)) == set(ids[:3])
+        assert cached_query(reopened, query).total_opportunities == opportunities
     finally:
         reopened.disconnect()
