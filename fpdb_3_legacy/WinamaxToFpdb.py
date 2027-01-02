@@ -20,10 +20,12 @@ from __future__ import annotations
 import datetime
 import re
 from collections.abc import Callable
+from dataclasses import replace
 from decimal import Decimal
 from re import Match
 from typing import TYPE_CHECKING, Any, ClassVar
 
+from fpdb_3_legacy.hand_provenance import SourceKind, resolve_provenance
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 
@@ -372,6 +374,19 @@ class Winamax(HandHistoryConverter):
         if info.get("limitType") == "fl" and info.get("bb") is not None:
             info["sb"] = str((Decimal(mg["SB"]) / 2).quantize(Decimal("0.01")))
             info["bb"] = str(Decimal(mg["SB"]).quantize(Decimal("0.01")))
+
+    def processHand(self, handText):
+        declaration = self.source_declaration
+        if declaration and (declaration.room != "Winamax" or declaration.kind != SourceKind.NATIVE):
+            raise FpdbParseError("Conflicting Winamax source declaration")
+        match = self.re_hand_info.search(handText)
+        if match is None:
+            raise FpdbParseError("Missing Winamax hand identifier")
+        hand = super().processHand(handText)
+        decision = resolve_provenance(text_format="Winamax", compatible_room="Winamax", declaration=declaration)
+        source_id = "-".join(match.group(name) for name in ("HID1", "HID2", "HID3"))
+        hand.source_provenance = replace(decision, source_hand_id=source_id)
+        return hand
 
     def determineGameType(self, hand_text: str) -> dict[str, Any]:
         """Inspect the hand_text and return the gametype dict.

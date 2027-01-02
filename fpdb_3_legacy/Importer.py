@@ -893,8 +893,12 @@ class Importer:
         # A watched folder can also contain summaries or files in another format.
         # Its declaration applies only to matching hand histories.
         if (source_declaration is None and folder_source_declaration is not None and fpdbfile.site is not None
-                and fpdbfile.site.filter_name == "PokerStars" and fpdbfile.ftype == "hh"):
-            source_declaration = folder_source_declaration
+                and fpdbfile.ftype == "hh"):
+            filter_name = fpdbfile.site.filter_name
+            if (filter_name == "PokerStars"
+                    or (filter_name == "GGPoker" and folder_source_declaration.room == "GGPoker")
+                    or (filter_name == "Winamax" and folder_source_declaration.room == "Winamax")):
+                source_declaration = folder_source_declaration
         if source_declaration is not None:
             from fpdb_3_legacy.evenbet_rooms import canonical_evenbet_room
 
@@ -902,7 +906,8 @@ class Importer:
             gg_declaration = filter_name == "GGPoker" and (
                 source_declaration.room == "GGPoker" or canonical_evenbet_room(source_declaration.room)
             )
-            if filter_name != "PokerStars" and not gg_declaration:
+            winamax_declaration = filter_name == "Winamax" and source_declaration.room == "Winamax"
+            if filter_name != "PokerStars" and not gg_declaration and not winamax_declaration:
                 raise ValueError("Source declaration is unsupported for this text format")
         if source_declaration is not None and fpdbfile.ftype != "hh":
             raise ValueError("Source declarations require a hand-history-only file")

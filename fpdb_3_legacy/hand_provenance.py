@@ -63,7 +63,7 @@ def native_room_names() -> frozenset[str]:
     from fpdb_3_legacy.offline_stars_rooms import EXPLICIT_STARS_SITES
     from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
 
-    return frozenset((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, *EXPLICIT_STARS_SITES, "GGPoker"))
+    return frozenset((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, *EXPLICIT_STARS_SITES, "GGPoker", "Winamax"))
 
 
 @dataclass(frozen=True)
