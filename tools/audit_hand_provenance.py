@@ -218,7 +218,10 @@ def _room_key(value):
 
 def _stored_room_claim(raw):
     record = json.loads(raw, object_pairs_hook=_unique_evidence_keys, parse_constant=_invalid_json_constant)
-    if not isinstance(record, dict) or type(record.get("version")) is not int or record["version"] != 1:
+    if not isinstance(record, dict):
+        raise ValueError
+    version = record.get("version")
+    if not isinstance(version, int) or isinstance(version, bool) or version != 1:
         raise ValueError
     room, reason = record.get("room"), record.get("reason")
     if room is not None and not isinstance(room, str):
