@@ -15,11 +15,11 @@ filename. The parser exposes reason counts without paths or hand text.
 The versioned JSON record is stored in `Hands.sourceProvenance` alongside
 `sourceResolved`. Both columns are nullable and added by the schema migration.
 Historical rows have unknown provenance unless independently evidenced.
-Declared conversions are refused by the PokerStars adapter until the storage
-and identifier namespace contract can be applied atomically.
+The PokerStars adapter refuses declared conversions until the storage and
+identifier namespace contract can be applied atomically.
 
-The current integration attaches decisions to parsed PokerStars-format hands
-and aggregates reason counts in the importer. Provisional hands remain stored
+Integrated adapters attach decisions to parsed hands and aggregate reason
+counts in the importer. Provisional hands remain stored
 for review and are excluded from import-time statistical caches, cache rebuilds,
 HUD notifications and the cash-profit, detailed-player, opponent, session,
 position and tournament chip-EV reports. Statistical category, currency and
@@ -27,9 +27,8 @@ position filters also exclude them. Historical
 rows with null provenance retain their existing statistics behavior. Older
 compatibility records with a null resolution flag and a provenance record are
 also excluded. Rebuild derived caches to remove previously cached provisional
-hands. Other
-report paths, other adapters and the manual declaration workflow remain open
-under #2164 and #2168. Resolving a provisional hand requires rebuilding its
+hands. Other report paths and adapters still require verification under #2164.
+Resolving a provisional hand requires rebuilding its
 derived statistics. No automatic historical relabelling is performed.
 
 Explicit header markers and unknown-kind declarations do not establish native
@@ -39,11 +38,20 @@ storage. Identifier namespaces are recorded only when explicitly supplied.
 Reason counts are committed after a file attempt succeeds and exclude a
 trailing hand rewound for retry.
 
-For an original PokerStars history, select the native room explicitly in the
+For an original history, select the native room explicitly in the
 single-file import dialog or pass `--declare-native-room` to the import CLI.
 This records the user's declaration. Undeclared imports remain available for
 hand review and do not contribute to statistical caches or live HUD updates.
 No historical records are relabelled automatically.
+
+The room must match the format and any explicit room marker. Supported
+declarations include PokerStars skins, mapped EvenBet and iPoker rooms,
+GGPoker, Winamax, BetRivers, CoinPoker, BetOnline Poker, Tiger Gaming and the
+mapped WPN rooms. The room choices in the import dialog reflect the available
+declarations. BetOnline network headers without a distinct site mapping are
+refused. WPN headers do not identify a room, so a declaration is needed to
+distinguish rooms sharing the same hand number. A declaration records the
+operator's statement and does not independently verify the source.
 
 For Auto Import, stop the importer and use **Declare a native PokerStars
 history folder** to confirm a configured room and its folder for the current
@@ -63,7 +71,7 @@ The headless import accepts `--provenance-json` to print an additional JSON
 line containing a versioned `hand_provenance` summary. Its `by_reason` counts
 cover recorded source decisions for that run, including refused hands.
 `unresolved` counts decisions without a supported declaration. The summary
-contains no filenames, player names or hand text. Other adapters do not yet
-record these decisions, so the count can be lower than the number of hands
-encountered. The importer also exposes the same data through
+contains no filenames, player names or hand text. Adapters without provenance
+integration do not yet record these decisions, so the count can be lower than
+the number of hands encountered. The importer also exposes the same data through
 `provenance_report()`.
