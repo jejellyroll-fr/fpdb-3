@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.hand_admission import classify_hands, legacy_hand_number
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from tests.test_stars_room_boundaries_2163 import history
 
 TABLES = {
@@ -30,14 +31,15 @@ def counts(db):
 
 
 def test_duplicate_and_conflict_do_not_create_business_rows(tmp_path, importer, fresh_db):
+    declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
     first = tmp_path / "first.txt"
     first.write_text(history("PokerStars", 1001))
-    assert importer.addImportFile(str(first))
+    assert importer.addImportFile(str(first), source_declaration=declaration)
     assert importer.runImport()[0] == 1
     before = counts(fresh_db)
     repeat = tmp_path / "repeat.txt"
     repeat.write_text(history("PokerStars", 1001))
-    assert importer.addImportFile(str(repeat))
+    assert importer.addImportFile(str(repeat), source_declaration=declaration)
     result = importer.runImport()
     assert result[:2] == (0, 1)
     assert counts(fresh_db) == before
@@ -52,7 +54,7 @@ def test_duplicate_and_conflict_do_not_create_business_rows(tmp_path, importer, 
             "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
         )
     )
-    assert importer.addImportFile(str(conflict))
+    assert importer.addImportFile(str(conflict), source_declaration=declaration)
     result = importer.runImport()
     assert result[0] == 0 and result[2] == 1
     assert counts(fresh_db) == before
@@ -170,7 +172,7 @@ def test_two_connections_importing_same_hand_are_serialized(tmp_path, legacy_con
         try:
             imp = Importer(caller=None, settings={"testData": False, "threads": 1}, config=legacy_config, sql=None)
             imp.database = db
-            assert imp.addImportFile(str(path))
+            assert imp.addImportFile(str(path), source_declaration=SourceDeclaration("PokerStars.COM", SourceKind.NATIVE))
             barrier.wait(timeout=10)
             return imp.runImport()[:2]
         finally:
@@ -186,7 +188,7 @@ def test_duplicate_tournament_still_marks_embedded_summary(tmp_path, importer, m
     from fpdb_3_legacy.PokerStarsToFpdb import PokerStars
 
     monkeypatch.setattr(PokerStars, "summaryInFile", True)
-    tournament = history("PokerStars", 1001).replace(
+    tournament = history("Betfair", 1001).replace(
         "Hold'em No Limit ($0.05/$0.10 USD) -",
         "Tournament #987654321, $5.50+$0.50 USD Hold'em No Limit - Level I (10/20) -",
     )

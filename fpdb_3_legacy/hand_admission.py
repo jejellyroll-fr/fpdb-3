@@ -100,6 +100,16 @@ def _source_identity(decision):
             decision.source_hand_id)
 
 
+def _same_source(previous, current, number):
+    if previous == current:
+        return True
+    # Older provenance records may lack the raw ID. The legacy numeric key
+    # establishes it only when the new source token is its exact decimal form.
+    return (isinstance(previous, tuple) and isinstance(current, tuple)
+            and len(previous) == len(current) == 6 and previous[:5] == current[:5]
+            and previous[5] is None and current[5] == str(number))
+
+
 def _action_identity(hand):
     """Normalize actions to the values stored in HandsActions, when available."""
     if not hasattr(hand, "actions") or not hasattr(hand, "actionStreets"):
@@ -196,7 +206,7 @@ def classify_hands(hands, stored_rows, duplicate_hands=None):
             if source is not None and (source[0] is None or source == ("invalid_provenance",)):
                 conflicts += 1
                 continue
-            if all(previous_source == source and _compatible(previous, facts)
+            if all(_same_source(previous_source, source, number) and _compatible(previous, facts)
                    and previous_actions == actions
                    for previous, previous_source, previous_actions in known[key]):
                 duplicates += 1

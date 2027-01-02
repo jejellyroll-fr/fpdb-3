@@ -1656,6 +1656,8 @@ class PokerStars(HandHistoryConverter):
                 if cents != cents.to_integral_value():
                     raise FpdbHandPartial("ClubGG bomb pot cannot be represented in cents")
                 hand.bombPot = int(cents)
+            if self.hand_provenance is not None and hand.handid is not None:
+                self.hand_provenance = replace(self.hand_provenance, source_hand_id=str(hand.handid))
             hand.source_provenance = self.hand_provenance
             return hand
         finally:
