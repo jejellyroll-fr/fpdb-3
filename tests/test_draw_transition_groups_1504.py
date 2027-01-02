@@ -56,7 +56,7 @@ def _assert_details(report):
 
 
 @pytest.mark.parametrize("backend", ENGINES)
-def test_grouped_transition_counts_after_restart_and_pressure_edit(tmp_path, backend):
+def test_grouped_transition_counts_after_restart_and_pressure_edit(tmp_path, backend):  # noqa: PLR0915 - existing cohesive routine
     if backend not in {"sqlite", "postgresql", "mariadb", "mysql"}:
         pytest.fail("Unsupported disposable backend")
     with ExitStack() as stack:
