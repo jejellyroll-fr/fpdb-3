@@ -125,6 +125,8 @@ def _rows(db):
 
 
 def _open_db(stack, config, engine, tmp_path):
+    db_params = config.get_db_parameters()
+    config.get_db_parameters = lambda: db_params
     if engine == "sqlite":
         config.get_db_parameters().update({"db-backend": Database.SQLITE, "db-server": "sqlite",
                                            "db-databaseName": str(tmp_path / "boss.db")})
