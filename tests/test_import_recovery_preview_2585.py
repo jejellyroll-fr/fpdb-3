@@ -71,6 +71,15 @@ def test_partial_requires_current_revision_and_exact_seat(tmp_path):
     assert preview(record, parsed, (SavedRecovery(state, "rev1"),), expected_revision="rev1").status == "unchanged"
 
 
+@pytest.mark.parametrize("changes", [{"room": "RoomB"}, {"origin_verified": False}])
+def test_partial_cannot_recover_against_another_or_unverified_room(tmp_path, changes):
+    _, record, state = setup_record(tmp_path, "partial")
+    saved = SavedRecovery(replace(state, actions=(), **changes), "rev1")
+    result = preview(record, ParsedRecovery("accepted", state), (saved,), expected_revision="rev1")
+    assert result.status == "conflicting"
+    assert result.old is None
+
+
 def test_changed_board_cannot_be_treated_as_unchanged(tmp_path):
     _, record, state = setup_record(tmp_path)
     saved = replace(state, board=(("FLOP", ("As", "Kd", "2c")),))
