@@ -263,7 +263,14 @@ HandHistoryConverter: '{sitename}'
             for hand_index, hand_text in enumerate(handsList, start=1):
                 provenance_before_hand = self.provenance_counts.copy()
                 try:
-                    self.processedHands.append(self.processHand(hand_text))
+                    hand = self.processHand(hand_text)
+                    decision = getattr(hand, "source_provenance", None)
+                    # Some converters record decisions during dispatch. Count
+                    # other adapters here without counting those twice.
+                    if decision is not None and self.provenance_counts == provenance_before_hand:
+                        reason = decision.reason.value
+                        self.provenance_counts[reason] = self.provenance_counts.get(reason, 0) + 1
+                    self.processedHands.append(hand)
                     lastParsed = "stored"
                 except FpdbHandPartial as e:
                     self.numPartial += 1
