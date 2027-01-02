@@ -521,11 +521,11 @@ class Phenom(_DrawForcedBetHooks, HandHistoryConverter):
             raise FpdbHandPartial("Duplicate Phenom replacement cards") from exc
         if street in STREETS:
             key = (street, player)
-            observed = tuple(replacement)
-            previous = hand.drawReplacementEvidence.get(key)
-            if previous is not None and previous != observed:
+            existing = hand.drawReplacementEvidence.get(key)
+            if existing is not None and existing != exchange.replacements:
                 raise FpdbHandPartial("Conflicting Phenom replacement cards")
-            hand.drawReplacementEvidence[key] = observed
+            # Only the explicit draws line establishes replacement provenance.
+            hand.drawReplacementEvidence[key] = exchange.replacements
         hand.addHoleCards(street, player, closed=list(exchange.kept), open=list(exchange.replacements), dealt=False)
 
     def _read_discard(self, hand, street, player, amount, cards, drawn, discarded):

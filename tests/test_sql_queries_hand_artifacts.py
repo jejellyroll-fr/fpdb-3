@@ -36,7 +36,7 @@ def test_hand_artifacts_keep_cashout_column_order() -> None:
 
 
 def test_a_failed_legacy_splash_read_clears_an_aborted_transaction() -> None:
-    cursor = MagicMock()
+    cursor = MagicMock(spec=["execute", "fetchall"])
     cursor.execute.side_effect = RuntimeError("splashWinnings is absent")
     db = object.__new__(Database)
     db.sql = MagicMock()
