@@ -9,7 +9,7 @@ def test_real_stars_parser_preview_keeps_source_and_identity(tmp_path, legacy_co
     source = tmp_path / "private.txt"
     data = history("PokerStars", "0001001").encode()
     source.write_bytes(data)
-    record = capture_record(source, "PokerStars", 0, len(data), "utf-8", "PokerStarsToFpdb", "1",
+    record = capture_record(source, "PokerStars", 0, len(data), "utf-8", "PokerStars", "stars-r0",
                             "parse_error", "rejected")
     declaration = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE, id_namespace="PokerStars")
     parser = stars_recovery_parser(legacy_config, declaration)
@@ -19,7 +19,7 @@ def test_real_stars_parser_preview_keeps_source_and_identity(tmp_path, legacy_co
         calls.append(key)
         return ()
 
-    result = preview_recovery(record, parser, lookup, parser_name="PokerStarsToFpdb", parser_version="2")
+    result = preview_recovery(record, parser, lookup, parser_name="PokerStars", parser_version="stars-r1")
     assert result.status == "recoverable"
     assert calls == [("PokerStars", "0001001", 1)]
     assert result.new.room == "PokerStars.COM"
