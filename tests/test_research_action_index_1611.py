@@ -74,6 +74,44 @@ def test_unordered_partial_identity_cannot_prove_any_cutoff():
     assert index.cutoff((42, "B", 1, 0, 5)) is None
 
 
+@pytest.mark.parametrize("field,value", [("street", None), ("street", True), ("street", "1"),
+                                         ("player", None), ("player", 123), ("player", " ")])
+def test_invalid_event_identity_never_proves_later_cutoffs(field, value):
+    source = rows()
+    source[2][field] = value
+    index = ResearchActionIndex(42, source)
+    assert index.cutoff((42, "A", 0, 0, 2)) is not None
+    assert index.cutoff((42, "C", 1, 3, 11)) is None
+
+
+@pytest.mark.parametrize("key", [None, [], (42,), (42, [], 1, 0, 5), (42, "", 1, 0, 5),
+                                 (True, "B", 1, 0, 5), (42, "B", 1, -1, 5)])
+def test_malformed_cutoff_is_unavailable(key):
+    index = ResearchActionIndex(42, rows())
+    assert index.cutoff(key) is None
+    assert index.before_hand(key) is None
+    assert index.before_street(key) is None
+
+
+def test_sliced_prefix_does_not_scan_earlier_rows():
+    class IndexedOnly(tuple):
+        def __iter__(self):
+            raise AssertionError("A tail slice must not scan the earlier rows")
+
+    source = IndexedOnly(range(10000))
+    view = PrefixView(source, range(len(source)))[9995:9999:2]
+    assert list(view) == [9995, 9997]
+
+
+def test_synthetic_benchmark_checks_all_decisions():
+    from tools.benchmark_research_index_synthetic import measure
+
+    result = measure(20, 2)
+    assert result["cutoffs_verified"] == 20
+    assert result["runs"] == 2
+    assert result["peak_index_traced_bytes"] > 0
+
+
 def test_verified_draw_prefix_checks_order_once_and_rejects_future_actions():
     from types import SimpleNamespace
 
