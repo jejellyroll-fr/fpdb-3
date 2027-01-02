@@ -51,6 +51,14 @@ BUSINESS_QUERIES = {
     "Sessions": "SELECT * FROM Sessions",
 }
 
+def failure_after_write(original, reached):
+    def fail(self, *args, **kwargs):
+        original(self, *args, **kwargs)
+        reached.append(True)
+        raise RuntimeError("synthetic phase failure")
+    return fail
+
+
 def business_rows(database):
     cursor = database.get_cursor()
     try:
@@ -106,10 +114,7 @@ def test_each_write_phase_rolls_back_and_retry_is_clean(tmp_path, backend, reque
             original = getattr(Hand, phase)
             reached = []
 
-            def fail_after_write(self, *args, _original=original, _reached=reached, **kwargs):
-                _original(self, *args, **kwargs)
-                _reached.append(True)
-                raise RuntimeError("synthetic phase failure")
+            fail_after_write = failure_after_write(original, reached)
 
             with monkeypatch.context() as patch:
                 patch.setattr(Hand, phase, fail_after_write)
