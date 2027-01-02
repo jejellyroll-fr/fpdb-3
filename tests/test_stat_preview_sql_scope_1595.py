@@ -81,4 +81,12 @@ def _check_preview(tmp_path, importer, fresh_db):
     # The unfiltered reference also includes the two blind posts.
     assert result["candidates"] == 7 and result["excluded"] == 4
     assert (result["rows"][0].opportunities, result["rows"][0].actions) == (3, 1)
+    assert result["metric_sample"] == {"unit": "decisions", "opportunities": 3, "numerator": 1}
     assert sum(state == "numerator" for _, state in result["decisions"]) == 1
+    hand_definition = editor.draft_definition({
+        **definition.as_dict(), "metric": "hand_frequency",
+    })
+    hand_result = editor.preview(fresh_db, hand_definition, {})
+    assert hand_result["eligible"] == 3
+    assert hand_result["metric_sample"] == {"unit": "hands", "opportunities": 1, "numerator": 1}
+    assert (hand_result["rows"][0].opportunities, hand_result["rows"][0].actions) == (1, 1)

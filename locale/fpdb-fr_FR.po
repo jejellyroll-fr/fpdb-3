@@ -20783,3 +20783,8 @@ msgstr "Aucun écran disponible ne correspond."
 
 msgid "This screen is unavailable."
 msgstr "Cet écran est indisponible."
+
+#: fpdb_3_legacy/stat_editor_dialog.py
+#, python-format
+msgid "Overall metric sample (%(unit)s): %(numerator)s / %(opportunities)s"
+msgstr "Échantillon global de la statistique (%(unit)s) : %(numerator)s / %(opportunities)s"
