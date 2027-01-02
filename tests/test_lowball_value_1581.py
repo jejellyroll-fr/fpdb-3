@@ -118,6 +118,7 @@ def test_best_five_values_match_explicit_native_ranking(rule, size):
 
 def test_native_a5_values_survive_import_and_cache_rebuild(tmp_path):
     from fpdb_3_legacy.Database import Database
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
     from fpdb_3_legacy.Importer import Importer
     from tests.helpers.analytics_golden import build_config
 
@@ -130,7 +131,9 @@ def test_native_a5_values_survive_import_and_cache_rebuild(tmp_path):
     for expected in ((1, 0), (0, 1)):
         importer = Importer(None, {"testData": False, "threads": 1}, config)
         try:
-            importer.addImportFile(str(source), "KingsClub")
+            importer.addImportFile(
+                str(source), "KingsClub", source_declaration=SourceDeclaration("KingsClub", SourceKind.NATIVE)
+            )
             assert importer.runImport()[:2] == expected
         finally:
             importer.close()

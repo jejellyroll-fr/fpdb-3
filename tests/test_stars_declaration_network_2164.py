@@ -33,8 +33,9 @@ def test_conflicting_network_cannot_create_business_rows(tmp_path, importer, fre
     assert importer.runImport()[0] == 0
     cursor = fresh_db.get_cursor()
     try:
-        for table in ("Hands", "HandsPlayers", "Tourneys", "HudCache"):
-            cursor.execute(f"SELECT COUNT(*) FROM {table}")  # nosec B608
+        for query in ("SELECT COUNT(*) FROM Hands", "SELECT COUNT(*) FROM HandsPlayers",
+                      "SELECT COUNT(*) FROM Tourneys", "SELECT COUNT(*) FROM HudCache"):
+            cursor.execute(query)
             assert cursor.fetchone() == (0,)
     finally:
         cursor.close()

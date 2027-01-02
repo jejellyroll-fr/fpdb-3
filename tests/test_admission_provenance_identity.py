@@ -80,15 +80,14 @@ def test_unchanged_postflop_actions_survive_reload(tmp_path, importer, fresh_db,
 
     path = tmp_path / "postflop.txt"
     path.write_text(_flop("As Kd 2c"), encoding="utf-8")
-    source = SourceDeclaration("PokerStars.COM", SourceKind.NATIVE)
-    assert importer.addImportFile(str(path), source_declaration=source)
+    assert importer.addImportFile(str(path), source_declaration=declaration("stars-com"))
     assert importer.runImport()[0] == 1
     before = counts(fresh_db)
     reopened = Database(legacy_config)
     try:
         retry = Importer(None, {"testData": False, "threads": 1}, legacy_config, sql=None)
         retry.database = reopened
-        assert retry.addImportFile(str(path), source_declaration=source)
+        assert retry.addImportFile(str(path), source_declaration=declaration("stars-com"))
         assert retry.runImport()[:3] == (0, 1, 0)
     finally:
         reopened.disconnect()

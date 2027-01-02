@@ -52,9 +52,13 @@ def _revision_present(value):
     return isinstance(value, str) and bool(value.strip())
 
 
+def _positive_integer(value):
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
 def _valid_evidence(item, names, source_revisions, indexed):
     key = (item.key.rule, item.key.hand_id)
-    if (not isinstance(key[0], str) or type(key[1]) is not int or key[1] <= 0
+    if (not isinstance(key[0], str) or not _positive_integer(key[1])
             or key[0] not in names or key[1] not in source_revisions or key in indexed):
         return False
     if not isinstance(item.key.version, int) or isinstance(item.key.version, bool) or item.key.version < 1:
@@ -76,7 +80,7 @@ def statistical_readiness(rules: Iterable[str], source_revisions: Mapping[int, s
     names = tuple(sorted(set(rules)))
     if not names or any(name not in RULES for name in names):
         raise ValueError("Unknown or empty statistical rule selection")
-    if any(type(hand) is not int or hand <= 0 for hand in source_revisions):
+    if any(not _positive_integer(hand) for hand in source_revisions):
         raise ValueError("Invalid hand scope")
     if any(revision is not None and not isinstance(revision, str) for revision in source_revisions.values()):
         raise ValueError("Invalid source revision")
