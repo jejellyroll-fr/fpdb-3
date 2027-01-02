@@ -9,7 +9,8 @@ The caller supplies the effective call price and the eligible pot in cents.
 The call price is checked against the pre-action decision and Hero's stack.
 The caller must establish that one eligible pot exists. Unverified heads-up economics,
 tournaments and other games are refused. Supported games
-are No Limit Hold’em and Pot Limit Omaha high or Hi/Lo (four hole cards). Rake can be
+are No Limit Hold’em and Pot Limit Omaha high or Hi/Lo with four, five or six
+hole cards. Rake can be
 unknown. In that case the result contains equity without call EV or a
 rake-adjusted threshold.
 
@@ -27,7 +28,8 @@ persistence callback performs no writes.
 In the Replayer, select a frame where Hero faces a call and choose **Explore
 weighted range…** in the Action inspector. Enter one concrete pocket and its
 relative weight per line, such as `As Kd 1` or `Qh Qc 0.5` for Hold’em.
-For PLO4 enter four cards, such as `As Kd Qh Jc 1`. The PLO4 route uses
+For PLO4 enter four cards, such as `As Kd Qh Jc 1`. For PLO5 and PLO6
+enter five or six cards respectively. The Omaha route uses
 the Omaha evaluator, which requires exactly two hole cards and three board cards.
 The Hi/Lo route uses eight-or-better low qualification and split-pot shares.
 Cards use ranks
@@ -45,7 +47,9 @@ The heads-up PLO4 route is limited to cash, one visible board and one eligible p
 cancellation and stale-result checks apply as for Hold’em. The native evaluator
 is exercised by a complete-board control and the Qt test opens the editor from
 a parsed PLO4 replay. Native Hi/Lo controls cover quartering, no qualifying low and three-way play.
-PLO5/6 remain outside this delivery. See #1911 for the remaining certification work.
+PLO5/6 use the separate high and low best-hand evaluator with concrete pockets.
+Exact enumeration is limited to 100,000 board runouts. Larger searches require
+seeded sampling. Unknown extended Omaha pockets are unavailable.
 
 ## Multiway assumptions
 
@@ -59,6 +63,28 @@ Pot prices and call EV are withheld until side-pot economics are verified.
 The evaluator bounds the raw Cartesian product at 10,000 candidates and the
 legal assignments at 64. On incomplete boards the sample budget must cover
 every legal assignment. Larger ranges are refused with an explanation.
+
+## Variant coverage
+
+| Variant | Players | Route |
+| --- | --- | --- |
+| NL Hold’em | 2–9 | Concrete weighted ranges |
+| PLO4 / Omaha Hi/Lo | 2–9 | Native Omaha equity |
+| PLO5 / PLO5 Hi/Lo | 2–9 | Best-hand evaluation over legal board runouts |
+| PLO6 / PLO6 Hi/Lo | 2–7 | Best-hand evaluation over legal board runouts |
+| Short Deck, Stud, Draw and other variants | — | Unavailable |
+
+Player limits also depend on enough distinct cards remaining for the board and
+declared dead cards. Eight PLO6 pockets and a five-card board exceed the deck,
+even when the board is still to be dealt.
+Multiway equity is a share of one hypothetical showdown pot. Side-pot and
+multiple-board payouts remain unavailable. Stud and Draw need game-specific
+public information and evaluation rules before they can be enabled.
+
+The synthetic river controls in `tests/test_extended_omaha_joint_oracle_1911.py`
+compare each seat against an independent five-card high/low evaluator, including
+colliding ranges and quartered pots. Native platform certification remains
+separate from these source-level controls.
 
 ## Independent PLO4 flop control
 

@@ -123,7 +123,10 @@ def stud8_public_decisions(
     legal = fixed_limit_timeline(
         hand.actions, streets, stacks, sizes, None, rules_by_street=rules_by_street,
     ) if rules_by_street else {}
-    contexts = decision_contexts(hand, stats.getHandsPlayers(), stats.getHandsActions(), legal)
+    contexts = decision_contexts(
+        hand, stats.getHandsPlayers(), stats.getHandsActions(), legal,
+        normalized_rows=stats.getNormalizedActionRows(), situations=stats.getSituations(),
+    )
     actions = {int(row["actionNo"]): str(row.get("actionType") or "").lower()
                for row in stats.getHandsActions().values()}
     result = []

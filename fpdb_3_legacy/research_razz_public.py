@@ -209,7 +209,10 @@ def _razz_inputs(hand: Any, rules_by_street: Mapping[int, FixedLimitRules] | Non
     legal = fixed_limit_timeline(
         hand.actions, streets, stacks, sizes, None, rules_by_street=rules_by_street
     ) if rules_by_street else {}
-    contexts = decision_contexts(hand, players, actions, legal)
+    contexts = decision_contexts(
+        hand, players, actions, legal,
+        normalized_rows=stats.getNormalizedActionRows(), situations=stats.getSituations(),
+    )
     source = {int(row["actionNo"]): str(row.get("actionType") or "").lower() for row in actions.values()}
     third_index = streets.index("THIRD") - 1
     pot_type = _pot_type(hand.actions.get("THIRD", ()), sizes.get(third_index))
