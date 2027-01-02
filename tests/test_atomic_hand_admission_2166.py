@@ -206,12 +206,12 @@ def test_stored_player_names_and_float_stakes_match_on_repeat():
     from fpdb_3_legacy.hand_admission import _facts, stored_blind_cents
 
     hand = SimpleNamespace(
-        players=[(1, "A" * 40), (2, "B")], startTime="2026-01-01 12:00:00",
+        players=[(1, "A" * 32), (2, "B")], startTime="2026-01-01 12:00:00",
         gametype={"type": "ring", "base": "hold", "category": "holdem", "limitType": "nl",
                   "currency": "USD", "sb": 0.29, "bb": 0.58, "ante": 0.0, "mix": "none"},
     )
     facts = _facts(hand)
     assert facts[-1] == ((1, "A" * 32), (2, "B"))
     assert facts[6] == stored_blind_cents(0.29) == 28
-    hand.players[0] = (1, "A" * 32)
-    assert _facts(hand) == facts
+    hand.players[0] = (1, "A" * 40)
+    assert _facts(hand) is None
