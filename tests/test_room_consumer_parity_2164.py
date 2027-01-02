@@ -4,9 +4,11 @@ from fpdb_3_legacy.analytics_query import Query, run_decision_ids, run_hand_ids,
 from fpdb_3_legacy.Database import Database
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, load_hand_provenance
 from fpdb_3_legacy.Importer import Importer
+from tests import test_study_provenance_2164 as _fixture_module
 from tests.test_betonline_identity_2165 import history as betonline_history
-from tests.test_study_provenance_2164 import study_db as study_db
 from tests.test_wpn_provenance_2164 import history as wpn_history
+
+study_db = _fixture_module.study_db
 
 
 def test_reopened_room_decisions_filter_all_consumers(study_db, legacy_config, tmp_path, monkeypatch):
@@ -64,7 +66,7 @@ def test_reopened_room_decisions_filter_all_consumers(study_db, legacy_config, t
             assert [row[0] for row in cursor.fetchall()] == ["BetOnline Poker"]
             cursor.execute(
                 "SELECT hp.playerId FROM HandsPlayers hp JOIN Players p ON p.id=hp.playerId "
-                "WHERE hp.handId=" + str(int(rows[1][0])) + " AND p.name='Alpha'"
+                "WHERE hp.handId=? AND p.name=?", (rows[1][0], "Alpha")
             )
             (hero_id,) = cursor.fetchone()
             monkeypatch.setattr(reopened, "hero_hands_only_user_ids", lambda: [hero_id])
