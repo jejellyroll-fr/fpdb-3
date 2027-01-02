@@ -2,6 +2,7 @@
 
 import os
 import shutil
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -17,10 +18,30 @@ pytestmark = pytest.mark.qt
 
 
 @pytest.mark.skipif(
-    sys.platform != "darwin" or os.environ.get("FPDB_TEST_NATIVE_TRASH") != "1",
-    reason="Opt in to moving a synthetic file through the macOS system trash",
+    sys.platform not in ("darwin", "linux") or os.environ.get("FPDB_TEST_NATIVE_TRASH") != "1",
+    reason="Opt in to moving a synthetic file through the system trash",
 )
 def test_native_trash_can_recover_reviewed_archive(tmp_path, monkeypatch):
+    if sys.platform == "linux" and os.environ.get("FPDB_TRASH_CHILD") != "1":
+        # Qt can cache the data location. Set it before importing Qt in a
+        # fresh process, and keep both home and trash on the test filesystem.
+        home, data_home = tmp_path / "home", tmp_path / "xdg-data"
+        home.mkdir()
+        data_home.mkdir()
+        env = dict(os.environ, HOME=str(home), XDG_DATA_HOME=str(data_home), FPDB_TRASH_CHILD="1")
+        result = subprocess.run(
+            ["python", "-m", "pytest", "-q", "-o", "addopts=",
+             f"{__file__}::test_native_trash_can_recover_reviewed_archive"],
+            executable=sys.executable, env=env, capture_output=True, text=True, timeout=120, check=False,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        return
+    if sys.platform == "linux":
+        from PySide6.QtCore import QStandardPaths
+
+        data_home = Path(os.environ["XDG_DATA_HOME"])
+        assert Path(QStandardPaths.writableLocation(QStandardPaths.GenericDataLocation)) == data_home
+        assert tmp_path.stat().st_dev == data_home.stat().st_dev
     archive = source_archive(tmp_path / f"{tmp_path.name}-synthetic.zip")
     original = archive.read_bytes()
     plan = archive_dialog.plan_archive(archive)
@@ -40,6 +61,8 @@ def test_native_trash_can_recover_reviewed_archive(tmp_path, monkeypatch):
         archive_dialog._trash_reviewed_archive(archive, plan.sha256, plan.identity, lambda: False)
         assert not archive.exists() and len(trashed) == 1
         assert trashed[0].read_bytes() == original
+        if sys.platform == "linux":
+            assert trashed[0].is_relative_to(data_home)
         assert not list(tmp_path.glob(".fpdb-trash-*"))
     finally:
         # Restore only the synthetic file moved by this test.

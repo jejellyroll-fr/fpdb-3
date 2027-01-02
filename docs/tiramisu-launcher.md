@@ -245,7 +245,18 @@ FPDB_TEST_NATIVE_TRASH=1 QT_QPA_PLATFORM=cocoa python -m pytest -q -o addopts= \
 ```
 
 The macOS Cocoa run passed with 57 tests across the archive dialog, planning,
-installation and publication suites. Windows and Linux native trash and
-publication remain unverified. Finder's automatic Put Back action was not
+installation and publication suites. That run did not cover Windows or Linux.
+Finder's automatic Put Back action was not
 tested. Qt receives the staged path, so its original-location metadata may
 refer to the staging directory.
+
+On Linux ARM64, the archive dialog suite also passes with the native trash
+operation enabled using an isolated `XDG_DATA_HOME`. The run used PySide6
+6.12.1 in a network-disabled Debian container and passed 14 tests. The test
+checks the returned trash path, original bytes and staging cleanup. A desktop
+file manager's restore action and Windows remain unverified.
+
+```sh
+FPDB_TEST_NATIVE_TRASH=1 QT_QPA_PLATFORM=offscreen python -m pytest -q -o addopts= \
+  tests/qt/test_tiramisu_archive_dialog.py
+```
