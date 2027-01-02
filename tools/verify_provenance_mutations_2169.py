@@ -21,6 +21,9 @@ CASES = {
     "currency-dispatch": "tests/test_provenance_matrix_2169.py::test_parser_order_and_currency_do_not_change_explicit_room",
     "missing-mpl": "tests/test_explicit_stars_headers_2165.py::test_required_room_dispatch[MPLPoker]",
     "missing-suprema": "tests/test_explicit_stars_headers_2165.py::test_required_room_dispatch[SupremaPoker]",
+    "sql-forced-com": "tests/test_mpl_suprema_matrix_2165.py::test_explicit_rooms_currency_and_plo5_after_restart[sqlite]",
+    "sql-missing-mpl": "tests/test_mpl_suprema_matrix_2165.py::test_explicit_rooms_currency_and_plo5_after_restart[sqlite]",
+    "sql-missing-suprema": "tests/test_mpl_suprema_matrix_2165.py::test_explicit_rooms_currency_and_plo5_after_restart[sqlite]",
     "lost-declaration": "tests/test_hand_provenance_2164.py::test_native_declaration_and_conflict",
     "unknown-resolved": "tests/test_provenance_storage_2164.py::test_format_compatibility_is_not_native_proof_or_statistical_evidence",
     "ignored-namespace": "tests/test_admission_provenance_identity.py::test_batch_admission_requires_matching_source_evidence",
@@ -103,7 +106,7 @@ def _configure_provenance_mutation(mutation):  # noqa: C901, PLR0912
             "self.sitename, initial_site_id = self._initial_site_identity",
             "initial_site_id = self.site_id",
         )
-    elif mutation == "forced-com":
+    elif mutation in ("forced-com", "sql-forced-com"):
         _replace_function(
             PokerStars,
             "_detectSiteType",
@@ -120,11 +123,11 @@ def _configure_provenance_mutation(mutation):  # noqa: C901, PLR0912
                 self.site_id = 5
 
         PokerStars._detectSiteType = detect
-    elif mutation in ("missing-mpl", "missing-suprema"):
+    elif mutation in ("missing-mpl", "missing-suprema", "sql-missing-mpl", "sql-missing-suprema"):
         import fpdb_3_legacy.PokerStarsToFpdb as stars
 
         original = stars.canonical_stars_room
-        removed = "MPLPoker" if mutation == "missing-mpl" else "SupremaPoker"
+        removed = "MPLPoker" if mutation in ("missing-mpl", "sql-missing-mpl") else "SupremaPoker"
 
         def missing_room(name):
             room = original(name)
