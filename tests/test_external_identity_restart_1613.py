@@ -50,15 +50,20 @@ def test_exact_tokens_survive_reconnect_and_rollback(backend):
             connection = _connect(backend, config)
             try:
                 cursor = connection.cursor()
-                integer = "INT UNSIGNED" if backend in ("mysql", "mariadb") else "INTEGER"
-                hand_integer = "BIGINT UNSIGNED" if backend in ("mysql", "mariadb") else "BIGINT"
-                cursor.execute(f"CREATE TABLE Hands (id {hand_integer} PRIMARY KEY)")
-                cursor.execute(f"CREATE TABLE Tourneys (id {integer} PRIMARY KEY)")
+                ddl = (
+                    ("CREATE TABLE Hands (id BIGINT UNSIGNED PRIMARY KEY)",
+                     "CREATE TABLE Tourneys (id INT UNSIGNED PRIMARY KEY)")
+                    if backend in ("mysql", "mariadb") else
+                    ("CREATE TABLE Hands (id BIGINT PRIMARY KEY)", "CREATE TABLE Tourneys (id INTEGER PRIMARY KEY)")
+                )
+                for statement in ddl:
+                    cursor.execute(statement)
                 for sql in schema_statements(backend):
                     cursor.execute(sql)
                 cursor.execute("INSERT INTO Hands VALUES (1)")
+                insert = "INSERT INTO Tourneys VALUES (?)" if backend == "sqlite" else "INSERT INTO Tourneys VALUES (%s)"
                 for number in range(1, len(tokens) + 2):
-                    cursor.execute(f"INSERT INTO Tourneys VALUES ({number})")
+                    cursor.execute(insert, (number,))
                 store = ExternalIdentityStore(connection, backend)
                 for owner, identity in enumerate(identities, 1):
                     store.bind(identity, owner)
