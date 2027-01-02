@@ -93,7 +93,12 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         stakes parenthetical. Derivation runs post-parse and only fills None
         attributes from posts that are both present.
         """
-        hand = super().processHand(handText)
+        original = self.whole_file
+        self.whole_file = self._session_for_hand(handText)
+        try:
+            hand = super().processHand(handText)
+        finally:
+            self.whole_file = original
         decision = resolve_provenance(
             text_format="iPoker", compatible_room="iPoker", declaration=self.source_declaration,
         )
@@ -102,6 +107,34 @@ class iPoker(IPokerStreetsActionsMixin, IPokerHandInfoMixin, IPokerTournamentRes
         validate_reported_settlement(hand)
         self._derive_stakes_from_blind_posts(hand)
         return hand
+
+    def _session_for_hand(self, hand_text):
+        """Use only the enclosing session for headers, seats and tournament data."""
+        source = self.whole_file
+        if getattr(self, "_session_index_source", None) is not source:
+            starts = [match.start() for match in re.finditer(r"<session(?:\s[^>]*)?>", source)]
+            ends = [*starts[1:], len(source)] if starts else []
+            sessions = [source[start:end] for start, end in zip(starts, ends, strict=True)]
+            by_game = {}
+            if len(sessions) > 1:
+                for session in sessions:
+                    for code in re.findall(r'<game gamecode="(\d+)">', session):
+                        by_game.setdefault(code, []).append(session)
+            self._session_index_source = source
+            self._session_index = sessions, by_game
+        sessions, by_game = self._session_index
+        if len(sessions) <= 1:
+            return source
+        match = re.search(r'<game gamecode="(\d+)">.*?(?:</game>|\Z)', hand_text, re.DOTALL)
+        if match is None:
+            raise FpdbParseError("Missing iPoker session identity")
+        candidates = by_game.get(match[1], [])
+        if len(candidates) > 1:
+            block = match[0].removesuffix("</game>").strip().replace("\r\n", "\n")
+            candidates = [session for session in candidates if block in session.replace("\r\n", "\n")]
+        if len(candidates) != 1:
+            raise FpdbParseError("Ambiguous iPoker session identity")
+        return candidates[0]
 
     # Constants
     DECIMAL_PARTS_COUNT = 2
