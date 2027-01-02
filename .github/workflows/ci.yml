@@ -11,7 +11,8 @@ on:
   pull_request:
     # Feature branches too: a stacked pull request targets its parent branch,
     # and without this it would merge having never run a single test.
-    branches: [ bigbang, main, development, 'feature/**', 'fix/**', 'release/**' ]
+    branches: [ bigbang, main, development, 'feature/**', 'fix/**', 'release/**', 'codex/**' ]
+    types: [ opened, reopened, synchronize, ready_for_review ]
   workflow_dispatch:
 
 # A new push to a pull request supersedes the run still going for it: without
