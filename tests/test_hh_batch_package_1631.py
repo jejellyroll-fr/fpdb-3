@@ -3,6 +3,8 @@
 import json
 import os
 import stat
+import subprocess
+import sys
 import threading
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -220,6 +222,16 @@ def test_direct_package_is_private_from_creation(reviewed, tmp_path, monkeypatch
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX permission bits")
 def test_worker_publication_is_private_with_permissive_umask(reviewed, tmp_path, monkeypatch):
+    # umask is process-wide. Keep the permissive setting in a fresh process.
+    if os.environ.get("FPDB_TEST_UMASK_CHILD") != "1":
+        env = dict(os.environ, FPDB_TEST_UMASK_CHILD="1")
+        result = subprocess.run(
+            [sys.executable, "-m", "pytest", "-q", "-o", "addopts=",
+             f"{__file__}::test_worker_publication_is_private_with_permissive_umask"],
+            env=env, capture_output=True, text=True, timeout=120, check=False,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+        return
     from fpdb_3_legacy.hh_batch import staging
     from fpdb_3_legacy.hh_batch.client import BatchJob
 
