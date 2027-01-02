@@ -1,12 +1,15 @@
 import hashlib
 import json
+import os
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 from pathlib import Path
 
 import pytest
 
+from tools import audit_hand_provenance
 from tools.audit_hand_provenance import AuditError, audit_snapshot, summarize
 
 
@@ -32,6 +35,32 @@ def snapshot(path):
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def test_snapshot_rewrite_with_restored_mtime_is_refused(tmp_path, monkeypatch):
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    before = path.stat()
+    monkeypatch.setattr(audit_hand_provenance, "_CHECK_SNAPSHOT_CONTENT", True)
+    original_digest = audit_hand_provenance._snapshot_digest(path)
+    evidence = audit_hand_provenance._evidence
+
+    def rewrite(*args):
+        result = evidence(*args)
+        with closing(sqlite3.connect(path)) as db:
+            db.execute("UPDATE Settings SET version=172")
+            db.commit()
+        os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        after = path.stat()
+        assert (after.st_ino, after.st_size, after.st_mtime_ns) == (
+            before.st_ino, before.st_size, before.st_mtime_ns
+        )
+        assert audit_hand_provenance._snapshot_digest(path) != original_digest
+        return result
+
+    monkeypatch.setattr(audit_hand_provenance, "_evidence", rewrite)
+    with pytest.raises(AuditError, match="Snapshot changed"):
+        audit_snapshot(path)
 
 
 def test_readonly_aggregate_and_independent_evidence(tmp_path):
@@ -222,6 +251,80 @@ def test_symlink_loop_and_journal_are_safe(tmp_path):
         audit_snapshot(path)
 
 
+@pytest.mark.parametrize("replace", [False, True])
+def test_evidence_changed_during_audit_is_refused(tmp_path, monkeypatch, replace):
+    from tools import audit_hand_provenance as audit
+
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    evidence = tmp_path / "private.jsonl"
+    original = b'{"hand_id":1,"room":"Room A"}\n'
+    evidence.write_bytes(original)
+    before = digest(path)
+    parse = audit._evidence_record
+
+    def change_after_read(line, seen):
+        changed = original.replace(b"Room A", b"Room B")
+        if replace:
+            replacement = tmp_path / "replacement.jsonl"
+            replacement.write_bytes(changed)
+            try:
+                replacement.replace(evidence)
+            except PermissionError:
+                pytest.skip("Filesystem prevents replacing an open file")
+        elif sys.platform == "win32":
+            with pytest.raises(PermissionError):
+                evidence.write_bytes(changed)
+        else:
+            evidence.write_bytes(changed)
+        return parse(line, seen)
+
+    monkeypatch.setattr(audit, "_evidence_record", change_after_read)
+    if sys.platform == "win32" and not replace:
+        audit_snapshot(path, evidence)
+    else:
+        with pytest.raises(AuditError, match="Evidence changed during the audit"):
+            audit_snapshot(path, evidence)
+    assert digest(path) == before
+
+
+def test_evidence_rewrite_with_restored_time_is_refused(tmp_path, monkeypatch):
+    evidence = tmp_path / "private.jsonl"
+    original = b'{"hand_id":1,"room":"Room A"}\n'
+    evidence.write_bytes(original)
+    before = evidence.stat()
+    monkeypatch.setattr(audit_hand_provenance, "_CHECK_EVIDENCE_CONTENT", True)
+    # Model filesystems where ctime is creation time.
+    monkeypatch.setattr(audit_hand_provenance, "_evidence_identity",
+                        lambda s: (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns))
+    lines = audit_hand_provenance._evidence_lines(evidence)
+    assert next(lines).encode() == original
+    try:
+        evidence.write_bytes(original.replace(b"Room A", b"Room B"))
+        os.utime(evidence, ns=(before.st_atime_ns, before.st_mtime_ns))
+    except PermissionError:
+        pytest.skip("Filesystem prevents changing an open file")
+    with pytest.raises(AuditError, match="Evidence changed during the audit"):
+        list(lines)
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo") or not hasattr(os, "O_NONBLOCK"), reason="requires POSIX FIFOs")
+def test_evidence_replaced_by_fifo_does_not_block(tmp_path, monkeypatch):
+    evidence = tmp_path / "private.jsonl"
+    evidence.write_bytes(b'{"hand_id":1}\n')
+    original_open = os.open
+
+    def replace_before_open(path, flags, *args, **kwargs):
+        assert flags & os.O_NONBLOCK
+        evidence.unlink()
+        os.mkfifo(evidence)
+        return original_open(path, flags, *args, **kwargs)
+
+    monkeypatch.setattr(os, "open", replace_before_open)
+    with pytest.raises(AuditError, match="regular file"):
+        list(audit_hand_provenance._evidence_lines(evidence))
+
+
 def test_audit_has_no_network_or_publisher_imports(tmp_path, monkeypatch):
     import socket
 
@@ -281,3 +384,52 @@ def test_live_wal_is_refused_without_checkpoint_or_backup(tmp_path):
         assert writer.execute("SELECT COUNT(*) FROM Hands").fetchone() == (1,)
     finally:
         writer.close()
+
+def test_evidence_path_and_descriptor_timestamps_may_differ(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from tools import audit_hand_provenance as audit
+
+    evidence = tmp_path / "evidence.jsonl"
+    evidence.write_bytes(b'{"hand_id":1}\n')
+    original_stat = Path.stat
+
+    def different_ctime(path, *args, **kwargs):
+        info = original_stat(path, *args, **kwargs)
+        if path == evidence:
+            return SimpleNamespace(st_mode=info.st_mode, st_dev=info.st_dev, st_ino=info.st_ino,
+                                   st_size=info.st_size, st_mtime_ns=info.st_mtime_ns,
+                                   st_ctime_ns=info.st_ctime_ns + 1)
+        return info
+
+    monkeypatch.setattr(Path, "stat", different_ctime)
+    assert list(audit._evidence_lines(evidence)) == ['{"hand_id":1}\n']
+
+
+def test_evidence_symlink_replacement_is_refused(tmp_path):
+    from tools import audit_hand_provenance as audit
+
+    first, second = tmp_path / "first", tmp_path / "second"
+    first.write_bytes(b'{"hand_id":1}\n')
+    second.write_bytes(b'{"hand_id":2}\n')
+    link, replacement = tmp_path / "evidence", tmp_path / "replacement"
+    try:
+        link.symlink_to(first)
+        replacement.symlink_to(second)
+    except OSError:
+        pytest.skip("Symlinks are unavailable")
+    lines = audit._evidence_lines(link)
+    assert next(lines) == '{"hand_id":1}\n'
+    replacement.replace(link)
+    with pytest.raises(AuditError, match="Evidence changed during the audit"):
+        list(lines)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows sharing semantics")
+def test_evidence_rejects_an_open_writer_on_windows(tmp_path):
+    from tools import audit_hand_provenance as audit
+
+    evidence = tmp_path / "evidence"
+    with evidence.open("wb"):
+        with pytest.raises(AuditError, match="Evidence cannot be opened safely"):
+            list(audit._evidence_lines(evidence))
