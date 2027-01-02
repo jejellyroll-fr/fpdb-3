@@ -1513,8 +1513,10 @@ class Importer:
         if fpdbfile.ftype == "phh":
             (stored, duplicates, partial, skipped, errors, ttime) = self._import_phh_file(fpdbfile)
             detected_sitename = PHH_SITE_NAME
-        # Before the summary below: it resets the bulk buffers, database.hids included.
-        self._mark_outbox()
+        # PHH imports also mark after each hand. Ordinary HH batches enqueue
+        # inside their transaction, before their bulk buffers can be reset.
+        if fpdbfile.ftype == "phh":
+            self._mark_outbox()
         if fpdbfile.ftype == "both" and fpdbfile.path not in self.updatedsize:
             self._import_summary_file(fpdbfile)
         #    pass
@@ -2111,6 +2113,9 @@ class Importer:
                     from fpdb_3_legacy.draw_replacement_storage import store_replacements
 
                     store_replacements(self.database, ihands)
+
+                    if self._local_first_sync is not None:
+                        self._local_first_sync.mark_in_transaction(self.database, [hand.dbid_hands for hand in ihands])
 
                     if filter_name == "Winamax":
                         from fpdb_3_legacy.winamax_stud_evidence_store import (
