@@ -89,11 +89,15 @@ def test_switching_variant_clears_an_incompatible_selection_and_drag(qtbot):
     assert signal.args == ["analytics:pat_3"]
 
 
-def test_catalog_controls_have_localized_accessible_names(qtbot, monkeypatch):
+def test_catalog_controls_have_localized_accessible_names(qtbot, monkeypatch, tmp_path):
     import builtins
+    import gettext
+    import shutil
+    from pathlib import Path
 
     from PySide6.QtCore import Qt
 
+    from fpdb_3_legacy.i18n_compile import compile_locale
     from fpdb_3_legacy.modern_hud_preferences.stat_catalog_widget import StatCatalogWidget
 
     translations = {
@@ -102,7 +106,11 @@ def test_catalog_controls_have_localized_accessible_names(qtbot, monkeypatch):
         "Open the glossary page of the selected stat": "Ouvrir la page du glossaire de la statistique sélectionnée",
         "Available Stats": "Statistiques disponibles",
     }
-    monkeypatch.setattr(builtins, "_", lambda text: translations.get(text, text), raising=False)
+    catalog = Path(__file__).resolve().parents[2] / "locale" / "fpdb-fr_FR.po"
+    shutil.copyfile(catalog, tmp_path / catalog.name)
+    compile_locale(tmp_path, "fr_FR")
+    translation = gettext.translation("fpdb", localedir=tmp_path, languages=["fr_FR"])
+    monkeypatch.setattr(builtins, "_", translation.gettext, raising=False)
     widget = StatCatalogWidget(mixed_games=True)
     qtbot.addWidget(widget)
     widget.resize(380, 420)
