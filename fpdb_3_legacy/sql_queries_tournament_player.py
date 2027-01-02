@@ -2,6 +2,19 @@
 
 from __future__ import annotations
 
+from fpdb_3_legacy.hand_provenance import statistics_eligibility_predicate
+
+TOURNEY_PLAYER_ELIGIBLE = f"""(
+    tp.rank > 0 OR tp.winnings IS NOT NULL OR tp.koWinnings IS NOT NULL OR tp.koCount > 0
+    OR NOT EXISTS (SELECT 1 FROM Hands h WHERE h.tourneyId = t.id)
+    OR EXISTS (
+        SELECT 1 FROM Hands h
+        JOIN HandsPlayers hp ON hp.handId = h.id
+        WHERE h.tourneyId = t.id AND hp.playerId = tp.playerId
+          AND {statistics_eligibility_predicate("h")}
+    )
+)"""
+
 
 def tournament_player_detailed_queries(db_server: str) -> dict[str, str]:
     """Return the backend-specific detailed tournament-player query."""
@@ -161,4 +174,10 @@ def tournament_player_detailed_queries(db_server: str) -> dict[str, str]:
                           ,playerName
                           ,siteName"""
 
+    if "tourneyPlayerDetailedStats" in query:
+        key = "tourneyPlayerDetailedStats"
+        eligibility = TOURNEY_PLAYER_ELIGIBLE.replace("tp.rank", "tp.`rank`") if db_server == "mysql" else TOURNEY_PLAYER_ELIGIBLE
+        query[key] = query[key].replace(
+            "where tp.playerId in <nametest>", f"where {eligibility} AND tp.playerId in <nametest>",
+        )
     return query

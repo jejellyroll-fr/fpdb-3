@@ -741,13 +741,14 @@ class GuiAutoImport(QWidget):
 
     def _declare_native_folder(self):
         """Record an explicit, session-only declaration for a configured folder."""
+        from fpdb_3_legacy.hand_provenance import ipoker_native_rooms
         from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
 
         if self.doAutoImportBool or self._stop_cleanup_pending:
             QMessageBox.information(self, _("Native history folder"), _("Stop Auto Import before changing declarations."))
             return
         directories = self._configured_import_directories()
-        rooms = {*POKERSTARS_SKIN_IDS, "Winamax"}
+        rooms = {*POKERSTARS_SKIN_IDS, "Winamax", *ipoker_native_rooms(self.config)}
         keys = [key for key in directories if key[0] in rooms and _unique_history_folder(key, directories)]
         labels = [_('Clear all declarations')] + [f"{key[0]} — {directories[key]}" for key in keys]
         selected, accepted = QInputDialog.getItem(self, _("Native history folder"), _("Select a configured folder"), labels, 0, False)

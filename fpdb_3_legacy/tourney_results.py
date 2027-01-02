@@ -22,6 +22,9 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
 
+from fpdb_3_legacy.hand_provenance import statistics_eligibility_predicate
+from fpdb_3_legacy.sql_queries_tournament_player import TOURNEY_PLAYER_ELIGIBLE
+
 # Group-by modes of the results table.
 BY_DESCRIPTION = "description"
 BY_BUYIN = "buyin"
@@ -78,13 +81,14 @@ TOURNEY_RESULTS_QUERY = """
                 THEN SUM(tp.winnings) END AS winnings
           ,SUM(COALESCE(tp.koWinnings, tp.koCount * tt.koBounty, 0)) AS bounties
           ,COUNT(*)             AS paidEntries
-          ,(SELECT COUNT(*) FROM Hands h WHERE h.tourneyId = t.id) AS handCount
+          ,(SELECT COUNT(*) FROM Hands h WHERE h.tourneyId = t.id
+            AND {eligible_hand}) AS handCount
     FROM TourneysPlayers tp
          INNER JOIN Tourneys t       ON (t.id = tp.tourneyId)
          INNER JOIN TourneyTypes tt  ON (tt.id = t.tourneyTypeId)
          INNER JOIN Sites s          ON (s.id = tt.siteId)
          INNER JOIN Players p        ON (p.id = tp.playerId)
-    WHERE tp.playerId in <nametest> <sitetest>
+    WHERE {eligible_player} AND tp.playerId in <nametest> <sitetest>
     AND   (tt.maxSeats <seats_test> OR COALESCE(tt.maxSeats, 0) = 0)
     AND   ((t.startTime > '<startdate_test>' AND t.startTime < '<enddate_test>')
            OR t.startTime is NULL)
@@ -92,7 +96,9 @@ TOURNEY_RESULTS_QUERY = """
              tt.currency, tt.buyIn, tt.fee, tt.category, tt.limitType, tt.speed,
              tt.maxSeats, tt.knockout, tt.reEntry, tt.sng, tt.koBounty,
              t.tourneyName, t.entries, t.startTime, t.endTime
-    ORDER BY t.startTime, t.id"""
+    ORDER BY t.startTime, t.id""".format(
+        eligible_hand=statistics_eligibility_predicate("h"), eligible_player=TOURNEY_PLAYER_ELIGIBLE,
+    )
 
 
 @dataclass(frozen=True)

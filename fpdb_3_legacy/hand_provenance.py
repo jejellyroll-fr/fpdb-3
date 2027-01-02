@@ -1,5 +1,6 @@
 """Per-hand source decisions. Text format alone cannot establish room identity."""
 
+import hashlib
 import json
 from dataclasses import dataclass
 from enum import StrEnum
@@ -56,14 +57,23 @@ class SourceDeclaration:
     id_namespace: str | None = None
 
 
-def native_room_names() -> frozenset[str]:
+def ipoker_native_rooms(config=None) -> frozenset[str]:
+    """Return known iPoker skins without inferring one from a file path."""
+    from fpdb_3_legacy.iPoker.dispatcher import IPOKER_SKINS
+    from fpdb_3_legacy.ipoker_rooms import skins_of
+
+    return frozenset(skin.site_name for skin in (*IPOKER_SKINS, *skins_of(config)))
+
+
+def native_room_names(config=None) -> frozenset[str]:
     """Rooms accepted by the native history preview and import controls."""
     # These converters also import this module, so resolve the lists at call time.
     from fpdb_3_legacy.evenbet_rooms import EVENBET_ROOMS
     from fpdb_3_legacy.offline_stars_rooms import EXPLICIT_STARS_SITES
     from fpdb_3_legacy.PokerStarsToFpdb import POKERSTARS_SKIN_IDS
 
-    return frozenset((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, *EXPLICIT_STARS_SITES, "GGPoker", "Winamax"))
+    return frozenset((*POKERSTARS_SKIN_IDS, *EVENBET_ROOMS, *EXPLICIT_STARS_SITES, "GGPoker", "Winamax",
+                      *ipoker_native_rooms(config)))
 
 
 @dataclass(frozen=True)
@@ -134,6 +144,20 @@ class HandProvenance:  # pylint: disable=too-many-instance-attributes
             tuple(record["evidence"]),
             source_hand_id,
         )
+
+
+def converted_storage_hand_number(decision: HandProvenance) -> int:
+    """Reserve negative signed BIGINTs for converted source identities.
+
+    The original identifier remains in the provenance record. Native hand
+    numbers occupy the nonnegative range, so an export cannot reserve one.
+    """
+    if decision.kind != SourceKind.CONVERTED or not all((decision.producer, decision.network, decision.source_hand_id)):
+        raise ValueError("Converted hand identity is incomplete")
+    identity = (decision.producer, decision.network, decision.id_namespace, decision.source_hand_id)
+    encoded = json.dumps(identity, ensure_ascii=True, separators=(",", ":")).encode("ascii")
+    number = int.from_bytes(hashlib.sha256(encoded).digest()[:8], "big") & ((1 << 63) - 1)
+    return -(number or 1)
 
 
 def resolve_provenance(

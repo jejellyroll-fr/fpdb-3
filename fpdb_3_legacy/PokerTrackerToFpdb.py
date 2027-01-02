@@ -20,10 +20,17 @@ from __future__ import annotations
 ########################################################################
 import datetime
 import re
+from dataclasses import replace
 from decimal import Decimal
 from typing import Any, ClassVar
 
 from fpdb_3_legacy import MergeStructures, ipoker_rooms
+from fpdb_3_legacy.hand_provenance import (
+    SourceKind,
+    SourceReason,
+    converted_storage_hand_number,
+    resolve_provenance,
+)
 from fpdb_3_legacy.HandHistoryConverter import FpdbHandPartial, FpdbParseError, HandHistoryConverter
 from fpdb_3_legacy.loggingFpdb import get_logger
 from fpdb_3_legacy.parse_logging import scoped_private_hand_parse
@@ -51,7 +58,35 @@ class PokerTracker(HandHistoryConverter):
         fully parsed (parsing behavior unchanged) and only fills None
         attributes from posts that are both present.
         """
+        # A PokerTracker export names a format and sometimes a network. It
+        # cannot establish the native room or skin from the header alone.
+        site = self.re_Site.search(handText)
+        if site is None:
+            raise FpdbParseError("Missing PokerTracker source header")
+        network, network_id = self.sites[site.group("SITE")]
+        # A file-level skin selection cannot identify every hand in an export.
+        self.sitename, self.site_id = network, network_id
         hand = super().processHand(handText)
+        if network == "iPoker" and hand.tourNo is not None:
+            # The first number is the table ID when the export includes both.
+            tournament = re.search(
+                r"^Table [^\r\n]+?,\s*\d+,\s*(\d+)\s+\(Tournament:", handText, re.MULTILINE,
+            )
+            if tournament:
+                hand.tourNo = tournament.group(1)
+        grammar = (self.re_GameInfo2 if network == "Everest" else
+                   self.re_GameInfo3 if network == "Microgaming" else self.re_GameInfo1)
+        header = grammar.search(handText)
+        if header is None:
+            raise FpdbParseError("Missing PokerTracker hand identifier")
+        decision = resolve_provenance(text_format="PokerTracker", compatible_room=network)
+        hand.source_provenance = replace(
+            decision, network=network, producer="PokerTracker", kind=SourceKind.CONVERTED,
+            reason=SourceReason.EXPLICIT, source_hand_id=header.group("HID"),
+        )
+        hand.storage_hand_number = converted_storage_hand_number(hand.source_provenance)
+        key = hand.source_provenance.reason.value
+        self.provenance_counts[key] = self.provenance_counts.get(key, 0) + 1
         if self.is_ipoker_skin():
             refunds = re.findall(r"^Uncalled bet \([€$£]?([\d.,]+)\) returned to (.+?)\s*$", handText, re.MULTILINE)
             for amount, player in refunds:

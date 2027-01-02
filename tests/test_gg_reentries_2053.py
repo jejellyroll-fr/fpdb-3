@@ -180,11 +180,12 @@ def check_hands_summary_order(config, tmp_path, order):
 
 
 def test_hands_alone_have_unknown_result(tmp_path):
+    from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
     config = build_config(tmp_path, config_file=EXAMPLE_CONFIG)
     Database(config).recreate_tables()
     importer = Importer(caller=None, settings={"testData": False, "threads": 1}, config=config, sql=None)
     importer.database = Database(config)
-    assert importer.addImportFile(str(HANDS), "auto")
+    assert importer.addImportFile(str(HANDS), "auto", source_declaration=SourceDeclaration("GGPoker", SourceKind.NATIVE))
     importer.runImport()
     (row,) = results(config)
     assert not row.known

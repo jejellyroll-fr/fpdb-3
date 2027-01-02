@@ -452,7 +452,7 @@ class ScanPage(QWizardPage):
             seen = ", ".join(sorted(scan.heroes.get(site, set()))) or "—"
             configured = tracker_migration.configured_hero(self.config, site)
             rows.append([site, str(len(scan.rooms[site])), seen, configured or _("not set")])
-            if site == ipoker_rooms.GENERIC_ROOM and scan.undecided:
+            if site == ipoker_rooms.GENERIC_ROOM:
                 continue  # the question below settles these; there is no screen name to set for "iPoker"
             if configured is None or (scan.heroes.get(site) and configured not in scan.heroes[site]):
                 warnings.append(site)

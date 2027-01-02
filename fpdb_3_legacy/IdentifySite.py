@@ -25,7 +25,7 @@ from types import MappingProxyType
 from typing import Any
 
 from fpdb_3_legacy import Configuration, ipoker_rooms
-from fpdb_3_legacy.hand_provenance import SourceDeclaration
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.HandHistoryConverter import HandHistoryConverter, unpack_sqlite_hand_history
 from fpdb_3_legacy.import_failure_cache import FailureCache, is_sidecar_file
 from fpdb_3_legacy.loggingFpdb import get_logger
@@ -275,6 +275,17 @@ class IdentifySite:
             if getattr(site, "network", "") == "iPoker" and self._configured_path_length(site, norm_path) >= 0:
                 return None
         return heroes[0]
+
+    def _declared_ipoker_source(self, whole_file: str) -> SourceDeclaration | None:
+        """Use only explicit user choices, and require agreement across sessions."""
+        names = re_iPokerNickname.findall(whole_file)
+        if len(names) != len(re.findall(r"<session(?:\s|>)", whole_file)):
+            return None
+        heroes = set(names)
+        rooms = {self.chosen_ipoker_rooms.get(hero) for hero in heroes}
+        if not heroes or None in rooms or len(rooms) != 1:
+            return None
+        return SourceDeclaration(rooms.pop(), SourceKind.NATIVE, network="iPoker")
 
     def _name_ipoker_export(self, f: FPDBFile, whole_file: str, hero_regex: Any) -> str:
         """Name the room of a PokerTracker ``GAME #`` file, noting a hero only the user can place."""
@@ -597,6 +608,7 @@ class IdentifySite:
                 elif filter_name == "iPoker":
                     selected_site = self._select_ipoker_skin_site(path, site, whole_file)
                     f.undecided_hero = self._undecided_ipoker_hero(path, whole_file)
+                    f.source_declaration = self._declared_ipoker_source(whole_file)
                 elif filter_name == "PartyPoker":
                     selected_site = self._select_partypoker_skin_site(path, site)
                 elif filter_name == "Cake":

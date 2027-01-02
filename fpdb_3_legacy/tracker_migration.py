@@ -112,7 +112,7 @@ def _room(found: Any, path: str) -> str | None:
     """The room a file's hands were played in, as the import will record it."""
     site = getattr(found, "site", None)
     name = getattr(site, "name", None)
-    if getattr(site, "filter_name", None) != _POKERTRACKER or getattr(found, "ftype", None) == "summary":
+    if getattr(site, "filter_name", None) != _POKERTRACKER:
         return name
     from fpdb_3_legacy.PokerTrackerToFpdb import PokerTracker
 
@@ -121,6 +121,10 @@ def _room(found: Any, path: str) -> str | None:
             head = handle.read(_HEAD_CHARS)
     except (OSError, LookupError):
         return name
+    if getattr(found, "ftype", None) == "summary":
+        from fpdb_3_legacy.PokerTrackerSummary import PokerTrackerSummary
+
+        return PokerTrackerSummary.room_named_in(head) or name
     match = PokerTracker.re_Site.search(head)
     if match is None:
         return name
@@ -130,8 +134,7 @@ def _room(found: Any, path: str) -> str | None:
     if entry is None:
         return name
     room = entry[0]
-    # The parser too keeps the iPoker skin IdentifySite found; any other room is the header's.
-    return name if room == "iPoker" else room
+    return room
 
 
 def scan_folder(config: Any, folder: str, identifier: Any = None) -> ExportScan:
@@ -161,7 +164,7 @@ def scan_folder(config: Any, folder: str, identifier: Any = None) -> ExportScan:
             scan.unsupported.append(path)
             continue
         undecided = getattr(found, "undecided_hero", None)
-        if isinstance(undecided, str):
+        if isinstance(undecided, str) and getattr(getattr(found, "site", None), "filter_name", None) != _POKERTRACKER:
             # Shown under the network until the user has placed them: whatever
             # room the identification fell back on is not a finding.
             site = ipoker_rooms.GENERIC_ROOM
