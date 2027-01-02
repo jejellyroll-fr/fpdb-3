@@ -228,6 +228,14 @@ class WorkEvidence:
     reason: str
 
 
+def _valid_work_evidence(item, key, scope, latest):
+    valid_id = isinstance(item.hand_id, int) and not isinstance(item.hand_id, bool)
+    valid_version = isinstance(item.version, int) and not isinstance(item.version, bool) and item.version >= 1
+    valid_reason = isinstance(item.reason, str) and bool(item.reason.strip())
+    return (valid_id and valid_version and valid_reason and key in scope and key not in latest
+            and item.state in ("ready", "pending", "failed", "excluded"))
+
+
 def summarize_work(
     requested: Iterable[tuple[str, int]],
     versions: Mapping[str, int],
@@ -253,13 +261,7 @@ def summarize_work(
     latest = {}
     for item in evidence:
         key = (item.rule, item.hand_id)
-        if (
-            not isinstance(item.hand_id, int) or isinstance(item.hand_id, bool)
-            or key not in scope or key in latest
-            or item.state not in ("ready", "pending", "failed", "excluded")
-            or not isinstance(item.version, int) or isinstance(item.version, bool) or item.version < 1
-            or not isinstance(item.reason, str) or not item.reason.strip()
-        ):
+        if not _valid_work_evidence(item, key, scope, latest):
             raise ValueError("Invalid or repeated statistical work evidence")
         latest[key] = item
     states = ("ready", "pending", "failed", "stale", "excluded")
