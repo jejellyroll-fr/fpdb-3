@@ -14,8 +14,8 @@ from fpdb_3_legacy.Hand import Hand
 from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind
 from fpdb_3_legacy.Importer import Importer
 from tests.helpers.analytics_golden import build_config
-from tests.test_stars_room_boundaries_2163 import history
 from tests.test_stars_draw_replacement_storage_1614 import _history as draw_history
+from tests.test_stars_room_boundaries_2163 import history
 
 ROOT = Path(__file__).resolve().parents[1]
 STAGES = [
@@ -92,6 +92,19 @@ def write_count(stage, args):
         cursor.close()
 
 
+def fail_after_stage(stage, original, reached):
+    def fail(*args, **kwargs):
+        assert_stage_evidence(stage, args)
+        before_write = write_count(stage, args)
+        original(*args, **kwargs)
+        if before_write is not None:
+            assert write_count(stage, args) > before_write
+        reached.append(True)
+        raise RuntimeError("synthetic failure after " + stage)
+
+    return fail
+
+
 def enable_caches(config, monkeypatch):
     original = config.get_import_parameters
     monkeypatch.setattr(config, "get_import_parameters", lambda: dict(original(), cacheSessions=True, saveActions=True))
@@ -139,16 +152,7 @@ def test_failure_after_write_stage_rolls_back(tmp_path, importer, fresh_db, lega
     original = getattr(owner, stage)
     reached = []
 
-    def fail_after_write(*args, **kwargs):
-        assert_stage_evidence(stage, args)
-        before_write = write_count(stage, args)
-        original(*args, **kwargs)
-        if before_write is not None:
-            assert write_count(stage, args) > before_write
-        reached.append(True)
-        raise RuntimeError("synthetic failure after " + stage)
-
-    monkeypatch.setattr(owner, stage, fail_after_write)
+    monkeypatch.setattr(owner, stage, fail_after_stage(stage, original, reached))
     importer.hand_data_reporter = MagicMock()
     sender = MagicMock()
     monkeypatch.setattr(import_module("fpdb_3_legacy.Importer"), "ZMQSender", sender)
@@ -207,19 +211,10 @@ def test_rollback_stages_on_disposable_backends(tmp_path, monkeypatch, backend):
                 original = getattr(owner, stage)
                 reached = []
 
-                def fail_after_write(*args, _stage=stage, _original=original, _reached=reached, **kwargs):
-                    assert_stage_evidence(_stage, args)
-                    before_write = write_count(_stage, args)
-                    _original(*args, **kwargs)
-                    if before_write is not None:
-                        assert write_count(_stage, args) > before_write
-                    _reached.append(True)
-                    raise RuntimeError("synthetic failure after " + _stage)
-
                 path = tmp_path / (stage + ".txt")
                 path.write_text(stage_sample(stage), encoding="utf-8")
                 with monkeypatch.context() as patch:
-                    patch.setattr(owner, stage, fail_after_write)
+                    patch.setattr(owner, stage, fail_after_stage(stage, original, reached))
                     sender = MagicMock()
                     patch.setattr(import_module("fpdb_3_legacy.Importer"), "ZMQSender", sender)
                     importer.hand_data_reporter = MagicMock()
