@@ -38,7 +38,7 @@ def decode_replacements(raw):
 
         record = json.loads(raw, object_pairs_hook=unique_keys)
         if (not isinstance(record, dict) or set(record) != {"version", "draws"}
-                or type(record["version"]) is not int or record["version"] != 1
+                or not isinstance(record["version"], int) or isinstance(record["version"], bool) or record["version"] != 1
                 or not isinstance(record["draws"], list)):
             return ReplacementLoadState.INVALID, {}
         result = {}

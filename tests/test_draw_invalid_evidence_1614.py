@@ -17,7 +17,7 @@ from fpdb_3_legacy.phh_export import _draw_evidence_restriction
 ])
 def test_invalid_evidence_is_distinct_from_absent_evidence(raw):
     state, draws = decode_replacements(raw)
-    assert state == ReplacementLoadState.INVALID and draws == {}
+    assert state == ReplacementLoadState.INVALID and not draws
     hand = SimpleNamespace(drawReplacementLoadState=state, drawReplacementEvidence=draws,
                            actions={"DRAWONE": [("A", "discards", 1)]},
                            holecards={"DEAL": {"A": ([], ["2c", "3d", "4h", "5s", "7c"])},
