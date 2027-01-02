@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QSplitter,
     QStackedWidget,
     QTableWidget,
@@ -350,6 +351,9 @@ class GuiStudyDashboard(QWidget):
         self.panel_list.currentRowChanged.connect(self._panel_changed)
 
         self.panel_stack = QStackedWidget()
+        # Individual tables scroll horizontally. Do not let the widest hidden
+        # panel force the whole stack past the viewport and clip wrapped text.
+        self.panel_stack.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Expanding)
 
         # Filled without touching the selection: the study's default panel is
         # chosen by ``_load_active_panel`` below, and an item selected here would
