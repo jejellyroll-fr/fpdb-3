@@ -138,7 +138,7 @@ def _open_db(stack, config, engine, tmp_path):
         config.get_db_parameters().update({"db-backend": Database.SQLITE, "db-server": "sqlite",
                                            "db-databaseName": str(tmp_path / "razz.db")})
     else:
-        directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-razz27-", dir="/tmp"))
+        directory = stack.enter_context(tempfile.TemporaryDirectory(prefix="fpdb-razz27-", dir="/tmp"))  # pylint: disable=consider-using-with
         config.get_db_parameters().update(stack.enter_context(
             _server(engine, Path(directory), os.environ.get("FPDB_RAZZ27_MYSQL_BINARY"))
         ))
