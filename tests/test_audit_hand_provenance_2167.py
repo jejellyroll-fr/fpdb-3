@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from fpdb_3_legacy.hand_provenance import SourceDeclaration, SourceKind, resolve_provenance
 from tools import audit_hand_provenance
 from tools.audit_hand_provenance import AuditError, audit_snapshot, summarize
 
@@ -43,24 +44,54 @@ def test_stored_provenance_is_compared_without_disclosing_claims(tmp_path):
     with closing(sqlite3.connect(path)) as db:
         db.execute("ALTER TABLE Hands ADD COLUMN sourceProvenance TEXT")
         records = [
-            json.dumps({"version": 1, "room": " room a ", "reason": "declared"}),
-            json.dumps({"version": 1, "room": "Room A", "reason": "explicit_header"}),
-            json.dumps({"version": 1, "room": None, "reason": "missing_evidence"}),
+            json.dumps(resolve_provenance(text_format="test", declaration=SourceDeclaration(" room a ", SourceKind.NATIVE)).to_record()),
+            json.dumps(resolve_provenance(text_format="test", header_room="Room A").to_record()),
+            json.dumps(resolve_provenance(text_format="test").to_record()),
             '{"version":1,"version":1,"room":"Room B","reason":"declared"}',
         ]
         db.executemany("UPDATE Hands SET sourceProvenance=? WHERE id=?", ((raw, i) for i, raw in enumerate(records, 1)))
         db.execute("INSERT INTO Hands VALUES (5,300,1,NULL,1,NULL)")
         db.execute("INSERT INTO Hands VALUES (6,301,1,NULL,1,?)", ("x" * 16385,))
+        db.execute("INSERT INTO Hands VALUES (7,302,1,NULL,1,CAST(x'ff' AS TEXT))")
+        db.execute("INSERT INTO Hands VALUES (8,303,1,NULL,1,?)", (b"{}",))
+        db.execute("INSERT INTO Hands VALUES (9,304,1,NULL,1,?)", ('{"version":1,"room":"Room A","reason":"declared"}',))
+        db.execute("INSERT INTO Hands VALUES (10,305,1,NULL,1,?)", ("\0" + "x" * 70000,))
         db.commit()
     before = digest(path)
     report = audit_snapshot(path)
     assert report["stored_provenance"] == {
-        "coverage": "available", "missing": 1, "invalid": 2, "unverifiable": 1,
+        "coverage": "available", "confidence": "declaration-based candidates",
+        "missing": 1, "invalid": 6, "unverifiable": 1,
         "compared": 2, "room_mismatch_candidates": 1,
     }
     assert digest(path) == before
     output = json.dumps(report) + summarize(report)
     assert "Room A" not in output and "Room B" not in output
+
+
+def test_stored_provenance_unavailable_and_utf16_snapshot(tmp_path):
+    path = tmp_path / "snapshot.sqlite"
+    snapshot(path)
+    before = digest(path)
+    assert audit_snapshot(path)["stored_provenance"]["coverage"] == "unavailable"
+    assert digest(path) == before
+
+    encoded = tmp_path / "utf16.sqlite"
+    with closing(sqlite3.connect(encoded)) as db:
+        db.execute("PRAGMA encoding='UTF-16le'")
+        db.executescript("""
+            CREATE TABLE Sites(id INTEGER, name TEXT);
+            INSERT INTO Sites VALUES (1,'Room A');
+            CREATE TABLE Gametypes(id INTEGER, siteId INTEGER);
+            INSERT INTO Gametypes VALUES (1,1);
+            CREATE TABLE Hands(id INTEGER, gametypeId INTEGER, sourceProvenance TEXT);
+        """)
+        record = resolve_provenance(text_format="test", declaration=SourceDeclaration("Room A", SourceKind.NATIVE))
+        db.execute("INSERT INTO Hands VALUES (1,1,?)", (json.dumps(record.to_record()),))
+        db.commit()
+    before = digest(encoded)
+    assert audit_snapshot(encoded)["stored_provenance"]["compared"] == 1
+    assert digest(encoded) == before
 
 
 def test_snapshot_rewrite_with_restored_mtime_is_refused(tmp_path, monkeypatch):
